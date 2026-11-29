@@ -23,7 +23,13 @@
 //
 // The first guarded store is a demonstration: The HORIZONs authorizes its own agent, at its own paid tool, so the
 // records show the door working on a live paid path. It is not an outside party and is not counted as one.
-export var SEKI_STORES = ["hs-seki-demo"];
+export var SEKI_STORES = ["hs-seki-demo", "hs-seki-rows"];
+// 2026-12-07: stores whose only service is read. A read call asks the door and nothing else runs: no tickets are
+// spent (its price at the door is 0) and hs-pdf-gen is not called. The answer is the door's: its decision and record.
+export var SEKI_READ_STORES = ["hs-seki-rows"];
+export function sekiReadOnly(store) {
+  return SEKI_READ_STORES.indexOf(ledgerStoreId(store)) >= 0;
+}
 
 // 2026-12-02 (deploy order 3): the longest /report body the gateway reads for a store a SEKI door guards. A longer body is
 // answered 413 body_too_long before it is parsed, before the door is asked and before anything is spent, and nothing is
