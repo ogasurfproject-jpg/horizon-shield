@@ -21,7 +21,7 @@
 import { parseStrict, canonicalUtf8, CanonicalError } from "../agreement-v0/agreement_canonical.mjs";
 import { ed25519Verify } from "../agreement-v0/agreement_verify.mjs";
 
-export const ADMISSION_INTAKE_VERSION = "admission-intake 0.5.0";
+export const ADMISSION_INTAKE_VERSION = "admission-intake 0.5.1";
 export const ADMISSION_SCHEMA = "a2a-admission-v0";
 export const REVOCATION_SCHEMA = "a2a-revocation-v0";
 export const MAX_BYTES = 65536;
@@ -260,6 +260,18 @@ function hostOf(url) {
   const m = typeof url === "string" ? /^https:\/\/([A-Za-z0-9.-]+)(?::[0-9]+)?\//.exec(url) : null;   // ASCII digits, as the verifiers
   return m ? m[1].toLowerCase() : null;
 }
+// 0.5.1 (2026-12-01): a relying party's key is read at /keys/<one file name> of its domain and nowhere else. A site
+// serves many files, and any JSON among them with a public_key_ed25519_b64 at its top could be named as a key_url: a
+// published test vector carries the public test key of RFC 8032, whose private half everyone holds, and a published
+// witness answer carries its witness's key. Whoever held the private half of such a key could file admissions under
+// the site's domain. /keys/ is where a party puts a key on purpose. The whole string is matched, so the URL that is
+// fetched is the URL that was read: one name of ASCII letters, digits, dot, hyphen and underscore, not starting with a
+// dot and without "..", no further path, no query, no fragment, no percent escape, nothing after it.
+const KEY_URL_UNDER_KEYS = /^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?\/keys\/([A-Za-z0-9_-][A-Za-z0-9._-]{0,127})$/;
+export function keyUrlUnderKeys(url) {
+  const m = typeof url === "string" ? KEY_URL_UNDER_KEYS.exec(url) : null;
+  return m !== null && !m[1].includes("..");
+}
 
 async function readBody(request) {
   let b;
@@ -336,7 +348,9 @@ export async function handleAdmissionIntake(request, deps) {
   const rp = isObj(record.relying_party) ? record.relying_party : {};
   const dom = typeof rp.domain === "string" && rp.domain ? rp.domain : null;
   if (!dom || hostOf(rp.key_url) !== dom.toLowerCase()) codes.push("signer_not_on_own_domain");
-  if (codes.length) return refused([...new Set(codes)].sort());
+  else if (!keyUrlUnderKeys(rp.key_url)) codes.push("key_url_not_under_keys");   // refused before any fetch
+  if (codes.length) return refused([...new Set(codes)].sort(), codes.includes("key_url_not_under_keys") ? {
+    why: "relying_party.key_url must be https://<the relying party's domain>/keys/<one file name> (ASCII letters, digits, dot, hyphen, underscore; no further path, query, fragment or escape)" } : undefined);
   if (record.publication !== "public") {
     return refused([Object.prototype.hasOwnProperty.call(record, "publication") ? "publication_not_public" : "publication_consent_missing"], {
       why: "this ledger stores only admissions whose signed bytes say \"publication\": \"public\"; only the signer can make its record public",
@@ -358,6 +372,7 @@ export async function handleAdmissionIntake(request, deps) {
   const report = { record_schema: ADMISSION_SCHEMA, verdict: "accepted", canonical_sha256: canonicalSha, admission_sha256: admissionSha,
     relying_party: dom, decision: record.decision, admit_version: version === "v0" ? "0" : version, verifier_version: ADMISSION_INTAKE_VERSION,
     checked: ["canonical bytes", "closed lists for decision and reasons", "the stated limits are unaltered", "key_url on the relying party's own domain",
+      "key_url is /keys/<one file name> of that domain",
       ...(version === "0.2" || version === "0.3" || version === "0.4" || version === "0.5" ? ["the immune block's shape and its agreement with the decision and reasons (not the immune rules themselves)"] : []),
       ...(version === "0.3" ? ["the content block's shape and its seven rules against the decision and reasons (digests and flags only; the content is not sent here)"] : []),
       ...(version === "0.4" ? ["the content block's shape and its nine rules against the decision and reasons (a salted commitment, digests, the decision and the marks; the content is not sent here)"] : []),
@@ -451,5 +466,8 @@ export function admissionSelfDescription(origin) {
       "0.3 (carries immune and the content block, a2a-content-check-v0: digests and flags, no content; the intake checks its shape and its seven rules, not the check)",
       "0.4 (carries immune and the content block, a2a-content-check-v1: a salted commitment, digests, the decision and the marks, no content; the intake checks its shape and its nine rules, not the check)",
       "0.5 (carries immune and the content block of more than one runner, a2a-content-check-v2: checks[] and quorum, no content; the intake checks that the block and the reasons follow from its checks, not the checks)"],
+    key_url: "an admission's relying_party.key_url is https://<the relying party's domain>/keys/<one file name>: ASCII letters, digits, dot, hyphen and underscore, " +
+      "no further path, no query, no fragment, no percent escape. Any other key_url is refused as key_url_not_under_keys before anything is fetched (admission-intake 0.5.1, 2026-12-01). " +
+      "A revocation is checked against the key the contract names, as before",
     publication: "an admission is stored only when its signed bytes say \"publication\": \"public\"", policy: PRIVACY_POLICY };
 }

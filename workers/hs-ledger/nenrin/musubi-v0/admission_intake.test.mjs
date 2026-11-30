@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { createHash, generateKeyPairSync, sign as cryptoSign } from "node:crypto";
-import { handleAdmissionIntake, handleRevocationIntake, handleStoredGet, admissionSelfDescription, MAX_BYTES, LIMITS_BY_VERSION } from "./admission_intake.mjs";
+import { handleAdmissionIntake, handleRevocationIntake, handleStoredGet, admissionSelfDescription, MAX_BYTES, LIMITS_BY_VERSION, keyUrlUnderKeys } from "./admission_intake.mjs";
 import { verifyAdmissionText, DOES_NOT_ESTABLISH_V04, DOES_NOT_ESTABLISH_V05, contentFromChecksV05 } from "./admission_verify_v0.mjs";
 import { canonical as musubiCanonical } from "./canonical_v0.mjs";
 import { canonicalUtf8, parseStrict } from "../agreement-v0/agreement_canonical.mjs";
@@ -411,6 +411,61 @@ t("the self description says what the intake does not do", d.what_this_does_not_
     live += r4.status === 201 && r4.body.report.admit_version === "0.4" && verifyAdmissionText(text, L4.relying_pub_b64).verdict === "accepted";
   }
   t("v0.4 as before: the three records the ledger served on 2026-11-07 are accepted by this intake and the verifier", live === 3);
+}
+
+// ---- 0.5.1: a relying party's key is read at /keys/<one file name> of its domain and nowhere else ----
+{
+  // the attack: a file the site serves for another reason carries a key whose private half someone else holds
+  // (a published test vector with the public test key of RFC 8032; a published witness answer with its witness's key).
+  // The holder signs an admission under the site's domain and names that file as the key_url.
+  const other = generateKeyPairSync("ed25519");
+  const otherPub = other.publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("base64");
+  const signedBy = (keyUrl) => {
+    const o = JSON.parse(C.admission_public);
+    o.relying_party = { domain: C.relying_party.domain, key_url: keyUrl };
+    const b = Object.fromEntries(Object.entries(o).filter(([k]) => k !== "signatures"));
+    const sig = cryptoSign(null, Buffer.from("a2a-admission-v0\n" + musubiCanonical(b), "utf8"), other.privateKey).toString("base64");
+    o.signatures = [{ alg: "ed25519", domain: C.relying_party.domain, sig }];
+    return musubiCanonical(o);
+  };
+  const H = "https://" + C.relying_party.domain;
+  const VEC = H + "/docs/anchored-claim/vectors/inputs/test_witness_key.json";
+  const serves = (u) => world({ keys: { [u]: otherPub, [C.relying_party.key_url]: C.relying_pub_b64 } });
+  let ww = serves(VEC);
+  let rr = await handleAdmissionIntake(post({ record_canonical: signedBy(VEC) }), ww.deps);
+  t("0.5.1: an admission signed with a key that a file outside /keys/ serves, the signature good: refused, nothing stored",
+    rr.status === 422 && rr.body.refusals.length === 1 && rr.body.refusals[0] === "key_url_not_under_keys" && ww.mem.size === 0 && ww.queued.length === 0, rr.body);
+  t("0.5.1: and nothing was fetched for it", ww.fetched.length === 0, ww.fetched);
+  t("0.5.1: the refusal says where a key is read", /\/keys\/<one file name>/.test(String(rr.body.why)), rr.body);
+  // the control: the same signer and record with the key under /keys/ is a relying party's second key, and is stored
+  const K2 = H + "/keys/second.json";
+  ww = serves(K2);
+  rr = await handleAdmissionIntake(post({ record_canonical: signedBy(K2) }), ww.deps);
+  t("0.5.1: the same record with its key at /keys/second.json: stored (the rule is about the place, not the key)", rr.status === 201 && ww.fetched.length === 1 && ww.fetched[0] === K2, rr.body);
+  t("0.5.1: the report says the place was checked", rr.body.report.checked.includes("key_url is /keys/<one file name> of that domain"), rr.body.report);
+  // every other way to name a file outside /keys/, or to make the fetched URL another than the one read
+  const bad = ["/keys/../docs/anchored-claim/vectors/inputs/test_witness_key.json", "/keys/a/b.json", "/keys/", "/keys", "/keys/a.json?x=1", "/keys/a.json#f",
+    "/keys/%2e%2e/k.json", "/keys/a%2Fb.json", "/keys//a.json", "/keys/.a.json", "/keys/a..json", "/keys/..", "/Keys/a.json", "/KEYS/a.json", "/.well-known/a.json",
+    "/k.json", "/keys/a.json\n", "/keys/a.json ", "/keys/a b.json", "/keys/a.json/", "/keys/a\\b.json", "/keys/\u30ad\u30fc.json", "/keys/" + "a".repeat(129), "/docs/keys/a.json", "//keys/a.json"];
+  let refusedAll = 0, fetchedAny = 0;
+  for (const p of bad) {
+    ww = serves(H + p);
+    rr = await handleAdmissionIntake(post({ record_canonical: signedBy(H + p) }), ww.deps);
+    if (rr.status === 422 && rr.body.refusals.includes("key_url_not_under_keys") && ww.mem.size === 0) refusedAll++; else console.log("     not refused: " + JSON.stringify(p) + " " + JSON.stringify(rr.body).slice(0, 200));
+    fetchedAny += ww.fetched.length;
+  }
+  t("0.5.1: " + bad.length + " other shapes of key_url are refused the same way, none fetched", refusedAll === bad.length && fetchedAny === 0, { refusedAll, fetchedAny });
+  t("0.5.1: the names in use pass (seki-door.json, agreement.json, witness.pub, a name of 128, a port)",
+    ["/keys/seki-door.json", "/keys/agreement.json", "/keys/witness.pub", "/keys/a", "/keys/_a-b.c", "/keys/" + "a".repeat(128)].every((p) => keyUrlUnderKeys(H + p)) && keyUrlUnderKeys("https://door.example:8443/keys/door.json"));
+  t("0.5.1: not a string, not https, no host: not under /keys/", [null, undefined, 5, {}, ["https://a.example/keys/a.json"], "", "http://a.example/keys/a.json", "https:///keys/a.json", "/keys/a.json", "https://a.example@b.example/keys/a.json"].every((u) => keyUrlUnderKeys(u) === false));
+  // a key_url on another host is still the older refusal, and is not fetched either
+  ww = serves("https://elsewhere.example/keys/a.json");
+  rr = await handleAdmissionIntake(post({ record_canonical: signedBy("https://elsewhere.example/keys/a.json") }), ww.deps);
+  t("0.5.1: a key_url on another host is signer_not_on_own_domain as before", rr.status === 422 && rr.body.refusals.length === 1 && rr.body.refusals[0] === "signer_not_on_own_domain" && ww.fetched.length === 0, rr.body);
+  const sd = admissionSelfDescription("https://ledger.horizonshield.dev");
+  t("0.5.1: GET /admission says the rule and the version", sd.intake === "admission-intake 0.5.1" && /key_url_not_under_keys/.test(sd.key_url) && /\/keys\/<one file name>/.test(sd.key_url), sd);
+  // a revocation is held to the key the contract names, so its key_url needs no such rule: the fixtures' principal serves /k.json
+  t("0.5.1: the revocation fixtures' principal key is outside /keys/ and they pass above (the contract names the key)", !keyUrlUnderKeys(C.principal_key_url));
 }
 
 console.log("");

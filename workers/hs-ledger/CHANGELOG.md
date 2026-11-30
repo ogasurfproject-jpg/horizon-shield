@@ -2,6 +2,10 @@
 
 Started on 2026-10-30. Earlier changes are in the git history.
 
+## 2026-12-01
+
+- admission-intake 0.5.1: POST /admission stores a record only when relying_party.key_url is https://<the relying party's domain>/keys/<one file name>. Any other key_url is refused (422, key_url_not_under_keys) before anything is fetched. Before this, any JSON file a site served with a public_key_ed25519_b64 at its top could be named as the key of that site's door, and this project's own site serves such files for other reasons (a test vector with the public test key of RFC 8032, a published witness answer). No record on the ledger was made that way; the admissions held all name a key under /keys/. POST /revocation is unchanged (it is held to the key the contract names). GET /admission says the rule.
+
 ## 2026-11-02
 
 - GET /resume carries admissions[] (nenrin-resume-v1, the schema name unchanged): the admissions a door on the endpoint's host signed and the ledger anchored, each with its decision and the closed fields of its content block (or null), checked by the same two hops as agreements[]. On the day this is deployed every endpoint's resume_sha256 changes, because an empty admissions list is now part of the bytes; no field changes its meaning. RESUME_SPEC_v1.md section 11 says the same.

@@ -62,6 +62,8 @@ chk("marker: derivable from a stamped head alone (n and entry_sha256 as a batch'
   sha(canon({ n: 5, schema: "jidec-head-v1", prev_entry_sha256: expectHead(es), head: expectHead(es) })) === mk.entry_sha256);
 chk("marker: GET /ledger/head carries the same marker hash and says how it is made",
   j.entry_sha256 === mk.entry_sha256 && j.prev_entry_sha256 === j.head && typeof j.marker_recipe === "string" && j.marker_fields.join() === "n,schema,prev_entry_sha256,head");
+chk("marker: GET /ledger/head names the hash to hold (2026-11-29): hold is entry_sha256, the marker's hash, not head, and the recipe says so",
+  j.hold === "entry_sha256" && j[j.hold] === mk.entry_sha256 && j[j.hold] !== j.head && typeof j.hold_why === "string" && j.marker_recipe.includes("--expect-head"));
 {
   // EXT-022: drop the newest entry, copy the new last entry_sha256 into the marker, compute no hash
   const cutTail = lines.slice(0, 4);

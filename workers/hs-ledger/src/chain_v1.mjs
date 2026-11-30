@@ -77,7 +77,11 @@ export function headRecord(n, head) {
 // ledger_head) derives the marker hash from those two values alone, so the stamped batches stay usable as the
 // independently held value.
 export const HEAD_FIELDS = ["n", "schema", "prev_entry_sha256", "head"];
-export const HEAD_RECIPE = "marker entry_sha256 = sha256(canon({n, schema: \"jidec-head-v1\", prev_entry_sha256: head, head})), the same canon as entries; prev_entry_sha256 and head are both the last entry_sha256";
+export const HEAD_RECIPE = "marker entry_sha256 = sha256(canon({n, schema: \"jidec-head-v1\", prev_entry_sha256: head, head})), the same canon as entries; prev_entry_sha256 and head are both the last entry_sha256; the hash to hold, and to give an outside checker (vlc-check --expect-head), is this marker's entry_sha256, not head";
+// 2026-11-29 (Federico Blanco Sánchez-Llanos, on LinkedIn): /ledger/head serves two hashes, and an outside checker
+// passed head where the marker's hash was meant, failing VLC-L1-1. The response now names the one to hold.
+export const HEAD_HOLD = "entry_sha256";
+export const HEAD_HOLD_WHY = "hold entry_sha256: it is the end marker's own hash, which binds head (the last entry's hash) and n; the stamped nenrin-head-checkpoint-v1 entries carry it, and vlc-check --expect-head compares against it. head alone does not bind n, and passing it fails VLC-L1-1";
 export async function markerSha(n, head) {
   return sha256hexStr(canon({ n, schema: HEAD_SCHEMA, prev_entry_sha256: head, head }));
 }

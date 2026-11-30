@@ -100,6 +100,14 @@ settles after the fact. It renders no decision.
   three content reasons. Whether a flag refuses or escalates is the door's policy; the record says which it did.
 - **Publication**: a record leaves the relying party only by the relying party's choice. The ledger intake stores a
   record only when its signed bytes say `"publication": "public"`.
+- **Where the key is read** (admission-intake 0.5.1, 2026-12-01): the ledger intake stores an admission only when
+  `relying_party.key_url` is `https://<the relying party's domain>/keys/<one file name>` (ASCII letters, digits, dot,
+  hyphen and underscore; no further path, query, fragment or percent escape). Any other `key_url` is refused as
+  `key_url_not_under_keys` before anything is fetched. A site serves many files, and a file published for another
+  reason can carry a key whose private half someone else holds (a test vector, a witness's answer); before this rule
+  such a file could be named as the key of the site's door. Every admission the ledger held on that day already named
+  a key under `/keys/`. A relying party that puts a second key under `/keys/` of its own domain is still that party.
+  A revocation is checked against the key the contract names, as before.
 
 ## Checking a record
 
