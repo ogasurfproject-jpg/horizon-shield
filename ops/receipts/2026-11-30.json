@@ -1,0 +1,26 @@
+{
+ "schema": "hs-fair-price-receipt-day-copy-v1",
+ "date": "2026-11-30",
+ "store": "https://mcp.horizonshield.dev/ledger/",
+ "count": 1,
+ "receipts": [
+  {
+   "sha": "18245d26cd09f81f6baf8fbe3444af788fe231cf0b1f3afefb81d396df1ebef2",
+   "record": {
+    "claim": {
+     "work": "屋根塗装 30坪（シリコン）",
+     "unit": "一式",
+     "fair_min": 250000,
+     "fair_avg": 500000,
+     "fair_max": 600000,
+     "source": "HORIZON SHIELD souba-db",
+     "issued_at": "2026-11-30T01:16:59.060Z"
+    },
+    "claim_sha256": "18245d26cd09f81f6baf8fbe3444af788fe231cf0b1f3afefb81d396df1ebef2",
+    "bitcoin_block": 949356,
+    "issued_at": "2026-11-30T01:16:59.060Z"
+   }
+  }
+ ],
+ "refused": []
+}
