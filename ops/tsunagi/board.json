@@ -1,5 +1,5 @@
 {
-  "board_sha256": "dac34f1a32bd80be3d90293ee93aeb37a2a04cc54a7e2a28123f2ab4ec2605a6",
+  "board_sha256": "c0084582ee3a3967d8c86aa0d4c156e2a6d0f94aeaaec05f28bd2f5dfda57de8",
   "differential": {
     "agree": 40,
     "bundles": 40,
@@ -20,7 +20,7 @@
     "a2aproject-a2a-python": {
       "author": "a2aproject (the official A2A Python SDK)",
       "clone_error": null,
-      "commit": "af9622b7c0a6bd94bb6a89edd3ba3db1fefc96a8",
+      "commit": "84f65ee712c9c73728f10ce14980e1178caff20e",
       "id": "a2aproject-a2a-python",
       "language": "Python",
       "license": "Apache-2.0",
@@ -60,7 +60,7 @@
     "hs-ledger-trace-pin": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "id": "hs-ledger-trace-pin",
       "language": "JavaScript",
       "license": null,
@@ -70,7 +70,7 @@
     "hs-nenrin-go": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "id": "hs-nenrin-go",
       "language": "Go",
       "license": null,
@@ -80,7 +80,7 @@
     "hs-nenrin-pypi": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "id": "hs-nenrin-pypi",
       "language": "Python",
       "license": null,
@@ -90,7 +90,7 @@
     "hs-nenrin-reference": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "id": "hs-nenrin-reference",
       "language": "JavaScript",
       "license": null,
@@ -100,7 +100,7 @@
     "hs-settle-v1.10-approval": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "id": "hs-settle-v1.10-approval",
       "language": "Python",
       "license": null,
@@ -141,7 +141,7 @@
     "probity-a2a-card-readers": {
       "author": "astrogilda, Probity AI",
       "clone_error": null,
-      "commit": "e81ce93aa0c0075e1955308cce71702d247ffbf6",
+      "commit": "9be1b602fd4fa8f913d005151650b5d93a48147a",
       "id": "probity-a2a-card-readers",
       "language": "Python",
       "license": "Apache-2.0",
@@ -158,17 +158,17 @@
       "url": "https://raw.githubusercontent.com/MattyIceMatrix/vlc-1/dada2c991fe34358cb5022fef08784ca438fc827/adapters/jidec-ledger-chained.json"
     },
     "anchor": {
-      "bitcoin_block": 978009,
+      "bitcoin_block": 978273,
       "bitcoin_header": "ok",
-      "block_hash": "000000000000000000010400ceccce917c34fc486d4831b3cdfddf169a098bc0",
+      "block_hash": "0000000000000000000028cd19b228a445870ebaf0e27ea2c029b72067d4477d",
       "explorers": [
         "mempool.space",
         "blockstream.info"
       ],
-      "header_time": "2026-11-29T02:35:09Z",
-      "merkle_root": "336a27505b8b216cdca2de3dc200c2ae66ebb52bf6257290c40b8fa39e7bbb4d",
+      "header_time": "2026-12-01T03:09:44Z",
+      "merkle_root": "37c9d5ddb3700e08e95b9b40e31aa9593117acf21740182e0bc0b2a7c58d4696",
       "proof": "ok",
-      "proof_sha256": "24a8287c8a28939e1f4905132a6aeab702323958ab13ea3e788867a1521758fd"
+      "proof_sha256": "fee4456ca639f13542c0dab16bc7544869c114fffd3bfbca2601789cb0c439e4"
     },
     "checker": {
       "author": "Matthew Moore",
@@ -181,26 +181,21 @@
       "version": "1.0.0"
     },
     "checkpoint": {
-      "anchored_at": "2026-11-29T00:30:36.043Z",
-      "bitcoin_block": 978009,
-      "block_time": "2026-11-29 02:35 UTC",
-      "claim_sha256": "780f7e5498f7435aa502e24378f38c00075c9bee5faf29662b6d1e9e56b75caa",
-      "entry": 404,
+      "anchored_at": "2026-12-01T00:30:36.329Z",
+      "bitcoin_block": 978273,
+      "block_time": "2026-12-01 03:09 UTC",
+      "claim_sha256": "e442f51f24c352425baa3208acaa825bfaf71ee6f6250f4267012f558f2bf5c3",
+      "entry": 415,
       "ledger_head": {
         "chain": "jidec-chain-v1",
-        "entry_sha256": "2ef37641ac7fba0755a2c2008a39248f77d5541d34cf55299ca2911f981af94d",
-        "marker_sha256": "c16677dc814d96e1dbf755d1a3de12859f3c920693bd35a82411dd4ee6b0c015",
-        "n": 400
+        "entry_sha256": "4447527d7da1c495605410d897f34d371b34c73e4397c9631c8d6ad7947b7ca4",
+        "marker_sha256": "072138e103f12cd06ef5735877e1cd3372b22b99777c33ff99442ea21b1b323b",
+        "n": 411
       },
       "looked_at": 40,
       "ots_status": "confirmed",
       "skipped": [],
-      "waiting": [
-        {
-          "entry": 409,
-          "ots_status": "unstamped"
-        }
-      ]
+      "waiting": []
     },
     "controls": {
       "flip-byte": {
@@ -223,29 +218,29 @@
     },
     "controls_ok": true,
     "cut": {
-      "entries": 400,
+      "entries": 411,
       "entry_n_is_the_checkpoint_s": true,
       "marker_is_the_checkpoint_s": true,
-      "marker_sha256": "c16677dc814d96e1dbf755d1a3de12859f3c920693bd35a82411dd4ee6b0c015",
-      "sha256": "d9aad50d53b73083cb4fed914eb709e8cff77107a99d6121c00861252bf1404c"
+      "marker_sha256": "072138e103f12cd06ef5735877e1cd3372b22b99777c33ff99442ea21b1b323b",
+      "sha256": "ddc9905fedaa0b8e1b99062169b5edeb23e3e919cf210212d9cc0816471bd429"
     },
     "earlier": {
-      "agree": 1,
+      "agree": 2,
       "disagree": [],
-      "nights": 1
+      "nights": 2
     },
     "export": {
-      "bytes": 131451,
+      "bytes": 133680,
       "end": {
-        "entry_sha256": "f0a64c25f78e41432f4e2cf77451efad058f220f522079c520ddb6c665c65051",
-        "head": "e6564e47d77be2fa44cb8081b5c3143cab1ec669d80dba54dad3fdfd2dbd10c7",
-        "n": 410,
+        "entry_sha256": "2bd0370734df8672752f52b088df34c844712c6d05874abb32274f1a282370cf",
+        "head": "70aa3d96221d4c250f3b5150eccfad9a60ca94a364408eb64d3ab10686aeb9e4",
+        "n": 417,
         "schema": "jidec-head-v1"
       },
-      "entries": 410,
+      "entries": 417,
       "problems": [],
-      "recomputed_head": "e6564e47d77be2fa44cb8081b5c3143cab1ec669d80dba54dad3fdfd2dbd10c7",
-      "sha256": "eb6a6b24387ae2dc4cc137463e282497dd58d9538045311b2c395a758b75262c",
+      "recomputed_head": "70aa3d96221d4c250f3b5150eccfad9a60ca94a364408eb64d3ab10686aeb9e4",
+      "sha256": "616796aa0aa039c9900f923310d49a7d18de4cab39ab4aba27c72a5eb8eb034c",
       "url": "https://ledger.horizonshield.dev/ledger/export.jsonl"
     },
     "grade": {
@@ -253,8 +248,8 @@
       "attested_level": 1,
       "exit": 0,
       "grade": "structural L1, attested L1",
-      "head_compared": "c16677dc814d96e1dbf755d1a3de12859f3c920693bd35a82411dd4ee6b0c015",
-      "head_reported": "c16677dc814d96e1dbf755d1a3de12859f3c920693bd35a82411dd4ee6b0c015",
+      "head_compared": "072138e103f12cd06ef5735877e1cd3372b22b99777c33ff99442ea21b1b323b",
+      "head_reported": "072138e103f12cd06ef5735877e1cd3372b22b99777c33ff99442ea21b1b323b",
       "requirements": {
         "VLC-L1-1": {
           "class": "structural",
@@ -338,27 +333,27 @@
     "ok": true,
     "reason": null,
     "schema": "hs-tsunagi-ledger-vlc-v1",
-    "seconds": 8.9,
+    "seconds": 9.4,
     "stamped_heads": {
-      "agree": 15,
-      "confirmed": 13,
+      "agree": 14,
+      "confirmed": 14,
       "disagree": [],
       "entries_agree": 40,
       "entries_disagree": [],
       "entries_read": 40,
       "said_broken": [],
-      "seen": 15,
+      "seen": 14,
       "walked": {
         "complete": true,
-        "from": 410,
+        "from": 417,
         "stopped": null,
-        "to": 371,
+        "to": 378,
         "whole_export": false
       }
     },
     "status": "ran"
   },
-  "measured_at": "2026-11-30T00:47:27Z",
+  "measured_at": "2026-12-01T08:44:45Z",
   "pairs": [
     {
       "a": "babyblueviper1-approval-v2",
@@ -471,10 +466,10 @@
       "what": "the action-presence vectors, read by two outside implementations written by different people, compared case by case"
     }
   ],
-  "repository_commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+  "repository_commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
   "runs": [
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0",
       "exit": 0,
       "expected_total": 5,
@@ -522,7 +517,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.1",
       "exit": 0,
       "expected_total": 13,
@@ -618,7 +613,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.2-edge",
       "exit": 0,
       "expected_total": 36,
@@ -852,7 +847,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.2-action-presence",
       "exit": 0,
       "expected_total": 9,
@@ -924,7 +919,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.3-survivors",
       "exit": 0,
       "expected_total": 9,
@@ -996,7 +991,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.3-own-proto",
       "exit": 0,
       "expected_total": 7,
@@ -1052,11 +1047,11 @@
       "pinned": false,
       "reproduced": 7,
       "scored_by": "board",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-trace-intake-v0",
       "exit": 0,
       "expected_total": 28,
@@ -1242,7 +1237,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-trace-bind-v0",
       "exit": 0,
       "expected_total": 28,
@@ -1424,11 +1419,11 @@
       "pinned": false,
       "reproduced": 28,
       "scored_by": "board",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-trace-span-v0",
       "exit": 0,
       "expected_total": 16,
@@ -1538,11 +1533,11 @@
       "pinned": false,
       "reproduced": 16,
       "scored_by": "board",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0",
       "exit": 0,
       "expected_total": 5,
@@ -1586,11 +1581,11 @@
       "pinned": false,
       "reproduced": 5,
       "scored_by": "board",
-      "seconds": 19.2,
+      "seconds": 12.5,
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.1",
       "exit": 0,
       "expected_total": 13,
@@ -1682,15 +1677,1083 @@
       "pinned": false,
       "reproduced": 13,
       "scored_by": "board",
-      "seconds": 0.2,
+      "seconds": 0.1,
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.2-edge",
       "exit": 0,
       "expected_total": 36,
       "implementation": "hs-nenrin-go",
+      "mode": "rerun",
+      "of": 36,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "evidence_empty_array": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [evidence_invalid] []",
+          "want": "refused [evidence_invalid] []"
+        },
+        "evidence_empty_object": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [evidence_invalid] []",
+          "want": "refused [evidence_invalid] []"
+        },
+        "evidence_zero": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [no_evidence_bound]",
+          "want": "accepted [] [no_evidence_bound]"
+        },
+        "grant_key_not_object": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_incomplete_pair,execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_incomplete_pair,execution_invalid] [evidence_bound_unchecked]"
+        },
+        "intent_key_not_object": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [preflight_invalid] [evidence_bound_unchecked]",
+          "want": "refused [preflight_invalid] [evidence_bound_unchecked]"
+        },
+        "key_identity_noncanonical_signbit": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "key_identity_small_order": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "key_mixed_order": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "key_order8_small_order": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "obs_element_not_object": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [delegation_observation_invalid] [evidence_bound_unchecked,no_digest_link]",
+          "want": "refused [delegation_observation_invalid] [evidence_bound_unchecked,no_digest_link]"
+        },
+        "obs_nonobject_with_valid": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [delegation_observation_invalid] [evidence_bound_unchecked]",
+          "want": "refused [delegation_observation_invalid] [evidence_bound_unchecked]"
+        },
+        "outcome_not_object": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [no_evidence_bound]",
+          "want": "accepted [] [no_evidence_bound]"
+        },
+        "prev_absent_seq0": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [delegation_chain_broken] [evidence_bound_unchecked]",
+          "want": "refused [delegation_chain_broken] [evidence_bound_unchecked]"
+        },
+        "receipt_key_not_object": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "receipts_element_not_object": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_incomplete_pair,execution_invalid] []",
+          "want": "refused [execution_incomplete_pair,execution_invalid] []"
+        },
+        "require_signatures_false": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked]",
+          "want": "accepted [] [evidence_bound_unchecked]"
+        },
+        "require_signatures_zero": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "seq_duplicate_same_verdict": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked]",
+          "want": "accepted [] [evidence_bound_unchecked]"
+        },
+        "seq_not_integer": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [delegation_chain_broken] [evidence_bound_unchecked]",
+          "want": "refused [delegation_chain_broken] [evidence_bound_unchecked]"
+        },
+        "sig_canonical_ok": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked]",
+          "want": "accepted [] [evidence_bound_unchecked]"
+        },
+        "sig_missing_padding": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "sig_noncanonical_trailing_bits": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "sig_trailing_newline": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "sig_urlsafe_alphabet": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "sig_whitespace": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "ts_fraction_truncation_ok": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked]",
+          "want": "accepted [] [evidence_bound_unchecked]"
+        },
+        "ts_hour_24": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "ts_impossible_day": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "ts_lowercase_tz": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "ts_offset": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "ts_real_day_ok": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked]",
+          "want": "accepted [] [evidence_bound_unchecked]"
+        },
+        "ts_second_60": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "ts_trailing_newline": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "ts_year_zero": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "unknown_bundle_keys": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked]",
+          "want": "accepted [] [evidence_bound_unchecked]"
+        },
+        "verdict_missing_is_distinct": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked,witness_disagreement]",
+          "want": "accepted [] [evidence_bound_unchecked,witness_disagreement]"
+        }
+      },
+      "pinned": false,
+      "reproduced": 36,
+      "scored_by": "board",
+      "seconds": 0.2,
+      "status": "ran"
+    },
+    {
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
+      "corpus": "nenrin-interop-v0.2-action-presence",
+      "exit": 0,
+      "expected_total": 9,
+      "implementation": "hs-nenrin-go",
+      "mode": "rerun",
+      "of": 9,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "action_empty_object_accepted": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked]",
+          "want": "accepted [] [evidence_bound_unchecked]"
+        },
+        "action_empty_string": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "action_false": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "action_missing": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "action_null": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "action_zero": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "intent_action_missing": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]",
+          "want": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]"
+        },
+        "intent_action_null": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]",
+          "want": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]"
+        },
+        "intent_action_zero": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]",
+          "want": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]"
+        }
+      },
+      "pinned": false,
+      "reproduced": 9,
+      "scored_by": "board",
+      "seconds": 0.1,
+      "status": "ran"
+    },
+    {
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
+      "corpus": "nenrin-interop-v0.3-survivors",
+      "exit": 0,
+      "expected_total": 9,
+      "implementation": "hs-nenrin-go",
+      "mode": "rerun",
+      "of": 9,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "p00_base": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "accepted [] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "p01_caller_sig_bit_flipped": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "p02_grant_signed_by_provider_key": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "p03_grant_ref_not_recomputing": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "p04_receipt_id_not_recomputing": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "p05_receipt_names_other_grant": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "p06_hour_24_inside_window": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "p07_executed_after_not_after": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "p08_receipt_from_unauthorized_provider": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
+        }
+      },
+      "pinned": false,
+      "reproduced": 9,
+      "scored_by": "board",
+      "seconds": 0.1,
+      "status": "ran"
+    },
+    {
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
+      "corpus": "nenrin-interop-v0.3-own-proto",
+      "exit": 0,
+      "expected_total": 7,
+      "implementation": "hs-nenrin-go",
+      "mode": "rerun",
+      "of": 7,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "q00_base": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "accepted [] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "q01_own_proto_in_grant": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,execution_signature_invalid,preflight_invalid] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid,execution_signature_invalid,preflight_invalid] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "q02_own_proto_in_receipt": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid,execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "q03_own_proto_in_intent": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [preflight_invalid,preflight_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [preflight_invalid,preflight_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "q04_audit_note_in_grant": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,execution_signature_invalid,preflight_invalid] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid,execution_signature_invalid,preflight_invalid] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "q05_audit_note_in_receipt": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid,execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [execution_invalid,execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
+        },
+        "q06_audit_note_in_intent": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [preflight_invalid,preflight_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]",
+          "want": "refused [preflight_invalid,preflight_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]"
+        }
+      },
+      "pinned": false,
+      "reproduced": 7,
+      "scored_by": "board",
+      "seconds": 0.1,
+      "status": "ran"
+    },
+    {
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
+      "corpus": "nenrin-trace-intake-v0",
+      "exit": 0,
+      "expected_total": 28,
+      "implementation": "hs-nenrin-go",
+      "mode": "rerun",
+      "of": 28,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "canonicalization__01-non-ascii-values": {
+          "ok": true,
+          "reason": null,
+          "result": "pinnable [] []",
+          "want": "pinnable [] []"
+        },
+        "canonicalization__02-non-bmp-values": {
+          "ok": true,
+          "reason": null,
+          "result": "pinnable [] []",
+          "want": "pinnable [] []"
+        },
+        "canonicalization__03-utf16-key-order": {
+          "ok": true,
+          "reason": null,
+          "result": "pinnable [] []",
+          "want": "pinnable [] []"
+        },
+        "canonicalization__04-utf16-key-order-nested": {
+          "ok": true,
+          "reason": null,
+          "result": "pinnable [] []",
+          "want": "pinnable [] []"
+        },
+        "invalid_canonical_integer_out_of_range": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [unsafe_integer] []",
+          "want": "refused [unsafe_integer] []"
+        },
+        "invalid_canonical_lone_surrogate": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [lone_surrogate] []",
+          "want": "refused [lone_surrogate] []"
+        },
+        "invalid_canonical_non_finite_float": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [non_finite_number] []",
+          "want": "refused [non_finite_number] []"
+        },
+        "invalid_canonical_plain_trace": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [unsafe_integer] []",
+          "want": "refused [unsafe_integer] []"
+        },
+        "invalid_missing_runtime": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [missing_required] []",
+          "want": "refused [missing_required] []"
+        },
+        "invalid_wrong_profile": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [unsupported_profile] []",
+          "want": "refused [unsupported_profile] []"
+        },
+        "policy-resolution__01-no-policy-uri": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__02-resolved-and-matches": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__03-digest-mismatch-minimal-mutation": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__04-digest-mismatch-different-object": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__05-referent-unreachable-no-route": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__06-resolved-and-matches-sha384": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__07-digest-bound-to-other-referent": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__08-policy-uri-is-a-relative-reference": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__09-sha384-bound-to-other-referent": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__10-policy-uri-carries-a-space": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "policy-resolution__11-referent-unreachable-route-fails": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "signed_delegated_hop": {
+          "ok": true,
+          "reason": null,
+          "result": "pinnable [] []",
+          "want": "pinnable [] []"
+        },
+        "signed_root": {
+          "ok": true,
+          "reason": null,
+          "result": "pinnable [] []",
+          "want": "pinnable [] []"
+        },
+        "valid_appraisal_full": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "valid_cmcp_runtime": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [enveloped_form] []",
+          "want": "refused [enveloped_form] []"
+        },
+        "valid_level0": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "valid_level0_with_transcript": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        },
+        "valid_openshell_import": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [no_embedded_signature] []",
+          "want": "refused [no_embedded_signature] []"
+        }
+      },
+      "pinned": false,
+      "reproduced": 28,
+      "scored_by": "board",
+      "seconds": 0.1,
+      "status": "ran"
+    },
+    {
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
+      "corpus": "nenrin-trace-bind-v0",
+      "exit": 0,
+      "expected_total": 28,
+      "implementation": "hs-nenrin-go",
+      "mode": "rerun",
+      "of": 28,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "bind_acted_at_fraction": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bind_extra_member": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bind_other_relation": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bind_schema_other": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [bind_schema] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [bind_schema] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bind_sig_unpadded": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bind_signature_without_context": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [bind_signature_invalid] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [bind_signature_invalid] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bind_signed_by_other_key": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [bind_signature_invalid] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [bind_signature_invalid] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bind_states_other_thumbprint": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [trace_key_thumbprint_mismatch] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [trace_key_thumbprint_mismatch] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bind_uppercase_sha": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "binder_not_pinned": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [binder_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [binder_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bound_bernstein_registered_key": {
+          "ok": true,
+          "reason": null,
+          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bound_iat_300s_after_act": {
+          "ok": true,
+          "reason": null,
+          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bound_max_age_zero_same_second": {
+          "ok": true,
+          "reason": null,
+          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bound_stale_allowed_by_policy": {
+          "ok": true,
+          "reason": null,
+          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bound_summit_registered_key": {
+          "ok": true,
+          "reason": null,
+          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "bound_trace_library_record": {
+          "ok": true,
+          "reason": null,
+          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "policy_binder_keys_not_list": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [policy_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [policy_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "policy_max_age_negative": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [policy_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [policy_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "record_changed_after_bind": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [record_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [record_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "record_lone_surrogate": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [lone_surrogate] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [lone_surrogate] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "three_independent_failures": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [binder_not_pinned,trace_key_not_pinned,trace_stale_at_act] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [binder_not_pinned,trace_key_not_pinned,trace_stale_at_act] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "trace_claim_tampered": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [trace:signature_invalid,trace_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [trace:signature_invalid,trace_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "trace_enveloped": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [trace:enveloped_form] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [trace:enveloped_form] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "trace_issued_after_act": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [trace:iat_in_future] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [trace:iat_in_future] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "trace_key_not_pinned": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [trace_key_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [trace_key_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "trace_stale_at_act": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [trace_stale_at_act] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [trace_stale_at_act] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "trace_unsafe_integer": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [unsafe_integer] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [unsafe_integer] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "trace_unsigned_level0": {
+          "ok": true,
+          "reason": null,
+          "result": "not_bound [trace:no_embedded_signature] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "not_bound [trace:no_embedded_signature] [acted_at_is_stated,trace_claims_not_appraised]"
+        }
+      },
+      "pinned": false,
+      "reproduced": 28,
+      "scored_by": "board",
+      "seconds": 0.1,
+      "status": "ran"
+    },
+    {
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
+      "corpus": "nenrin-trace-span-v0",
+      "exit": 0,
+      "expected_total": 16,
+      "implementation": "hs-nenrin-go",
+      "mode": "rerun",
+      "of": 16,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "span_attributes_of_another_bind": {
+          "ok": true,
+          "reason": null,
+          "result": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256,span_attribute_mismatch:nenrin.trace.key_thumbprint,span_attribute_mismatch:nenrin.trace.sha256] [acted_at_is_stated,trace_claims_not_appr...",
+          "want": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256,span_attribute_mismatch:nenrin.trace.key_thumbprint,span_attribute_mismatch:nenrin.trace.sha256] [acted_at_is_stated,trace_claims_not_appr..."
+        },
+        "span_bound_bernstein_registered_key": {
+          "ok": true,
+          "reason": null,
+          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_bound_iat_300s_after_act": {
+          "ok": true,
+          "reason": null,
+          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_bound_max_age_zero_same_second": {
+          "ok": true,
+          "reason": null,
+          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_bound_stale_allowed_by_policy": {
+          "ok": true,
+          "reason": null,
+          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_bound_summit_registered_key": {
+          "ok": true,
+          "reason": null,
+          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_bound_trace_library_record": {
+          "ok": true,
+          "reason": null,
+          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_correct_but_binder_not_pinned": {
+          "ok": true,
+          "reason": null,
+          "result": "span_not_bound [binder_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_not_bound [binder_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_correct_but_trace_tampered": {
+          "ok": true,
+          "reason": null,
+          "result": "span_not_bound [trace:signature_invalid,trace_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_not_bound [trace:signature_invalid,trace_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_empty": {
+          "ok": true,
+          "reason": null,
+          "result": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256,span_attribute_mismatch:nenrin.otel.schema,span_attribute_mismatch:nenrin.record.sha256,span_attribute_mismatch:nenrin.trace.key_thumbprin...",
+          "want": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256,span_attribute_mismatch:nenrin.otel.schema,span_attribute_mismatch:nenrin.record.sha256,span_attribute_mismatch:nenrin.trace.key_thumbprin..."
+        },
+        "span_numeric_value": {
+          "ok": true,
+          "reason": null,
+          "result": "span_not_bound [span_attribute_mismatch:nenrin.otel.schema] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_not_bound [span_attribute_mismatch:nenrin.otel.schema] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_other_schema": {
+          "ok": true,
+          "reason": null,
+          "result": "span_not_bound [span_attribute_mismatch:nenrin.otel.schema] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_not_bound [span_attribute_mismatch:nenrin.otel.schema] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_record_sha_swapped": {
+          "ok": true,
+          "reason": null,
+          "result": "span_not_bound [span_attribute_mismatch:nenrin.record.sha256] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_not_bound [span_attribute_mismatch:nenrin.record.sha256] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_thumbprint_case_changed": {
+          "ok": true,
+          "reason": null,
+          "result": "span_not_bound [span_attribute_mismatch:nenrin.trace.key_thumbprint] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_not_bound [span_attribute_mismatch:nenrin.trace.key_thumbprint] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_url_points_elsewhere": {
+          "ok": true,
+          "reason": null,
+          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
+        },
+        "span_without_bind_sha": {
+          "ok": true,
+          "reason": null,
+          "result": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256] [acted_at_is_stated,trace_claims_not_appraised]",
+          "want": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256] [acted_at_is_stated,trace_claims_not_appraised]"
+        }
+      },
+      "pinned": false,
+      "reproduced": 16,
+      "scored_by": "board",
+      "seconds": 0.1,
+      "status": "ran"
+    },
+    {
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
+      "corpus": "nenrin-interop-v0",
+      "exit": 0,
+      "expected_total": 5,
+      "implementation": "hs-nenrin-pypi",
+      "mode": "rerun",
+      "of": 5,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "broken_chain": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [delegation_chain_broken] [evidence_bound_unchecked,no_digest_link]",
+          "want": "refused [delegation_chain_broken] [evidence_bound_unchecked,no_digest_link]"
+        },
+        "disagreement": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked,witness_disagreement]",
+          "want": "accepted [] [evidence_bound_unchecked,witness_disagreement]"
+        },
+        "equivocation": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_equivocation] [evidence_bound_unchecked]",
+          "want": "refused [execution_equivocation] [evidence_bound_unchecked]"
+        },
+        "forged_signature": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [delegation_observation_invalid] [evidence_bound_unchecked]",
+          "want": "refused [delegation_observation_invalid] [evidence_bound_unchecked]"
+        },
+        "pass": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked]",
+          "want": "accepted [] [evidence_bound_unchecked]"
+        }
+      },
+      "pinned": false,
+      "reproduced": 5,
+      "scored_by": "board",
+      "seconds": 0.1,
+      "status": "ran"
+    },
+    {
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
+      "corpus": "nenrin-interop-v0.1",
+      "exit": 0,
+      "expected_total": 13,
+      "implementation": "hs-nenrin-pypi",
+      "mode": "rerun",
+      "of": 13,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "evidence_malformed": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [evidence_invalid] []",
+          "want": "refused [evidence_invalid] []"
+        },
+        "incomplete_pair": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_incomplete_pair] []",
+          "want": "refused [execution_incomplete_pair] []"
+        },
+        "linkage_unpresented": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [linkage_receipt_mismatch] [evidence_bound_unchecked]",
+          "want": "refused [linkage_receipt_mismatch] [evidence_bound_unchecked]"
+        },
+        "linkage_unreconciled": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [linkage_receipt_mismatch] [evidence_bound_unchecked]",
+          "want": "refused [linkage_receipt_mismatch] [evidence_bound_unchecked]"
+        },
+        "non_utc_timestamp": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
+          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
+        },
+        "preflight_invalid": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]",
+          "want": "refused [preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]"
+        },
+        "preflight_signature_invalid": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [preflight_signature_invalid] [evidence_bound_unchecked]",
+          "want": "refused [preflight_signature_invalid] [evidence_bound_unchecked]"
+        },
+        "preflight_without_grant": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [preflight_without_grant] [no_execution_records]",
+          "want": "refused [preflight_without_grant] [no_execution_records]"
+        },
+        "provider_sig_invalid": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
+          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
+        },
+        "self_authorized": {
+          "ok": true,
+          "reason": null,
+          "result": "accepted [] [evidence_bound_unchecked,self_authorized]",
+          "want": "accepted [] [evidence_bound_unchecked,self_authorized]"
+        },
+        "task_id_mismatch": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [task_id_mismatch] [evidence_bound_unchecked]",
+          "want": "refused [task_id_mismatch] [evidence_bound_unchecked]"
+        },
+        "task_id_missing": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [task_id_mismatch,task_id_missing] [evidence_bound_unchecked]",
+          "want": "refused [task_id_mismatch,task_id_missing] [evidence_bound_unchecked]"
+        },
+        "witness_is_party": {
+          "ok": true,
+          "reason": null,
+          "result": "refused [delegation_observation_invalid] [evidence_bound_unchecked]",
+          "want": "refused [delegation_observation_invalid] [evidence_bound_unchecked]"
+        }
+      },
+      "pinned": false,
+      "reproduced": 13,
+      "scored_by": "board",
+      "seconds": 0.2,
+      "status": "ran"
+    },
+    {
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
+      "corpus": "nenrin-interop-v0.2-edge",
+      "exit": 0,
+      "expected_total": 36,
+      "implementation": "hs-nenrin-pypi",
       "mode": "rerun",
       "of": 36,
       "ours": true,
@@ -1920,1075 +2983,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
-      "corpus": "nenrin-interop-v0.2-action-presence",
-      "exit": 0,
-      "expected_total": 9,
-      "implementation": "hs-nenrin-go",
-      "mode": "rerun",
-      "of": 9,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "action_empty_object_accepted": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked]",
-          "want": "accepted [] [evidence_bound_unchecked]"
-        },
-        "action_empty_string": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "action_false": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "action_missing": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "action_null": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "action_zero": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "intent_action_missing": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]",
-          "want": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]"
-        },
-        "intent_action_null": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]",
-          "want": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]"
-        },
-        "intent_action_zero": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]",
-          "want": "refused [execution_invalid,preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]"
-        }
-      },
-      "pinned": false,
-      "reproduced": 9,
-      "scored_by": "board",
-      "seconds": 0.1,
-      "status": "ran"
-    },
-    {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
-      "corpus": "nenrin-interop-v0.3-survivors",
-      "exit": 0,
-      "expected_total": 9,
-      "implementation": "hs-nenrin-go",
-      "mode": "rerun",
-      "of": 9,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "p00_base": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "accepted [] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "p01_caller_sig_bit_flipped": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "p02_grant_signed_by_provider_key": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "p03_grant_ref_not_recomputing": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "p04_receipt_id_not_recomputing": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "p05_receipt_names_other_grant": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "p06_hour_24_inside_window": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "p07_executed_after_not_after": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "p08_receipt_from_unauthorized_provider": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
-        }
-      },
-      "pinned": false,
-      "reproduced": 9,
-      "scored_by": "board",
-      "seconds": 0.1,
-      "status": "ran"
-    },
-    {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
-      "corpus": "nenrin-interop-v0.3-own-proto",
-      "exit": 0,
-      "expected_total": 7,
-      "implementation": "hs-nenrin-go",
-      "mode": "rerun",
-      "of": 7,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "q00_base": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "accepted [] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "q01_own_proto_in_grant": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,execution_signature_invalid,preflight_invalid] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid,execution_signature_invalid,preflight_invalid] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "q02_own_proto_in_receipt": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid,execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "q03_own_proto_in_intent": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [preflight_invalid,preflight_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [preflight_invalid,preflight_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "q04_audit_note_in_grant": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,execution_signature_invalid,preflight_invalid] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid,execution_signature_invalid,preflight_invalid] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "q05_audit_note_in_receipt": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid,execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [execution_invalid,execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked,no_delegation_observations]"
-        },
-        "q06_audit_note_in_intent": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [preflight_invalid,preflight_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]",
-          "want": "refused [preflight_invalid,preflight_signature_invalid] [evidence_bound_unchecked,no_delegation_observations]"
-        }
-      },
-      "pinned": false,
-      "reproduced": 7,
-      "scored_by": "board",
-      "seconds": 0.1,
-      "status": "ran"
-    },
-    {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
-      "corpus": "nenrin-trace-intake-v0",
-      "exit": 0,
-      "expected_total": 28,
-      "implementation": "hs-nenrin-go",
-      "mode": "rerun",
-      "of": 28,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "canonicalization__01-non-ascii-values": {
-          "ok": true,
-          "reason": null,
-          "result": "pinnable [] []",
-          "want": "pinnable [] []"
-        },
-        "canonicalization__02-non-bmp-values": {
-          "ok": true,
-          "reason": null,
-          "result": "pinnable [] []",
-          "want": "pinnable [] []"
-        },
-        "canonicalization__03-utf16-key-order": {
-          "ok": true,
-          "reason": null,
-          "result": "pinnable [] []",
-          "want": "pinnable [] []"
-        },
-        "canonicalization__04-utf16-key-order-nested": {
-          "ok": true,
-          "reason": null,
-          "result": "pinnable [] []",
-          "want": "pinnable [] []"
-        },
-        "invalid_canonical_integer_out_of_range": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [unsafe_integer] []",
-          "want": "refused [unsafe_integer] []"
-        },
-        "invalid_canonical_lone_surrogate": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [lone_surrogate] []",
-          "want": "refused [lone_surrogate] []"
-        },
-        "invalid_canonical_non_finite_float": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [non_finite_number] []",
-          "want": "refused [non_finite_number] []"
-        },
-        "invalid_canonical_plain_trace": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [unsafe_integer] []",
-          "want": "refused [unsafe_integer] []"
-        },
-        "invalid_missing_runtime": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [missing_required] []",
-          "want": "refused [missing_required] []"
-        },
-        "invalid_wrong_profile": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [unsupported_profile] []",
-          "want": "refused [unsupported_profile] []"
-        },
-        "policy-resolution__01-no-policy-uri": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__02-resolved-and-matches": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__03-digest-mismatch-minimal-mutation": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__04-digest-mismatch-different-object": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__05-referent-unreachable-no-route": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__06-resolved-and-matches-sha384": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__07-digest-bound-to-other-referent": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__08-policy-uri-is-a-relative-reference": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__09-sha384-bound-to-other-referent": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__10-policy-uri-carries-a-space": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "policy-resolution__11-referent-unreachable-route-fails": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "signed_delegated_hop": {
-          "ok": true,
-          "reason": null,
-          "result": "pinnable [] []",
-          "want": "pinnable [] []"
-        },
-        "signed_root": {
-          "ok": true,
-          "reason": null,
-          "result": "pinnable [] []",
-          "want": "pinnable [] []"
-        },
-        "valid_appraisal_full": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "valid_cmcp_runtime": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [enveloped_form] []",
-          "want": "refused [enveloped_form] []"
-        },
-        "valid_level0": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "valid_level0_with_transcript": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        },
-        "valid_openshell_import": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [no_embedded_signature] []",
-          "want": "refused [no_embedded_signature] []"
-        }
-      },
-      "pinned": false,
-      "reproduced": 28,
-      "scored_by": "board",
-      "seconds": 0.1,
-      "status": "ran"
-    },
-    {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
-      "corpus": "nenrin-trace-bind-v0",
-      "exit": 0,
-      "expected_total": 28,
-      "implementation": "hs-nenrin-go",
-      "mode": "rerun",
-      "of": 28,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "bind_acted_at_fraction": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bind_extra_member": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bind_other_relation": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bind_schema_other": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [bind_schema] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [bind_schema] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bind_sig_unpadded": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bind_signature_without_context": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [bind_signature_invalid] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [bind_signature_invalid] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bind_signed_by_other_key": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [bind_signature_invalid] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [bind_signature_invalid] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bind_states_other_thumbprint": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [trace_key_thumbprint_mismatch] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [trace_key_thumbprint_mismatch] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bind_uppercase_sha": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [bind_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "binder_not_pinned": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [binder_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [binder_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bound_bernstein_registered_key": {
-          "ok": true,
-          "reason": null,
-          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bound_iat_300s_after_act": {
-          "ok": true,
-          "reason": null,
-          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bound_max_age_zero_same_second": {
-          "ok": true,
-          "reason": null,
-          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bound_stale_allowed_by_policy": {
-          "ok": true,
-          "reason": null,
-          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bound_summit_registered_key": {
-          "ok": true,
-          "reason": null,
-          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "bound_trace_library_record": {
-          "ok": true,
-          "reason": null,
-          "result": "bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "policy_binder_keys_not_list": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [policy_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [policy_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "policy_max_age_negative": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [policy_malformed] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [policy_malformed] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "record_changed_after_bind": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [record_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [record_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "record_lone_surrogate": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [lone_surrogate] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [lone_surrogate] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "three_independent_failures": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [binder_not_pinned,trace_key_not_pinned,trace_stale_at_act] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [binder_not_pinned,trace_key_not_pinned,trace_stale_at_act] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "trace_claim_tampered": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [trace:signature_invalid,trace_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [trace:signature_invalid,trace_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "trace_enveloped": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [trace:enveloped_form] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [trace:enveloped_form] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "trace_issued_after_act": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [trace:iat_in_future] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [trace:iat_in_future] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "trace_key_not_pinned": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [trace_key_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [trace_key_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "trace_stale_at_act": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [trace_stale_at_act] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [trace_stale_at_act] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "trace_unsafe_integer": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [unsafe_integer] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [unsafe_integer] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "trace_unsigned_level0": {
-          "ok": true,
-          "reason": null,
-          "result": "not_bound [trace:no_embedded_signature] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "not_bound [trace:no_embedded_signature] [acted_at_is_stated,trace_claims_not_appraised]"
-        }
-      },
-      "pinned": false,
-      "reproduced": 28,
-      "scored_by": "board",
-      "seconds": 0.1,
-      "status": "ran"
-    },
-    {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
-      "corpus": "nenrin-trace-span-v0",
-      "exit": 0,
-      "expected_total": 16,
-      "implementation": "hs-nenrin-go",
-      "mode": "rerun",
-      "of": 16,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "span_attributes_of_another_bind": {
-          "ok": true,
-          "reason": null,
-          "result": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256,span_attribute_mismatch:nenrin.trace.key_thumbprint,span_attribute_mismatch:nenrin.trace.sha256] [acted_at_is_stated,trace_claims_not_appr...",
-          "want": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256,span_attribute_mismatch:nenrin.trace.key_thumbprint,span_attribute_mismatch:nenrin.trace.sha256] [acted_at_is_stated,trace_claims_not_appr..."
-        },
-        "span_bound_bernstein_registered_key": {
-          "ok": true,
-          "reason": null,
-          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_bound_iat_300s_after_act": {
-          "ok": true,
-          "reason": null,
-          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_bound_max_age_zero_same_second": {
-          "ok": true,
-          "reason": null,
-          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_bound_stale_allowed_by_policy": {
-          "ok": true,
-          "reason": null,
-          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_bound_summit_registered_key": {
-          "ok": true,
-          "reason": null,
-          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_bound_trace_library_record": {
-          "ok": true,
-          "reason": null,
-          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_correct_but_binder_not_pinned": {
-          "ok": true,
-          "reason": null,
-          "result": "span_not_bound [binder_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_not_bound [binder_not_pinned] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_correct_but_trace_tampered": {
-          "ok": true,
-          "reason": null,
-          "result": "span_not_bound [trace:signature_invalid,trace_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_not_bound [trace:signature_invalid,trace_sha_mismatch] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_empty": {
-          "ok": true,
-          "reason": null,
-          "result": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256,span_attribute_mismatch:nenrin.otel.schema,span_attribute_mismatch:nenrin.record.sha256,span_attribute_mismatch:nenrin.trace.key_thumbprin...",
-          "want": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256,span_attribute_mismatch:nenrin.otel.schema,span_attribute_mismatch:nenrin.record.sha256,span_attribute_mismatch:nenrin.trace.key_thumbprin..."
-        },
-        "span_numeric_value": {
-          "ok": true,
-          "reason": null,
-          "result": "span_not_bound [span_attribute_mismatch:nenrin.otel.schema] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_not_bound [span_attribute_mismatch:nenrin.otel.schema] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_other_schema": {
-          "ok": true,
-          "reason": null,
-          "result": "span_not_bound [span_attribute_mismatch:nenrin.otel.schema] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_not_bound [span_attribute_mismatch:nenrin.otel.schema] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_record_sha_swapped": {
-          "ok": true,
-          "reason": null,
-          "result": "span_not_bound [span_attribute_mismatch:nenrin.record.sha256] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_not_bound [span_attribute_mismatch:nenrin.record.sha256] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_thumbprint_case_changed": {
-          "ok": true,
-          "reason": null,
-          "result": "span_not_bound [span_attribute_mismatch:nenrin.trace.key_thumbprint] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_not_bound [span_attribute_mismatch:nenrin.trace.key_thumbprint] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_url_points_elsewhere": {
-          "ok": true,
-          "reason": null,
-          "result": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_bound [] [acted_at_is_stated,trace_claims_not_appraised]"
-        },
-        "span_without_bind_sha": {
-          "ok": true,
-          "reason": null,
-          "result": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256] [acted_at_is_stated,trace_claims_not_appraised]",
-          "want": "span_not_bound [span_attribute_mismatch:nenrin.bind.sha256] [acted_at_is_stated,trace_claims_not_appraised]"
-        }
-      },
-      "pinned": false,
-      "reproduced": 16,
-      "scored_by": "board",
-      "seconds": 0.1,
-      "status": "ran"
-    },
-    {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
-      "corpus": "nenrin-interop-v0",
-      "exit": 0,
-      "expected_total": 5,
-      "implementation": "hs-nenrin-pypi",
-      "mode": "rerun",
-      "of": 5,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "broken_chain": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [delegation_chain_broken] [evidence_bound_unchecked,no_digest_link]",
-          "want": "refused [delegation_chain_broken] [evidence_bound_unchecked,no_digest_link]"
-        },
-        "disagreement": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked,witness_disagreement]",
-          "want": "accepted [] [evidence_bound_unchecked,witness_disagreement]"
-        },
-        "equivocation": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_equivocation] [evidence_bound_unchecked]",
-          "want": "refused [execution_equivocation] [evidence_bound_unchecked]"
-        },
-        "forged_signature": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [delegation_observation_invalid] [evidence_bound_unchecked]",
-          "want": "refused [delegation_observation_invalid] [evidence_bound_unchecked]"
-        },
-        "pass": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked]",
-          "want": "accepted [] [evidence_bound_unchecked]"
-        }
-      },
-      "pinned": false,
-      "reproduced": 5,
-      "scored_by": "board",
-      "seconds": 0.2,
-      "status": "ran"
-    },
-    {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
-      "corpus": "nenrin-interop-v0.1",
-      "exit": 0,
-      "expected_total": 13,
-      "implementation": "hs-nenrin-pypi",
-      "mode": "rerun",
-      "of": 13,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "evidence_malformed": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [evidence_invalid] []",
-          "want": "refused [evidence_invalid] []"
-        },
-        "incomplete_pair": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_incomplete_pair] []",
-          "want": "refused [execution_incomplete_pair] []"
-        },
-        "linkage_unpresented": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [linkage_receipt_mismatch] [evidence_bound_unchecked]",
-          "want": "refused [linkage_receipt_mismatch] [evidence_bound_unchecked]"
-        },
-        "linkage_unreconciled": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [linkage_receipt_mismatch] [evidence_bound_unchecked]",
-          "want": "refused [linkage_receipt_mismatch] [evidence_bound_unchecked]"
-        },
-        "non_utc_timestamp": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "preflight_invalid": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]",
-          "want": "refused [preflight_invalid] [declared_executed_divergence,evidence_bound_unchecked]"
-        },
-        "preflight_signature_invalid": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [preflight_signature_invalid] [evidence_bound_unchecked]",
-          "want": "refused [preflight_signature_invalid] [evidence_bound_unchecked]"
-        },
-        "preflight_without_grant": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [preflight_without_grant] [no_execution_records]",
-          "want": "refused [preflight_without_grant] [no_execution_records]"
-        },
-        "provider_sig_invalid": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "self_authorized": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked,self_authorized]",
-          "want": "accepted [] [evidence_bound_unchecked,self_authorized]"
-        },
-        "task_id_mismatch": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [task_id_mismatch] [evidence_bound_unchecked]",
-          "want": "refused [task_id_mismatch] [evidence_bound_unchecked]"
-        },
-        "task_id_missing": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [task_id_mismatch,task_id_missing] [evidence_bound_unchecked]",
-          "want": "refused [task_id_mismatch,task_id_missing] [evidence_bound_unchecked]"
-        },
-        "witness_is_party": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [delegation_observation_invalid] [evidence_bound_unchecked]",
-          "want": "refused [delegation_observation_invalid] [evidence_bound_unchecked]"
-        }
-      },
-      "pinned": false,
-      "reproduced": 13,
-      "scored_by": "board",
-      "seconds": 0.2,
-      "status": "ran"
-    },
-    {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
-      "corpus": "nenrin-interop-v0.2-edge",
-      "exit": 0,
-      "expected_total": 36,
-      "implementation": "hs-nenrin-pypi",
-      "mode": "rerun",
-      "of": 36,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "evidence_empty_array": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [evidence_invalid] []",
-          "want": "refused [evidence_invalid] []"
-        },
-        "evidence_empty_object": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [evidence_invalid] []",
-          "want": "refused [evidence_invalid] []"
-        },
-        "evidence_zero": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [no_evidence_bound]",
-          "want": "accepted [] [no_evidence_bound]"
-        },
-        "grant_key_not_object": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_incomplete_pair,execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_incomplete_pair,execution_invalid] [evidence_bound_unchecked]"
-        },
-        "intent_key_not_object": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [preflight_invalid] [evidence_bound_unchecked]",
-          "want": "refused [preflight_invalid] [evidence_bound_unchecked]"
-        },
-        "key_identity_noncanonical_signbit": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "key_identity_small_order": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "key_mixed_order": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "key_order8_small_order": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "obs_element_not_object": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [delegation_observation_invalid] [evidence_bound_unchecked,no_digest_link]",
-          "want": "refused [delegation_observation_invalid] [evidence_bound_unchecked,no_digest_link]"
-        },
-        "obs_nonobject_with_valid": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [delegation_observation_invalid] [evidence_bound_unchecked]",
-          "want": "refused [delegation_observation_invalid] [evidence_bound_unchecked]"
-        },
-        "outcome_not_object": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [no_evidence_bound]",
-          "want": "accepted [] [no_evidence_bound]"
-        },
-        "prev_absent_seq0": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [delegation_chain_broken] [evidence_bound_unchecked]",
-          "want": "refused [delegation_chain_broken] [evidence_bound_unchecked]"
-        },
-        "receipt_key_not_object": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "receipts_element_not_object": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_incomplete_pair,execution_invalid] []",
-          "want": "refused [execution_incomplete_pair,execution_invalid] []"
-        },
-        "require_signatures_false": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked]",
-          "want": "accepted [] [evidence_bound_unchecked]"
-        },
-        "require_signatures_zero": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "seq_duplicate_same_verdict": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked]",
-          "want": "accepted [] [evidence_bound_unchecked]"
-        },
-        "seq_not_integer": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [delegation_chain_broken] [evidence_bound_unchecked]",
-          "want": "refused [delegation_chain_broken] [evidence_bound_unchecked]"
-        },
-        "sig_canonical_ok": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked]",
-          "want": "accepted [] [evidence_bound_unchecked]"
-        },
-        "sig_missing_padding": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "sig_noncanonical_trailing_bits": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "sig_trailing_newline": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "sig_urlsafe_alphabet": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "sig_whitespace": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]",
-          "want": "refused [execution_signature_invalid,execution_unreconciled] [evidence_bound_unchecked]"
-        },
-        "ts_fraction_truncation_ok": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked]",
-          "want": "accepted [] [evidence_bound_unchecked]"
-        },
-        "ts_hour_24": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "ts_impossible_day": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "ts_lowercase_tz": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "ts_offset": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "ts_real_day_ok": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked]",
-          "want": "accepted [] [evidence_bound_unchecked]"
-        },
-        "ts_second_60": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "ts_trailing_newline": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "ts_year_zero": {
-          "ok": true,
-          "reason": null,
-          "result": "refused [execution_invalid] [evidence_bound_unchecked]",
-          "want": "refused [execution_invalid] [evidence_bound_unchecked]"
-        },
-        "unknown_bundle_keys": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked]",
-          "want": "accepted [] [evidence_bound_unchecked]"
-        },
-        "verdict_missing_is_distinct": {
-          "ok": true,
-          "reason": null,
-          "result": "accepted [] [evidence_bound_unchecked,witness_disagreement]",
-          "want": "accepted [] [evidence_bound_unchecked,witness_disagreement]"
-        }
-      },
-      "pinned": false,
-      "reproduced": 36,
-      "scored_by": "board",
-      "seconds": 0.4,
-      "status": "ran"
-    },
-    {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.2-action-presence",
       "exit": 0,
       "expected_total": 9,
@@ -3056,11 +3051,11 @@
       "pinned": false,
       "reproduced": 9,
       "scored_by": "board",
-      "seconds": 0.2,
+      "seconds": 0.1,
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.3-survivors",
       "exit": 0,
       "expected_total": 9,
@@ -3132,7 +3127,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-interop-v0.3-own-proto",
       "exit": 0,
       "expected_total": 7,
@@ -3192,7 +3187,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-trace-intake-v0",
       "exit": 0,
       "expected_total": 28,
@@ -3378,7 +3373,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-trace-bind-v0",
       "exit": 0,
       "expected_total": 28,
@@ -3564,7 +3559,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-trace-span-v0",
       "exit": 0,
       "expected_total": 16,
@@ -3678,7 +3673,7 @@
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "nenrin-trace-intake-v0",
       "exit": 0,
       "expected_total": 28,
@@ -3860,7 +3855,7 @@
       "pinned": false,
       "reproduced": 28,
       "scored_by": "board",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "status": "ran"
     },
     {
@@ -3913,7 +3908,7 @@
       "pinned": false,
       "reproduced": 36,
       "scored_by": "implementation",
-      "seconds": 0.5,
+      "seconds": 0.4,
       "status": "ran",
       "stdout_sha256": "021478294fa83a94a2dc7aef8e77830b1eace07cbea7cef9a67ff720e25f386e"
     },
@@ -4292,7 +4287,7 @@
       "pinned": false,
       "reproduced": 36,
       "scored_by": "board",
-      "seconds": 0.5,
+      "seconds": 0.4,
       "status": "ran"
     },
     {
@@ -4309,7 +4304,7 @@
       "pinned": false,
       "reproduced": 9,
       "scored_by": "implementation",
-      "seconds": 0.2,
+      "seconds": 0.1,
       "status": "ran",
       "stdout_sha256": "72cc15341d9fa93b42494cd856143c855175a35d5996c03cd9342cfdd769dd78"
     },
@@ -4382,7 +4377,7 @@
       "pinned": false,
       "reproduced": 9,
       "scored_by": "board",
-      "seconds": 0.2,
+      "seconds": 0.1,
       "status": "ran"
     },
     {
@@ -4526,7 +4521,7 @@
       "pinned": false,
       "reproduced": 13,
       "scored_by": "board",
-      "seconds": 0.5,
+      "seconds": 0.4,
       "status": "ran"
     },
     {
@@ -4760,7 +4755,7 @@
       "pinned": false,
       "reproduced": 36,
       "scored_by": "board",
-      "seconds": 1.1,
+      "seconds": 0.9,
       "status": "ran"
     },
     {
@@ -4955,7 +4950,7 @@
       "pinned": false,
       "reproduced": 9,
       "scored_by": "implementation",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "status": "ran",
       "stdout_sha256": "e3f642d81ab22703d58821a9e9502724e00b1e603ccfa70987445465f7d33b59"
     },
@@ -5055,11 +5050,11 @@
       "pinned": false,
       "reproduced": 9,
       "scored_by": "board",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "status": "ran"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "musubi-approval-v2",
       "exit": 0,
       "expected_total": 9,
@@ -5123,7 +5118,7 @@
       "stdout_sha256": "e3f642d81ab22703d58821a9e9502724e00b1e603ccfa70987445465f7d33b59"
     },
     {
-      "commit": "dc4e25b04d8323795117fc85e94fa9f44469590f",
+      "commit": "b2643aa1dce5dd14c206e14e6bcc6e2d8036fe72",
       "corpus": "musubi-approval-v2",
       "exit": 0,
       "expected_total": 9,
@@ -5222,7 +5217,7 @@
       "status": "ran"
     },
     {
-      "commit": "e81ce93aa0c0075e1955308cce71702d247ffbf6",
+      "commit": "9be1b602fd4fa8f913d005151650b5d93a48147a",
       "corpus": "a2a-card-sign-v01/s3-unknown-fields (unknown-retain)",
       "exit": 0,
       "expected_total": 13,
@@ -5293,7 +5288,7 @@
       "stdout_sha256": "c20aeb271eb52ccd54b5bea5b1fe107db16d894eda4f50a22d1b332895c498e4"
     },
     {
-      "commit": "e81ce93aa0c0075e1955308cce71702d247ffbf6",
+      "commit": "9be1b602fd4fa8f913d005151650b5d93a48147a",
       "corpus": "a2a-card-sign-v01/s4-dual-name",
       "exit": 0,
       "expected_total": 5,
@@ -5332,7 +5327,7 @@
       "stdout_sha256": "bf88276f294a4815a0a88d888b87a8b744fcae33710dcfef6ce2f6042112c93b"
     },
     {
-      "commit": "af9622b7c0a6bd94bb6a89edd3ba3db1fefc96a8",
+      "commit": "84f65ee712c9c73728f10ce14980e1178caff20e",
       "corpus": "a2a-card-sign-v01/s0-control",
       "exit": 0,
       "expected_total": 10,
@@ -5345,9 +5340,9 @@
       "pinned": false,
       "reproduced": 10,
       "scored_by": "implementation",
-      "seconds": 1.9,
+      "seconds": 1.6,
       "status": "ran",
-      "stdout_sha256": "e173149ae4a7d07bf2a0a59558af27878c827af0bd7e82bda6c485ccd7a63e9f"
+      "stdout_sha256": "9b1781e2b9299adb3e2d7e29ce949b681ed28362fa62c1ba6941ac870d80cac8"
     },
     {
       "commit": "0016e8e4bb226788e124c70f2a07796a9f503712",
@@ -5604,7 +5599,7 @@
       "pinned": false,
       "reproduced": 9,
       "scored_by": "board",
-      "seconds": 3.3,
+      "seconds": 2.8,
       "status": "ran"
     },
     {
@@ -5970,7 +5965,7 @@
         }
       },
       "pinned": true,
-      "report_sha256": "01dad64d2627da576daec83eac93af8b0ba79386d0c21dc6a5a0ee7de3b8c566",
+      "report_sha256": "656e210b5bc46cdf48c3b9f1e127f21a1e5cb9405dd097f025fea10cf91fb3e0",
       "reproduced": 3,
       "scored_by": "board",
       "seconds": 0.1,
@@ -6339,10 +6334,10 @@
         }
       },
       "pinned": true,
-      "report_sha256": "fd9011dd9c50a5ddeec3ac32dc149ea479ef0f77c10fd7b680fc333c1b508743",
+      "report_sha256": "0dde04de6a60c0e1b3a1e61634c6badd4c22625ebfc7b7042b8b89d9f2b24468",
       "reproduced": 3,
       "scored_by": "board",
-      "seconds": 3.6,
+      "seconds": 3.2,
       "status": "ran"
     }
   ],
