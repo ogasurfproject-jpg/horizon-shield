@@ -1,12 +1,12 @@
 {
   "schema": "hs-status-v0",
-  "generated_at": "2026-12-01T02:36:19.569Z",
+  "generated_at": "2026-12-01T21:32:17.403Z",
   "measured_from": "one GitHub Actions hosted runner per run (GitHub does not say where; usually the United States)",
   "cadence": "every endpoint once an hour, one after another",
   "timeout_ms": 20000,
   "history_days": 30,
   "percentile_method": "nearest rank over the last 7 days of tools/call (or GET) latencies; timeouts count at the timeout",
-  "rows_in_history": 98,
+  "rows_in_history": 96,
   "endpoints": [
     {
       "id": "hs-mcp",
@@ -14,10 +14,10 @@
       "url": "https://mcp.horizonshield.dev/mcp",
       "tool": "get_price_range",
       "last": {
-        "at": "2026-12-01T02:36:19.569Z",
+        "at": "2026-12-01T21:32:17.403Z",
         "ok": true,
         "error": null,
-        "call_ms": 511
+        "call_ms": 482
       },
       "reach_24h_pct": 100,
       "reach_24h": {
@@ -34,13 +34,13 @@
         "ok": 19,
         "of": 19
       },
-      "call_p50_ms_7d": 504,
+      "call_p50_ms_7d": 499,
       "call_p95_ms_7d": 734,
       "server_name": "horizon-shield",
       "server_version": "1.1.0",
       "protocol_version": "2025-06-18",
       "tool_count": 15,
-      "last_initialize_ms": 297
+      "last_initialize_ms": 342
     },
     {
       "id": "ccdb",
@@ -48,10 +48,10 @@
       "url": "https://ccdb.horizonshield.dev/mcp",
       "tool": "search_jccdb_items",
       "last": {
-        "at": "2026-12-01T02:36:19.569Z",
+        "at": "2026-12-01T21:32:17.403Z",
         "ok": true,
         "error": null,
-        "call_ms": 1968
+        "call_ms": 1687
       },
       "reach_24h_pct": 100,
       "reach_24h": {
@@ -68,13 +68,13 @@
         "ok": 19,
         "of": 19
       },
-      "call_p50_ms_7d": 2154,
+      "call_p50_ms_7d": 2123,
       "call_p95_ms_7d": 9743,
       "server_name": "horizon-shield-construction-cost-data",
       "server_version": "1.0.0",
       "protocol_version": "2025-06-18",
       "tool_count": 15,
-      "last_initialize_ms": 162
+      "last_initialize_ms": 174
     },
     {
       "id": "gate",
@@ -82,10 +82,10 @@
       "url": "https://gate.horizonshield.dev/mcp",
       "tool": "get_conditions",
       "last": {
-        "at": "2026-12-01T02:36:19.569Z",
+        "at": "2026-12-01T21:32:17.403Z",
         "ok": true,
         "error": null,
-        "call_ms": 40
+        "call_ms": 47
       },
       "reach_24h_pct": 100,
       "reach_24h": {
@@ -108,7 +108,7 @@
       "server_version": "0.4.24",
       "protocol_version": "2025-06-18",
       "tool_count": 6,
-      "last_initialize_ms": 132
+      "last_initialize_ms": 143
     },
     {
       "id": "jidec",
@@ -116,10 +116,10 @@
       "url": "https://jidec.horizonshield.dev/mcp",
       "tool": "nenrin_ledger_head",
       "last": {
-        "at": "2026-12-01T02:36:19.569Z",
+        "at": "2026-12-01T21:32:17.403Z",
         "ok": true,
         "error": null,
-        "call_ms": 3996
+        "call_ms": 3775
       },
       "reach_24h_pct": 100,
       "reach_24h": {
@@ -142,7 +142,7 @@
       "server_version": "1.4.0",
       "protocol_version": "2025-11-25",
       "tool_count": 13,
-      "last_initialize_ms": 130
+      "last_initialize_ms": 280
     },
     {
       "id": "yakumo-contractors",
@@ -150,10 +150,10 @@
       "url": "https://hearing.horizonshield.dev/mcp",
       "tool": "mall_overview",
       "last": {
-        "at": "2026-12-01T02:36:19.569Z",
+        "at": "2026-12-01T21:32:17.403Z",
         "ok": true,
         "error": null,
-        "call_ms": 822
+        "call_ms": 995
       },
       "reach_24h_pct": 100,
       "reach_24h": {
@@ -170,13 +170,13 @@
         "ok": 19,
         "of": 19
       },
-      "call_p50_ms_7d": 823,
+      "call_p50_ms_7d": 834,
       "call_p95_ms_7d": 1167,
       "server_name": "HORIZON SHIELD YAKUMO",
       "server_version": "2.3.2-rmw-20261013",
       "protocol_version": "2025-06-18",
       "tool_count": 6,
-      "last_initialize_ms": 153
+      "last_initialize_ms": 215
     },
     {
       "id": "ledger",
@@ -184,10 +184,10 @@
       "url": "https://ledger.horizonshield.dev/health",
       "tool": null,
       "last": {
-        "at": "2026-12-01T02:36:19.569Z",
+        "at": "2026-12-01T21:32:17.403Z",
         "ok": true,
         "error": null,
-        "call_ms": 318
+        "call_ms": 355
       },
       "reach_24h_pct": 100,
       "reach_24h": {
@@ -205,7 +205,7 @@
         "of": 19
       },
       "call_p50_ms_7d": 149,
-      "call_p95_ms_7d": 318,
+      "call_p95_ms_7d": 355,
       "server_name": null,
       "server_version": null,
       "protocol_version": null,
@@ -213,5 +213,5 @@
       "last_initialize_ms": null
     }
   ],
-  "status_sha256": "658d629cc2a4fb7a917738929193755fdfa40dab00756587fc0fc178a6282f43"
+  "status_sha256": "7788117e4f9193a5aba5f227c485d2d284094b286f3ad5db7a6fb0e60dbe278b"
 }
