@@ -1,25 +1,753 @@
 {
-  "drill_at": "2026-11-30T03:19:40Z",
+  "anchors": {
+    "confirmed": 348,
+    "explorers": [
+      "blockstream.info",
+      "mempool.space"
+    ],
+    "failed": [],
+    "first_block": 959118,
+    "last_block": 978009,
+    "pending": [
+      166,
+      167,
+      206,
+      249,
+      250,
+      251,
+      252,
+      253,
+      266,
+      267,
+      268,
+      269,
+      270,
+      271,
+      273,
+      274,
+      275,
+      276,
+      277,
+      278,
+      279,
+      280,
+      303,
+      304,
+      305,
+      306,
+      307,
+      314,
+      315,
+      316,
+      317,
+      318,
+      319,
+      320,
+      321,
+      333,
+      339,
+      349,
+      350,
+      353,
+      354,
+      360,
+      369,
+      372,
+      379,
+      380,
+      382,
+      383,
+      388,
+      394,
+      395,
+      396,
+      397,
+      398,
+      399,
+      402,
+      405,
+      406,
+      407,
+      408,
+      409,
+      410,
+      411,
+      412,
+      413,
+      414,
+      415,
+      416,
+      417
+    ]
+  },
+  "chain": {
+    "broken_at": null,
+    "head": "70aa3d96221d4c250f3b5150eccfad9a60ca94a364408eb64d3ab10686aeb9e4",
+    "rebuilt_through": 417,
+    "stamped_heads": [
+      {
+        "carried_by": 58,
+        "head_n": 57,
+        "result": "match"
+      },
+      {
+        "carried_by": 61,
+        "head_n": 60,
+        "result": "match"
+      },
+      {
+        "carried_by": 65,
+        "head_n": 64,
+        "result": "match"
+      },
+      {
+        "carried_by": 66,
+        "head_n": 65,
+        "result": "match"
+      },
+      {
+        "carried_by": 67,
+        "head_n": 66,
+        "result": "match"
+      },
+      {
+        "carried_by": 68,
+        "head_n": 67,
+        "result": "match"
+      },
+      {
+        "carried_by": 70,
+        "head_n": 69,
+        "result": "match"
+      },
+      {
+        "carried_by": 71,
+        "head_n": 70,
+        "result": "match"
+      },
+      {
+        "carried_by": 72,
+        "head_n": 71,
+        "result": "match"
+      },
+      {
+        "carried_by": 73,
+        "head_n": 72,
+        "result": "match"
+      },
+      {
+        "carried_by": 74,
+        "head_n": 73,
+        "result": "match"
+      },
+      {
+        "carried_by": 75,
+        "head_n": 74,
+        "result": "match"
+      },
+      {
+        "carried_by": 76,
+        "head_n": 75,
+        "result": "match"
+      },
+      {
+        "carried_by": 77,
+        "head_n": 76,
+        "result": "match"
+      },
+      {
+        "carried_by": 78,
+        "head_n": 77,
+        "result": "match"
+      },
+      {
+        "carried_by": 79,
+        "head_n": 78,
+        "result": "match"
+      },
+      {
+        "carried_by": 82,
+        "head_n": 81,
+        "result": "match"
+      },
+      {
+        "carried_by": 84,
+        "head_n": 83,
+        "result": "match"
+      },
+      {
+        "carried_by": 87,
+        "head_n": 86,
+        "result": "match"
+      },
+      {
+        "carried_by": 89,
+        "head_n": 88,
+        "result": "match"
+      },
+      {
+        "carried_by": 93,
+        "head_n": 92,
+        "result": "match"
+      },
+      {
+        "carried_by": 96,
+        "head_n": 95,
+        "result": "match"
+      },
+      {
+        "carried_by": 99,
+        "head_n": 98,
+        "result": "match"
+      },
+      {
+        "carried_by": 100,
+        "head_n": 99,
+        "result": "match"
+      },
+      {
+        "carried_by": 103,
+        "head_n": 102,
+        "result": "match"
+      },
+      {
+        "carried_by": 106,
+        "head_n": 102,
+        "result": "match"
+      },
+      {
+        "carried_by": 107,
+        "head_n": 106,
+        "result": "match"
+      },
+      {
+        "carried_by": 110,
+        "head_n": 109,
+        "result": "match"
+      },
+      {
+        "carried_by": 111,
+        "head_n": 110,
+        "result": "match"
+      },
+      {
+        "carried_by": 116,
+        "head_n": 115,
+        "result": "match"
+      },
+      {
+        "carried_by": 119,
+        "head_n": 115,
+        "result": "match"
+      },
+      {
+        "carried_by": 121,
+        "head_n": 120,
+        "result": "match"
+      },
+      {
+        "carried_by": 125,
+        "head_n": 120,
+        "result": "match"
+      },
+      {
+        "carried_by": 128,
+        "head_n": 127,
+        "result": "match"
+      },
+      {
+        "carried_by": 131,
+        "head_n": 130,
+        "result": "match"
+      },
+      {
+        "carried_by": 133,
+        "head_n": 132,
+        "result": "match"
+      },
+      {
+        "carried_by": 136,
+        "head_n": 132,
+        "result": "match"
+      },
+      {
+        "carried_by": 138,
+        "head_n": 137,
+        "result": "match"
+      },
+      {
+        "carried_by": 141,
+        "head_n": 137,
+        "result": "match"
+      },
+      {
+        "carried_by": 144,
+        "head_n": 143,
+        "result": "match"
+      },
+      {
+        "carried_by": 147,
+        "head_n": 143,
+        "result": "match"
+      },
+      {
+        "carried_by": 152,
+        "head_n": 151,
+        "result": "match"
+      },
+      {
+        "carried_by": 155,
+        "head_n": 151,
+        "result": "match"
+      },
+      {
+        "carried_by": 159,
+        "head_n": 158,
+        "result": "match"
+      },
+      {
+        "carried_by": 162,
+        "head_n": 161,
+        "result": "match"
+      },
+      {
+        "carried_by": 168,
+        "head_n": 167,
+        "result": "match"
+      },
+      {
+        "carried_by": 172,
+        "head_n": 167,
+        "result": "match"
+      },
+      {
+        "carried_by": 181,
+        "head_n": 180,
+        "result": "match"
+      },
+      {
+        "carried_by": 184,
+        "head_n": 180,
+        "result": "match"
+      },
+      {
+        "carried_by": 189,
+        "head_n": 188,
+        "result": "match"
+      },
+      {
+        "carried_by": 192,
+        "head_n": 188,
+        "result": "match"
+      },
+      {
+        "carried_by": 197,
+        "head_n": 196,
+        "result": "match"
+      },
+      {
+        "carried_by": 200,
+        "head_n": 196,
+        "result": "match"
+      },
+      {
+        "carried_by": 213,
+        "head_n": 212,
+        "result": "match"
+      },
+      {
+        "carried_by": 216,
+        "head_n": 212,
+        "result": "match"
+      },
+      {
+        "carried_by": 226,
+        "head_n": 225,
+        "result": "match"
+      },
+      {
+        "carried_by": 229,
+        "head_n": 225,
+        "result": "match"
+      },
+      {
+        "carried_by": 233,
+        "head_n": 232,
+        "result": "match"
+      },
+      {
+        "carried_by": 236,
+        "head_n": 232,
+        "result": "match"
+      },
+      {
+        "carried_by": 238,
+        "head_n": 237,
+        "result": "match"
+      },
+      {
+        "carried_by": 242,
+        "head_n": 237,
+        "result": "match"
+      },
+      {
+        "carried_by": 244,
+        "head_n": 243,
+        "result": "match"
+      },
+      {
+        "carried_by": 247,
+        "head_n": 243,
+        "result": "match"
+      },
+      {
+        "carried_by": 249,
+        "head_n": 248,
+        "result": "match"
+      },
+      {
+        "carried_by": 252,
+        "head_n": 251,
+        "result": "match"
+      },
+      {
+        "carried_by": 256,
+        "head_n": 255,
+        "result": "match"
+      },
+      {
+        "carried_by": 259,
+        "head_n": 255,
+        "result": "match"
+      },
+      {
+        "carried_by": 262,
+        "head_n": 261,
+        "result": "match"
+      },
+      {
+        "carried_by": 265,
+        "head_n": 261,
+        "result": "match"
+      },
+      {
+        "carried_by": 267,
+        "head_n": 266,
+        "result": "match"
+      },
+      {
+        "carried_by": 270,
+        "head_n": 266,
+        "result": "match"
+      },
+      {
+        "carried_by": 273,
+        "head_n": 272,
+        "result": "match"
+      },
+      {
+        "carried_by": 276,
+        "head_n": 272,
+        "result": "match"
+      },
+      {
+        "carried_by": 283,
+        "head_n": 282,
+        "result": "match"
+      },
+      {
+        "carried_by": 287,
+        "head_n": 286,
+        "result": "match"
+      },
+      {
+        "carried_by": 298,
+        "head_n": 297,
+        "result": "match"
+      },
+      {
+        "carried_by": 301,
+        "head_n": 297,
+        "result": "match"
+      },
+      {
+        "carried_by": 303,
+        "head_n": 302,
+        "result": "match"
+      },
+      {
+        "carried_by": 306,
+        "head_n": 302,
+        "result": "match"
+      },
+      {
+        "carried_by": 309,
+        "head_n": 308,
+        "result": "match"
+      },
+      {
+        "carried_by": 312,
+        "head_n": 308,
+        "result": "match"
+      },
+      {
+        "carried_by": 315,
+        "head_n": 314,
+        "result": "match"
+      },
+      {
+        "carried_by": 318,
+        "head_n": 314,
+        "result": "match"
+      },
+      {
+        "carried_by": 322,
+        "head_n": 321,
+        "result": "match"
+      },
+      {
+        "carried_by": 325,
+        "head_n": 321,
+        "result": "match"
+      },
+      {
+        "carried_by": 328,
+        "head_n": 327,
+        "result": "match"
+      },
+      {
+        "carried_by": 331,
+        "head_n": 327,
+        "result": "match"
+      },
+      {
+        "carried_by": 334,
+        "head_n": 333,
+        "result": "match"
+      },
+      {
+        "carried_by": 337,
+        "head_n": 333,
+        "result": "match"
+      },
+      {
+        "carried_by": 339,
+        "head_n": 338,
+        "result": "match"
+      },
+      {
+        "carried_by": 342,
+        "head_n": 338,
+        "result": "match"
+      },
+      {
+        "carried_by": 344,
+        "head_n": 343,
+        "result": "match"
+      },
+      {
+        "carried_by": 347,
+        "head_n": 343,
+        "result": "match"
+      },
+      {
+        "carried_by": 349,
+        "head_n": 348,
+        "result": "match"
+      },
+      {
+        "carried_by": 352,
+        "head_n": 348,
+        "result": "match"
+      },
+      {
+        "carried_by": 355,
+        "head_n": 354,
+        "result": "match"
+      },
+      {
+        "carried_by": 358,
+        "head_n": 357,
+        "result": "match"
+      },
+      {
+        "carried_by": 362,
+        "head_n": 361,
+        "result": "match"
+      },
+      {
+        "carried_by": 365,
+        "head_n": 361,
+        "result": "match"
+      },
+      {
+        "carried_by": 368,
+        "head_n": 367,
+        "result": "match"
+      },
+      {
+        "carried_by": 371,
+        "head_n": 367,
+        "result": "match"
+      },
+      {
+        "carried_by": 373,
+        "head_n": 372,
+        "result": "match"
+      },
+      {
+        "carried_by": 376,
+        "head_n": 372,
+        "result": "match"
+      },
+      {
+        "carried_by": 379,
+        "head_n": 378,
+        "result": "match"
+      },
+      {
+        "carried_by": 382,
+        "head_n": 378,
+        "result": "match"
+      },
+      {
+        "carried_by": 384,
+        "head_n": 383,
+        "result": "match"
+      },
+      {
+        "carried_by": 387,
+        "head_n": 383,
+        "result": "match"
+      },
+      {
+        "carried_by": 389,
+        "head_n": 388,
+        "result": "match"
+      },
+      {
+        "carried_by": 392,
+        "head_n": 388,
+        "result": "match"
+      },
+      {
+        "carried_by": 394,
+        "head_n": 393,
+        "result": "match"
+      },
+      {
+        "carried_by": 397,
+        "head_n": 393,
+        "result": "match"
+      },
+      {
+        "carried_by": 401,
+        "head_n": 400,
+        "result": "match"
+      },
+      {
+        "carried_by": 404,
+        "head_n": 400,
+        "result": "match"
+      },
+      {
+        "carried_by": 406,
+        "head_n": 405,
+        "result": "match"
+      },
+      {
+        "carried_by": 409,
+        "head_n": 405,
+        "result": "match"
+      },
+      {
+        "carried_by": 412,
+        "head_n": 411,
+        "result": "match"
+      },
+      {
+        "carried_by": 415,
+        "head_n": 411,
+        "result": "match"
+      }
+    ],
+    "stamped_heads_matched": 117
+  },
+  "copy": {
+    "directory": "swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f",
+    "is_todays_visit": true,
+    "kind": "latest_visit",
+    "precooked_at": null,
+    "revision": "4df2f0453317a93bba0151157b6c04b191428737",
+    "revision_age_hours": 0.0,
+    "revision_date": "2026-12-01T03:19:07+00:00",
+    "visit_date": "2026-12-01T03:19:20.489000+00:00"
+  },
+  "digests": {
+    "failed": [],
+    "ok": 417
+  },
+  "does_not_establish": [
+    "that any claim in the ledger is true",
+    "that the copy is complete past its highest entry; the newest entries may not have reached the custodian yet",
+    "that two explorers agreeing is Bitcoin consensus; check headers against your own node for that",
+    "anything about entries whose proofs are still pending; they are listed, not counted"
+  ],
+  "drill_at": "2026-12-01T03:19:47Z",
+  "entries": 417,
+  "establishes": [
+    "these ledger bytes were rebuilt from the named custodian without connecting to any operator host",
+    "every digest, the jidec-chain-v1 head, the stamped heads and the Bitcoin anchors were recomputed from the copy and two public explorers"
+  ],
   "fence": {
     "host": "ledger.horizonshield.dev",
     "reachable": false,
     "why": "sinkholed:0.0.0.0"
   },
-  "outcome": "custodian_unavailable",
-  "report_sha256": "63d6c4b6df8a41064a683248541a8f34bc276be240aa2a95c0566a8d19280e52",
+  "outcome": "rebuilt",
+  "range": [
+    1,
+    417
+  ],
+  "report_sha256": "603e3ef51d1ac4815276e7c1e43952afe6cd65da984a94983b20006383044795",
   "schema": "nenrin-survive-drill-v0",
   "source": {
+    "archive_sha256": "3b6eb245f479a9cb8fe059e084efe886e73a50fcf5d9de08f0dc48b5ed83c040",
     "cooked_ahead": {
       "candidates": 3,
-      "directory": "swh:1:dir:1237d268aeaaa4cd19aba74f4d08c7e0df3ead64",
-      "requested_at": "2026-11-28T12:29:25Z",
+      "directory": "swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21",
+      "requested_at": "2026-11-30T03:53:10Z",
       "used": false
     },
-    "requested": "swh",
+    "copy": {
+      "directory": "swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f",
+      "is_todays_visit": true,
+      "kind": "latest_visit",
+      "precooked_at": null,
+      "revision": "4df2f0453317a93bba0151157b6c04b191428737",
+      "revision_age_hours": 0.0,
+      "revision_date": "2026-12-01T03:19:07+00:00",
+      "visit_date": "2026-12-01T03:19:20.489000+00:00"
+    },
+    "custodian": "software-heritage",
+    "directory": "swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f",
+    "operator_controlled": false,
+    "revision": "4df2f0453317a93bba0151157b6c04b191428737",
+    "snapshot": "72051aed8a71cde677a933f2b652e8d88941478f",
     "vault": {
       "ahead_get": [
         {
-          "at": "2026-11-30T03:19:44Z",
+          "at": "2026-12-01T03:19:50Z",
+          "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21/raw/\",\"progress_message\":null,\"id\":422748727,\"status\":\"new\",\"swhid\":\"swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21\"}",
+          "body_sha256": "1962a9599514248da3b926f2225ccd588e81cf7c2566741ab5da5d86fe975c4e",
+          "http_status": 200,
+          "method": "GET",
+          "status": "new",
+          "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21/",
+          "vault_id": 422748727
+        },
+        {
+          "at": "2026-12-01T03:19:51Z",
           "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:1237d268aeaaa4cd19aba74f4d08c7e0df3ead64/raw/\",\"progress_message\":null,\"id\":422737301,\"status\":\"new\",\"swhid\":\"swh:1:dir:1237d268aeaaa4cd19aba74f4d08c7e0df3ead64\"}",
           "body_sha256": "b33cbf4da55bd1568befc414ad232115522e525b78e6bafeb11b40e7090ed753",
           "http_status": 200,
@@ -29,7 +757,7 @@
           "vault_id": 422737301
         },
         {
-          "at": "2026-11-30T03:19:45Z",
+          "at": "2026-12-01T03:19:51Z",
           "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:53624808861c4a801055ebdc955710416a634877/raw/\",\"progress_message\":null,\"id\":422730670,\"status\":\"new\",\"swhid\":\"swh:1:dir:53624808861c4a801055ebdc955710416a634877\"}",
           "body_sha256": "7c24fcd9709e4899d836e64e38f185d78fdf73a977808c88b14830db5affa50e",
           "http_status": 200,
@@ -37,43 +765,33 @@
           "status": "new",
           "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:53624808861c4a801055ebdc955710416a634877/",
           "vault_id": 422730670
-        },
-        {
-          "at": "2026-11-30T03:19:45Z",
-          "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:37f07fd338f03802054dd21f54638c427fbf430c/raw/\",\"progress_message\":null,\"id\":422725995,\"status\":\"new\",\"swhid\":\"swh:1:dir:37f07fd338f03802054dd21f54638c427fbf430c\"}",
-          "body_sha256": "99bbac2dc301e33d0b2c797a430fc6e77587bd8632bb79802870711b3f581a06",
-          "http_status": 200,
-          "method": "GET",
-          "status": "new",
-          "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:37f07fd338f03802054dd21f54638c427fbf430c/",
-          "vault_id": 422725995
         }
       ],
-      "directory": "swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21",
+      "directory": "swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f",
       "last_get": {
-        "at": "2026-11-30T03:49:54Z",
-        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21/raw/\",\"progress_message\":null,\"id\":422748727,\"status\":\"new\",\"swhid\":\"swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21\"}",
-        "body_sha256": "1962a9599514248da3b926f2225ccd588e81cf7c2566741ab5da5d86fe975c4e",
+        "at": "2026-12-01T03:27:20Z",
+        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f/raw/\",\"progress_message\":null,\"id\":422752545,\"status\":\"done\",\"swhid\":\"swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f\"}",
+        "body_sha256": "5603c5c94a40c7de02ef425f9aa855760b97f89ca91196c30d68ef70571d4880",
         "http_status": 200,
         "method": "GET",
-        "status": "new",
-        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21/",
-        "vault_id": 422748727
+        "status": "done",
+        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f/",
+        "vault_id": 422752545
       },
-      "polls": 116,
+      "polls": 29,
       "post": {
-        "at": "2026-11-30T03:19:44Z",
-        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21/raw/\",\"progress_message\":null,\"id\":422748727,\"status\":\"new\",\"swhid\":\"swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21\"}",
-        "body_sha256": "1962a9599514248da3b926f2225ccd588e81cf7c2566741ab5da5d86fe975c4e",
+        "at": "2026-12-01T03:19:50Z",
+        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f/raw/\",\"progress_message\":null,\"id\":422752545,\"status\":\"new\",\"swhid\":\"swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f\"}",
+        "body_sha256": "1b1aa91756ca02c7f5df58b11e1ef69dad033b2b8253cfe5dbaa33528b3af5fd",
         "http_status": 200,
         "method": "POST",
         "status": "new",
-        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:7482e389be7cb502c2903e11d4beb1d003512e21/",
-        "vault_id": 422748727
+        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f/",
+        "vault_id": 422752545
       },
-      "waited_s": 1808
-    }
+      "waited_s": 448
+    },
+    "visit_date": "2026-12-01T03:19:20.489000+00:00"
   },
-  "version": "0.1.0",
-  "why": "RuntimeError: Software Heritage vault did not finish: new"
+  "version": "0.1.0"
 }
