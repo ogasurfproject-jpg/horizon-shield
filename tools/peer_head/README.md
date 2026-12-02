@@ -1,0 +1,65 @@
+# Peer heads: another ledger's signed head, held in the NENRIN ledger
+
+Two ledgers that each keep a hash chain can hold each other to their history. Each one takes the other's signed head
+at intervals and keeps it in its own chain. If a peer later shows a different head for an entry it has already
+signed, its own signature, kept in a chain it does not control and under a Bitcoin anchor it cannot move, shows the
+change.
+
+The first peer is invinoveritas, the verdict ledger at `api.babyblueviper.com/ledger`. It signs each chain head as a
+Nostr event (kind 30078, tag `schema` = `invinoveritas.ledger_chain_head.v1`) with the BIP-340 key
+`6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7` and posts it to public relays. In the other
+direction it signs the end marker our `/ledger/head` serves (`entry_sha256`, the hash to hold) and posts that to
+relays as `invinoveritas.witnessed_claim.v1`.
+
+## What the ledger entry holds
+
+A `nenrin-peer-head-batch-v1` record. Each head in it keeps the event exactly as the relays returned it (`event`, a
+string whose UTF-8 bytes are the served bytes), with the relays that served those same bytes (`served_by`) and when
+(`taken_at`). The record is canonical JSON (sorted keys, no spaces, ASCII), and the entry's `claim_sha256` is its
+SHA-256.
+
+The first head recorded is invinoveritas entry 281 (`head_hash` 1659a3bd...ad8c, prev 04274401...668e, event
+7206f167...bd9d). On 2026-12-02 at 10:18 UTC, five relays served it byte for byte the same (877 bytes, SHA-256
+3899dfe8...13be): nos.lol, relay.primal.net, offchain.pub, nostr.mom and relay.nostr.net. relay.damus.io did not
+have it. `fixtures/invinoveritas_281.json` is a copy.
+
+## Check an entry
+
+```
+python3 tools/peer_head/peer_head.py check-entry --entry N
+python3 tools/peer_head/peer_head.py check-entry --entry N --expect-key <your key> --event-file <an event you took from a relay>
+```
+
+One GET of `https://ledger.horizonshield.dev/ledger/N?format=json`, then offline:
+
+1. `claim_sha256` is the SHA-256 of `record_canonical`, and the record is in canonical form.
+2. For each head: `event_sha256` is the SHA-256 of the event bytes. The event has exactly the seven NIP-01 fields.
+   Its `id` is the SHA-256 of the NIP-01 serialization `[0,pubkey,created_at,kind,tags,content]`. The BIP-340
+   signature over that id verifies against `key`, and `key` is the one pinned for that peer in `peers.json`. The
+   event carries the tag `[schema, head_schema]`. Its content names the same `entry`, `head_hash`,
+   `prev_head_hash` and `chain` as the record.
+3. With `--event-file`, the copy you took from a relay yourself is byte for byte the bytes held here.
+4. The entry's OpenTimestamps status is printed. Once it is anchored, the Bitcoin block bounds the time by which the
+   peer had signed each head.
+
+The script uses the standard library only. BIP-340 verification is written out in the file from the specification.
+
+## What it does not say
+
+That a peer's entries are true, or that a head is the peer's only head. A signature proves who signed, not that the
+statement is right. Two signed heads for the same entry number with different hashes, one of them held here, are
+what this record makes possible to show.
+
+## Make a record
+
+```
+python3 tools/peer_head/peer_head.py record --peer invinoveritas --date YYYY-MM-DD --taken-at <UTC> \
+  --served-by wss://... [--served-by wss://...] --out append_body.json event1.json [event2.json ...]
+```
+
+The event files are the bytes a relay returned for the event object (the third element of its `EVENT` frame). The
+command refuses an event that does not check, and writes the body `POST /ledger/append` takes
+(`claim_sha256`, `record_canonical`, `work`). The append itself needs the ledger's admin token.
+
+`python3 tools/peer_head/peer_head.py --selftest` runs the BIP-340 vectors, the first head, and controls that each
+break one rule and have to be refused (CI: core-tests).

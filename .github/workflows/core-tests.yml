@@ -4,7 +4,8 @@ name: core tests
 # (2026-10-19). Before this they ran only by hand before a deploy: the ledger, the gate, the pilot responder,
 # settle core's vectors (and the section 17, 18 and 19 vectors of settle v1.17, v1.18 and v1.19) and its exercise record, TSUGI's recovery suites, the stamper, the SEKI heartbeat,
 # the ledger token rotation, the receipt anchor, and the price bands hs-hearing copies from souba-db. Since 2026-10-20 also
-# MUSUBI's immune rules and the admission records with their JavaScript twin and the ledger intake. All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
+# MUSUBI's immune rules and the admission records with their JavaScript twin and the ledger intake. Since 2026-12-02 also the
+# check of a peer ledger's signed head (tools/peer_head). All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
 # Not here: the agreement suite (agreement-v0/run_all.mjs, longer than ten minutes) and hs-mcp (its source is not in
 # this repository).
 
@@ -22,6 +23,7 @@ on:
       - "workers/hs-hearing/src/autopilot.js"
       - "tools/price_copies/**"
       - "tools/receipts/**"
+      - "tools/peer_head/**"
       - ".github/workflows/core-tests.yml"
   pull_request:
     paths:
@@ -35,6 +37,7 @@ on:
       - "workers/hs-hearing/src/autopilot.js"
       - "tools/price_copies/**"
       - "tools/receipts/**"
+      - "tools/peer_head/**"
       - ".github/workflows/core-tests.yml"
   schedule:
     - cron: "41 4 * * 2"     # Tuesdays 04:41 UTC, so a suite that rots without a change is still seen
@@ -119,6 +122,8 @@ jobs:
         run: python -I -B scripts/jidec_stamp_test.py
       - name: the SEKI heartbeat
         run: python -I -B workers/hs-ledger/nenrin/seki-heartbeat/heartbeat.py --selftest
+      - name: a peer ledger's signed head (BIP-340 vectors, the first head recorded, and the controls that have to fail)
+        run: python -I -B tools/peer_head/peer_head.py --selftest | tail -n 1 | grep "^selftest: .* ALL PASS"
       - name: the FURUI witness kit (offline; a test world, openssl keys made in the test)
         working-directory: workers/hs-ledger/nenrin/witness-kit
         run: python -I -B -W error::ResourceWarning test_furui_witness.py
