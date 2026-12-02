@@ -105,6 +105,14 @@ UA = "seki-heartbeat/1 (+https://github.com/ogasurfproject-jpg/horizon-shield)"
 # reads, so a gateway fault never holds back the settlement of the door's records; it still fails the run (exit 1).
 MISMATCH_SERVICE, MISMATCH_TICKETS = "compare", 50
 MISMATCH_NOTE = "SEKI heartbeat, scene mismatch: this body is not its seki.content, so the gateway refuses it before the door"
+# The tickets a day needs before its first call. The gateway asks the door only when the balance covers the price of the
+# call, so a refused call needs its price in the balance even though nothing is spent on it. On 2026-12-02 the store held
+# 40 after the report and compare (50) was answered 402 insufficient_tickets: the refusal the day exists to show never
+# reached the door. So a day needs the report's tickets, which are spent, and then the price of the largest refused call.
+# Fewer than that and run() stops before any call, spends nothing and writes nothing (the day shows as missed). Pilot
+# tickets carry no monetary value and are granted by the operator.
+NEED_TICKETS = EXPECT[0][1] + max([p for _s, p, _d, _r, _st in EXPECT[1:]] + [MISMATCH_TICKETS])
+LOW_TICKET_DAYS = 7
 
 
 def http(method, url, body=None, headers=None, timeout=120):
@@ -508,8 +516,16 @@ def run(root, date, now=None, sleep=time.sleep):
         return 1
     st, _h, b = http("GET", "%s/balance?store=%s" % (GATEWAY, STORE), headers={"x-store-token": token})
     bal = (jl(b) or {}).get("tickets")
-    if not check("the store holds at least the 20 tickets the report needs (balance %s)" % bal, st == 200 and isinstance(bal, int) and bal >= 20, (st, b[:200])):
+    if not check("the store holds at least the %d tickets the day needs: %d spent on the report, then %d so that the largest "
+                 "refused call reaches the door (balance %s)" % (NEED_TICKETS, EXPECT[0][1], NEED_TICKETS - EXPECT[0][1], bal),
+                 st == 200 and isinstance(bal, int) and bal >= NEED_TICKETS, (st, b[:200])):
+        print("FAIL: nothing was sent and nothing was spent. The operator grants pilot tickets to %s; they carry no "
+              "monetary value." % STORE)
         return 1
+    days_left = (bal - NEED_TICKETS) // EXPECT[0][1] + 1
+    if days_left <= LOW_TICKET_DAYS:
+        print("notice: %s holds %d tickets, enough for %d more day(s) at %d a day; grant more before the balance falls "
+              "under %d" % (STORE, bal, days_left, EXPECT[0][1], NEED_TICKETS))
     required, problem = read_door_policy()
     if not check("the door's policy says whether %s requires the content check (required %s)" % (STORE, required), problem is None, problem):
         return 1
@@ -1448,6 +1464,7 @@ def _selftest():
             os.environ["SEKI_AGENT_SEED_B64"], os.environ["HSG_STORE_TOKEN"] = base64.b64encode(seed).decode(), "t"
             g["CONTRACT_PATH"], g["read_door_policy"], g["contract_on_file"] = cp, (lambda: (False, None)), (lambda ctext: (True, "x"))
             posts = []
+            bal_now = [1000]
 
             def world(fail_at, tip_ok=True):
                 del posts[:]
@@ -1459,7 +1476,7 @@ def _selftest():
 
                 def fake(method, url, body=None, headers=None, timeout=120):
                     if "/balance?" in url:
-                        return 200, {}, b'{"tickets": 50}'
+                        return 200, {}, ('{"tickets": %d}' % bal_now[0]).encode()
                     if method == "POST" and "/report?" in url:
                         posts.append(url)
                         if len(posts) >= fail_at:
@@ -1475,6 +1492,16 @@ def _selftest():
             except OSError:
                 pass
             assert posts == [] and not os.path.exists(os.path.join(td, "a", "2026-11-14", "RUN.json"))
+            # (a2) too few tickets for the day (2026-12-02: 40 left, compare at 50 was answered 402 before the door was
+            # asked): run() stops before any call, nothing is spent and the day is not written; the exact need is enough
+            assert NEED_TICKETS == 70, "20 spent on the report, then 50 for compare to reach the door"
+            world(1)
+            bal_now[0] = NEED_TICKETS - 1
+            assert run(os.path.join(td, "a2"), "2026-11-14", now=noon, sleep=slept.append) == 1 and posts == []
+            assert not os.path.exists(os.path.join(td, "a2", "2026-11-14", "RUN.json")), "a day without tickets is not written"
+            bal_now[0] = NEED_TICKETS
+            assert run(os.path.join(td, "a3"), "2026-11-14", now=noon, sleep=slept.append) == 1 and len(posts) == 1, "70 is enough to call"
+            bal_now[0] = 1000
             # (b) the first call gets no answer: it may have been spent, so the day is closed and a second run spends nothing
             world(1)
             assert run(os.path.join(td, "b"), "2026-11-14", now=noon, sleep=slept.append) == 1 and len(posts) == 1
@@ -1517,7 +1544,7 @@ def _selftest():
 
                 def fake(method, url, body=None, headers=None, timeout=120):
                     if "/balance?" in url:
-                        return 200, {}, b'{"tickets": 50}'
+                        return 200, {}, b'{"tickets": 1000}'
                     if method == "POST" and "/report?" in url:
                         sv = url.rsplit("service=", 1)[1]
                         posts.append(sv)
