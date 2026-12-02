@@ -9,7 +9,7 @@ What a green cell establishes: that this code, at this commit, reproduced this c
 that the corpus is right, that the code is correct elsewhere, or anything about who wrote it. A green cell is not an
 endorsement, and a red one is written down, never hidden.
 
-## Three ways a cell is scored
+## How a cell is scored
 
 - **Refereed by the board** (`"parse": "batch_referee"`, NENRIN corpora). The board writes the fixtures to one batch
   file, your command writes one verdict signature per fixture, and the board compares each with the frozen
@@ -29,6 +29,14 @@ endorsement, and a red one is written down, never hidden.
   (npm, PyPI) its expected verdict and refusals, and VATE its expected assessment and `record_linkage` with `retry_authorized: false`. The board records the sha256 of every report it scored, and the nightly run keeps the reports themselves in `reports/` of its 30-day `tsunagi-board` workflow artifact (`--keep-reports`). It has
   two rows, `"mode": "saved"` (the saved reports compared) and `"mode": "rerun"` (the VATE assessor and both NENRIN
   verifiers run again at the versions the crosswalk names), and the board shows which one each cell did.
+- **Refereed by the board, canonical bytes** (`"parse": "batch_canonical_referee"`). For an implementation of a
+  canonical JSON profile. The board writes `[{"name", "input"}]` (each input a JSON text, without its answer), your
+  command writes `{"<name>": {"canonical_hex": "<lower case hex>"}}` or `{"<name>": {"rejected": true}}`, and the board
+  compares every answer exactly with a corpus pinned in this repository (`tools/tsunagi/expected/<corpus>.json`, sha256
+  pinned in `run_board.py`) and built from the profile's own specification. The first is
+  `erc8404-rvr-canonical-json-v0`, the 38 cases of ERC-8404's `rvr-canonical-json-v0` taken from the ERC's text;
+  `tools/erc8404/README.md` has the cases, the contract, a row to copy, and the readers that each break one rule and must
+  fail exactly the cases for it.
 - **Self-reported** (`count_line`, `all_pass`, `approval_lines`, `json_results`, `pytest`). The board reads the count
   your command prints. Kept for implementations that registered that way; the board says so in the "scored by" column.
 - **Tonight's fresh bundles.** The adversary in `workers/hs-ledger/nenrin/conformance-v0` signs a new set of edge
@@ -51,7 +59,8 @@ have no published answer.
                                    or {"<case>": {"error": "..."}} for a case you could not evaluate
 
 Codes are compared as sets, as `workers/hs-ledger/nenrin/provenance-v0/VERIFIER.md` section 4 defines the verdict
-signature. A missing case, an extra case, an error or any difference counts against you. Exit 0.
+signature. A missing case, an extra case, an error or any difference counts against you. Exit 0. (This is the NENRIN
+contract; the approval, crosswalk and canonical bytes contracts are in the list above.)
 
 ## Check yourself first, offline
 

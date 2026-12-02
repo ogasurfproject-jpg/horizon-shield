@@ -854,6 +854,30 @@
           "total": 3
         }
       ]
+    },
+    {
+      "id": "hs-rvr-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's reader of rvr-canonical-json-v0, the canonical JSON of ERC-8404 (tools/erc8404/rvr_reader.py, Python standard library only). It answers one question for one JSON text: the canonical bytes, or a refusal. It is not a verifier of receipts, and it is not the referee: the cases are the ERC's own, built from the pinned copy of the ERC by tools/erc8404/erc8404_corpus.py.",
+      "written_from": "the text of ERC-8404 (ethereum/ERCs 1924c292 on 2026-12-01, followed to 9952d15e on 2026-12-02), without its reference code",
+      "runs": [
+        {
+          "corpus": "erc8404-rvr-canonical-json-v0",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "rvr_reader_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 38
+        }
+      ]
     }
   ],
   "pairs": [
