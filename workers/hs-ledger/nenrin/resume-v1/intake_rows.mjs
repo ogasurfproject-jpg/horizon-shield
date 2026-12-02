@@ -13,7 +13,10 @@
 //   2. the batch is an anchored ledger entry.
 // A row that fails a hop is listed in not_counted with the reason; none is dropped without a word. Execution rows are
 // evidence under a contract, not agreements, and are not read here.
+// 2026-12-02: a row of kind agreement whose bytes put a party's key_url on a host outside that party's own domain is not
+// attributable to the party (attribution.mjs) and is named in not_counted as attribution_withheld instead of listed.
 import { parseStrict, canonicalUtf8 } from "../agreement-v0/agreement_canonical.mjs";
+import { bytesAttribute, ATTRIBUTION_WITHHELD, DETAIL_BYTES } from "./attribution.mjs";
 
 export const INTAKE_ORIGIN = "https://agreement.horizonshield.dev";
 export const CONTRACT_CONTEXT = "a2a-contract-v0\n";
@@ -62,6 +65,7 @@ export async function intakeAgreementRows(records, o) {
       if (c !== sha) { nc("contract_bytes_do_not_match_the_contract_sha256"); continue; }
     } else if ((await sha256hex(got.text)).toLowerCase() !== sha) { nc("agreement_bytes_do_not_hash_to_the_listed_sha"); continue; }
     if (!partyDomains(rec).some((d) => covers(host, d))) { nc("record_parties_do_not_name_this_host"); continue; }
+    if (kind === "agreement" && !bytesAttribute(rec)) { nc(ATTRIBUTION_WITHHELD, { detail: DETAIL_BYTES }); continue; }
     if (!anchored) { nc(anchorWhy, { ots_status: otsStatus }); continue; }
     lines.push({ record_sha256: sha, source_ledger_n: n, _k: [n, idx] });
   }

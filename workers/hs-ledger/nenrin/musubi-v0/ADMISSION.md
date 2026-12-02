@@ -108,6 +108,18 @@ settles after the fact. It renders no decision.
   such a file could be named as the key of the site's door. Every admission the ledger held on that day already named
   a key under `/keys/`. A relying party that puts a second key under `/keys/` of its own domain is still that party.
   A revocation is checked against the key the contract names, as before.
+- **The shape of a host, and the revocation's key** (admission-intake 0.5.2, 2026-12-02): the relying party's domain,
+  a contract principal's domain and the host of every `key_url` must be two or more dot separated labels of ASCII
+  letters, digits and hyphens: no empty label, no label starting or ending with a hyphen, no trailing dot, and not an
+  IP address in any spelling a URL parser reads as one (when the last label is all digits, or `0x` and hex digits, the
+  parser reads the whole host as IPv4: `185.199.108.153`, `127.1`, `0271.0307.0154.0231`, `0xb9c76c99`). Any other is
+  refused as `host_malformed` before anything is fetched. A trailing dot is another spelling of the same DNS name and
+  an IP address is not a name anyone holds a domain for; before this, a record that named itself that way, and served
+  a key there, was stored beside the domain it spelled. A revocation now also reads the principal's key only at
+  `https://<a host on the principal's domain>/keys/<one file name>` (`key_url_not_under_keys`), because whoever files
+  the revocation can write the contract that names the key. The agreement intake (`POST /agreement`, intake 0.2.1)
+  holds its parties to the same two rules with the same functions. Every admission, agreement and contract the ledger
+  held on that day passes them, and no revocation had been filed.
 
 ## Checking a record
 

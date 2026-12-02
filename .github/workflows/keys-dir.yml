@@ -1,0 +1,31 @@
+name: keys dir
+
+# 2026-12-02. keys/ is https://shield.the-horizons-innovation.com/keys/, the only place the ledger reads a party's key
+# (admission-intake 0.5.1 and later, agreement intake 0.2.1 and later). tools/keys_dir_check.mjs keeps it to plain .json
+# files directly under keys/, each with a public key at its top: no subdirectory, no .html, no symlink (GitHub Pages
+# answers /keys/<name> with keys/<name>.html and a directory with its index.html, so either would make one URL serve a
+# file of another name). It reads the tracked files of the checked out commit.
+# It also ties keys made from public labels to the admission intake's PUBLIC_LABEL_KEYS: such a key file carries the
+# mark "made from public labels" in its note, and the marked files' keys and the list are the same set, one file per
+# key, so adding such a key without listing it (or listing one without its file) fails here instead of opening quietly.
+# A change to the list (admission_intake.mjs) runs it too.
+on:
+  push:
+    branches: [main]
+    paths: ["keys/**", "tools/keys_dir_check.mjs", ".github/workflows/keys-dir.yml", "workers/hs-ledger/nenrin/musubi-v0/admission_intake.mjs"]
+  pull_request:
+    paths: ["keys/**", "tools/keys_dir_check.mjs", ".github/workflows/keys-dir.yml", "workers/hs-ledger/nenrin/musubi-v0/admission_intake.mjs"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  keys-dir:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          package-manager-cache: false
+          node-version: "22"
+      - run: node tools/keys_dir_check.mjs --selftest
+      - run: node tools/keys_dir_check.mjs

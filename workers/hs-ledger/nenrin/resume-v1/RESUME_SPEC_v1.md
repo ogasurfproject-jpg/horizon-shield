@@ -72,6 +72,7 @@ self_asserted(バイト無し / jidec-path-v1 でない / witness{name,vantage} 
   - 保存したバイトの sha256 が、合意の束(nenrin-agreement-batch-v1)に載った sha と合う。
   - その束が錨の付いた entry である(OTS が確定し、block と時刻がある)。
 - 満たさない合意は not_counted に理由つきで入る: 保存したバイトが束の sha と合わない物は agreement_bytes_do_not_hash_to_the_listed_sha、束にまだ錨の無い物は not_yet_anchored(確定して時刻の無い物は confirmed_without_block_time)。同じ束の admission、revocation、furui-check-day の行は合意でないので読まない。
+- 2026-12-02 から、もう 1 つ足した: 検証器がその合意を当事者の domain に帰属すると言った物だけを載せる(attribution.mjs)。台帳の pool の行は、保存した検証器の report の key_urls_checked が真偽値の true の物だけ。結の受け口の agreement の行(report は一緒に来ない)は、bytes の各当事者の key_url の host が、その当事者の domain の下にある物だけ。載せない物は not_counted に attribution_withheld で入る(detail は report_key_urls_checked_not_true か key_url_not_under_the_party_domain、kind "agreement")。照らす順は、bytes の sha の後、錨の前。v1.1 で key_url が別の host にある合意は、検証器が finding key_url_off_domain と key_urls_checked false で受ける(2026-09-11 の決め、替えていない)ので、受付には入り束にも載るが、Résumé には載らない。契約(kind contract)の行は今までどおり。
 - 合意のある端点では agreements[] が入るので、resume_sha256 が前と替わる。合意の無い端点は前と同じ空の list で、resume_sha256 も替わらない。
 - rings[] は核が受けられるが、route はまだ渡していない(空)。次版で ring entry を同じ二段認証で載せる。
 
@@ -114,6 +115,7 @@ route 自体は MIT で fork 可。でも fork は空の台帳・証人ゼロ・
   - contract_bytes_do_not_match_the_contract_sha256
   - agreement_bytes_do_not_hash_to_the_listed_sha
   - record_parties_do_not_name_this_host
+  - attribution_withheld(kind agreement だけ。detail key_url_not_under_the_party_domain。2026-12-02 から)
   - not_yet_anchored、confirmed_without_block_time
 - 足した日に、受け口の契約か合意を持つ端点の resume_sha256 が替わる。持たない端点の Résumé は 1 バイトも替わらない。
 - 言わない事: 契約が守られたか。それは結の精算(settle)が言う。agreements[] は、両者が署名した条項が錨の付いた束にある事だけを言う。

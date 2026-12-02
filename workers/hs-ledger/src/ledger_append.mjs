@@ -52,6 +52,37 @@ export async function appendEntrySerialized(storage, kv, h, entry) {
   return r;
 }
 
+// 2026-11-27. The sequencer's own count, for the daily head checkpoint. The checkpoint used to take its range from
+// the KV seq, read in the worker's isolate after the day's pools had appended through the sequencer. KV keeps a read
+// for 60 seconds, and the run had already read seq before its first append, so the checkpoint stated the head the
+// ledger had before the run's own entries (2026-11-26: entries 384..386 written, checkpoint 387 for 1..383;
+// 2026-11-27: 389..391 written, checkpoint 392 for 1..388). The sequencer keeps the highest number it has handed out
+// in strongly consistent storage; this reads it, after any append in flight (the DO runs one block at a time).
+export const LEDGER_SEQ_PATH = "/ledger-seq";
+
+// Called by the DO (inside blockConcurrencyWhile).
+export async function sequencerSeqSerialized(storage) {
+  const n = Number(await storage.get("ledger_seq")) || 0;
+  return { seq: Number.isSafeInteger(n) && n > 0 ? n : 0 };
+}
+
+// The worker side. -> the sequencer's count, or null when it is not bound, does not answer or answers something
+// else (the caller then has only the KV seq, as before this function existed).
+export async function sequencerSeq(env) {
+  const ns = env && env.AGREEMENT_DEDUPE_DO;
+  if (!ns) return null;
+  try {
+    const stub = ns.get(ns.idFromName(LEDGER_SEQ_DO_NAME));
+    const r = await stub.fetch("https://ledger-seq" + LEDGER_SEQ_PATH, {
+      method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+    });
+    const j = await r.json();
+    return r.ok && j && Number.isSafeInteger(j.seq) && j.seq >= 0 ? j.seq : null;
+  } catch (_e) {
+    return null;
+  }
+}
+
 // The worker side. h: the entry's claim_sha256 (lowercase hex). entry: the object to store, n first (any value).
 // Returns { n, dedup }. dedup:true means hash:<h> was already in the ledger at n and nothing was written.
 export async function appendEntry(env, h, entry) {

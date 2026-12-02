@@ -29,9 +29,23 @@
 
 import { parseStrict, CanonicalError } from "./agreement_canonical.mjs";
 import { verify as defaultVerify, VERIFIER_VERSION, SCHEMAS } from "./agreement_verify.mjs";
-import { appendEntrySerialized, LEDGER_APPEND_PATH } from "../../src/ledger_append.mjs";
+import { appendEntrySerialized, LEDGER_APPEND_PATH, sequencerSeqSerialized, LEDGER_SEQ_PATH } from "../../src/ledger_append.mjs";
+import { keyUrlProblem, hostShapeOk, KEY_URL_RULE, HOST_RULE } from "../musubi-v0/admission_intake.mjs";
 
-export const INTAKE_VERSION = "0.2.0";
+export const INTAKE_VERSION = "0.2.1";
+// 0.2.1 (2026-12-02). The rules admission-intake 0.5.2 puts on POST /admission and POST /revocation, by the same
+// functions (keyUrlProblem and hostShapeOk, imported, not rewritten). (1) A party's key is read at /keys/<one file name>
+// and nowhere else. A site serves many files, and a JSON file among them with a public_key_ed25519_b64 at its top (a
+// published test vector carries the public test key of RFC 8032, whose private half everyone holds; a published
+// witness answer carries its witness's key) could be named as a party's key_url. Under v1.1 the key is pinned in the
+// record by whoever signs it, so pinning is no defence: the holder of such a key signed an agreement in the site's
+// name, the verifier found the key served on the party's own domain, called the signature attributable to that domain,
+// and this intake stored and anchored it. (2) Each party's domain and each key_url's host is a name of dot separated
+// labels, not a trailing dot spelling and not an IP address. Every key_url this intake would fetch (each party's, and a
+// signature's under v1) and every party's domain is checked before anything is fetched; one outside refuses the record
+// (422, key_url_not_under_keys or host_malformed). Whether the key_url's host is the party's own domain stays the
+// verifier's question: under v1 a key_url off the party's domain refuses, under v1.1 it is a finding and attribution
+// is withheld.
 // 0.2.0 (2026-09-28, record-privacy-v1). Publication needs both parties' consent, inside the signed bytes.
 // Until 0.1.0, either party could file a fully signed agreement and this intake published it in full: a record two
 // parties made in private could be made public by one of them. Now a record is published only when it carries
@@ -94,6 +108,10 @@ export class AgreementDedupeDO {
       const entry = body.entry && typeof body.entry === "object" && !Array.isArray(body.entry) ? body.entry : null;
       if (!h || !entry) return doJson({ error: "h_and_entry_required" }, 400);
       return doJson(await this.state.blockConcurrencyWhile(() => appendEntrySerialized(this.state.storage, kv, h, entry)));
+    }
+    // 2026-11-27. The highest entry number handed out, read after any append in flight (the daily head checkpoint).
+    if (url.pathname === LEDGER_SEQ_PATH) {
+      return doJson(await this.state.blockConcurrencyWhile(() => sequencerSeqSerialized(this.state.storage)));
     }
 
     if (url.pathname === "/claim") {
@@ -242,11 +260,29 @@ export async function handleAgreementIntake(request, deps) {
     });
   }
 
+  // 3b. intake 0.2.1: every key_url that step 4 would fetch is /keys/<one file name> on a host of the right shape, and
+  //     every party's domain is of that shape. Otherwise the record is refused here, before anything is fetched and
+  //     before the verifier runs, so there is no verifier report.
+  const keyUrls = collectKeyUrls(record);
+  const offKeys = [], badHosts = [];
+  for (const u of keyUrls) { const kp = keyUrlProblem(u); if (kp === "host_malformed") badHosts.push(u); else if (kp) offKeys.push(u); }
+  const badDomains = record && typeof record === "object" && Array.isArray(record.parties)
+    ? record.parties.filter((p) => p && typeof p === "object" && typeof p.domain === "string" && !hostShapeOk(p.domain)).map((p) => p.domain) : [];
+  if (offKeys.length || badHosts.length || badDomains.length) {
+    const code = badHosts.length || badDomains.length ? "host_malformed" : "key_url_not_under_keys";
+    return res(422, {
+      status: "refused", error: code, reason_code: code, stage: "key_place",
+      key_urls: [...badHosts, ...offKeys], domains: badDomains,
+      why: "each party's domain must be " + HOST_RULE + ", and each party's key_url (and a signature's key_url under v1) must be " + KEY_URL_RULE,
+      note: "refused before any key was fetched and before the verifier ran, so no verifier verdict was produced; nothing was stored, anchored or served",
+      help: origin + "/agreement",
+    });
+  }
+
   // 4. gather the keys the verifier may not gather (boundary 2.1). For each party
   //    key_url, fetch and read the served public key. If ANY key_url is
   //    unreachable, answer 503 and retry: a fetch problem is never turned into a
   //    verdict (boundary 2.2, 3.7).
-  const keyUrls = collectKeyUrls(record);
   const keys = {};
   for (const ku of keyUrls) {
     const got = await fetchKey(ku);
@@ -388,6 +424,10 @@ export function agreementSelfDescription(origin) {
     only_accepted_is_public: "a refused or incomplete record is returned to you with its full report and is not stored, anchored, or served (decision 4.2)",
     publication_requires_both_parties: 'since intake 0.2.0 (record-privacy-v1) a record is published only when its signed bytes carry "publication": "public" at the top level, so both parties consented; otherwise it is refused and nothing is kept. To prove existence privately, timestamp the canonical_sha256 yourself.',
     privacy_policy: PRIVACY_POLICY,
+    key_url: "every party's key_url, and a signature's key_url under v1, is " + KEY_URL_RULE + ". Any other is refused as key_url_not_under_keys, " +
+      "or host_malformed for the host, before anything is fetched (intake 0.2.1, 2026-12-02, the rule of admission-intake 0.5.2). " +
+      "Whether the host is the party's own domain is the verifier's question, as before: under v1 it refuses, under v1.1 it is the finding key_url_off_domain and attribution is withheld",
+    domain: "every party's domain is " + HOST_RULE + "; any other is refused as host_malformed before anything is fetched (intake 0.2.1)",
     serve_by_sha: o + "/agreement/{canonical_sha256}",
     anchoring: "accepted records are deduplicated, served by sha, and queued for the daily batch that anchors the pool to Bitcoin at 00:30 UTC (boundary 2.4); GET /agreement/{sha} shows status pending_anchor until the batch runs, then anchored with its ledger_entry. the Bitcoin stamp follows on the operator's stamping run.",
     pending_pool: o + "/agreement/pending",

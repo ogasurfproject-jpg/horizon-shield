@@ -12,10 +12,14 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { loadWorker, mockKV } from "./load.mjs";
 import { AgreementDedupeDO } from "../nenrin/agreement-v0/agreement_intake.mjs";
+import { makeRevocationFixture } from "../nenrin/musubi-v0/admission_revocation_fixture.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ORIGIN = "https://ledger.horizonshield.dev";
 const C = JSON.parse(readFileSync(path.join(HERE, "..", "nenrin", "musubi-v0", "fixtures", "admission_intake", "cases.json"), "utf8"));
+// admission-intake 0.5.2: a revocation's principal key is read only under /keys/; R is the fixture's contract and
+// revocations with that key moved there and re-signed (nenrin/musubi-v0/admission_revocation_fixture.mjs says why)
+const R = makeRevocationFixture(C);
 const worker = await loadWorker("src/worker.js");
 const sha = (s) => crypto.createHash("sha256").update(s, "utf8").digest("hex");
 
@@ -35,7 +39,7 @@ let SERVE = true; const fetched = [];
 globalThis.fetch = async (url) => {
   const u = String(url); fetched.push(u);
   if (!SERVE) throw new Error("connection refused");
-  const KEYS = { [C.relying_party.key_url]: C.relying_pub_b64, [C.principal_key_url]: C.principal_pub_b64 };
+  const KEYS = { [C.relying_party.key_url]: C.relying_pub_b64, [C.principal_key_url]: C.principal_pub_b64, [R.principal_key_url]: R.principal_pub_b64 };
   if (u in KEYS) return new Response(JSON.stringify({ public_key_ed25519_b64: KEYS[u] }), { status: 200, headers: { "content-type": "application/json" } });
   return new Response("not found", { status: 404 });
 };
@@ -64,13 +68,16 @@ t("an admission without signed consent to publication: 422, nothing served", r.s
 r = await call("POST", "/admission", { record_canonical: C.admission_signed_by_contractor });
 t("an admission the applicant signed itself: 422 bad_signature", r.status === 422 && r.j.refusals[0] === "bad_signature", r);
 
-r = await call("POST", "/revocation", { record_canonical: C.revocation_grant, contract_canonical: C.contract_canonical });
+r = await call("POST", "/revocation", { record_canonical: R.revocation_grant, contract_canonical: R.contract_canonical });
 t("POST /revocation: 201, the principal's revocation of the grant", r.status === 201 && r.j.report.revokes === "grant", r);
-r = await call("GET", "/revocation/" + sha(C.revocation_grant));
-t("GET /revocation/{sha}: the exact bytes; the contract is not stored", r.status === 200 && r.j.record_canonical === C.revocation_grant && !JSON.stringify(r.j).includes("authorized_actions"));
-r = await call("POST", "/revocation", { record_canonical: C.revocation_by_contractor, contract_canonical: C.contract_canonical });
+r = await call("GET", "/revocation/" + sha(R.revocation_grant));
+t("GET /revocation/{sha}: the exact bytes; the contract is not stored", r.status === 200 && r.j.record_canonical === R.revocation_grant && !JSON.stringify(r.j).includes("authorized_actions"));
+r = await call("POST", "/revocation", { record_canonical: R.revocation_by_contractor, contract_canonical: R.contract_canonical });
 t("a revocation the contractor signed: 422 bad_signature", r.status === 422 && r.j.refusals[0] === "bad_signature", r);
-t("GET /admission/{sha of a revocation}: 404 (the two do not serve each other)", (await call("GET", "/admission/" + sha(C.revocation_grant))).status === 404);
+t("GET /admission/{sha of a revocation}: 404 (the two do not serve each other)", (await call("GET", "/admission/" + sha(R.revocation_grant))).status === 404);
+fetched.length = 0;
+r = await call("POST", "/revocation", { record_canonical: C.revocation_grant, contract_canonical: C.contract_canonical });
+t("0.5.2: the fixture's own revocation (its principal's key at a.example/k.json, outside /keys/): 422 key_url_not_under_keys, nothing fetched", r.status === 422 && r.j.refusals.join() === "key_url_not_under_keys" && fetched.length === 0, r);
 
 // the daily batch the agreement intake already runs picks both up
 r = await call("GET", "/agreement/pending");

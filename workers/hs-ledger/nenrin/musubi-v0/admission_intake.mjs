@@ -21,7 +21,7 @@
 import { parseStrict, canonicalUtf8, CanonicalError } from "../agreement-v0/agreement_canonical.mjs";
 import { ed25519Verify } from "../agreement-v0/agreement_verify.mjs";
 
-export const ADMISSION_INTAKE_VERSION = "admission-intake 0.5.1";
+export const ADMISSION_INTAKE_VERSION = "admission-intake 0.5.2";
 export const ADMISSION_SCHEMA = "a2a-admission-v0";
 export const REVOCATION_SCHEMA = "a2a-revocation-v0";
 export const MAX_BYTES = 65536;
@@ -272,6 +272,52 @@ export function keyUrlUnderKeys(url) {
   const m = typeof url === "string" ? KEY_URL_UNDER_KEYS.exec(url) : null;
   return m !== null && !m[1].includes("..");
 }
+// 0.5.2 (2026-12-02): the shape of a host this ledger takes as a party's name (a relying party's domain, an agreement
+// party's domain, a contract principal's domain) and as the host of its key_url. Two or more labels separated by dots;
+// each label 1 to 63 ASCII letters, digits or hyphens, not starting or ending with a hyphen; so no empty label (no
+// leading, doubled or trailing dot) and at most 253 characters. And not an IP address in any spelling a URL parser
+// reads as one: when the last label is all digits, or 0x and hex digits, the WHATWG URL parser reads the whole host as
+// IPv4 (185.199.108.153, 127.1, 0271.0307.0154.0231, 0xb9c76c99, 3116067993), so such a host is refused. A trailing
+// dot names the same DNS name in another spelling, and an IP address is not a name anyone holds a domain for; before
+// this, both were taken when the record named itself the same way (the domain written with the trailing dot, or as the
+// IP), so a record could stand beside a domain without being that domain's. The three intakes use this one function.
+const HOST_LABEL = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+export function hostShapeOk(host) {
+  if (typeof host !== "string" || host.length === 0 || host.length > 253) return false;
+  const labels = host.split(".");
+  if (labels.length < 2 || !labels.every((l) => HOST_LABEL.test(l))) return false;
+  return !/^(?:[0-9]+|0x[0-9a-f]*)$/i.test(labels[labels.length - 1]);
+}
+// The host of a key_url the way this file reads it (hostOf below, before any port), or null.
+export function keyUrlHost(url) {
+  const m = typeof url === "string" ? /^https:\/\/([^/:?#@\\]*)(?::[0-9]+)?\//.exec(url) : null;
+  return m ? m[1] : null;
+}
+// The one check the three intakes put on a key_url before anything is fetched: null when it may be fetched, else the
+// refusal code. host_malformed when its host is not a name of the shape above, key_url_not_under_keys when it is not
+// /keys/<one file name>.
+export function keyUrlProblem(url) {
+  const h = keyUrlHost(url);
+  if (h !== null && !hostShapeOk(h)) return "host_malformed";
+  return keyUrlUnderKeys(url) && hostShapeOk(h) ? null : "key_url_not_under_keys";
+}
+// 0.5.2, candidate A (2026-12-02): keys whose private halves are made from public labels. The SEKI door's check contract
+// (nenrin/seki-heartbeat/check-contract.json) uses two such keys on purpose, served at /keys/seki-check-agent.json and
+// /keys/seki-check-principal.json, and says so: anyone can recompute them and sign under them. Under /keys/ they pass
+// the place rule, so anyone could sign an admission in the door's name with either (the door's rows), or revoke the
+// check contract (its admissions would read revoked). The intake refuses both with these keys. The check contract itself,
+// its executions and the agreement intake keep using them; only an admission signed with one, and a revocation of a
+// contract whose principal is one, are refused. Listed by public key, so the same key at another URL is refused too.
+export const PUBLIC_LABEL_KEYS = Object.freeze({
+  "lYSMUTTSJ68wliA8NolFMXvnkgJ3UBAR4MbLgdIHfNU=": "seki-check-v0:agent",
+  "V6J3TFKzUy0lNoh3DgWxoYF4+UqmMR2c23swnv6ICKs=": "seki-check-v0:principal",
+});
+const PUBLIC_LABEL_WHY = "the key is made from a public label (sha256 of the label is its private half), so anyone can sign with it; " +
+  "it cannot speak for a relying party or a principal here (the check contract that uses it says so)";
+export const HOST_RULE ="two or more dot separated labels of ASCII letters, digits and hyphens (no empty label, " +
+  "no label starting or ending with a hyphen, no trailing dot, not an IP address in any spelling)";
+export const KEY_URL_RULE = "https://<host>/keys/<one file name>: the host " + HOST_RULE + "; the name ASCII letters, digits, dot, hyphen and underscore, " +
+  "no further path, no query, no fragment, no percent escape";
 
 async function readBody(request) {
   let b;
@@ -348,9 +394,10 @@ export async function handleAdmissionIntake(request, deps) {
   const rp = isObj(record.relying_party) ? record.relying_party : {};
   const dom = typeof rp.domain === "string" && rp.domain ? rp.domain : null;
   if (!dom || hostOf(rp.key_url) !== dom.toLowerCase()) codes.push("signer_not_on_own_domain");
-  else if (!keyUrlUnderKeys(rp.key_url)) codes.push("key_url_not_under_keys");   // refused before any fetch
-  if (codes.length) return refused([...new Set(codes)].sort(), codes.includes("key_url_not_under_keys") ? {
-    why: "relying_party.key_url must be https://<the relying party's domain>/keys/<one file name> (ASCII letters, digits, dot, hyphen, underscore; no further path, query, fragment or escape)" } : undefined);
+  else if (!hostShapeOk(dom)) codes.push("host_malformed");   // 0.5.2, refused before any fetch
+  else if (keyUrlProblem(rp.key_url)) codes.push(keyUrlProblem(rp.key_url));   // refused before any fetch
+  if (codes.length) return refused([...new Set(codes)].sort(), codes.includes("key_url_not_under_keys") || codes.includes("host_malformed") ? {
+    why: "relying_party.key_url must be https://<the relying party's domain>/keys/<one file name>, " + KEY_URL_RULE } : undefined);
   if (record.publication !== "public") {
     return refused([Object.prototype.hasOwnProperty.call(record, "publication") ? "publication_not_public" : "publication_consent_missing"], {
       why: "this ledger stores only admissions whose signed bytes say \"publication\": \"public\"; only the signer can make its record public",
@@ -360,6 +407,7 @@ export async function handleAdmissionIntake(request, deps) {
   }
   const got = await fetchKey(rp.key_url);
   if (!got || got.ok !== true || typeof got.key !== "string") return keyUnreachable(rp.key_url, got);
+  if (Object.prototype.hasOwnProperty.call(PUBLIC_LABEL_KEYS, got.key)) return refused(["key_made_from_public_label"], { why: PUBLIC_LABEL_WHY });
   const msg = signingBytes(ADMISSION_SCHEMA, body(record, ["signatures"]));
   let signed = false;
   for (const s of Array.isArray(record.signatures) ? record.signatures : []) {
@@ -372,7 +420,7 @@ export async function handleAdmissionIntake(request, deps) {
   const report = { record_schema: ADMISSION_SCHEMA, verdict: "accepted", canonical_sha256: canonicalSha, admission_sha256: admissionSha,
     relying_party: dom, decision: record.decision, admit_version: version === "v0" ? "0" : version, verifier_version: ADMISSION_INTAKE_VERSION,
     checked: ["canonical bytes", "closed lists for decision and reasons", "the stated limits are unaltered", "key_url on the relying party's own domain",
-      "key_url is /keys/<one file name> of that domain",
+      "key_url is /keys/<one file name> of that domain", "the domain is a host name of dot separated labels, not an IP address",
       ...(version === "0.2" || version === "0.3" || version === "0.4" || version === "0.5" ? ["the immune block's shape and its agreement with the decision and reasons (not the immune rules themselves)"] : []),
       ...(version === "0.3" ? ["the content block's shape and its seven rules against the decision and reasons (digests and flags only; the content is not sent here)"] : []),
       ...(version === "0.4" ? ["the content block's shape and its nine rules against the decision and reasons (a salted commitment, digests, the decision and the marks; the content is not sent here)"] : []),
@@ -420,6 +468,17 @@ export async function handleRevocationIntake(request, deps) {
   const pd = typeof principal.domain === "string" ? principal.domain.toLowerCase() : "";
   const kh = hostOf(principal.key_url);
   if (!pd || !kh || !(kh === pd || kh.endsWith("." + pd))) return refused(["signer_not_on_own_domain"]);
+  // 0.5.2 (2026-12-02): the principal's key is read only at /keys/<one file name> of a host of the shape the admission
+  // intake takes, checked before anything is fetched. The contract names the key, but whoever files the revocation
+  // wrote the contract too, so a contract naming this project's site as principal, a file outside /keys/ that serves a
+  // key whose private half everyone holds (a test vector), and that key, put a revocation in the site's name into the
+  // daily batch. It could only touch that same contract (a revocation is bound by contract_sha256), but it stood in
+  // the batch under the site's name.
+  if (!hostShapeOk(pd)) return refused(["host_malformed"], { why: "the principal's domain must be " + HOST_RULE });
+  const kp = keyUrlProblem(principal.key_url);
+  if (kp) return refused([kp], { why: "the principal's key_url must be " + KEY_URL_RULE });
+  if (typeof principal.public_key_ed25519_b64 === "string" && Object.prototype.hasOwnProperty.call(PUBLIC_LABEL_KEYS, principal.public_key_ed25519_b64))
+    return refused(["key_made_from_public_label"], { why: PUBLIC_LABEL_WHY });
   const got = await fetchKey(principal.key_url);
   if (!got || got.ok !== true || typeof got.key !== "string") return keyUnreachable(principal.key_url, got);
   if (got.key !== principal.public_key_ed25519_b64) return refused(["key_url_serves_another_key"], { why: "the principal's key_url no longer serves the key the contract names" });
@@ -468,6 +527,11 @@ export function admissionSelfDescription(origin) {
       "0.5 (carries immune and the content block of more than one runner, a2a-content-check-v2: checks[] and quorum, no content; the intake checks that the block and the reasons follow from its checks, not the checks)"],
     key_url: "an admission's relying_party.key_url is https://<the relying party's domain>/keys/<one file name>: ASCII letters, digits, dot, hyphen and underscore, " +
       "no further path, no query, no fragment, no percent escape. Any other key_url is refused as key_url_not_under_keys before anything is fetched (admission-intake 0.5.1, 2026-12-01). " +
-      "A revocation is checked against the key the contract names, as before",
+      "Since admission-intake 0.5.2 (2026-12-02) the same holds for a revocation: the contract principal's key_url is https://<a host on the principal's domain>/keys/<one file name>, " +
+      "checked before anything is fetched, and the key it serves must be the key the contract names, as before",
+    host: "the relying party's domain, a contract principal's domain and the host of every key_url are " + HOST_RULE +
+      "; any other is refused as host_malformed before anything is fetched (admission-intake 0.5.2, 2026-12-02). POST /agreement holds its parties to the same shape",
+    public_label_keys: "keys made from public labels (anyone holds their private halves) sign no admission and no revoking principal here: " +
+      Object.entries(PUBLIC_LABEL_KEYS).map(([k, l]) => l + " " + k).join(", ") + "; refused as key_made_from_public_label",
     publication: "an admission is stored only when its signed bytes say \"publication\": \"public\"", policy: PRIVACY_POLICY };
 }
