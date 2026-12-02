@@ -18,6 +18,7 @@ day; jidec-stamp, hourly, came 1 to 6 times a day). The GitHub schedules stay in
 | 04:35 | 13:35 | `tooshi-daily.yml` | `slot=second` | decided like the 04:35 cron |
 | 19:10 | 04:10 | `ots-nightly.yml` | `mode=nightly` | decide: nothing when `ots-nightly/nights/<night>.json` is on main (0.2.0; until the workflow is on main GitHub answers 404, written down as failed, not retried) |
 | 06:17 | 15:17 | `bot-watch.yml` | none | nothing to guard: it reads, rewrites `ops/status/BOTS.md`, and opens at most one issue per workflow and day (0.3.1) |
+| 00:17, 06:17, 12:17, 18:17 | 09:17, 15:17, 21:17, 03:17 | `yakumo-guardian.yml` | none | nothing to guard: a patrol of production (reads, one issue it keeps by title, a Pages redeploy only when a published page answers 404); a second run queues in its concurrency group (0.3.2) |
 | 21:17 | 06:17 | `seki-heartbeat.yml` | none | `heartbeat.py run` and `check_loop.py file` write a day once ("already ran") |
 
 A run by hand (`workflow_dispatch` with `slot` empty) runs as before.
@@ -37,6 +38,12 @@ A run by hand (`workflow_dispatch` with `slot` empty) runs as before.
   GitHub sends no mail for it; bot-watch reads `GET /log` of this Worker (public, no token) and opens one issue per
   workflow and day when the Worker's last dispatch of a job that day failed and the workflow has no successful run
   that day (`tools/status/bot_watch.mjs`).
+- 0.3.2: `yakumo-guardian.yml`, the patrol of production every 6 hours, at 00:17, 06:17, 12:17 and 18:17 UTC on the
+  hourly line (no new cron line), as four jobs (`yakumo-guardian-00`, `-06`, `-12`, `-18`) of one workflow, like
+  `tooshi-daily` and `tooshi-daily-second`. GitHub ran its `23 */6 * * *` schedule one or two times a day instead of
+  four (2026-11-27 to 12-01), and not at all from 12-01 02:35 to 12-02 00:38 UTC, when bot-watch called it OVERDUE.
+  bot-watch now counts its `workflow_dispatch` runs with its scheduled runs (`WORKER_JOBS` in
+  `tools/status/bot_watch.mjs`).
 - The log keeps every record: the first `failed` stays, and each retry writes its own record with `via: "alarm"`,
   `retry: 1` or `2`, `after_failed_slot: true`, and `retry_next` while another call is still due.
 - The token is never written to the log, never served, and is replaced by `[token]` in any error text.

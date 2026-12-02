@@ -39,8 +39,8 @@ function fakeGitHub(answers) {
   for (const j of JOBS) for (let h = 0; h < 24; h++) if (j.hour === null || j.hour === h) due.add(h * 60 + j.minute);
   t("every job time is a minute some cron fires", [...due].every((m) => fired.has(m)), [...due].filter((m) => !fired.has(m)));
   t("every cron minute has a job (no empty invocations)", [...fired].every((m) => due.has(m)), [...fired].filter((m) => !due.has(m)));
-  t("32 dispatches a day (24 jidec-stamp, 8 daily)", JOBS.reduce((a, j) => a + (j.hour === null ? 24 : 1), 0) === 32);
-  const want = { "01:37": ["receipt-anchor"], "03:17": ["jidec-stamp", "survive-drill"], "03:23": ["issuer-keys"], "04:05": ["tooshi-daily"], "04:35": ["tooshi-daily-second"], "21:17": ["jidec-stamp", "seki-heartbeat"], "19:10": ["ots-nightly"], "19:17": ["jidec-stamp"], "12:17": ["jidec-stamp"], "06:17": ["jidec-stamp", "bot-watch"], "05:17": ["jidec-stamp"], "07:17": ["jidec-stamp"], "04:36": [] };
+  t("36 dispatches a day (24 jidec-stamp, 12 daily)", JOBS.reduce((a, j) => a + (j.hour === null ? 24 : 1), 0) === 36);
+  const want = { "01:37": ["receipt-anchor"], "03:17": ["jidec-stamp", "survive-drill"], "03:23": ["issuer-keys"], "04:05": ["tooshi-daily"], "04:35": ["tooshi-daily-second"], "21:17": ["jidec-stamp", "seki-heartbeat"], "19:10": ["ots-nightly"], "19:17": ["jidec-stamp"], "00:17": ["jidec-stamp", "yakumo-guardian-00"], "12:17": ["jidec-stamp", "yakumo-guardian-12"], "18:17": ["jidec-stamp", "yakumo-guardian-18"], "06:17": ["jidec-stamp", "bot-watch", "yakumo-guardian-06"], "05:17": ["jidec-stamp"], "07:17": ["jidec-stamp"], "04:36": [] };
   for (const [hm, ids] of Object.entries(want)) t("jobs at " + hm + " UTC: " + (ids.join(", ") || "none"), JSON.stringify(jobsAt(T("2026-11-05T" + hm + ":00Z")).map((j) => j.id)) === JSON.stringify(ids));
   const wr = readFileSync(path.join(ROOT, "wrangler.jsonc"), "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
   const cfg = JSON.parse(wr);
@@ -136,13 +136,34 @@ for (const code of [401, 403, 404, 422]) {
 
 {
   // 0.3.1: 06:17 dispatches jidec-stamp and bot-watch, one call each, on the hourly line
-  const s = memoryStore(), gh = fakeGitHub([204, 204]);
+  // 0.3.2: and yakumo-guardian-06, after bot-watch (JOBS order), one call
+  const s = memoryStore(), gh = fakeGitHub([204, 204, 204]);
   const r = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-11-05T06:17:00Z"), now: T("2026-11-05T06:17:01Z"), doFetch: gh, sleep: noSleep });
-  t("06:17: jidec-stamp and bot-watch dispatched, 2 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["jidec-stamp:dispatched","bot-watch:dispatched"]' && gh.calls.length === 2, r);
+  t("06:17: jidec-stamp, bot-watch and yakumo-guardian-06 dispatched, 3 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["jidec-stamp:dispatched","bot-watch:dispatched","yakumo-guardian-06:dispatched"]' && gh.calls.length === 3, r);
   t("06:17: bot-watch.yml dispatches, ref main, inputs {}", gh.calls[1].url.endsWith("/actions/workflows/bot-watch.yml/dispatches") && gh.calls[1].init.body === '{"ref":"main","inputs":{}}');
+  t("06:17: yakumo-guardian.yml dispatches, ref main, inputs {}", gh.calls[2].url.endsWith("/actions/workflows/yakumo-guardian.yml/dispatches") && gh.calls[2].init.body === '{"ref":"main","inputs":{}}');
   const st = await statusView({ store: s, now: T("2026-11-05T06:30:00Z"), tokenConfigured: true });
   const bw = st.jobs.find((j) => j.job === "bot-watch");
-  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.1", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.1", bw);
+  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.2", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.2", bw);
+}
+
+{
+  // 0.3.2: yakumo-guardian.yml, the patrol of production, four times a day on the hourly line (no new cron line)
+  const yg = JOBS.filter((j) => j.file === "yakumo-guardian.yml");
+  t("yakumo-guardian: four jobs at 00:17, 06:17, 12:17 and 18:17 UTC, ids -00 -06 -12 -18, a day each, inputs {}",
+    JSON.stringify(yg.map((j) => [j.id, j.hour, j.minute, j.period_h, JSON.stringify(j.inputs(T("2026-11-05T00:00:00Z")))])) ===
+      JSON.stringify([["yakumo-guardian-00", 0, 17, 24, "{}"], ["yakumo-guardian-06", 6, 17, 24, "{}"], ["yakumo-guardian-12", 12, 17, 24, "{}"], ["yakumo-guardian-18", 18, 17, 24, "{}"]]), yg.map((j) => j.id));
+  t("yakumo-guardian: on the hourly line, still 5 cron lines", yg.every((j) => cronMinutes("17 * * * *").includes(j.hour * 60 + j.minute)) && CRONS.length === 5);
+  t("job ids are unique", new Set(JOBS.map((j) => j.id)).size === JOBS.length);
+  const s = memoryStore(), gh = fakeGitHub([204, 204]);
+  const r = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-12-02T12:17:00Z"), now: T("2026-12-02T12:17:01Z"), doFetch: gh, sleep: noSleep });
+  t("12:17: jidec-stamp and yakumo-guardian-12 dispatched, 2 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["jidec-stamp:dispatched","yakumo-guardian-12:dispatched"]' && gh.calls.length === 2, r);
+  const again = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-12-02T12:17:00Z"), now: T("2026-12-02T12:17:30Z"), doFetch: gh, sleep: noSleep });
+  t("12:17 again: duplicate_slot for both, no call", again.every((x) => x.result === "duplicate_slot") && gh.calls.length === 2, again);
+  const st = await statusView({ store: s, now: T("2026-12-02T12:30:00Z"), tokenConfigured: true });
+  const rows = st.jobs.filter((j) => j.workflow === "yakumo-guardian.yml");
+  const y12 = rows.find((j) => j.job === "yakumo-guardian-12");
+  t("status: four yakumo-guardian rows, -12 last ok 12:17 and not late", rows.length === 4 && y12.at_utc === "12:17" && y12.last_ok_slot === "2026-12-02T12:17Z" && y12.late === false, rows);
 }
 
 // ---- the delayed retries at +5 and +15 min from the slot (0.3.0)
@@ -259,11 +280,11 @@ for (const code of [404, 401]) {
     const cron = CRONS.find((c) => cronMinutes(c).includes(m));
     await runCron({ store: s, token: TOKEN, cron, scheduledTime: ms, now: ms, doFetch: gh, sleep: noSleep });
   }
-  t("a whole day: 32 calls", gh.calls.length === 32, gh.calls.length);
+  t("a whole day: 36 calls", gh.calls.length === 36, gh.calls.length);
   const st = await statusView({ store: s, now: T("2026-11-05T23:30:00Z"), tokenConfigured: true });
   t("status after a whole day: nothing late, nothing failed", st.late_jobs.length === 0 && st.failed_in_view === 0 && st.version === VERSION, st.late_jobs);
   const st2 = await statusView({ store: s, now: T("2026-11-06T02:40:00Z"), tokenConfigured: true });
-  t("status at 02:40 the next day with no calls since: jidec-stamp (2 h) and receipt-anchor (01:37 + 25 h) late, the rest not yet", JSON.stringify(st2.late_jobs) === JSON.stringify(["jidec-stamp", "receipt-anchor"]), st2.late_jobs);
+  t("status at 02:40 the next day with no calls since: jidec-stamp (2 h), receipt-anchor (01:37 + 25 h) and yakumo-guardian-00 (00:17 + 25 h) late, the rest not yet", JSON.stringify(st2.late_jobs) === JSON.stringify(["jidec-stamp", "receipt-anchor", "yakumo-guardian-00"]), st2.late_jobs);
   const res = await handleFetch({ request: new Request("https://x/status"), store: s, token: TOKEN, now: T("2026-11-05T23:30:00Z"), doFetch: gh });
   const body = await res.text();
   t("GET /status: 200 JSON, token_configured true, the token not in it", res.status === 200 && JSON.parse(body).token_configured === true && !body.includes(TOKEN));
