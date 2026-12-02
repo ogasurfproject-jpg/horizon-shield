@@ -39,6 +39,7 @@ PEERS_FILE = os.path.join(HERE, "peers.json")
 EVENT_KEYS = ("content", "created_at", "id", "kind", "pubkey", "sig", "tags")
 HEAD_KEYS = ("chain", "entry", "event", "event_created_at", "event_id", "event_sha256", "head_hash", "head_schema",
              "peer", "prev_head_hash", "served_by", "signer", "taken_at")
+HEAD_KEYS_EXTENDS = tuple(sorted(HEAD_KEYS + ("extends",)))
 NOTE = ("Each head is a peer ledger's own signed chain head, kept as the relays in served_by returned it, byte for "
         "byte (event). To check: event_sha256 is the SHA-256 of the event bytes; event_id is the SHA-256 of the NIP-01 "
         "serialization [0,pubkey,created_at,kind,tags,content]; the BIP-340 signature over event_id verifies against "
@@ -185,8 +186,47 @@ def parse_event(raw):
     return ev
 
 
-def check_event(raw, key, head_schema):
-    """-> the head the event signs ({entry, head_hash, prev_head_hash, chain}, plus the event's id and created_at)."""
+# ---------------------------------------------------------------- a peer's chain rule
+# How a peer links each head to the one before, under the name peers.json pins it by. invinoveritas writes its rule on
+# its /ledger page: head_hash = sha256(content_hash + '|' + prev_head_hash), lower-case hex.
+CHAIN_RULES = {
+    "sha256(content_hash|prev_head_hash)": lambda c, p: hashlib.sha256((c + "|" + p).encode("ascii")).hexdigest(),
+}
+EXTENDS_KEYS = ("content_hashes", "entry", "head_hash")
+
+
+def chain_rule(name):
+    if name not in CHAIN_RULES:
+        raise CheckError("unknown chain rule " + repr(name))
+    return CHAIN_RULES[name]
+
+
+def fold(rule, head_hash, content_hashes):
+    for c in content_hashes:
+        head_hash = rule(c, head_hash)
+    return head_hash
+
+
+def check_extends(rule, ext, got):
+    """ext = {entry, head_hash, content_hashes}: an earlier head of the same peer, and the content hash of every entry
+    after it up to this one. Folding them with the peer's chain rule has to give this head's head_hash, so this head,
+    which the peer signed, commits to a chain that runs through the earlier one."""
+    if not isinstance(ext, dict) or tuple(sorted(ext)) != EXTENDS_KEYS:
+        raise CheckError("extends has exactly the keys " + ", ".join(EXTENDS_KEYS))
+    cs = ext["content_hashes"]
+    if not (_is_uint(ext["entry"]) and ext["entry"] < got["entry"] and _is_hex(ext["head_hash"], 64)
+            and isinstance(cs, list) and len(cs) == got["entry"] - ext["entry"] and all(_is_hex(c, 64) for c in cs)):
+        raise CheckError("extends names an earlier entry, its head_hash, and one content hash for each entry since")
+    if cs[-1] != got["content_hash"]:
+        raise CheckError("the last content hash in extends is not this head's own")
+    if fold(rule, ext["head_hash"], cs) != got["head_hash"]:
+        raise CheckError("this head does not extend entry " + str(ext["entry"]) + " (" + ext["head_hash"][:8]
+                         + ") by the peer's chain rule")
+
+
+def check_event(raw, key, head_schema, rule_name=None):
+    """-> the head the event signs ({entry, head_hash, prev_head_hash, chain}, plus the event's id and created_at, and
+    content_hash when the peer's chain rule is given, which the head_hash then has to follow)."""
     ev = parse_event(raw)
     if ev["pubkey"] != key:
         raise CheckError("pubkey " + ev["pubkey"][:8] + " is not the pinned key " + key[:8])
@@ -203,8 +243,16 @@ def check_event(raw, key, head_schema):
     if not (_is_uint(c.get("entry")) and _is_hex(c.get("head_hash"), 64) and _is_hex(c.get("prev_head_hash"), 64)
             and isinstance(c.get("chain"), str)):
         raise CheckError("content needs entry, head_hash, prev_head_hash and chain")
-    return {"entry": c["entry"], "head_hash": c["head_hash"], "prev_head_hash": c["prev_head_hash"],
-            "chain": c["chain"], "event_id": eid, "event_created_at": ev["created_at"]}
+    out = {"entry": c["entry"], "head_hash": c["head_hash"], "prev_head_hash": c["prev_head_hash"],
+           "chain": c["chain"], "event_id": eid, "event_created_at": ev["created_at"]}
+    if rule_name is not None:
+        rule = chain_rule(rule_name)
+        if not _is_hex(c.get("content_hash"), 64):
+            raise CheckError("the peer's chain rule needs content_hash in the head")
+        if rule(c["content_hash"], c["prev_head_hash"]) != c["head_hash"]:
+            raise CheckError("head_hash does not follow the peer's chain rule from content_hash and prev_head_hash")
+        out["content_hash"] = c["content_hash"]
+    return out
 
 
 # ---------------------------------------------------------------- the record
@@ -231,17 +279,23 @@ def _head_types_ok(h):
             and isinstance(h["served_by"], list) and h["served_by"] and all(isinstance(u, str) for u in h["served_by"]))
 
 
-def make_head(peer, pin, raw, served_by, taken_at):
-    got = check_event(raw, pin["signer"], pin["head_schema"])
+def make_head(peer, pin, raw, served_by, taken_at, extends=None):
+    got = check_event(raw, pin["signer"], pin["head_schema"], pin.get("chain_rule"))
     if pin.get("chain") and got["chain"] != pin["chain"]:
         raise CheckError("the event names chain " + got["chain"] + ", pinned " + pin["chain"])
     if not served_by or any(not (isinstance(u, str) and u.startswith("wss://")) for u in served_by):
         raise CheckError("served_by lists the relays (wss://) that returned these bytes")
-    return {"peer": peer, "signer": pin["signer"], "head_schema": pin["head_schema"], "chain": got["chain"],
+    head = {"peer": peer, "signer": pin["signer"], "head_schema": pin["head_schema"], "chain": got["chain"],
             "entry": got["entry"], "head_hash": got["head_hash"], "prev_head_hash": got["prev_head_hash"],
             "event_id": got["event_id"], "event_created_at": got["event_created_at"],
             "event_sha256": hashlib.sha256(raw).hexdigest(), "event": bytes(raw).decode("utf-8"),
             "served_by": sorted(set(served_by)), "taken_at": taken_at}
+    if extends is not None:
+        if not pin.get("chain_rule"):
+            raise CheckError("extends needs the peer's chain rule")
+        check_extends(chain_rule(pin["chain_rule"]), extends, got)
+        head["extends"] = extends
+    return head
 
 
 def make_record(date, heads):
@@ -270,8 +324,8 @@ def check_record(record_canonical, claim_sha256=None, peers=None, expect_key=Non
     out = []
     for i, h in enumerate(heads):
         where = "head " + str(i) + ": "
-        if not isinstance(h, dict) or tuple(sorted(h)) != HEAD_KEYS:
-            raise CheckError(where + "a head has exactly the keys " + ", ".join(HEAD_KEYS))
+        if not isinstance(h, dict) or tuple(sorted(h)) not in (HEAD_KEYS, HEAD_KEYS_EXTENDS):
+            raise CheckError(where + "a head has exactly the keys " + ", ".join(HEAD_KEYS) + ", and may have extends")
         if not _head_types_ok(h):
             raise CheckError(where + "a field has the wrong type or form")
         if peers is not None and h["peer"] in peers and peers[h["peer"]]["signer"] != h["signer"]:
@@ -281,8 +335,13 @@ def check_record(record_canonical, claim_sha256=None, peers=None, expect_key=Non
         raw = h["event"].encode("utf-8")
         if hashlib.sha256(raw).hexdigest() != h["event_sha256"]:
             raise CheckError(where + "event_sha256 is not the SHA-256 of the event bytes")
+        rule_name = peers[h["peer"]].get("chain_rule") if peers is not None and h["peer"] in peers else None
         try:
-            got = check_event(raw, h["signer"], h["head_schema"])
+            got = check_event(raw, h["signer"], h["head_schema"], rule_name)
+            if "extends" in h:
+                if rule_name is None:
+                    raise CheckError("extends can be checked only with the peer's chain rule, pinned in peers.json")
+                check_extends(chain_rule(rule_name), h["extends"], got)
         except CheckError as e:
             raise CheckError(where + str(e))
         for k in ("entry", "head_hash", "prev_head_hash", "chain", "event_id", "event_created_at"):
@@ -326,6 +385,10 @@ def cmd_check_entry(a):
               + ", ".join(h["served_by"]) + " served them at " + h["taken_at"] + ")")
         if h["event_id"] in copies:
             print("    your relay copy is byte for byte the same")
+        if "extends" in h:
+            x = h["extends"]
+            print("    extends entry " + str(x["entry"]) + " (head_hash " + x["head_hash"] + "): "
+                  + str(len(x["content_hashes"])) + " content hashes fold to this head_hash by the peer's chain rule")
     anchored = entry.get("ots_status") == "confirmed"
     if anchored:
         print("  anchored: Bitcoin block " + str(entry.get("bitcoin_block")) + " (" + str(entry.get("block_time"))
@@ -378,6 +441,32 @@ BIP340_VECTORS = [
      "6896BD60EEAE296DB48A229FF71DFE071BDE413E6D43F917DC8DCF8C78DE3341"
      "8906D11AC976ABCCB20B091292BFF4EA897EFCB639EA871CFA95F6DE339E4B0A", True),
 ]
+
+
+def _test_sign(msg, sk):
+    """BIP-340 signing (aux 32 zero bytes), for the self tests only: their secret keys are small made-up numbers."""
+    pt = _mul(_G, sk)
+    d = sk if pt[1] % 2 == 0 else _N - sk
+    t = (d ^ int.from_bytes(_tagged("BIP0340/aux", bytes(32)), "big")).to_bytes(32, "big")
+    k0 = int.from_bytes(_tagged("BIP0340/nonce", t + pt[0].to_bytes(32, "big") + msg), "big") % _N
+    big_r = _mul(_G, k0)
+    k = k0 if big_r[1] % 2 == 0 else _N - k0
+    e = int.from_bytes(_tagged("BIP0340/challenge", big_r[0].to_bytes(32, "big") + pt[0].to_bytes(32, "big")
+                               + msg), "big") % _N
+    return big_r[0].to_bytes(32, "big") + ((k + e * d) % _N).to_bytes(32, "big")
+
+
+def _test_key(sk=3):
+    return _mul(_G, sk)[0].to_bytes(32, "big").hex()
+
+
+def _test_event(content, tags, sk=3, created_at=1795943967, kind=30078):
+    """An event signed with a made-up test key, serialized as relays commonly do (sorted keys, no spaces)."""
+    ev = {"content": json.dumps(content, separators=(",", ":"), ensure_ascii=False), "created_at": created_at,
+          "kind": kind, "pubkey": _test_key(sk), "tags": tags}
+    ev["id"] = nip01_id(ev)
+    ev["sig"] = _test_sign(bytes.fromhex(ev["id"]), sk).hex()
+    return json.dumps(ev, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
 def selftest():
@@ -502,16 +591,7 @@ def _selftest_body(ok, raises):
 
     # Events made here with a test key (secret key 3, BIP-340 vector 0), so that each control below can be refused by
     # one rule alone: the signature on them is good, only the rule under test is broken.
-    def test_sign(msg, sk):
-        pt = _mul(_G, sk)
-        d = sk if pt[1] % 2 == 0 else _N - sk
-        t = (d ^ int.from_bytes(_tagged("BIP0340/aux", bytes(32)), "big")).to_bytes(32, "big")
-        k0 = int.from_bytes(_tagged("BIP0340/nonce", t + pt[0].to_bytes(32, "big") + msg), "big") % _N
-        big_r = _mul(_G, k0)
-        k = k0 if big_r[1] % 2 == 0 else _N - k0
-        e = int.from_bytes(_tagged("BIP0340/challenge", big_r[0].to_bytes(32, "big") + pt[0].to_bytes(32, "big")
-                                   + msg), "big") % _N
-        return big_r[0].to_bytes(32, "big") + ((k + e * d) % _N).to_bytes(32, "big")
+    test_sign = _test_sign
 
     ok("test signer reproduces BIP-340 vector 0", test_sign(m0, 3) == sig0)
 
@@ -561,6 +641,44 @@ def _selftest_body(ok, raises):
     fake_body = append_body(make_record("2026-12-02", [fake]))
     ok("a test-key record checks when nothing is pinned", len(check_record(fake_body["record_canonical"])) == 1)
     raises("another key speaking as a pinned peer", lambda: check_record(fake_body["record_canonical"], None, peers))
+
+    # the peer's chain rule, and a head that extends an earlier one
+    rule_name = pin["chain_rule"]
+    rule = chain_rule(rule_name)
+    ok("281 follows the peer's chain rule", check_event(raw, pin["signer"], pin["head_schema"], rule_name)[
+        "content_hash"] == head_content["content_hash"])
+    raises("a head that does not follow the chain rule", lambda: check_event(
+        forge(other, good_tags), k3, pin["head_schema"], rule_name))
+    raises("an unknown chain rule", lambda: check_event(raw, pin["signer"], pin["head_schema"], "sha1(x)"))
+    raises("the chain rule needs content_hash", lambda: check_event(forge(
+        {k: v for k, v in head_content.items() if k != "content_hash"}, good_tags), k3, pin["head_schema"], rule_name))
+    ext1 = {"entry": 280, "head_hash": head_content["prev_head_hash"], "content_hashes": [head_content["content_hash"]]}
+    b_ext = append_body(make_record("2026-12-02", [make_head("invinoveritas", pin, raw, fx["served_by"],
+                                                             fx["taken_at"], ext1)]))
+    ok("281 extends 280 by one content hash", len(check_record(b_ext["record_canonical"], None, peers)) == 1)
+    raises("extends is not checked without the chain rule", lambda: check_record(b_ext["record_canonical"]))
+
+    def head_ext(ext, p=pin, name="invinoveritas", event=raw):
+        return make_head(name, p, event, fx["served_by"], fx["taken_at"], ext)
+
+    raises("extends from another head at 280", lambda: head_ext(dict(ext1, head_hash="0" * 64)))
+    raises("extends with a count that does not match", lambda: head_ext(dict(ext1, entry=279)))
+    raises("extends from an entry that is not earlier", lambda: head_ext(dict(ext1, entry=281, content_hashes=[])))
+    raises("extends whose last content hash is not the head's", lambda: head_ext(dict(ext1, content_hashes=["0" * 64])))
+    tpin = {"signer": k3, "head_schema": pin["head_schema"], "chain_rule": rule_name}
+    cs = [hashlib.sha256(("c" + str(i)).encode()).hexdigest() for i in (11, 12, 13)]
+    hh = ["9" * 64]
+    for c in cs:
+        hh.append(rule(c, hh[-1]))
+    e13 = forge({"chain": "test", "content_hash": cs[2], "entry": 13, "head_hash": hh[3], "prev_head_hash": hh[2],
+                 "schema": pin["head_schema"]}, good_tags)
+    h13 = head_ext({"entry": 10, "head_hash": hh[0], "content_hashes": cs}, tpin, "testpeer", e13)
+    ok("13 extends 10 by three content hashes", len(check_record(append_body(make_record("2026-12-02", [h13]))[
+        "record_canonical"], None, {"testpeer": tpin})) == 1)
+    raises("13 does not extend another head at 10", lambda: head_ext(
+        {"entry": 10, "head_hash": "8" * 64, "content_hashes": cs}, tpin, "testpeer", e13))
+    raises("13 with the content hash of 12 changed", lambda: head_ext(
+        {"entry": 10, "head_hash": hh[0], "content_hashes": [cs[0], "7" * 64, cs[2]]}, tpin, "testpeer", e13))
 
 
 def main(argv):

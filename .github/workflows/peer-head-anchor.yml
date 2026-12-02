@@ -6,9 +6,11 @@ name: peer head anchor
 # with the same bytes, its NIP-01 id recomputes and its BIP-340 signature verifies against the pinned signer. Nothing is
 # appended on a day no pinned peer's head has moved. A copy of each body is kept in ops/peer_heads/<date>-<n>.json and
 # the entry numbers in ops/peer_heads/index.json.
-# Red when a pinned peer cannot be read from two relays, when the append or the read-back fails, and when a peer has
-# signed two different heads for one entry. Both of those heads are appended before the run turns red: keeping them is
-# what this record is for.
+# With the peer's chain rule pinned, the newest head carries extends: the content hash of every entry since the last
+# head recorded, which fold to the new head_hash, so the peer's signature commits to a chain through what we hold.
+# Red when a pinned peer cannot be read from two relays, when the append or the read-back fails, when a peer has
+# signed two different heads for one entry, and when the newest head's chain does not run through the head recorded
+# last (a fork). Those heads are appended before the run turns red: keeping them is what this record is for.
 # Secret: LEDGER_ADMIN_TOKEN (the one receipt-anchor.yml and jidec-stamp.yml use; never printed). The schedule is
 # outside the ledger's batch (00:20 to 01:05 UTC) and after the receipt anchor (01:37 UTC).
 
