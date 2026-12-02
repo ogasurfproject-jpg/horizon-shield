@@ -104,6 +104,7 @@ route 自体は MIT で fork 可。でも fork は空の台帳・証人ゼロ・
 - 読む kind は contract(a2a-contract-v0)と agreement。execution は契約の下の証拠で、合意ではないので読まない。
 - 誰の Résumé に載るか: 行の parties に、その端点の host(またはその親の domain)がある物。照らした後の記録の parties にもその host が無ければ載せない。
 - bytes は受け口から、kind と sha で決まった道(/contract/{sha}、/agreement/{sha})で引く。台帳は同じ zone の公開の host を引けないので、service binding(AGREEMENT_INTAKE、hs-agreement-intake)で引く。行の bytes_url がその道でなければ引かない。
+- 2026-12-03(resume_intake_kv_v1): Cloudflare では、受け口の KV(INTAKE_KV、受け口の AGR と同じ namespace)が束ねられていれば、窓の中で引く行を全部、ループの前にまとめて読む(1 回に 40 key、行ごとに bytes と meta)。答えは受け口の GET /contract/{sha}、GET /agreement/{sha} と同じ決まりで作る(bytes が無ければ 404、meta の verdict が accepted でなければ 410 withheld、それ以外は bytes)。行ごとに service binding を呼ぶと、1 つの request で Worker を呼べるのは 32 回までなので、32 本目あたりから先の行が intake_bytes_unavailable(fetch_failed)になっていた。束ねられていない所(Cloud Run の写し)と、この読みが落ちた時は、今までどおり 1 行ずつ service binding で引く。どちらで引いても、行、順、照らし、答えの bytes は同じ(test/resume_intake_kv.test.mjs)。外の人の照らし方(bytes_url を引いて sha を照らす)は替わらない。
 - 照らしは二段で、agreements[] と同じ:
   - bytes が束の sha と合う。契約は contract_sha256 = sha256("a2a-contract-v0\n" + 署名を除いた canonical)、合意は bytes の sha256。契約の sha は条項を名指し、bytes の並べ方は名指さない。
   - その束が錨の付いた entry である。
