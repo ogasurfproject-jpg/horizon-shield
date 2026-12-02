@@ -209,6 +209,67 @@ t("crosswalk rows run only at a pinned commit", all(i.get("pin") for i in impls 
 t("history: a saved and a rerun row of one corpus are separate cells",
   rb.cell_key({"implementation": "x", "corpus": "c", "scored_by": "board", "mode": "saved"}) != rb.cell_key({"implementation": "x", "corpus": "c", "scored_by": "board", "mode": "rerun"}))
 
+# ---- canonical bytes refereed by the board (2026-12-02, ERC-8404 rvr-canonical-json-v0, tools/erc8404) ----------------
+import hashlib, importlib.util
+def _by_path(name, rel):
+    sp = importlib.util.spec_from_file_location(name, os.path.join(rb.ROOT, rel))
+    m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+    return m
+ec = _by_path("erc8404_corpus", "tools/erc8404/erc8404_corpus.py")
+cf = _by_path("erc8404_counterfactuals", "tools/erc8404/erc8404_counterfactuals.py")
+CN = "erc8404-rvr-canonical-json-v0"
+ccases, cbatch = rb.load_canonical_corpus(CN)
+CJ = json.load(open(rb.CANONICAL_CORPORA[CN][0], encoding="utf-8"))
+t("canonical corpus: 38 cases from the pinned file, and the batch carries no answer",
+  len(ccases) == 38 and all(set(b) == {"name", "input"} for b in cbatch))
+t("canonical corpus: the pinned file is byte for byte what erc8404_corpus.py builds from the pinned copy of the ERC",
+  ec.serialise(ec.build()) == open(rb.CANONICAL_CORPORA[CN][0], "rb").read())
+stated = [c for c in CJ["cases"] if "stated_sha256" in c]
+t("canonical corpus: each of the 11 digests the ERC states is the sha256 of the bytes expected",
+  len(stated) == 11 and all(hashlib.sha256(bytes.fromhex(c["expect"]["canonical_hex"])).hexdigest() == c["stated_sha256"] for c in stated))
+t("canonical corpus: every case says whether the ERC states it, it is an instance of a rule the ERC states, or it is derived",
+  all(c["from"].split(":", 1)[0] in ("stated", "instance", "derived") for c in CJ["cases"]))
+right = {k: dict(v) for k, v in ccases.items()}
+r = rb.score_canonical(ccases, right, 38)
+t("canonical referee: the expectations themselves are 38/38, scored by the board", r["reproduced"] == 38 and not r.get("extra_cases") and r["scored_by"] == "board")
+t("canonical referee: a stated case's result is the digest the ERC states",
+  r["per_vector"]["table-empty-object"]["result"] == "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a")
+ka, kr = "table-object-z-then-a", "reject-number-member"
+def cs(**over):
+    return rb.score_canonical(ccases, dict(right, **over), 38)
+r = cs(**{ka: {"canonical_hex": right[ka]["canonical_hex"][:-2] + "00"}})
+t("canonical referee: one byte different is not reproduced, and what was written is kept", r["reproduced"] == 37 and r["per_vector"][ka]["got_hex"].endswith("00"))
+t("canonical referee: a refusal where the ERC gives bytes is not reproduced", cs(**{ka: {"rejected": True}})["reproduced"] == 37)
+t("canonical referee: bytes where the ERC says to refuse are not reproduced", cs(**{kr: {"canonical_hex": "7b7d"}})["reproduced"] == 37)
+r = cs(**{kr: {"rejected": True, "why": "a number"}})
+t("canonical referee: a refusal's why is recorded, not scored", r["reproduced"] == 38 and r["per_vector"][kr]["why"] == "a number")
+r = cs(**{ka: {"canonical_hex": right[ka]["canonical_hex"].upper()}})
+t("canonical referee: upper case hex is not read as an answer", r["reproduced"] == 37 and "lower case" in r["per_vector"][ka]["problem"])
+t("canonical referee: an answer with bytes and a refusal is not reproduced", cs(**{ka: dict(right[ka], rejected=True)})["reproduced"] == 37)
+t("canonical referee: an extra key in an answer is not reproduced", cs(**{ka: dict(right[ka], note="x")})["reproduced"] == 37)
+r = cs(**{ka: {"error": "boom"}})
+t("canonical referee: an error is recorded and not reproduced", r["reproduced"] == 37 and r["per_vector"][ka]["problem"] == "error: boom")
+t("canonical referee: an extra case is listed", cs(invented={"rejected": True}).get("extra_cases") == ["invented"])
+r = rb.score_canonical(ccases, None, 38)
+t("canonical referee: no output is 0 and says so", r["reproduced"] == 0 and "no readable" in r["problem"])
+t("canonical referee: a list instead of an object is 0", rb.score_canonical(ccases, [1], 38)["reproduced"] == 0)
+saved = rb.CANONICAL_CORPORA[CN]
+rb.CANONICAL_CORPORA[CN] = (saved[0], "0" * 64)
+try:
+    rb.load_canonical_corpus(CN); t("canonical corpus: a changed pin is refused", False)
+except ValueError:
+    t("canonical corpus: a changed pin is refused", True)
+rb.CANONICAL_CORPORA[CN] = saved
+canon_runs = [r for i in impls for r in i["runs"] if r["parse"] == "batch_canonical_referee"]
+t("every canonical-refereed run names a pinned corpus and counts all of its cases",
+  canon_runs and all(r["corpus"] in rb.CANONICAL_CORPORA and r["total"] == len(rb.load_canonical_corpus(r["corpus"])[0]) for r in canon_runs))
+t("integrity: tools/erc8404 (the ERC copy, the corpus builder, the reader) is guarded like the corpora",
+  os.path.join(rb.ROOT, "tools", "erc8404", "erc-8404_9952d15e.md") in rb.snapshot())
+code, result, secs, tail = rb.run_batch(cbatch, ["python3", "-I", "rvr_reader_batch.py", "@in", "@out"], os.path.join(rb.HERE, "adapters"), {}, None, {})
+r = rb.score_canonical(ccases, result, 38)
+t("canonical: this project's reader, run through its adapter as the board runs it, reproduces 38/38", code == 0 and r["reproduced"] == 38)
+cf.run(t, ccases, cbatch, rb.score_canonical)
+
 # ---- the ledger's nightly VLC-1 grade (ledger_vlc.py; offline: a made-up ledger, proofs, headers, a stand-in checker) ----
 import ledger_vlc_test
 ledger_vlc_test.run(t)

@@ -11,6 +11,11 @@ trust. It writes the fixtures as one batch file (@in), the implementation writes
 (@out), and the board compares each with the corpus's frozen expected.json itself, using the same referee that ships
 in the PyPI package (nenrin-tsunagi). A cell says who scored it: the board, or the implementation's own report.
 
+Canonical bytes (parse "batch_canonical_referee"): for a canonical JSON profile the board writes each input JSON text
+without its answer (@in), the implementation writes the canonical bytes in hex or a refusal for each (@out), and the board
+compares every answer with a corpus pinned in this repository and taken from the profile's own specification. The first
+is rvr-canonical-json-v0 of ERC-8404, from the ERC's text (tools/erc8404).
+
 Nightly differential: the adversary in conformance-v0 signs a fresh set of edge bundles every run (new keys, no
 frozen answer), every implementation that can take a batch reads them, and the board lists each bundle on which two
 of them disagree. A disagreement is a finding about the spec, the reference or the other implementation; a person
@@ -48,7 +53,7 @@ KEEP_REPORTS = None   # --keep-reports DIR: write each crosswalk comparison repo
 # the board's own tools and adapters. Snapshotted before anything outside runs, checked and restored after each run.
 GUARDED = [os.path.join(NENRIN, d) for d in ("interop-v0", "interop-v0.1", "interop-v0.2", "interop-v0.3", "conformance-v0", "sdk", "sdk-python/src",
                                              "musubi-v0", "trace-intake-v0", "trace-bind-v0", "trace-span-v0", "trace-pin-v0",
-                                             "vate-s3-v0")] + [HERE]
+                                             "vate-s3-v0")] + [HERE, os.path.join(ROOT, "tools", "erc8404")]
 
 # The a2a-approval-v2 vectors (babyblueviper1, settle v1.10's approver), refereed by the board from this repository's pinned copy,
 # not from the author's repository: an implementation cannot change the answers it is scored against (2026-10-09, #34).
@@ -200,6 +205,84 @@ def score_crosswalk(expected, report, mode, records_dir, total, ours):
     if problems:
         out["problems"] = problems[:20]
         out["problem"] = problems[0]
+    return out
+
+
+# Canonical bytes: an implementation of a canonical JSON profile answers each input JSON text with its canonical bytes or
+# a refusal. The board writes the inputs without the answers and compares every answer with a corpus pinned here, taken
+# from the profile's own specification and built by a script beside it (2026-12-02, ERC-8404 rvr-canonical-json-v0:
+# tools/erc8404/erc8404_corpus.py from the pinned copy of the ERC).
+CANONICAL_CORPORA = {
+    "erc8404-rvr-canonical-json-v0": (os.path.join(HERE, "expected", "erc8404-rvr-canonical-json-v0.json"),
+                                      "6eb9fb3e1d0b9411a7a353214096a77cea36c47366cb4aef0a3de582874d8db7"),
+}
+_LOWER_HEX = re.compile(r"(?:[0-9a-f]{2})*")
+
+
+def load_canonical_corpus(name):
+    """(cases {name: expect}, batch [{name, input}]). The batch carries no expected value."""
+    path, pin = CANONICAL_CORPORA[name]
+    raw = open(path, "rb").read()
+    if hashlib.sha256(raw).hexdigest() != pin:
+        raise ValueError("%s does not match its pinned sha256" % os.path.relpath(path, ROOT))
+    C = json.loads(raw.decode("utf-8"))
+    cases = {c["name"]: c["expect"] for c in C["cases"]}
+    if len(cases) != len(C["cases"]):
+        raise ValueError("%s names a case twice" % os.path.relpath(path, ROOT))
+    return cases, [{"name": c["name"], "input": c["input"]} for c in C["cases"]]
+
+
+def _canonical_answer(a):
+    """("bytes", hex) for {"canonical_hex": lower case hex}, ("rejected", why) for {"rejected": true} with at most a why,
+    otherwise (None, what is wrong with it)."""
+    if not isinstance(a, dict):
+        return None, "missing" if a is None else "not an answer object"
+    if "error" in a:
+        return None, "error: " + str(a["error"])[:160]
+    if set(a) == {"canonical_hex"}:
+        h = a["canonical_hex"]
+        if isinstance(h, str) and _LOWER_HEX.fullmatch(h):
+            return "bytes", h
+        return None, "canonical_hex is not whole bytes in lower case hex"
+    if a.get("rejected") is True and set(a) <= {"rejected", "why"}:
+        return "rejected", a.get("why")
+    return None, "neither {canonical_hex} alone nor {rejected: true}"
+
+
+def _bytes_id(h):
+    return "sha256:" + hashlib.sha256(bytes.fromhex(h)).hexdigest()
+
+
+def score_canonical(cases, result, total):
+    """Compare each answer with the pinned expectation exactly: the same canonical bytes, or a refusal where the corpus
+    refuses. A refusal's why is recorded, not scored. A missing case, an error, an answer of any other shape or with an
+    extra key, and an extra case count against the implementation. result and want are the sha256 of the bytes (for a
+    stated case, the digest the specification states) or "rejected"; got_hex keeps what a wrong answer wrote."""
+    per, n = {}, 0
+    ok_out = isinstance(result, dict)
+    for k, want in cases.items():
+        kind, val = _canonical_answer(result.get(k) if ok_out else None)
+        if "rejected" in want:
+            good, w = kind == "rejected", "rejected"
+        else:
+            good, w = kind == "bytes" and val == want["canonical_hex"], _bytes_id(want["canonical_hex"])
+        n += good
+        e = {"ok": good, "result": _bytes_id(val) if kind == "bytes" else kind, "reason": None, "want": w}
+        if kind is None:
+            e["problem"] = val
+        elif kind == "rejected" and val is not None:
+            e["why"] = str(val)[:200]
+        elif kind == "bytes" and not good:
+            e["got_hex"] = val[:512]
+        per[k] = e
+    extra = sorted(set(result) - set(cases))[:20] if ok_out else []
+    out = {"reproduced": n, "of": len(cases), "expected_total": total, "per_vector": per, "scored_by": "board"}
+    if extra:
+        out["extra_cases"] = extra
+    if result is None:
+        out["problem"] = "the implementation wrote no readable output file"
+    elif not ok_out:
+        out["problem"] = "the output file is not a JSON object keyed by case name"
     return out
 
 
@@ -406,6 +489,7 @@ def run_board(spec, ext_dir, local=None):
     batch_texts = {n: REFEREE.batch_text(n, NENRIN) for n in REFEREE.CORPORA}
     approval = {n: load_approval_corpus(n) for n in APPROVAL_CORPORA}
     crosswalk = {n: load_crosswalk_expected(n) for n in CROSSWALK_CORPORA}
+    canon = {n: load_canonical_corpus(n) for n in CANONICAL_CORPORA}
     snap = snapshot()
     for impl in spec["implementations"]:
         impl_dir = None
@@ -474,15 +558,20 @@ def run_board(spec, ext_dir, local=None):
                                 "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
                 rows.append(row)
                 continue
-            if run["parse"] in ("batch_referee", "batch_approval_referee"):
+            if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee"):
                 if run["parse"] == "batch_referee":
                     cases, _ = corpora[run["corpus"]]
                     code, result, secs, tail = run_batch(batch_texts[run["corpus"]], run["cmd"], cwd, env, impl_dir, vectors)
                     res = refereed(run["corpus"], code, result, run["total"], cases)
                 else:
-                    cases, batch = approval[run["corpus"]]
+                    if run["parse"] == "batch_approval_referee":
+                        cases, batch = approval[run["corpus"]]
+                        score = score_approval
+                    else:
+                        cases, batch = canon[run["corpus"]]
+                        score = score_canonical
                     code, result, secs, tail = run_batch(batch, run["cmd"], cwd, env, impl_dir, vectors)
-                    res = score_approval(cases, result, run["total"])
+                    res = score(cases, result, run["total"])
                     res["passed"] = (code == 0 and isinstance(result, dict) and res["reproduced"] == res["of"] == run["total"]
                                      and not res.get("extra_cases"))
                 row.update({"status": "ran", "exit": code, "seconds": secs, **res})
@@ -585,7 +674,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
             "note": "fresh keys and signatures every run; there is no frozen answer, only whether the implementations agree"}
 
 
-BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings")
+BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee")
 
 
 def cell_key(r):
@@ -652,8 +741,9 @@ def to_md(board, hist=None):
          "result is `board.json` (sha256 `%s`)." % board["board_sha256"], "",
          "Run at %s. %d of %d runs reproduced every expectation; %d of them scored by the board itself; %d by authors outside this project." % (
              board["measured_at"], s["passed"], s["runs"], s.get("refereed_passed", 0), s["outside_passed"]), "",
-         "Scored by: **board** means the board handed the implementation the fixtures and compared every verdict signature "
-         "with the frozen expectations itself; **self** means the cell repeats the count the implementation printed.", "",
+         "Scored by: **board** means the board compared every answer the implementation wrote (a verdict signature, an "
+         "approval, a crosswalk finding, canonical bytes) with the frozen expectations itself; **self** means the cell "
+         "repeats the count the implementation printed.", "",
          "| implementation | author | corpus | result | scored by | passing runs in a row | commit |", "|---|---|---|---|---|---|---|"]
     heads = board["implementations"]
     for r in board["runs"]:
@@ -709,7 +799,9 @@ def to_md(board, hist=None):
           "public repository, the command, and the corpus. It appears on the next night's board, at your own commit, "
           "in your own repository. A green cell is a reproduction on that run, not an endorsement. "
           "Before you open it, `pip install nenrin-verify` and run `nenrin-tsunagi run <corpus> -- <your command>`: "
-          "it scores your verifier exactly as the board does. `tools/tsunagi/README.md` has the contract.", "",
+          "it scores your verifier exactly as the board does. `tools/tsunagi/README.md` has the contract. For the "
+          "canonical JSON of ERC-8404 (`erc8404-rvr-canonical-json-v0`), `tools/erc8404/README.md` has the contract and "
+          "the cases, taken from the ERC's own text.", "",
           "Each implementation has a badge you can put in your own README:", "",
           "```", "![TSUNAGI](https://img.shields.io/endpoint?url=%s<implementation-id>.json)" % RAW, "```", ""]
     return "\n".join(L)
