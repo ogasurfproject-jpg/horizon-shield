@@ -14,6 +14,11 @@
 // 0.3.1 (2026-11-05): bot-watch.yml at 06:17 UTC on the hourly cron line (no new cron line). bot-watch reads this
 // Worker's GET /log and opens an issue for a job whose day has no successful run; a failed dispatch makes no run, so
 // GitHub sends no mail for it, and this is how such a day is told.
+// 0.3.2 (2026-12-02): yakumo-guardian.yml (the patrol of production, every 6 h) at 00:17, 06:17, 12:17 and 18:17 UTC on
+// the hourly cron line (no new cron line), as four jobs of one workflow like tooshi-daily. GitHub ran its "23 */6 * * *"
+// schedule one or two times a day instead of four, and not at all from 12-01 02:35 to 12-02 00:38 UTC, when bot-watch
+// called it OVERDUE. The patrol is safe to run twice: its runs queue in its concurrency group and it keeps one issue by
+// title.
 //
 // Rules this file keeps:
 //   - One POST /repos/{repo}/actions/workflows/{file}/dispatches per job and cron slot. A slot is claimed in the log
@@ -34,7 +39,7 @@
 //     failed_in_view counts slots that never got an ok dispatch (a slot ok on a retry is not a failure), and a slot
 //     whose retry is still waiting is counted in retrying_in_view instead, until RETRY_STALE_MS after its due time.
 
-export const VERSION = "0.3.1";
+export const VERSION = "0.3.2";
 export const REPO = "ogasurfproject-jpg/horizon-shield";
 export const REF = "main";
 export const USER_AGENT = "hs-cron-dispatch/" + VERSION + " (+https://github.com/" + REPO + "/tree/main/workers/hs-cron-dispatch)";
@@ -62,7 +67,11 @@ export const JOBS = [
   { id: "tooshi-daily-second", file: "tooshi-daily.yml", hour: 4, minute: 35, period_h: 24, inputs: () => ({ slot: "second" }) },
   { id: "ots-nightly", file: "ots-nightly.yml", hour: 19, minute: 10, period_h: 24, inputs: () => ({ mode: "nightly" }) },
   { id: "seki-heartbeat", file: "seki-heartbeat.yml", hour: 21, minute: 17, period_h: 24, inputs: () => ({}) },
-  { id: "bot-watch", file: "bot-watch.yml", hour: 6, minute: 17, period_h: 24, inputs: () => ({}) }
+  { id: "bot-watch", file: "bot-watch.yml", hour: 6, minute: 17, period_h: 24, inputs: () => ({}) },
+  { id: "yakumo-guardian-00", file: "yakumo-guardian.yml", hour: 0, minute: 17, period_h: 24, inputs: () => ({}) },
+  { id: "yakumo-guardian-06", file: "yakumo-guardian.yml", hour: 6, minute: 17, period_h: 24, inputs: () => ({}) },
+  { id: "yakumo-guardian-12", file: "yakumo-guardian.yml", hour: 12, minute: 17, period_h: 24, inputs: () => ({}) },
+  { id: "yakumo-guardian-18", file: "yakumo-guardian.yml", hour: 18, minute: 17, period_h: 24, inputs: () => ({}) }
 ];
 // /status calls a job late when its last ok dispatch is older than period_h plus this.
 export const GRACE_H = 1;

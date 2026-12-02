@@ -43,7 +43,9 @@ export const WORKER_URL = "https://hs-cron-dispatch.oga-surf-project.workers.dev
 export const WORKER_JOBS = {
   "jidec-stamp": "jidec-stamp.yml", "receipt-anchor": "receipt-anchor.yml", "survive-drill": "survive-drill.yml",
   "issuer-keys": "issuer-keys.yml", "tooshi-daily": "tooshi-daily.yml", "tooshi-daily-second": "tooshi-daily.yml",
-  "ots-nightly": "ots-nightly.yml", "seki-heartbeat": "seki-heartbeat.yml", "bot-watch": "bot-watch.yml"
+  "ots-nightly": "ots-nightly.yml", "seki-heartbeat": "seki-heartbeat.yml", "bot-watch": "bot-watch.yml",
+  "yakumo-guardian-00": "yakumo-guardian.yml", "yakumo-guardian-06": "yakumo-guardian.yml",
+  "yakumo-guardian-12": "yakumo-guardian.yml", "yakumo-guardian-18": "yakumo-guardian.yml"
 };
 export const DISPATCHED_FILES = new Set(Object.values(WORKER_JOBS));
 // The Worker counts a failed slot whose retry is due as waiting until this long after the due time (RETRY_STALE_MS).
