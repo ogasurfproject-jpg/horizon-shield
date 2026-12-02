@@ -32,6 +32,8 @@ import urllib.request
 
 RECORD_SCHEMA = "nenrin-peer-head-batch-v1"
 LEDGER = "https://ledger.horizonshield.dev"
+# A product User-Agent: the edge in front of the ledger refuses urllib's default (Python-urllib/<ver>).
+UA = "nenrin-peer-head/1 (+https://github.com/ogasurfproject-jpg/horizon-shield/tree/main/tools/peer_head)"
 HERE = os.path.dirname(os.path.abspath(__file__))
 PEERS_FILE = os.path.join(HERE, "peers.json")
 EVENT_KEYS = ("content", "created_at", "id", "kind", "pubkey", "sig", "tags")
@@ -299,7 +301,7 @@ def _utc(ts):
 
 def cmd_check_entry(a):
     url = a.ledger.rstrip("/") + "/ledger/" + str(a.entry) + "?format=json"
-    req = urllib.request.Request(url, headers={"accept": "application/json", "user-agent": "peer_head.py"})
+    req = urllib.request.Request(url, headers={"accept": "application/json", "user-agent": UA})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             entry = strict_loads(r.read().decode("utf-8"))

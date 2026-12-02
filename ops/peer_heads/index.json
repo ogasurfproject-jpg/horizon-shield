@@ -1,0 +1,13 @@
+{
+ "peers": {
+  "invinoveritas": {
+   "heads": {
+    "281": {
+     "event_id": "7206f1679cc35f8f9373cd9d8edd54d0baceeb004c08d68639ad2ca4600dbd9d",
+     "head_hash": "1659a3bdc027ac296c86d3aeed638371fe9c5de5639a49552aa1f626a7e7ad8c",
+     "n": 423
+    }
+   }
+  }
+ }
+}
