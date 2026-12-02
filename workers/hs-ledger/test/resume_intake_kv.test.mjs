@@ -23,6 +23,15 @@ import { loadWorker } from "./load.mjs";
 import { canonicalUtf8, parseStrict } from "../nenrin/agreement-v0/agreement_canonical.mjs";
 import { intakeAgreementRows, intakeRowsToRead, intakeAnswerFromKv, INTAKE_KV_PREFIX, INTAKE_ORIGIN } from "../nenrin/resume-v1/intake_rows.mjs";
 
+// The clock is fixed so that evaluated_at is the same in every read (D compares whole answers byte for byte; with a
+// running clock two reads either side of a second differed, 1 run in 3 on 2026-12-02).
+const RealDate = Date;
+const FIXED = RealDate.parse("2026-12-02T03:00:00Z");
+globalThis.Date = class extends RealDate {
+  constructor(...a) { if (a.length) super(...a); else super(FIXED); }
+  static now() { return FIXED; }
+};
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ORIGIN = "https://ledger.horizonshield.dev", INTAKE = "https://agreement.horizonshield.dev";
 const worker = await loadWorker("src/worker.js");
@@ -255,6 +264,39 @@ async function resume(env, ep, path = "/resume?endpoint=") {
   const kv = intakeKV(intakeStore([{ ...c, kind: "contract" }]), "bulk");
   const r = await resume({ LEDGER: ledgerKV([ibatch(500, [crow(c)])]), INTAKE_KV: kv.binding }, "https://shield.the-horizons-innovation.com/");
   t("E. a read with INTAKE_KV bound writes nothing to it (put and delete throw in this mock) and answers 200", r.status === 200 && r.j.agreements.length === 1, r.status);
+}
+
+// ---------- F. a KV value the binding would answer otherwise goes through the binding (2026-12-03) ----------
+// The binding's answer passes through Response.text(), which drops one leading U+FEFF; workerd's single KV get keeps it
+// and a bulk get may not. A second reader found the two ways differ on such a value (2026-12-02). Now intakeAnswerFromKv
+// answers null for it, and the row is read through AGREEMENT_INTAKE, so the answer is the binding's by construction.
+{
+  const BOM = String.fromCharCode(0xFEFF);
+  const acc = JSON.stringify({ verdict: "accepted" }), ref = JSON.stringify({ verdict: "refused" });
+  t("F. intakeAnswerFromKv: accepted bytes that start with U+FEFF, or that are not text, are not answered from the KV (null)",
+    intakeAnswerFromKv(BOM + "{}", acc) === null && intakeAnswerFromKv(BOM, acc) === null && intakeAnswerFromKv(new Uint8Array([1]), acc) === null && intakeAnswerFromKv(7, acc) === null);
+  t("F. intakeAnswerFromKv: missing and withheld are answered as the intake answers them, whatever the bytes start with",
+    JSON.stringify(intakeAnswerFromKv(null, acc)) === JSON.stringify({ ok: false, detail: "http_404" })
+    && JSON.stringify(intakeAnswerFromKv(BOM + "{}", ref)) === JSON.stringify({ ok: false, detail: "http_410" })
+    && JSON.stringify(intakeAnswerFromKv(BOM + "{}", "not json")) === JSON.stringify({ ok: false, detail: "http_410" }));
+  t("F. intakeAnswerFromKv: U+FEFF anywhere but first is ordinary text", JSON.stringify(intakeAnswerFromKv("{}" + BOM, acc)) === JSON.stringify({ ok: true, text: "{}" + BOM }));
+
+  const cs = [contract(950), contract(951), contract(952)];
+  const recs = cs.map((c) => ({ ...c, kind: "contract" }));
+  const store = intakeStore(recs);
+  store.set("ctr:bytes:" + cs[1].sha, BOM + cs[1].text);   // as the intake would hold a body that began with two of them
+  const entries = [ibatch(600, cs.map((c) => crow(c)))];
+  const EP = "https://shield.the-horizons-innovation.com/";
+  const b0 = binding(store);
+  const a = await resume({ LEDGER: ledgerKV(entries), AGREEMENT_INTAKE: b0.binding }, EP);
+  t("F. through the binding alone: the three rows are listed (Response.text() drops the leading U+FEFF)", a.status === 200 && a.j.agreements.length === 3 && b0.st.calls === 3, { n: a.j && a.j.agreements.length, calls: b0.st.calls });
+  for (const how of ["bulk", "single"]) {
+    const b1 = binding(store);
+    const r = await resume({ LEDGER: ledgerKV(entries), INTAKE_KV: intakeKV(store, how).binding, AGREEMENT_INTAKE: b1.binding }, EP);
+    t("F. INTAKE_KV read " + how + ": every byte the same as through the binding; the one row the KV cannot answer exactly went through the binding, once",
+      r.status === a.status && r.text === a.text && b1.st.calls === 1, { same: r.text === a.text, calls: b1.st.calls });
+    t("F. INTAKE_KV read " + how + ": the header counts the rows answered from the KV (2 of 3)", new RegExp("^kv-" + how + "; ops=\\d+; rows=2$").test(r.intakeRead || ""), r.intakeRead);
+  }
 }
 
 console.log(`\nresume_intake_kv: ${pass} ok, ${fail} NG`);

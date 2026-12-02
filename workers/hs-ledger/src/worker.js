@@ -46,7 +46,7 @@ import { FURUI_CHECK_KEYS } from "../nenrin/furui-check-day-v0/furui_check_keys.
 // 2026-11-03: the agreement intake's rows (MUSUBI contracts and agreements) in the Résumé's agreements[]
 import { intakeAgreementRows, intakeRowsToRead, intakeAnswerFromKv, INTAKE_KV_PREFIX } from "../nenrin/resume-v1/intake_rows.mjs";
 // 2026-12-02: an agreement row is listed only when the verifier found it attributable (key_urls_checked true)
-import { reportAttributes, ATTRIBUTION_WITHHELD, DETAIL_REPORT as ATTRIBUTION_DETAIL_REPORT } from "../nenrin/resume-v1/attribution.mjs";
+import { reportAttributes, restsOnPublicLabelKey, ATTRIBUTION_WITHHELD, DETAIL_REPORT as ATTRIBUTION_DETAIL_REPORT, DETAIL_PUBLIC_LABEL as ATTRIBUTION_DETAIL_PUBLIC_LABEL } from "../nenrin/resume-v1/attribution.mjs";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
 const enc = new TextEncoder();
@@ -258,9 +258,12 @@ const getEntry = async (env, n) => { const r = await env.LEDGER.get(`entry:${n}`
 // Résumé can read the agreement intake's KV the same way (resume_intake_kv_v1); every read of the ledger's own KV is
 // unchanged.
 const KV_BULK_KEYS = 100;
-// The agreement intake's KV holds whole records: 40 keys a call is 20 records (bytes and meta), each at most 262,144
-// characters (MAX_BYTES in resume-v1/intake_rows.mjs), so a call answers at most about 20 MiB even at four bytes a
-// character, under the 25 MiB a bulk get may answer.
+// The agreement intake's KV holds whole records: 40 keys a call is 20 records, each a bytes value and a meta value. The
+// intake refuses a body over 65,536 bytes before it stores anything (MAX_RAW_BYTES of hs-agreement-intake, for
+// agreements and contracts alike), and a meta is its own small JSON (the verdict, the parties, the versions), so a call
+// answers well under 2 MiB, far below the 25 MiB a bulk get may answer. MAX_BYTES (262,144 characters, resume-v1/
+// intake_rows.mjs) is this ledger's own check after reading, not the intake's limit. If a call fails anyway, kvGetMany
+// reads those keys one by one, and if the whole read fails every row goes through AGREEMENT_INTAKE as before.
 const INTAKE_KV_BULK_KEYS = 40;
 async function kvGetMany(env, keys, ns = env.LEDGER, perCall = KV_BULK_KEYS) {
   const uniq = [...new Set(keys)];
@@ -2281,8 +2284,10 @@ async function handle(request, env) {
       // such rows in the window, so none was lost yet). Where the intake's KV is bound (INTAKE_KV, the namespace its
       // GET /contract/{sha} and GET /agreement/{sha} read), every row the loop will read is read here first, in bulk, by
       // the same keys, and answered by the same rule as those routes (intakeAnswerFromKv): no service binding call at
-      // all. Where it is not bound (the Cloud Run copy), or this read fails, each row goes through AGREEMENT_INTAKE as
-      // before. The rows, their order, their checks and every byte of the answer are unchanged.
+      // all, except for a row whose KV value the binding would answer otherwise (not text, or a leading U+FEFF, which
+      // Response.text() drops), read through the binding as before. Where it is not bound (the Cloud Run copy), or this
+      // read fails, each row goes through AGREEMENT_INTAKE as before. The rows, their order, their checks and every byte
+      // of the answer are unchanged.
       const intakePre = new Map();
       let kvI = null;
       if (env.INTAKE_KV && typeof env.INTAKE_KV.get === "function") {
@@ -2298,7 +2303,12 @@ async function handle(request, env) {
         for (const w of want) ikeys.push(INTAKE_KV_PREFIX[w.kind] + "bytes:" + w.sha, INTAKE_KV_PREFIX[w.kind] + "meta:" + w.sha);
         try {
           kvI = await kvGetMany(env, ikeys, env.INTAKE_KV, INTAKE_KV_BULK_KEYS);
-          for (const w of want) intakePre.set(w.url, intakeAnswerFromKv(kvI.map.get(INTAKE_KV_PREFIX[w.kind] + "bytes:" + w.sha), kvI.map.get(INTAKE_KV_PREFIX[w.kind] + "meta:" + w.sha)));
+          // a row the KV cannot answer byte for byte as the binding would (intakeAnswerFromKv answers null) is left out
+          // here and goes through AGREEMENT_INTAKE in the loop, as before (2026-12-03)
+          for (const w of want) {
+            const a = intakeAnswerFromKv(kvI.map.get(INTAKE_KV_PREFIX[w.kind] + "bytes:" + w.sha), kvI.map.get(INTAKE_KV_PREFIX[w.kind] + "meta:" + w.sha));
+            if (a) intakePre.set(w.url, a);
+          }
         } catch { kvI = null; intakePre.clear(); }
       }
       const measurements = [];
@@ -2376,6 +2386,9 @@ async function handle(request, env) {
               if ((await sha256hex(st.record_canonical)).toLowerCase() !== sha) { not_counted.push({ n, record_sha256: sha, why: "agreement_bytes_do_not_hash_to_the_listed_sha", url: aurl }); continue; }
               // 2026-12-02: listed only when the verifier's stored report says key_urls_checked true (resume-v1/attribution.mjs)
               if (!reportAttributes(st)) { not_counted.push({ n, record_sha256: sha, why: ATTRIBUTION_WITHHELD, detail: ATTRIBUTION_DETAIL_REPORT, kind: "agreement", url: aurl }); continue; }
+              // 2026-12-03: nor when it rests on a key made from a public label (resume-v1/attribution.mjs); intake 0.2.2
+              // refuses such a record, and this keeps one stored before it out of agreements[]
+              if (restsOnPublicLabelKey(rec)) { not_counted.push({ n, record_sha256: sha, why: ATTRIBUTION_WITHHELD, detail: ATTRIBUTION_DETAIL_PUBLIC_LABEL, kind: "agreement", url: aurl }); continue; }
               if (!anchoredOf(e)) { not_counted.push({ n, record_sha256: sha, ots_status: e.ots_status || "unstamped", why: anchorWhy(e), kind: "agreement", url: aurl }); continue; }
               agreements.push({ record_sha256: sha, source_ledger_n: n, _k: [n, idx] });
             }

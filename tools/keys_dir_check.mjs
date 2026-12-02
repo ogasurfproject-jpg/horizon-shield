@@ -23,12 +23,16 @@
 //     file per key. A marked file whose key is not in the list fails; a key in the list with no marked file under keys/
 //     fails (also when the file is unmarked, renamed out of the rule or moved out of keys/).
 //   - the list itself: each listed label, hashed with sha256 as the private half, makes the listed public key.
+//   - by file name (2026-12-03): PUBLIC_LABEL_KEY_FILES in the same file lists each marked file by its name with its key.
+//     A record that pins no key (a2a-agreement-v1) names its key only by key_url, so the agreement intake and the Résumé
+//     read a key_url naming one of these files as that key. Each marked file must be listed under its own name with its
+//     own key, and each listed name must be a marked file holding the listed key, which is in PUBLIC_LABEL_KEYS.
 // Files outside keys/ are not read: the ledger reads no key outside /keys/, so a marked file elsewhere is never a key_url.
 //
 // Fails (exit 1) on: a subdirectory or any path deeper than keys/<name>; a name not ending in .json; a name the ledger's
 // rule would not read (ASCII letters, digits, dot, hyphen, underscore, at most 128, not starting with a dot, no "..");
 // a symlink, submodule or executable; a file that is not one JSON object with a string public_key_ed25519_b64 of 32
-// bytes at its top; the label rules above; PUBLIC_LABEL_KEYS that cannot be read. Reads the tracked files (git
+// bytes at its top; the label rules above; PUBLIC_LABEL_KEYS or PUBLIC_LABEL_KEY_FILES that cannot be read. Reads the tracked files (git
 // ls-files), so it sees the tree that is pushed, not a working copy.
 //
 //   node tools/keys_dir_check.mjs             check keys/ of this repository
@@ -101,6 +105,20 @@ export function checkKeysDir(entries, read, opts = {}) {
       problems.push("PUBLIC_LABEL_KEYS: " + list[k] + " " + k + " has no marked file under keys/" + (unmarked.length ? " (" + unmarked.join(", ") + " holds it without the mark)" : ""));
     } else if (m.length > 1) problems.push("PUBLIC_LABEL_KEYS: " + list[k] + " " + k + " is in more than one marked file (" + m.join(", ") + "); one file per key");
   }
+  // 2026-12-03: PUBLIC_LABEL_KEY_FILES, the same keys by file name (a record that pins no key names it only by key_url).
+  // Each marked file is listed under its own name with its own key, and each listed name is a marked file holding the
+  // listed key, which is in PUBLIC_LABEL_KEYS. Omitted, these rules are not applied (the selftest's older cases only).
+  const byName = opts.publicLabelKeyFiles;
+  if (byName === undefined) return problems;
+  if (!byName || typeof byName !== "object" || Array.isArray(byName)) { problems.push("PUBLIC_LABEL_KEY_FILES: not an object of file name to public key"); return problems; }
+  for (const [k, p] of marked) {
+    const name = p.slice("keys/".length);
+    if (!Object.prototype.hasOwnProperty.call(byName, name) || byName[name] !== k) problems.push(p + ": carries the mark but PUBLIC_LABEL_KEY_FILES does not list " + name + " with its key " + k + " (" + INTAKE_PATH + ")");
+  }
+  for (const [name, k] of Object.entries(byName)) {
+    if (!marked.some(([x, p]) => p === "keys/" + name && x === k)) problems.push("PUBLIC_LABEL_KEY_FILES: " + name + " is not a marked file under keys/ holding " + k);
+    if (!Object.prototype.hasOwnProperty.call(list, k)) problems.push("PUBLIC_LABEL_KEY_FILES: the key listed for " + name + " is not in PUBLIC_LABEL_KEYS");
+  }
   return problems;
 }
 
@@ -114,7 +132,8 @@ export async function loadPublicLabelKeys(root) {
   try {
     const m = await import(pathToFileURL(path.join(root, INTAKE_PATH)).href);
     if (!m.PUBLIC_LABEL_KEYS || typeof m.PUBLIC_LABEL_KEYS !== "object") return { error: INTAKE_PATH + " exports no PUBLIC_LABEL_KEYS" };
-    return { list: m.PUBLIC_LABEL_KEYS };
+    if (!m.PUBLIC_LABEL_KEY_FILES || typeof m.PUBLIC_LABEL_KEY_FILES !== "object") return { error: INTAKE_PATH + " exports no PUBLIC_LABEL_KEY_FILES" };
+    return { list: m.PUBLIC_LABEL_KEYS, files: m.PUBLIC_LABEL_KEY_FILES };
   } catch (e) {
     return { error: String((e && e.message) || e).slice(0, 200) };
   }
@@ -176,6 +195,19 @@ async function selftest() {
   t("L19 a list that is not an object: refused", checkKeysDir([f("keys/seki-door.json")], read, { publicLabelKeys: null }).some((s) => /^PUBLIC_LABEL_KEYS: not an object/.test(s)));
   t("L20 an empty list and no marked file: no problem from the label rules", L({ "keys/seki-door.json": key }, {}).length === 0);
   t("L21 loadPublicLabelKeys on a tree without the intake answers an error, not a list", (await loadPublicLabelKeys(path.join(path.dirname(fileURLToPath(import.meta.url)), "no-such-dir"))).error !== undefined);
+
+  // ---- PUBLIC_LABEL_KEY_FILES (2026-12-03): the same keys by file name ----
+  const FILES = { "c-agent.json": KA, "c-principal.json": KP };
+  const LF = (fs, byName = FILES, list = LIST) => {
+    const rd = (p) => { if (!(p in fs)) throw new Error("no file"); return fs[p]; };
+    return checkKeysDir(Object.keys(fs).map((p) => f(p)), rd, { publicLabelKeys: list, publicLabelKeyFiles: byName });
+  };
+  t("L22 each marked file listed under its own name with its own key: no problem", LF(good).length === 0);
+  t("L23 a marked file not in PUBLIC_LABEL_KEY_FILES: refused, naming it", LF(good, { "c-agent.json": KA }).some((s) => /^keys\/c-principal\.json: carries the mark but PUBLIC_LABEL_KEY_FILES does not list/.test(s)));
+  t("L24 a listed name that is no marked file (renamed): refused", LF(good, { ...FILES, "c-old.json": KA }).some((s) => /^PUBLIC_LABEL_KEY_FILES: c-old\.json is not a marked file/.test(s)));
+  t("L25 a listed name with another file's key: refused twice", (() => { const p = LF(good, { "c-agent.json": KP, "c-principal.json": KP }); return p.some((s) => /c-agent\.json: carries the mark but/.test(s)) && p.some((s) => /^PUBLIC_LABEL_KEY_FILES: c-agent\.json is not a marked file/.test(s)); })());
+  t("L26 a listed key that is not in PUBLIC_LABEL_KEYS: refused", LF(good, FILES, { [KA]: "selftest-v0:agent" }).some((s) => /^PUBLIC_LABEL_KEY_FILES: the key listed for c-principal\.json is not in PUBLIC_LABEL_KEYS/.test(s)));
+  t("L27 a list of file names that is not an object: refused", LF(good, ["c-agent.json"]).some((s) => /^PUBLIC_LABEL_KEY_FILES: not an object/.test(s)));
   console.log("");
   console.log(fail ? "keys_dir_check selftest: " + fail + " FAILED (" + pass + " passed)" : "keys_dir_check selftest: ALL PASS (" + pass + ")");
   return fail === 0;
@@ -188,9 +220,9 @@ if (IS_MAIN) {
   const root = ri > 0 && process.argv[ri + 1] ? path.resolve(process.argv[ri + 1]) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const entries = trackedKeys(root);
   const pl = await loadPublicLabelKeys(root);
-  const problems = checkKeysDir(entries, (p) => readFileSync(path.join(root, p), "utf8"), pl.error ? { publicLabelKeysError: pl.error } : { publicLabelKeys: pl.list });
+  const problems = checkKeysDir(entries, (p) => readFileSync(path.join(root, p), "utf8"), pl.error ? { publicLabelKeysError: pl.error } : { publicLabelKeys: pl.list, publicLabelKeyFiles: pl.files });
   for (const e of entries) console.log((problems.some((s) => s.startsWith(e.path + ":")) ? "NG   " : "ok   ") + e.mode + " " + e.path);
   if (problems.length) { console.log(""); for (const s of problems) console.log("problem: " + s); console.log("keys/: " + problems.length + " problem(s)"); process.exit(1); }
   console.log("keys/: " + entries.length + " plain .json files, each with a public key at its top, nothing else; " +
-    Object.keys(pl.list).length + " made from public labels, each marked and each in PUBLIC_LABEL_KEYS");
+    Object.keys(pl.list).length + " made from public labels, each marked, each in PUBLIC_LABEL_KEYS and each in PUBLIC_LABEL_KEY_FILES under its own name");
 }

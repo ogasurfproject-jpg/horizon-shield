@@ -15,8 +15,11 @@
 // evidence under a contract, not agreements, and are not read here.
 // 2026-12-02: a row of kind agreement whose bytes put a party's key_url on a host outside that party's own domain is not
 // attributable to the party (attribution.mjs) and is named in not_counted as attribution_withheld instead of listed.
+// 2026-12-03: a row of either kind that rests on a key made from a public label (a party or a signature pinning one, or
+// naming one of their files by key_url) is not attributable to anyone and is named the same way, with the detail
+// key_made_from_public_label (attribution.mjs).
 import { parseStrict, canonicalUtf8 } from "../agreement-v0/agreement_canonical.mjs";
-import { bytesAttribute, ATTRIBUTION_WITHHELD, DETAIL_BYTES } from "./attribution.mjs";
+import { bytesAttribute, restsOnPublicLabelKey, ATTRIBUTION_WITHHELD, DETAIL_BYTES, DETAIL_PUBLIC_LABEL } from "./attribution.mjs";
 
 export const INTAKE_ORIGIN = "https://agreement.horizonshield.dev";
 export const CONTRACT_CONTEXT = "a2a-contract-v0\n";
@@ -70,12 +73,18 @@ export const INTAKE_KV_PREFIX = { contract: "ctr:", agreement: "agr:" };
 // handleMusubiGet, as deployed 2026-11-13), made from the same two values: no bytes, 404; a meta that does not parse
 // or whose verdict is not "accepted", 410 (withheld, record-privacy-v1); otherwise 200 with the bytes. In the shape
 // intakeBytes in the worker gives for those answers, so a row reads the same whichever way its bytes came.
+// null when the KV value cannot be answered byte for byte as the binding would: bytes that are not text, or text that
+// starts with U+FEFF. The binding's answer passes through Response.text(), which drops one leading byte order mark, and
+// a KV read may or may not (workerd's single get keeps it, a bulk get may drop it; found by a second reader on
+// 2026-12-02). The worker reads such a row through AGREEMENT_INTAKE as before, so its answer is the binding's by
+// construction. The intake stores only what parses strictly (whitespace is space, tab, LF and CR), so an accepted
+// record does not start with U+FEFF; this keeps the equality true even for one that did.
 export function intakeAnswerFromKv(bytes, meta) {
   if (bytes === null || bytes === undefined) return { ok: false, detail: "http_404" };
   let mo = null;
   try { mo = meta ? JSON.parse(meta) : null; } catch { mo = null; }
   if (!(mo && mo.verdict === "accepted")) return { ok: false, detail: "http_410" };
-  if (typeof bytes !== "string") return { ok: false, detail: "intake_kv_value_not_text" };
+  if (typeof bytes !== "string" || bytes.charCodeAt(0) === 0xFEFF) return null;
   return { ok: true, text: bytes };
 }
 
@@ -106,6 +115,7 @@ export async function intakeAgreementRows(records, o) {
       if (c !== sha) { nc("contract_bytes_do_not_match_the_contract_sha256"); continue; }
     } else if ((await sha256hex(got.text)).toLowerCase() !== sha) { nc("agreement_bytes_do_not_hash_to_the_listed_sha"); continue; }
     if (!partyDomains(rec).some((d) => covers(host, d))) { nc("record_parties_do_not_name_this_host"); continue; }
+    if (restsOnPublicLabelKey(rec)) { nc(ATTRIBUTION_WITHHELD, { detail: DETAIL_PUBLIC_LABEL }); continue; }
     if (kind === "agreement" && !bytesAttribute(rec)) { nc(ATTRIBUTION_WITHHELD, { detail: DETAIL_BYTES }); continue; }
     if (!anchored) { nc(anchorWhy, { ots_status: otsStatus }); continue; }
     lines.push({ record_sha256: sha, source_ledger_n: n, _k: [n, idx] });

@@ -312,7 +312,37 @@ export const PUBLIC_LABEL_KEYS = Object.freeze({
   "lYSMUTTSJ68wliA8NolFMXvnkgJ3UBAR4MbLgdIHfNU=": "seki-check-v0:agent",
   "V6J3TFKzUy0lNoh3DgWxoYF4+UqmMR2c23swnv6ICKs=": "seki-check-v0:principal",
 });
-const PUBLIC_LABEL_WHY = "the key is made from a public label (sha256 of the label is its private half), so anyone can sign with it; " +
+// 2026-12-03: the same keys by the name of the file under /keys/ that serves each. A record that does not pin its key in
+// its bytes (a2a-agreement-v1) names the key only by key_url, so a key_url whose file is one of these names is read as
+// that key (namesPublicLabelKey below). tools/keys_dir_check.mjs holds this list to keys/ and to PUBLIC_LABEL_KEYS: each
+// marked file is listed here under its own name with its own key, and each name here is such a file.
+export const PUBLIC_LABEL_KEY_FILES = Object.freeze({
+  "seki-check-agent.json": "lYSMUTTSJ68wliA8NolFMXvnkgJ3UBAR4MbLgdIHfNU=",
+  "seki-check-principal.json": "V6J3TFKzUy0lNoh3DgWxoYF4+UqmMR2c23swnv6ICKs=",
+});
+// The last segment of a key_url's path, percent escapes decoded and in lower case, or "" (any spelling a server may
+// answer with the same file: /keys//x.json, /keys/./x.json, /keys/%78.json, /a/../keys/x.json, /keys/X.JSON).
+function keyUrlFileName(u) {
+  if (typeof u !== "string") return "";
+  let p;
+  try { p = new URL(u).pathname; } catch { return ""; }
+  try { p = decodeURIComponent(p); } catch { /* the path as written */ }
+  const segs = p.split("/").filter((x) => x !== "" && x !== ".");
+  return segs.length ? segs[segs.length - 1].toLowerCase() : "";
+}
+const PUBLIC_LABEL_FILE_NAMES = new Set(Object.keys(PUBLIC_LABEL_KEY_FILES).map((n) => n.toLowerCase()));
+// 2026-12-03: does a record (an agreement, a contract) rest on a key made from a public label? True when a party, or a
+// signature, pins one of PUBLIC_LABEL_KEYS (public_key_ed25519_b64) or names one of PUBLIC_LABEL_KEY_FILES by its
+// key_url. Such a record speaks for no one: the agreement intake refuses it (0.2.2) and the Résumé does not list it as
+// a party's agreement (resume-v1/attribution.mjs).
+export function namesPublicLabelKey(rec) {
+  if (!rec || typeof rec !== "object" || Array.isArray(rec)) return false;
+  const objs = [...(Array.isArray(rec.parties) ? rec.parties : []), ...(Array.isArray(rec.signatures) ? rec.signatures : [])];
+  return objs.some((o) => o && typeof o === "object" && !Array.isArray(o) && (
+    (typeof o.public_key_ed25519_b64 === "string" && Object.prototype.hasOwnProperty.call(PUBLIC_LABEL_KEYS, o.public_key_ed25519_b64))
+    || PUBLIC_LABEL_FILE_NAMES.has(keyUrlFileName(o.key_url))));
+}
+export const PUBLIC_LABEL_WHY = "the key is made from a public label (sha256 of the label is its private half), so anyone can sign with it; " +
   "it cannot speak for a relying party or a principal here (the check contract that uses it says so)";
 export const HOST_RULE ="two or more dot separated labels of ASCII letters, digits and hyphens (no empty label, " +
   "no label starting or ending with a hyphen, no trailing dot, not an IP address in any spelling)";
