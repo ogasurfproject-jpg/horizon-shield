@@ -12,6 +12,9 @@ It writes the POST /ledger/append body (--out) when there is something to record
   - every signed head that contradicts another one: two heads of the same peer for the same entry with different
     head_hash, both seen today or one seen today against one recorded before. Then it exits 3 after writing, so the
     run is red and somebody looks.
+With the peer's chain rule pinned, the newest head carries extends (the content hashes of every entry since the last
+recorded head, which fold to it) when the relays hold every head in between; a newest head whose chain does not run
+through the last recorded head is a contradiction too (a fork).
 Exit 0 with no file when there is nothing new. Exit 1 when a pinned peer could not be read from two relays.
 
   fetch_heads.py take --out body.json [--index ops/peer_heads/index.json] [--date YYYY-MM-DD]
@@ -82,8 +85,10 @@ async def take_frames(relays, flt):
 
 
 def heads_from_frames(peer, pin, per_relay):
-    """per_relay: [(relay, [frames], error or None)] -> (heads served identically by MIN_RELAYS or more, notes)."""
+    """per_relay: [(relay, [frames], error or None)] -> (heads served identically by MIN_RELAYS or more, notes, and
+    every head that checks, from any relay, by entry and head_hash: the links between recorded heads)."""
     seen = {}  # (event_id, bytes) -> set of relays
+    signed = {}  # entry -> {head_hash: what check_event returned}
     notes = []
     for url, frames, err in per_relay:
         if err:
@@ -93,22 +98,43 @@ def heads_from_frames(peer, pin, per_relay):
             if raw is None:
                 continue
             try:
-                got = ph.check_event(raw, pin["signer"], pin["head_schema"])
+                got = ph.check_event(raw, pin["signer"], pin["head_schema"], pin.get("chain_rule"))
             except ph.CheckError:
                 continue  # not a head of this peer (other schemas, other keys): not ours to judge here
             if pin.get("chain") and got["chain"] != pin["chain"]:
                 continue
             seen.setdefault((got["event_id"], raw), set()).add(url)
+            signed.setdefault(got["entry"], {})[got["head_hash"]] = got
     heads = []
     for (eid, raw), urls in seen.items():
         if len(urls) >= MIN_RELAYS:
             heads.append((raw, sorted(urls)))
-    return heads, notes
+    return heads, notes, signed
 
 
-def select(peer, pin, heads, recorded, taken_at, known_ids=frozenset()):
-    """heads: [(raw, relays)] -> (head dicts to record, new contradictions). recorded: {entry: head_hash} from the
-    index; known_ids: event ids the ledger holds already (recorded heads and recorded contradictions), never again."""
+def link(top, last_entry, last_hash, signed):
+    """Walk back from the newest head to the last one recorded, each step to the head whose head_hash is the step's
+    prev_head_hash. -> ("linked", extends) | ("gap", entry missing) | ("fork", head_hash the walk reached instead)."""
+    cs = []
+    want = top["head_hash"]
+    for e in range(top["entry"], last_entry, -1):
+        got = signed.get(e, {}).get(want)
+        if got is None or "content_hash" not in got:
+            return "gap", e
+        cs.insert(0, got["content_hash"])
+        want = got["prev_head_hash"]
+    if want != last_hash:
+        return "fork", want
+    return "linked", {"entry": last_entry, "head_hash": last_hash, "content_hashes": cs}
+
+
+def select(peer, pin, heads, recorded, taken_at, known_ids=frozenset(), signed=None):
+    """heads: [(raw, relays)] -> (head dicts to record, new contradictions, what linking the newest head found).
+    recorded: {entry: head_hash} from the index; known_ids: event ids the ledger holds already (recorded heads and
+    recorded contradictions), never again. With the peer's chain rule pinned and signed (from heads_from_frames), the
+    newest head carries extends when every head between it and the last one recorded is on the relays, and a newest
+    head whose chain does not run through the last one recorded is a contradiction (a fork)."""
+    by_raw = {raw: relays for raw, relays in heads}
     made = [ph.make_head(peer, pin, raw, relays, taken_at) for raw, relays in heads]
     by_entry = {}
     for h in made:
@@ -124,12 +150,20 @@ def select(peer, pin, heads, recorded, taken_at, known_ids=frozenset()):
                 for h in new:
                     keep[h["event_id"]] = h
     last = max((int(k) for k in recorded), default=-1)
+    linked = None
     if made:
         top = max(made, key=lambda h: (h["entry"], h["event_created_at"]))
         if top["entry"] > last and top["event_id"] not in known_ids:
+            if pin.get("chain_rule") and signed is not None and last >= 0:
+                linked = link(top, last, recorded[str(last)], signed)
+                if linked[0] == "linked":
+                    raw = top["event"].encode("utf-8")
+                    top = ph.make_head(peer, pin, raw, by_raw[raw], taken_at, linked[1])
+                elif linked[0] == "fork":
+                    contradictions.append(last)
             keep[top["event_id"]] = top
     out = sorted(keep.values(), key=lambda h: (h["entry"], h["event_id"]))
-    return out, sorted(contradictions)
+    return out, sorted(set(contradictions)), linked
 
 
 def known_event_ids(peer_index):
@@ -165,7 +199,7 @@ def cmd_take(a, frames_for=None):
         flt = {"kinds": [pin.get("kind", 30078)], "authors": [pin["signer"]], "limit": LIMIT}
         per_relay = frames_for(peer, pin, flt) if frames_for else asyncio.run(take_frames(pin["relays"], flt))
         answered = sum(1 for _, frames, err in per_relay if not err)
-        heads, notes = heads_from_frames(peer, pin, per_relay)
+        heads, notes, signed = heads_from_frames(peer, pin, per_relay)
         for n in notes:
             print("  " + peer + " " + n)
         if answered < MIN_RELAYS:
@@ -174,12 +208,23 @@ def cmd_take(a, frames_for=None):
             continue
         mine = index.get("peers", {}).get(peer, {})
         recorded = {k: v["head_hash"] for k, v in mine.get("heads", {}).items()}
-        chosen, contra = select(peer, pin, heads, recorded, taken_at, known_event_ids(mine))
+        chosen, contra, linked = select(peer, pin, heads, recorded, taken_at, known_event_ids(mine), signed)
         what = ", ".join(str(h["entry"]) for h in chosen) or "nothing new"
         print(peer + ": " + str(len(heads)) + " heads served alike by " + str(MIN_RELAYS) + " or more relays; "
               + "recording " + what)
+        if linked is not None:
+            how, x = linked
+            if how == "linked":
+                print("  the newest head extends entry " + str(x["entry"]) + " by " + str(len(x["content_hashes"]))
+                      + " content hashes, folded by the peer's chain rule (kept as extends)")
+            elif how == "gap":
+                print("  not linked to the last recorded head: no head for entry " + str(x) + " on the relays")
+            else:
+                print("CONTRADICTION: " + peer + "'s newest head does not run through the head recorded at entry "
+                      + max(recorded, key=int) + "; walking back reaches " + x[:16] + " there")
         for e in contra:
-            print("CONTRADICTION: " + peer + " signed more than one head for entry " + str(e))
+            if linked is None or linked[0] != "fork" or e != int(max(recorded, key=int)):
+                print("CONTRADICTION: " + peer + " signed more than one head for entry " + str(e))
         all_heads += chosen
         all_contra += [(peer, e) for e in contra]
     if all_heads:
@@ -216,7 +261,6 @@ def cmd_note(a):
 
 # ---------------------------------------------------------------- self test (no network: frames are made here)
 def selftest():
-    import tempfile
     fails, count = [], [0]
 
     def ok(name, cond):
@@ -224,6 +268,22 @@ def selftest():
         if not cond:
             fails.append(name)
 
+    try:
+        _selftest_body(ok)
+    except Exception as e:  # a check that should have passed raised instead
+        fails.append("stopped on " + type(e).__name__ + ": " + str(e)[:160])
+    n = count[0]
+    if fails:
+        for f in fails:
+            print("FAIL " + f)
+        print(str(len(fails)) + " of " + str(n) + " checks failed")
+        return 1
+    print("selftest: " + str(n) + " checks, ALL PASS")
+    return 0
+
+
+def _selftest_body(ok):
+    import tempfile
     peers = ph.load_peers()
     pin = dict(peers["invinoveritas"])
     with open(os.path.join(HERE, "fixtures", "invinoveritas_281.json"), "rb") as f:
@@ -238,21 +298,59 @@ def selftest():
     R = ["wss://a.example", "wss://b.example", "wss://c.example"]
 
     two = [(R[0], [frame], None), (R[1], [frame], None), (R[2], [], "TimeoutError: x")]
-    heads, notes = heads_from_frames("invinoveritas", pin, two)
+    heads, notes, signed = heads_from_frames("invinoveritas", pin, two)
     ok("two relays alike make a head", len(heads) == 1 and heads[0][1] == R[:2])
     ok("a relay that did not answer is noted", len(notes) == 1)
     one = [(R[0], [frame], None), (R[1], [other], None)]
     ok("one relay alone does not", heads_from_frames("invinoveritas", pin, one)[0] == [])
 
-    chosen, contra = select("invinoveritas", pin, heads, {}, "2026-12-02T00:00:00Z")
+    chosen, contra, _ = select("invinoveritas", pin, heads, {}, "2026-12-02T00:00:00Z")
     ok("new peer: the head is recorded", [h["entry"] for h in chosen] == [281] and contra == [])
-    chosen, contra = select("invinoveritas", pin, heads, {"281": fx_head_hash(ev281)}, "2026-12-02T00:00:00Z")
+    chosen, contra, _ = select("invinoveritas", pin, heads, {"281": fx_head_hash(ev281)}, "2026-12-02T00:00:00Z")
     ok("already recorded: nothing new", chosen == [] and contra == [])
-    chosen, contra = select("invinoveritas", pin, heads, {"281": "0" * 64}, "2026-12-02T00:00:00Z")
+    chosen, contra, _ = select("invinoveritas", pin, heads, {"281": "0" * 64}, "2026-12-02T00:00:00Z")
     ok("recorded before with another head_hash: a contradiction, recorded", [h["entry"] for h in chosen] == [281]
        and contra == [281])
-    chosen, contra = select("invinoveritas", pin, heads, {"290": "1" * 64}, "2026-12-02T00:00:00Z")
+    chosen, contra, _ = select("invinoveritas", pin, heads, {"290": "1" * 64}, "2026-12-02T00:00:00Z")
     ok("older than the newest recorded: nothing new", chosen == [] and contra == [])
+
+    # linking the newest head to the last one recorded, on a chain made here with a test key
+    rule = ph.chain_rule(pin["chain_rule"])
+    tpin = {"signer": ph._test_key(3), "head_schema": pin["head_schema"], "chain_rule": pin["chain_rule"],
+            "chain": "test"}
+    cs = {e: hashlib.sha256(("c" + str(e)).encode()).hexdigest() for e in (11, 12, 13, 14)}
+    hh = {10: "9" * 64}
+    for e in (11, 12, 13, 14):
+        hh[e] = rule(cs[e], hh[e - 1])
+
+    def tframe(e, content_hash=None):
+        c = {"chain": "test", "content_hash": content_hash or cs[e], "entry": e, "head_hash": hh[e],
+             "prev_head_hash": hh[e - 1], "schema": pin["head_schema"]}
+        if content_hash:
+            c["head_hash"] = rule(content_hash, hh[e - 1])
+        ev = ph._test_event(c, [["schema", pin["head_schema"]]], created_at=1795943967 + e)
+        return '["EVENT","' + SUB + '",' + ev.decode("utf-8") + "]"
+
+    full = [(R[0], [tframe(e) for e in (11, 12, 13, 14)], None), (R[1], [tframe(14)], None)]
+    th, _, ts = heads_from_frames("testpeer", tpin, full)
+    ok("only the head two relays served alike is kept", len(th) == 1)
+    chosen, contra, linked = select("testpeer", tpin, th, {"10": hh[10]}, "2026-12-02T00:00:00Z", frozenset(), ts)
+    ok("14 extends the recorded 10 by four content hashes", linked[0] == "linked" and contra == []
+       and chosen[0]["extends"]["content_hashes"] == [cs[e] for e in (11, 12, 13, 14)])
+    ok("the record with extends checks", len(ph.check_record(ph.append_body(ph.make_record("2026-12-02", chosen))[
+        "record_canonical"], None, {"testpeer": tpin})) == 1)
+    gap = [(R[0], [tframe(e) for e in (11, 13, 14)], None), (R[1], [tframe(14)], None)]
+    th2, _, ts2 = heads_from_frames("testpeer", tpin, gap)
+    chosen, contra, linked = select("testpeer", tpin, th2, {"10": hh[10]}, "2026-12-02T00:00:00Z", frozenset(), ts2)
+    ok("a head missing on the relays: recorded, without extends", linked == ("gap", 12) and contra == []
+       and "extends" not in chosen[0])
+    chosen, contra, linked = select("testpeer", tpin, th, {"10": "8" * 64}, "2026-12-02T00:00:00Z", frozenset(), ts)
+    ok("a newest head whose chain does not run through the recorded 10 is a contradiction", linked[0] == "fork"
+       and contra == [10] and [h["entry"] for h in chosen] == [14])
+    swapped = [(R[0], [tframe(11), tframe(12, cs[11]), tframe(13), tframe(14)], None), (R[1], [tframe(14)], None)]
+    th3, _, ts3 = heads_from_frames("testpeer", tpin, swapped)
+    chosen, contra, linked = select("testpeer", tpin, th3, {"10": hh[10]}, "2026-12-02T00:00:00Z", frozenset(), ts3)
+    ok("a step whose head_hash is not the next one's prev is not a link", linked == ("gap", 12))
 
     def frames_for(peer, p, flt):
         ok("the filter asks for the pinned kind and author",
@@ -287,14 +385,6 @@ def selftest():
            and not os.path.exists(a.out))
         ok("too few relays answering is red (1)", cmd_take(a, lambda *x: [(R[0], [frame], None),
                                                                            (R[1], [], "OSError: x")]) == 1)
-    n = count[0]
-    if fails:
-        for f in fails:
-            print("FAIL " + f)
-        print(str(len(fails)) + " of " + str(n) + " checks failed")
-        return 1
-    print("selftest: " + str(n) + " checks, ALL PASS")
-    return 0
 
 
 def fx_head_hash(raw):

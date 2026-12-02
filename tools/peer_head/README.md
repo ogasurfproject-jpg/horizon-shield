@@ -38,6 +38,10 @@ One GET of `https://ledger.horizonshield.dev/ledger/N?format=json`, then offline
    signature over that id verifies against `signer` (the peer's x-only public key), and `signer` is the one pinned
    for that peer in `peers.json`. The event carries the tag `[schema, head_schema]`. Its content names the same
    `entry`, `head_hash`, `prev_head_hash` and `chain` as the record.
+   When `peers.json` pins the peer's chain rule (invinoveritas: `head_hash = sha256(content_hash + '|' +
+   prev_head_hash)`), the head has to follow it. A head that carries `extends` names an earlier head of the same
+   peer and the content hash of every entry since; folding them by the rule has to give this `head_hash`. The peer's
+   signature on the newer head then commits to a chain that runs through the earlier one.
 3. With `--event-file`, the copy you took from a relay yourself is byte for byte the bytes held here.
 4. The entry's OpenTimestamps status is printed. Once it is anchored, the Bitcoin block bounds the time by which the
    peer had signed each head.
@@ -74,6 +78,11 @@ counts a head only when two relays or more served it with the same bytes and it 
 - every pair of signed heads that contradict each other: two heads of the same peer for the same entry with different
   `head_hash`, both from the relays today, or one today against one recorded before. Both go into the ledger and the
   run turns red.
+
+When every head between the newest one and the last one recorded is on the relays, the newest head carries
+`extends` (see above): rewriting anything up to the last recorded head would break that fold. When the newest
+head's chain does not run through the recorded head, it is recorded and the run turns red (a fork). When a head
+in between is missing on the relays, the newest head is recorded without `extends`.
 
 A day on which no head has moved appends nothing. The job appends the body, reads the entry back with `check-entry`,
 and keeps the body in `ops/peer_heads/<date>-<n>.json` and the entry number in `ops/peer_heads/index.json`

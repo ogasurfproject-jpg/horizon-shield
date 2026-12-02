@@ -6,6 +6,8 @@
    "head_schema": "invinoveritas.ledger_chain_head.v1",
    "kind": 30078,
    "chain": "invinoveritas-verdict-ledger:api.babyblueviper.com/ledger",
+   "chain_rule": "sha256(content_hash|prev_head_hash)",
+   "chain_rule_from": "head_hash = sha256(content_hash + '|' + prev_head_hash), as https://api.babyblueviper.com/ledger writes it; entry 281 recomputes by it",
    "relays": [
     "wss://nos.lol",
     "wss://nostr.mom",
