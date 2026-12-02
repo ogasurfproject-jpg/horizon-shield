@@ -20,11 +20,29 @@
 //     (the verifier's own normDomain, hostOfHttps and underDomain). Whether the URL served the pinned key is what the
 //     intake checked when it accepted the record. Contracts (kind contract) are not agreements of this verifier and are
 //     read as before.
+//
+// 2026-12-03: keys made from public labels speak for no one (admission-intake 0.5.2). Two keys under this project's
+// /keys/ are made that way on purpose (seki-check-agent.json and seki-check-principal.json, the SEKI door's check
+// contract): sha256 of a public label is the private half, so anyone can sign with them. A record resting on one is a
+// record anyone could have made in the name of the party whose domain serves it: the SEKI check contract (contract_sha256
+// d8f28e81) was listed in agreements[] of shield.the-horizons-innovation.com and the-horizons-innovation.com, and a
+// contract or an agreement signed with the same keys and a new nonce would have been listed beside it. Now any row, of
+// either source and either kind, whose party or signature pins one of those keys or names one of their files by its
+// key_url (namesPublicLabelKey, admission_intake.mjs) is named in not_counted as attribution_withheld with the detail
+// key_made_from_public_label. The check contract keeps its place in the ledger and at the intake; only the Résumé
+// stops reading it as the party's agreement.
 import { normDomain, hostOfHttps, underDomain, SCHEMAS } from "../agreement-v0/agreement_verify.mjs";
+import { namesPublicLabelKey } from "../musubi-v0/admission_intake.mjs";
 
 export const ATTRIBUTION_WITHHELD = "attribution_withheld";
 export const DETAIL_REPORT = "report_key_urls_checked_not_true";
 export const DETAIL_BYTES = "key_url_not_under_the_party_domain";
+export const DETAIL_PUBLIC_LABEL = "key_made_from_public_label";
+
+// any row, parsed (an agreement of either source, a contract): true when it rests on a key made from a public label
+export function restsOnPublicLabelKey(rec) {
+  return namesPublicLabelKey(rec);
+}
 
 // a row of this ledger's own pool: the stored record ({record_canonical, report, ...}) as agr:anchored keeps it
 export function reportAttributes(stored) {

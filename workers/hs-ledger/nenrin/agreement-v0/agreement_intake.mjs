@@ -30,9 +30,18 @@
 import { parseStrict, CanonicalError } from "./agreement_canonical.mjs";
 import { verify as defaultVerify, VERIFIER_VERSION, SCHEMAS } from "./agreement_verify.mjs";
 import { appendEntrySerialized, LEDGER_APPEND_PATH, sequencerSeqSerialized, LEDGER_SEQ_PATH } from "../../src/ledger_append.mjs";
-import { keyUrlProblem, hostShapeOk, KEY_URL_RULE, HOST_RULE } from "../musubi-v0/admission_intake.mjs";
+import { keyUrlProblem, hostShapeOk, KEY_URL_RULE, HOST_RULE, PUBLIC_LABEL_KEYS, namesPublicLabelKey } from "../musubi-v0/admission_intake.mjs";
 
-export const INTAKE_VERSION = "0.2.1";
+export const INTAKE_VERSION = "0.2.2";
+// 0.2.2 (2026-12-03). Keys made from public labels speak for no one (the rule of admission-intake 0.5.2, now here too).
+// Two keys under this project's /keys/ are made from public labels on purpose (seki-check-agent.json and
+// seki-check-principal.json, the SEKI door's check contract): sha256 of the label is the private half, so anyone can
+// sign with them. Both sit under /keys/ of the site's own domain, so 0.2.1 let a record that named the site as a party
+// with one of them through: the verifier found the key served on the party's domain (key_urls_checked true) and the
+// Résumé listed the record as the site's agreement. Now a record whose party or signature pins one of these keys, or
+// names one of their files by key_url, is refused before anything is fetched, and one whose key_url serves one of them
+// under another name is refused after the fetch, before the verifier runs (422, key_made_from_public_label). Nothing is
+// stored. The Résumé withholds such a record stored before (resume-v1/attribution.mjs).
 // 0.2.1 (2026-12-02). The rules admission-intake 0.5.2 puts on POST /admission and POST /revocation, by the same
 // functions (keyUrlProblem and hostShapeOk, imported, not rewritten). (1) A party's key is read at /keys/<one file name>
 // and nowhere else. A site serves many files, and a JSON file among them with a public_key_ed25519_b64 at its top (a
@@ -279,6 +288,9 @@ export async function handleAgreementIntake(request, deps) {
     });
   }
 
+  // 3c. intake 0.2.2: a record resting on a key made from a public label is refused here, before anything is fetched.
+  if (namesPublicLabelKey(record)) return publicLabelRefusal(origin, "key_place");
+
   // 4. gather the keys the verifier may not gather (boundary 2.1). For each party
   //    key_url, fetch and read the served public key. If ANY key_url is
   //    unreachable, answer 503 and retry: a fetch problem is never turned into a
@@ -296,6 +308,8 @@ export async function handleAgreementIntake(request, deps) {
     }
     keys[ku] = got.key;
   }
+  // 4b. intake 0.2.2: nor one whose key_url serves such a key under another file name.
+  if (Object.values(keys).some((k) => Object.prototype.hasOwnProperty.call(PUBLIC_LABEL_KEYS, k))) return publicLabelRefusal(origin, "key_check");
 
   // 5. hand the five things to the verifier, unaltered (boundary 1): the record,
   //    the fetched keys, this operator's own domain, the instant, and the exact
@@ -428,6 +442,8 @@ export function agreementSelfDescription(origin) {
       "or host_malformed for the host, before anything is fetched (intake 0.2.1, 2026-12-02, the rule of admission-intake 0.5.2). " +
       "Whether the host is the party's own domain is the verifier's question, as before: under v1 it refuses, under v1.1 it is the finding key_url_off_domain and attribution is withheld",
     domain: "every party's domain is " + HOST_RULE + "; any other is refused as host_malformed before anything is fetched (intake 0.2.1)",
+    public_label_keys: PUBLIC_LABEL_RULE + ". A record whose party or signature pins one, or names one of their files by key_url, is refused " +
+      "before anything is fetched, and one whose key_url serves one under another name after the fetch (422, key_made_from_public_label; intake 0.2.2, 2026-12-03)",
     serve_by_sha: o + "/agreement/{canonical_sha256}",
     anchoring: "accepted records are deduplicated, served by sha, and queued for the daily batch that anchors the pool to Bitcoin at 00:30 UTC (boundary 2.4); GET /agreement/{sha} shows status pending_anchor until the batch runs, then anchored with its ledger_entry. the Bitcoin stamp follows on the operator's stamping run.",
     pending_pool: o + "/agreement/pending",
@@ -480,6 +496,19 @@ function collectKeyUrls(record) {
 
 function res(status, body, headers) {
   return { status, headers: Object.assign({ "content-type": "application/json" }, headers || {}), body };
+}
+
+// intake 0.2.2: the refusal of a record that rests on a key made from a public label (step 3c before any fetch, 4b after)
+const PUBLIC_LABEL_RULE = "a party's or a signature's key may not be one made from a public label (sha256 of the label is its private half, so " +
+  "anyone can sign with it): " + Object.entries(PUBLIC_LABEL_KEYS).map(([k, l]) => l + " " + k).join(", ");
+function publicLabelRefusal(origin, stage) {
+  return res(422, {
+    status: "refused", error: "key_made_from_public_label", reason_code: "key_made_from_public_label", stage,
+    why: PUBLIC_LABEL_RULE + "; such a key speaks for no one, so a record signed with it cannot be any party's",
+    note: (stage === "key_place" ? "refused before any key was fetched" : "refused after the keys were fetched") +
+      " and before the verifier ran, so no verifier verdict was produced; nothing was stored, anchored or served",
+    help: origin + "/agreement",
+  });
 }
 
 // Turn the plain {status, headers, body} the handler returns into a Response for

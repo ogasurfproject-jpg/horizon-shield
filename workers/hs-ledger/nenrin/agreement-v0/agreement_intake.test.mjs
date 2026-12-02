@@ -20,7 +20,7 @@ import {
   handleAgreementIntake, handleAgreementGet, agreementSelfDescription,
   AgreementDedupeDO, decideDedupe, INTAKE_VERSION, buildAgreementBatch,
 } from "./agreement_intake.mjs";
-import { keyUrlUnderKeys } from "../musubi-v0/admission_intake.mjs";
+import { keyUrlUnderKeys, PUBLIC_LABEL_KEYS } from "../musubi-v0/admission_intake.mjs";
 
 // ---- tiny runner ---------------------------------------------------------------------------------
 let pass = 0, fail = 0;
@@ -562,8 +562,71 @@ const deps = (store, extra) => Object.assign({ verify, fetchKey: fetchKeyOK, sto
     t("0.2.1: upper case letters are a host name's letters: not refused by the shape (the verifier decides the rest)", x.r.body.reason_code !== "host_malformed" && x.fetched.length > 0, x.r.status + " " + JSON.stringify(x.r.body).slice(0, 200));
 
     const d = agreementSelfDescription(ORIGIN);
-    t("0.2.1: GET /agreement says the rule and the version", INTAKE_VERSION === "0.2.1" && d.intake_version === "0.2.1" && /key_url_not_under_keys/.test(d.key_url) && /\/keys\/<one file name>/.test(d.key_url)
+    t("0.2.1: GET /agreement says the rule (key_url and domain)", /key_url_not_under_keys/.test(d.key_url) && /\/keys\/<one file name>/.test(d.key_url)
       && /host_malformed/.test(d.domain) && /IP address/.test(d.domain));
+
+    // --- intake 0.2.2 (2026-12-03): keys made from public labels speak for no one (the rule of admission-intake 0.5.2) ---
+    // Two keys under the site's /keys/ are made from public labels on purpose (the SEKI door's check contract):
+    // seki-check-agent.json and seki-check-principal.json, private half sha256 of the label. Under 0.2.1 a record naming
+    // the site as a party with one of them passed the place rule, the verifier found the key on the party's own domain
+    // (key_urls_checked true), and the Résumé listed the record as the site's agreement. Anyone could have made it.
+    const labelPair = (label) => {
+      const priv = crypto.createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), crypto.createHash("sha256").update(label, "utf8").digest()]), format: "der", type: "pkcs8" });
+      return { priv, pub: Buffer.from(crypto.createPublicKey(priv).export({ format: "jwk" }).x, "base64url").toString("base64") };
+    };
+    const LA = labelPair("seki-check-v0:agent");
+    t("0.2.2: the key the label seki-check-v0:agent makes is the one PUBLIC_LABEL_KEYS lists", PUBLIC_LABEL_KEYS[LA.pub] === "seki-check-v0:agent");
+    const LABEL_URL = H + "/keys/seki-check-agent.json", MIRROR = H + "/keys/mirror.json";
+    const labelV11 = (keyUrl, pair) => {
+      const rec = v11Record((r) => {
+        r.parties = [Object.assign(p11(DOOR, "payer", pair.pub, "a".repeat(64), "party-b.example"), { key_url: keyUrl }),
+                     p11("party-b.example", "payee", B.pubB64, "b".repeat(64), DOOR)];
+        r.terms.who_pays_whom = { from: DOOR, to: "party-b.example" };
+      });
+      const msg = Buffer.from(signingBytes(rec, "a2a-agreement-v1.1"));
+      rec.signatures = [{ domain: DOOR, alg: "ed25519", signature: crypto.sign(null, msg, pair.priv).toString("base64") },
+                        { domain: "party-b.example", alg: "ed25519", signature: crypto.sign(null, msg, B.priv).toString("base64") }];
+      return canonicalUtf8(rec);
+    };
+    const labelV1 = (keyUrl, pair, sigKeyUrl) => {
+      const rec = v1Record();
+      rec.parties = [Object.assign(partyV1(DOOR, "payer", "a".repeat(64)), { key_url: keyUrl }), partyV1("party-b.example", "payee", "b".repeat(64))];
+      rec.terms.who_pays_whom = DOOR + " pays party-b.example";
+      const msg = Buffer.from(signingBytes(rec, "a2a-agreement-v1"));
+      rec.signatures = [{ domain: DOOR, alg: "ed25519", signature: crypto.sign(null, msg, pair.priv).toString("base64"), key_url: sigKeyUrl === undefined ? keyUrl : sigKeyUrl },
+                        { domain: "party-b.example", alg: "ed25519", signature: crypto.sign(null, msg, B.priv).toString("base64"), key_url: URL_B }];
+      return canonicalUtf8(rec);
+    };
+    // a key server: the label key at the label file and at the mirror, the RFC test key at /keys/second.json
+    const fileL = async (can) => {
+      const s = doBackedStore(), fetched = [];
+      const keys = { [LABEL_URL]: LA.pub, [MIRROR]: LA.pub, [K2]: tPub, [URL_B]: B.pubB64, [URL_A]: A.pubB64 };
+      const r = await handleAgreementIntake(req({ record_canonical: can }), deps(s, { fetchKey: async (u) => { fetched.push(u); return u in keys ? { ok: true, key: keys[u] } : { ok: false, why: "key_url answered 404" }; } }));
+      return { r, fetched, stored: s._dos.size + s._pending.size };
+    };
+    const refusedPL = (x, stage) => x.r.status === 422 && x.r.body.reason_code === "key_made_from_public_label" && x.r.body.status === "refused" && x.r.body.stage === stage
+      && x.r.body.report === undefined && x.r.body.verdict === undefined && x.stored === 0;
+
+    const canL = labelV11(LABEL_URL, LA);
+    const refL = await verify(parseStrict(canL), { keys: { [LABEL_URL]: LA.pub, [URL_B]: B.pubB64 }, recorderDomain: RECORDER, now: NOW, inputText: canL });
+    t("0.2.2: v1.1 signed with the label key served at the site's /keys/seki-check-agent.json verifies on its own, attributable to the site (the hole)",
+      refL.verdict === "accepted" && refL.key_urls_checked === true, refL.verdict + " " + JSON.stringify(refL.refusals));
+    let y = await fileL(canL);
+    t("0.2.2: v1.1 that record: 422 key_made_from_public_label before anything is fetched, no verdict, nothing stored", refusedPL(y, "key_place") && y.fetched.length === 0, JSON.stringify(y.r.body).slice(0, 300));
+    t("0.2.2: the refusal names the two keys and why they speak for no one", /seki-check-v0:agent/.test(y.r.body.why) && /seki-check-v0:principal/.test(y.r.body.why) && /anyone can sign/.test(y.r.body.why));
+    y = await fileL(labelV11(MIRROR, LA));
+    t("0.2.2: v1.1 the label key pinned, served under another file name: refused by the pinned key, before anything is fetched", refusedPL(y, "key_place") && y.fetched.length === 0, JSON.stringify(y.r.body).slice(0, 300));
+    y = await fileL(labelV1(LABEL_URL, LA));
+    t("0.2.2: v1 (no key pinned) its key_url the label file: refused by the file name, before anything is fetched", refusedPL(y, "key_place") && y.fetched.length === 0, JSON.stringify(y.r.body).slice(0, 300));
+    y = await fileL(labelV1(MIRROR, LA));
+    t("0.2.2: v1 its key_url another file that serves the label key: refused after the fetch, before the verifier runs", refusedPL(y, "key_check") && y.fetched.includes(MIRROR), JSON.stringify(y.r.body).slice(0, 300));
+    y = await fileL(labelV1(K2, labelPair("selftest-v0:other"), LABEL_URL));
+    t("0.2.2: v1 a signature's key_url the label file (the party's another): refused before anything is fetched", refusedPL(y, "key_place") && y.fetched.length === 0, JSON.stringify(y.r.body).slice(0, 300));
+    y = await fileL(labelV11(K2, { priv: tPriv, pub: tPub }));
+    t("0.2.2: the control, a key not made from a listed label at /keys/second.json: not refused by this rule (201)", y.r.status === 201, y.r.status + " " + JSON.stringify(y.r.body).slice(0, 200));
+    const d2 = agreementSelfDescription(ORIGIN);
+    t("0.2.2: GET /agreement says the rule and the version", INTAKE_VERSION === "0.2.2" && d2.intake_version === "0.2.2" && /key_made_from_public_label/.test(d2.public_label_keys)
+      && Object.keys(PUBLIC_LABEL_KEYS).every((k) => d2.public_label_keys.includes(k)));
   }
 
   console.log("");
