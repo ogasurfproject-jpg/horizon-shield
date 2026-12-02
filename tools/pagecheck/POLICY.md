@@ -11,6 +11,24 @@ fail-closed。1枚でも落ちればバッチ全体を公開しない。
 
 ---
 
+## v1.5.0 (2026-12-03): Google にだけ見せない記事の頁
+
+shield の host は Google の登録が 0(2026-12-02 の Search Console、未登録 567、うちクロール済み未登録 409)。
+Google には核の頁(tools/google_core/core.json、sitemap-google.xml)だけを見せる。
+
+    1. 記事の面(qa / aeo / faq / blog / souba)の頁で、核に無い物は <meta name="googlebot" content="noindex"> を持ってよい
+    2. robots は index のまま。Bing、ChatGPT、Copilot、Perplexity、Claude ほかの口には今までどおり見える
+    3. 免除はそれだけ。値はちょうど noindex、bot は googlebot だけ。核の頁、加盟店の面(yakumo / care)、
+       ほかの bot(bingbot、googlebot-news ほか)、noindex 以外の値(nofollow、none、noindex,nofollow)は
+       今までどおり ROBOTS_BOT_SPECIFIC_NOINDEX で落とす
+    4. core.json が読めない、空、形が違う時は免除しない(fail-closed)
+    5. 核の頁が noindex を持つ、canonical が別の URL、robots.txt で Googlebot の crawl から外れる、
+       sitemap-google.xml と核が食い違う時は、tools/google_core/google_core.py check が落とす(CI: google-core)
+
+redteam に 10 手を足した(通す 2、弾く 8)。
+
+---
+
 ## v1.4.0 (2026-11-06): 工事 x 地域の答えの頁だけ、相場データから計算した金額を載せてよい
 
 対象は yakumo/souba/<slug>/index.html だけ(ちょうど 4 段)。yakumo/<店>/souba/ のような深い枝、加盟店の頁、care/ には広げない。

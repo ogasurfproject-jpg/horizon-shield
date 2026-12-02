@@ -69,7 +69,13 @@ BASE = "https://shield.the-horizons-innovation.com"
 MOAT_FORBIDDEN = [s[::-1] for s in ["5.23", "dlohserht_regnad", "CPW"]]  # 逆順表記(公開repoのgrep封印。機能は同一)
 FORBIDDEN_DASH = {"—": "EM", "–": "EN", "―": "BAR", "－": "FW_HYPHEN_MINUS", "‒": "FIGURE", "−": "MINUS", "⸺": "TWO_EM", "⸻": "THREE_EM", "﹘": "SMALL_EM", "﹣": "SMALL_FW_MINUS", "⁓": "SWUNG"}
 
-GATE_VERSION = "1.4.0"
+GATE_VERSION = "1.5.0"
+# v1.5.0 (2026-12-03): Google にだけ見せない記事の頁。shield の host は Google の登録が 0(2026-12-02 の Search Console)で、
+#   Google には核の頁(tools/google_core/core.json)だけを見せる。記事の面(content: qa / aeo / faq / blog / souba)の頁で、
+#   核に無い物は <meta name="googlebot" content="noindex"> を持ってよい。robots は index のまま(Bing、ChatGPT、ほかの口は今までどおり)。
+#   免除はそれだけ: 値はちょうど noindex、bot は googlebot だけ。核の頁、加盟店の面(member)、ほかの bot(bingbot ほか)、
+#   noindex 以外の値(nofollow、none、noindex,nofollow)は今までどおり ROBOTS_BOT_SPECIFIC_NOINDEX で落とす。
+#   core.json が読めない、または形が違う時は免除しない(fail-closed)。
 # v1.4.0 (2026-11-06): yakumo/souba/<slug>/index.html(工事 x 地域の答えの頁)だけ、相場データ(souba-db)から計算した金額を載せてよい。
 #   施主の問いは「いくらか」で、金額の無い答えの頁は答えになっていない。ただし加盟店の面の決まり(出典のない金額を出さない)は崩さない:
 #     ・頁に data-souba-db(版) / data-souba-region(地域係数の鍵) / data-souba-rows(行の id)を持つ要素がちょうど 1 つ
@@ -352,6 +358,31 @@ def is_noindex_ok_path(relpath):
     elif len(parts) >= 3 and parts[0] == "care":
         seg = parts[2]
     return seg is not None and ("/" + seg + "/") in NOINDEX_OK
+
+# v1.5.0: Google の核の一覧。門の置き場所(このファイル)から読む(_set_root で検査の根を替えても同じ一覧)。
+GOOGLE_CORE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "google_core", "core.json")
+
+def google_core_paths():
+    """核の頁の URL の path の集合。読めない、空、形が違う時は None(免除しない)。"""
+    try:
+        with open(GOOGLE_CORE_FILE, encoding="utf-8") as fh:
+            core = json.load(fh).get("core")
+    except Exception:
+        return None
+    if not isinstance(core, list) or not core or not all(isinstance(u, str) and u.startswith("/") for u in core):
+        return None
+    return set(core)
+
+def is_google_only_noindex_ok(relpath, name, content):
+    """v1.5.0: 記事の面の、核に無い頁の <meta name="googlebot" content="noindex"> だけを通す。"""
+    if name != "googlebot" or normalize_text(content).strip().lower() != "noindex":
+        return False
+    if namespace_kind(relpath) != "content":
+        return False
+    core = google_core_paths()
+    if core is None:
+        return False
+    return path_to_canonical(relpath)[len(BASE):] not in core
 
 def visible_text(html):
     t = SCRIPT_STYLE_RE.sub(' ', html)
@@ -661,7 +692,8 @@ def _check_page_full(relpath):
             continue
         _nm = a.get("name", "").strip().lower()
         if _nm in BOT_META and _nm != "robots":
-            if NOINDEX_RE.search(normalize_text(a.get("content", "")).lower()) and not is_noindex_ok_path(relpath):
+            if (NOINDEX_RE.search(normalize_text(a.get("content", "")).lower()) and not is_noindex_ok_path(relpath)
+                    and not is_google_only_noindex_ok(relpath, _nm, a.get("content", ""))):
                 errs.append("ROBOTS_BOT_SPECIFIC_NOINDEX: %s=%s" % (_nm, a.get("content", "")[:30]))
 
     # 禁止語(MOAT)は全文で
