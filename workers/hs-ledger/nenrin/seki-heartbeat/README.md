@@ -16,6 +16,12 @@ The workflow is `.github/workflows/seki-heartbeat.yml`, daily at 21:17 UTC (GitH
 some days), so the records usually reach the ledger before its 00:30 UTC batch. It uses only the agent's key (an Actions secret) and the store's gateway token. The door's key
 stays in Cloudflare. The pilot's tickets carry no monetary value.
 
+A day needs 70 tickets in the store before its first call: 20 for the report, which are spent, and then 50, because the
+gateway asks the door only when the balance covers the price of the call, and compare costs 50 even though the door
+refuses it and nothing is spent. With fewer, `run` stops before any call, spends nothing and writes nothing, and the day
+shows as missed. With a week or less left it prints a notice. The operator grants the tickets (2026-12-02: 40 were left,
+compare was answered 402 insufficient_tickets and never reached the door, so that day is recorded NOT as expected).
+
 Since 2026-11-07 every call also carries its payload as `seki.content`. Where the door's policy requires the content
 check (FURUI) for `hs-seki-demo`, the door sends that content to its runner itself and the admission carries the
 content block built from the runner's signed envelope; a caller cannot bring its own envelope. `heartbeat.py run` reads
