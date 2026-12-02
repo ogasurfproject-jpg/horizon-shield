@@ -44,7 +44,7 @@ export { RefundDoorDO };
 import { handleFuruiDayIntake, handleFuruiDayGet, furuiDaySelfDescription, KEYS_PATH as FURUI_KEYS_PATH, FURUI_DAY_SCHEMA } from "../nenrin/furui-check-day-v0/furui_check_day_intake.mjs";
 import { FURUI_CHECK_KEYS } from "../nenrin/furui-check-day-v0/furui_check_keys.mjs";
 // 2026-11-03: the agreement intake's rows (MUSUBI contracts and agreements) in the Résumé's agreements[]
-import { intakeAgreementRows } from "../nenrin/resume-v1/intake_rows.mjs";
+import { intakeAgreementRows, intakeRowsToRead, intakeAnswerFromKv, INTAKE_KV_PREFIX } from "../nenrin/resume-v1/intake_rows.mjs";
 // 2026-12-02: an agreement row is listed only when the verifier found it attributable (key_urls_checked true)
 import { reportAttributes, ATTRIBUTION_WITHHELD, DETAIL_REPORT as ATTRIBUTION_DETAIL_REPORT } from "../nenrin/resume-v1/attribution.mjs";
 import { WorkerEntrypoint } from "cloudflare:workers";
@@ -254,16 +254,23 @@ const getEntry = async (env, n) => { const r = await env.LEDGER.get(`entry:${n}`
 // call, each call one operation, the values the same strings, a key that is not there null. Where the binding does not
 // answer an array of keys with a map of strings (a mock, the Cloud Run copy, an older runtime), or a bulk call fails
 // (a response over 25 MB is refused), every key is read on its own, as before. ops is the number of KV calls made.
+// 2026-12-03: the namespace and the keys a call are parameters (default: this ledger's own KV, 100 keys), so the
+// Résumé can read the agreement intake's KV the same way (resume_intake_kv_v1); every read of the ledger's own KV is
+// unchanged.
 const KV_BULK_KEYS = 100;
-async function kvGetMany(env, keys) {
+// The agreement intake's KV holds whole records: 40 keys a call is 20 records (bytes and meta), each at most 262,144
+// characters (MAX_BYTES in resume-v1/intake_rows.mjs), so a call answers at most about 20 MiB even at four bytes a
+// character, under the 25 MiB a bulk get may answer.
+const INTAKE_KV_BULK_KEYS = 40;
+async function kvGetMany(env, keys, ns = env.LEDGER, perCall = KV_BULK_KEYS) {
   const uniq = [...new Set(keys)];
   const out = new Map();
   if (!uniq.length) return { map: out, bulk: true, ops: 0 };
   const chunks = [];
-  for (let i = 0; i < uniq.length; i += KV_BULK_KEYS) chunks.push(uniq.slice(i, i + KV_BULK_KEYS));
+  for (let i = 0; i < uniq.length; i += perCall) chunks.push(uniq.slice(i, i + perCall));
   let bulk = true;
   try {
-    const maps = await Promise.all(chunks.map((c) => env.LEDGER.get(c)));
+    const maps = await Promise.all(chunks.map((c) => ns.get(c)));
     for (let i = 0; i < chunks.length && bulk; i++) {
       const m = maps[i];
       if (m === null || typeof m !== "object" || typeof m.get !== "function" || typeof m.has !== "function") { bulk = false; break; }
@@ -276,7 +283,7 @@ async function kvGetMany(env, keys) {
   } catch { bulk = false; }
   if (bulk) return { map: out, bulk: true, ops: chunks.length };
   out.clear();
-  const vals = await Promise.all(uniq.map((k) => env.LEDGER.get(k)));
+  const vals = await Promise.all(uniq.map((k) => ns.get(k)));
   uniq.forEach((k, i) => out.set(k, vals[i] === undefined ? null : vals[i]));
   return { map: out, bulk: false, ops: uniq.length };
 }
@@ -2267,6 +2274,33 @@ async function handle(request, env) {
       }
       const kvR = await kvGetMany(env, kvKeys);
       const kvPre = (k) => (kvR.map.has(k) ? Promise.resolve(kvR.map.get(k)) : env.LEDGER.get(k));
+      // 2026-12-03 (resume_intake_kv_v1): the agreement intake's rows. Their bytes were fetched inside the loop, one
+      // service binding call a row, and Cloudflare allows 32 Worker invocations in one request, each binding call one
+      // of them (Service bindings, Limits): from about the 32nd row naming a host on, the calls threw and the rows were
+      // named intake_bytes_unavailable (fetch_failed) although the intake had them (on 2026-12-02 the busiest host had 8
+      // such rows in the window, so none was lost yet). Where the intake's KV is bound (INTAKE_KV, the namespace its
+      // GET /contract/{sha} and GET /agreement/{sha} read), every row the loop will read is read here first, in bulk, by
+      // the same keys, and answered by the same rule as those routes (intakeAnswerFromKv): no service binding call at
+      // all. Where it is not bound (the Cloud Run copy), or this read fails, each row goes through AGREEMENT_INTAKE as
+      // before. The rows, their order, their checks and every byte of the answer are unchanged.
+      const intakePre = new Map();
+      let kvI = null;
+      if (env.INTAKE_KV && typeof env.INTAKE_KV.get === "function") {
+        const want = [];
+        const ihost = epUrl.hostname.toLowerCase();
+        for (const [, e] of entries) {
+          if (!e) continue;
+          let ab = null;
+          try { ab = JSON.parse(e.record_canonical); } catch { ab = null; }
+          if (ab && ab.schema === "nenrin-agreement-batch-v1" && Array.isArray(ab.records)) want.push(...intakeRowsToRead(ab.records, ihost));
+        }
+        const ikeys = [];
+        for (const w of want) ikeys.push(INTAKE_KV_PREFIX[w.kind] + "bytes:" + w.sha, INTAKE_KV_PREFIX[w.kind] + "meta:" + w.sha);
+        try {
+          kvI = await kvGetMany(env, ikeys, env.INTAKE_KV, INTAKE_KV_BULK_KEYS);
+          for (const w of want) intakePre.set(w.url, intakeAnswerFromKv(kvI.map.get(INTAKE_KV_PREFIX[w.kind] + "bytes:" + w.sha), kvI.map.get(INTAKE_KV_PREFIX[w.kind] + "meta:" + w.sha)));
+        } catch { kvI = null; intakePre.clear(); }
+      }
       const measurements = [];
       const agreements = [];
       const admissionsSeen = [];
@@ -2350,7 +2384,7 @@ async function handle(request, env) {
             //      cannot be checked is named in not_counted. The rows above (canonical_sha256) are read exactly as before.
             {
               const ir = await intakeAgreementRows(ab.records, { n, host, anchored: anchoredOf(e), anchorWhy: anchorWhy(e), otsStatus: e.ots_status || "unstamped",
-                fetchBytes: (u) => intakeBytes(env, u), sha256hex });
+                fetchBytes: (u) => (intakePre.has(u) ? Promise.resolve(intakePre.get(u)) : intakeBytes(env, u)), sha256hex });
               agreements.push(...ir.lines);
               not_counted.push(...ir.not_counted);
             }
@@ -2472,7 +2506,10 @@ async function handle(request, env) {
       if (url.searchParams.get("format") === "md" || wantsMarkdown(request)) return md(resumeMarkdown(envelope, origin));
       // how this answer's KV was read (bulk, or key by key) and in how many calls before subject_responses: a header, so
       // that the body, and resume_sha256 with it, are byte for byte what they were
-      return json(envelope, 200, { "x-hs-kv-read": `${kvE.bulk && kvR.bulk ? "bulk" : "single"}; ops=${1 + kvE.ops + kvR.ops}` });
+      // 2026-12-03: and how the agreement intake's rows were read: from its KV (kv-bulk or kv-single, in how many calls,
+      // for how many rows) or through the service binding (binding)
+      return json(envelope, 200, { "x-hs-kv-read": `${kvE.bulk && kvR.bulk ? "bulk" : "single"}; ops=${1 + kvE.ops + kvR.ops}`,
+        "x-hs-intake-read": kvI ? `${kvI.bulk ? "kv-bulk" : "kv-single"}; ops=${kvI.ops}; rows=${intakePre.size}` : "binding" });
     }
 
     // --- Paths (Phase 3, jidec-path-v1). Read endpoints are public; replay is host-allowlisted. ---

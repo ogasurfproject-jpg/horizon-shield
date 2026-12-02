@@ -31,6 +31,9 @@ worker.js への変更: **ゼロ**。台帳側は扉と違い card 署名を持�
   アカウントの外なので、公開 gate / pdf-gen を叩いても自ゾーン loopback(false drift)にならん。
 - `AGREEMENT_INTAKE`(2026-11-03)  結の受け口(agreement.horizonshield.dev)。Résumé の agreements[] が受け口の契約と合意の bytes を sha で引く。
   GCP では GATE と同じ素の HTTPS fetch。束ねは `bindings.mjs` に置き、`test/resume_twin_parity.test.mjs` が Cloudflare と同じ agreements[] と not_counted になる事を照らす。
+  2026-12-03: Cloudflare では受け口の KV(`INTAKE_KV`)を束ね、Résumé は行の bytes をそこからまとめて読む(1 request に Worker を呼べるのは 32 回までのため)。
+  GCP にはこの KV を渡さない。worker は `INTAKE_KV` が無い時、今までどおり 1 行ずつ `AGREEMENT_INTAKE` で引く(Node には 32 回の上限が無い)。
+  どちらでも答えの bytes が同じ事は `test/resume_intake_kv.test.mjs` が照らす。
 - `KANBAN_AE`(Analytics Engine)  GCP に等価物なし。worker 側が `typeof ae.writeDataPoint === "function"`
   で守るので渡さない。計測が減るだけで検証能力は落ちん。
 

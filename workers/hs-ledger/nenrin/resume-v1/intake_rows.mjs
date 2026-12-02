@@ -39,7 +39,48 @@ function partyDomains(rec) {
   }).filter(Boolean) : [];
 }
 
-// fetchBytes(url) -> { ok: true, text } | { ok: false, detail }. Through the service binding in the worker.
+// 2026-12-03 (resume_intake_kv_v1). The rows of one batch whose bytes intakeAgreementRows below would fetch, with the
+// url it would fetch, in its order: the same filter, expression for expression (kind, the listed parties covering the
+// host, a 64 hex sha, bytes_url being the intake's fixed path). The worker reads all of them before its loop, in bulk,
+// from the intake's own KV. Why: Cloudflare allows 32 Worker invocations in one request and each service binding call
+// is one ("A single request has a maximum of 32 Worker invocations, and each call to a Service binding counts towards
+// this limit. Subsequent calls will throw an exception.", developers.cloudflare.com/workers/runtime-apis/bindings/
+// service-bindings/, Limits). One call a row left the rows from about the 32nd on named intake_bytes_unavailable
+// (fetch_failed) although the intake had them. test/resume_intake_kv.test.mjs holds this list to the loop's fetches.
+export function intakeRowsToRead(records, host) {
+  const out = [];
+  const rows = (Array.isArray(records) ? records : [])
+    .filter((r) => r && typeof r === "object" && typeof r.sha === "string" && typeof r.canonical_sha256 !== "string" && Object.hasOwn(INTAKE_KINDS, r.kind));
+  for (const r of rows) {
+    const sha = r.sha.toLowerCase(), kind = r.kind;
+    const listed = Array.isArray(r.parties) ? r.parties.filter((d) => typeof d === "string").map((d) => d.toLowerCase()) : null;
+    if (listed && !listed.some((d) => covers(host, d))) continue;
+    const url = INTAKE_ORIGIN + INTAKE_KINDS[kind] + sha;
+    if (!H64.test(sha) || r.bytes_url !== url) continue;
+    out.push({ kind, sha, url });
+  }
+  return out;
+}
+
+// The keys the agreement intake (worker hs-agreement-intake, KV binding AGR) keeps a record under: <prefix>bytes:<sha>
+// the bytes as received, <prefix>meta:<sha> its intake meta with the verifier's verdict.
+export const INTAKE_KV_PREFIX = { contract: "ctr:", agreement: "agr:" };
+
+// The answer the intake's GET /agreement/{sha} and GET /contract/{sha} give (intake 0.4.0 src/worker.js and musubi 0.4.0
+// handleMusubiGet, as deployed 2026-11-13), made from the same two values: no bytes, 404; a meta that does not parse
+// or whose verdict is not "accepted", 410 (withheld, record-privacy-v1); otherwise 200 with the bytes. In the shape
+// intakeBytes in the worker gives for those answers, so a row reads the same whichever way its bytes came.
+export function intakeAnswerFromKv(bytes, meta) {
+  if (bytes === null || bytes === undefined) return { ok: false, detail: "http_404" };
+  let mo = null;
+  try { mo = meta ? JSON.parse(meta) : null; } catch { mo = null; }
+  if (!(mo && mo.verdict === "accepted")) return { ok: false, detail: "http_410" };
+  if (typeof bytes !== "string") return { ok: false, detail: "intake_kv_value_not_text" };
+  return { ok: true, text: bytes };
+}
+
+// fetchBytes(url) -> { ok: true, text } | { ok: false, detail }. In the worker: from the bulk read of the intake's KV
+// when it is bound (resume_intake_kv_v1), otherwise through the AGREEMENT_INTAKE service binding.
 export async function intakeAgreementRows(records, o) {
   const { n, host, anchored, anchorWhy, otsStatus, fetchBytes, sha256hex } = o;
   const lines = [], not_counted = [];
