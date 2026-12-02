@@ -36,13 +36,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PEERS_FILE = os.path.join(HERE, "peers.json")
 EVENT_KEYS = ("content", "created_at", "id", "kind", "pubkey", "sig", "tags")
 HEAD_KEYS = ("chain", "entry", "event", "event_created_at", "event_id", "event_sha256", "head_hash", "head_schema",
-             "key", "peer", "prev_head_hash", "served_by", "taken_at")
+             "peer", "prev_head_hash", "served_by", "signer", "taken_at")
 NOTE = ("Each head is a peer ledger's own signed chain head, kept as the relays in served_by returned it, byte for "
         "byte (event). To check: event_sha256 is the SHA-256 of the event bytes; event_id is the SHA-256 of the NIP-01 "
         "serialization [0,pubkey,created_at,kind,tags,content]; the BIP-340 signature over event_id verifies against "
-        "key; entry, head_hash, prev_head_hash and chain are the ones in the event's content. This entry's Bitcoin "
-        "anchor bounds the time by which the peer had signed that head. It does not say the peer's entries are true. "
-        "If the peer ever signs a different head for the same entry, the two signed events side by side show it.")
+        "signer (the peer's x-only public key); entry, head_hash, prev_head_hash and chain are the ones in the event's "
+        "content. This entry's Bitcoin anchor bounds the time by which the peer had signed that head. It does not say "
+        "the peer's entries are true. If the peer ever signs a different head for the same entry, the two signed "
+        "events side by side show it.")
 CHECK = ("python3 tools/peer_head/peer_head.py check-entry --entry <this entry's n> "
          "(github.com/ogasurfproject-jpg/horizon-shield, standard library only)")
 
@@ -215,13 +216,13 @@ def load_peers(path=PEERS_FILE):
     if not isinstance(peers, dict) or not peers:
         raise CheckError("peers.json: no peers")
     for name, p in peers.items():
-        if not (isinstance(p, dict) and _is_hex(p.get("key"), 64) and isinstance(p.get("head_schema"), str)):
-            raise CheckError("peers.json: " + name + " needs key (64 hex) and head_schema")
+        if not (isinstance(p, dict) and _is_hex(p.get("signer"), 64) and isinstance(p.get("head_schema"), str)):
+            raise CheckError("peers.json: " + name + " needs signer (64 hex) and head_schema")
     return peers
 
 
 def _head_types_ok(h):
-    return (isinstance(h["peer"], str) and _is_hex(h["key"], 64) and isinstance(h["head_schema"], str)
+    return (isinstance(h["peer"], str) and _is_hex(h["signer"], 64) and isinstance(h["head_schema"], str)
             and isinstance(h["chain"], str) and _is_uint(h["entry"]) and _is_hex(h["head_hash"], 64)
             and _is_hex(h["prev_head_hash"], 64) and _is_hex(h["event_id"], 64) and _is_uint(h["event_created_at"])
             and _is_hex(h["event_sha256"], 64) and isinstance(h["event"], str) and isinstance(h["taken_at"], str)
@@ -229,12 +230,12 @@ def _head_types_ok(h):
 
 
 def make_head(peer, pin, raw, served_by, taken_at):
-    got = check_event(raw, pin["key"], pin["head_schema"])
+    got = check_event(raw, pin["signer"], pin["head_schema"])
     if pin.get("chain") and got["chain"] != pin["chain"]:
         raise CheckError("the event names chain " + got["chain"] + ", pinned " + pin["chain"])
     if not served_by or any(not (isinstance(u, str) and u.startswith("wss://")) for u in served_by):
         raise CheckError("served_by lists the relays (wss://) that returned these bytes")
-    return {"peer": peer, "key": pin["key"], "head_schema": pin["head_schema"], "chain": got["chain"],
+    return {"peer": peer, "signer": pin["signer"], "head_schema": pin["head_schema"], "chain": got["chain"],
             "entry": got["entry"], "head_hash": got["head_hash"], "prev_head_hash": got["prev_head_hash"],
             "event_id": got["event_id"], "event_created_at": got["event_created_at"],
             "event_sha256": hashlib.sha256(raw).hexdigest(), "event": bytes(raw).decode("utf-8"),
@@ -271,15 +272,15 @@ def check_record(record_canonical, claim_sha256=None, peers=None, expect_key=Non
             raise CheckError(where + "a head has exactly the keys " + ", ".join(HEAD_KEYS))
         if not _head_types_ok(h):
             raise CheckError(where + "a field has the wrong type or form")
-        if peers is not None and h["peer"] in peers and peers[h["peer"]]["key"] != h["key"]:
-            raise CheckError(where + "key is not the one pinned for " + h["peer"] + " in peers.json")
-        if expect_key is not None and h["key"] != expect_key:
-            raise CheckError(where + "key " + h["key"][:8] + " is not the expected " + expect_key[:8])
+        if peers is not None and h["peer"] in peers and peers[h["peer"]]["signer"] != h["signer"]:
+            raise CheckError(where + "signer is not the one pinned for " + h["peer"] + " in peers.json")
+        if expect_key is not None and h["signer"] != expect_key:
+            raise CheckError(where + "signer " + h["signer"][:8] + " is not the expected " + expect_key[:8])
         raw = h["event"].encode("utf-8")
         if hashlib.sha256(raw).hexdigest() != h["event_sha256"]:
             raise CheckError(where + "event_sha256 is not the SHA-256 of the event bytes")
         try:
-            got = check_event(raw, h["key"], h["head_schema"])
+            got = check_event(raw, h["signer"], h["head_schema"])
         except CheckError as e:
             raise CheckError(where + str(e))
         for k in ("entry", "head_hash", "prev_head_hash", "chain", "event_id", "event_created_at"):
@@ -318,7 +319,7 @@ def cmd_check_entry(a):
     for h in heads:
         print("  " + h["peer"] + " entry " + str(h["entry"]) + " head_hash " + h["head_hash"])
         print("    event " + h["event_id"] + " signed " + _utc(h["event_created_at"]) + ", BIP-340 OK against "
-              + h["key"])
+              + h["signer"])
         print("    event_sha256 " + h["event_sha256"] + " (" + str(len(h["event"].encode("utf-8"))) + " bytes, as "
               + ", ".join(h["served_by"]) + " served them at " + h["taken_at"] + ")")
         if h["event_id"] in copies:
@@ -437,7 +438,7 @@ def _selftest_body(ok, raises):
     ok("fixture sha256", hashlib.sha256(raw).hexdigest() == fx["event_sha256"])
     peers = load_peers()
     pin = peers["invinoveritas"]
-    got = check_event(raw, pin["key"], pin["head_schema"])
+    got = check_event(raw, pin["signer"], pin["head_schema"])
     ok("281 entry", got["entry"] == 281)
     ok("281 head_hash", got["head_hash"] == "1659a3bdc027ac296c86d3aeed638371fe9c5de5639a49552aa1f626a7e7ad8c")
     ok("281 prev", got["prev_head_hash"] == "0427440107732f589e4bbceae42ae2a41456cca3e52b34b71f409902296d668e")
@@ -445,7 +446,8 @@ def _selftest_body(ok, raises):
 
     head = make_head("invinoveritas", pin, raw, fx["served_by"], fx["taken_at"])
     body = append_body(make_record("2026-12-02", [head]))
-    ok("record checks", len(check_record(body["record_canonical"], body["claim_sha256"], peers, pin["key"])) == 1)
+    ok("record checks", len(check_record(body["record_canonical"], body["claim_sha256"], peers,
+                                         pin["signer"])) == 1)
     ok("record with the relay copy", len(check_record(body["record_canonical"], None, peers, None,
                                                       {head["event_id"]: raw})) == 1)
     ok("work", body["work"] == "NENRIN peer heads 2026-12-02 (1): invinoveritas 281")
@@ -453,16 +455,16 @@ def _selftest_body(ok, raises):
     # controls: each one changes one thing, and the check has to say no
     text = raw.decode("utf-8")
     raises("content changed by one character", lambda: check_event(text.replace("281", "282", 1).encode(),
-                                                                    pin["key"], pin["head_schema"]))
+                                                                    pin["signer"], pin["head_schema"]))
     raises("another pinned key", lambda: check_event(raw, BIP340_VECTORS[1][1].lower(), pin["head_schema"]))
     sig_at = text.index('"sig":"') + 7
     flip = text[:sig_at] + ("0" if text[sig_at] != "0" else "1") + text[sig_at + 1:]
-    raises("signature changed", lambda: check_event(flip.encode(), pin["key"], pin["head_schema"]))
-    raises("another head schema", lambda: check_event(raw, pin["key"], "invinoveritas.ledger_heartbeat.v1"))
-    raises("duplicate key", lambda: check_event(("{" + '"kind":30078,' + text[1:]).encode(), pin["key"],
+    raises("signature changed", lambda: check_event(flip.encode(), pin["signer"], pin["head_schema"]))
+    raises("another head schema", lambda: check_event(raw, pin["signer"], "invinoveritas.ledger_heartbeat.v1"))
+    raises("duplicate key", lambda: check_event(("{" + '"kind":30078,' + text[1:]).encode(), pin["signer"],
                                                 pin["head_schema"]))
-    raises("not UTF-8", lambda: check_event(raw + b"\xff", pin["key"], pin["head_schema"]))
-    raises("extra field", lambda: check_event(("{" + '"x":1,' + text[1:]).encode(), pin["key"],
+    raises("not UTF-8", lambda: check_event(raw + b"\xff", pin["signer"], pin["head_schema"]))
+    raises("extra field", lambda: check_event(("{" + '"x":1,' + text[1:]).encode(), pin["signer"],
                                               pin["head_schema"]))
 
     def mutated(fn):
@@ -483,7 +485,7 @@ def _selftest_body(ok, raises):
         mutated(lambda r: r["heads"][0].update(event=r["heads"][0]["event"].replace(":30078", ": 30078"))), None,
         peers))
     raises("key not the pinned one", lambda: check_record(
-        mutated(lambda r: r["heads"][0].update(key=BIP340_VECTORS[1][1].lower())), None, peers))
+        mutated(lambda r: r["heads"][0].update(signer=BIP340_VECTORS[1][1].lower())), None, peers))
     raises("expected key", lambda: check_record(body["record_canonical"], None, peers, "0" * 64))
     raises("a relay copy that differs", lambda: check_record(body["record_canonical"], None, peers, None,
                                                              {head["event_id"]: raw.replace(b",", b", ", 1)}))
@@ -552,7 +554,7 @@ def _selftest_body(ok, raises):
     raises("the same event in Latin-1 bytes", lambda: check_event(json.dumps(
         ev_y, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("latin-1"), k3, pin["head_schema"]))
     other = dict(head_content, head_hash="0" * 64)
-    fake = make_head("invinoveritas", {"key": k3, "head_schema": pin["head_schema"]}, forge(other, good_tags),
+    fake = make_head("invinoveritas", {"signer": k3, "head_schema": pin["head_schema"]}, forge(other, good_tags),
                      fx["served_by"], fx["taken_at"])
     fake_body = append_body(make_record("2026-12-02", [fake]))
     ok("a test-key record checks when nothing is pinned", len(check_record(fake_body["record_canonical"])) == 1)

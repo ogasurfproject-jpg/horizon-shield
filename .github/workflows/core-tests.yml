@@ -123,7 +123,7 @@ jobs:
       - name: the SEKI heartbeat
         run: python -I -B workers/hs-ledger/nenrin/seki-heartbeat/heartbeat.py --selftest
       - name: a peer ledger's signed head (BIP-340 vectors, the first head recorded, and the controls that have to fail)
-        run: python -I -B tools/peer_head/peer_head.py --selftest | tail -n 1 | grep "^selftest: .* ALL PASS"
+        run: python -I -B tools/peer_head/peer_head.py --selftest | tail -n 1 | grep "checks, ALL PASS$"
       - name: the FURUI witness kit (offline; a test world, openssl keys made in the test)
         working-directory: workers/hs-ledger/nenrin/witness-kit
         run: python -I -B -W error::ResourceWarning test_furui_witness.py

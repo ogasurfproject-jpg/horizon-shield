@@ -35,9 +35,9 @@ One GET of `https://ledger.horizonshield.dev/ledger/N?format=json`, then offline
 1. `claim_sha256` is the SHA-256 of `record_canonical`, and the record is in canonical form.
 2. For each head: `event_sha256` is the SHA-256 of the event bytes. The event has exactly the seven NIP-01 fields.
    Its `id` is the SHA-256 of the NIP-01 serialization `[0,pubkey,created_at,kind,tags,content]`. The BIP-340
-   signature over that id verifies against `key`, and `key` is the one pinned for that peer in `peers.json`. The
-   event carries the tag `[schema, head_schema]`. Its content names the same `entry`, `head_hash`,
-   `prev_head_hash` and `chain` as the record.
+   signature over that id verifies against `signer` (the peer's x-only public key), and `signer` is the one pinned
+   for that peer in `peers.json`. The event carries the tag `[schema, head_schema]`. Its content names the same
+   `entry`, `head_hash`, `prev_head_hash` and `chain` as the record.
 3. With `--event-file`, the copy you took from a relay yourself is byte for byte the bytes held here.
 4. The entry's OpenTimestamps status is printed. Once it is anchored, the Bitcoin block bounds the time by which the
    peer had signed each head.
