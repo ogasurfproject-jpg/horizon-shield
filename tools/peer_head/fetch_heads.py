@@ -37,7 +37,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 INDEX = os.path.join(HERE, "..", "..", "ops", "peer_heads", "index.json")
 SUB = "peer-head"
 MIN_RELAYS = 2
-LIMIT = 200
+PAGE = 500  # events asked for in one REQ; relays may answer fewer
+MAX_PAGES = 12
+LOOKBACK = 7 * 86400  # how far back the first take for a peer reaches, in seconds
+MARGIN = 3600
 
 
 def _load_peer_head():
@@ -75,10 +78,41 @@ async def query(url, flt, timeout=20):
     return frames
 
 
-async def take_frames(relays, flt):
+async def query_pages(url, flt, since, ask=None):
+    """Every event the relay holds for flt from since to now, newest first, one page (REQ) at a time: each next page
+    asks until the oldest created_at seen so far, and the paging stops when a page brings nothing new or reaches
+    since. A peer that posts many other events between two heads would otherwise push the older heads out of one
+    page. ask is query, or a stand-in in the self test."""
+    ask = ask or query
+    frames, seen, until = [], set(), None
+    for _ in range(MAX_PAGES):
+        f = dict(flt, since=since, limit=PAGE)
+        if until is not None:
+            f["until"] = until
+        new, oldest = 0, None
+        for m in await ask(url, f):
+            try:
+                ev = json.loads(m)[2]
+                eid, ca = ev["id"], ev["created_at"]
+            except Exception:
+                continue
+            if eid in seen:
+                continue
+            seen.add(eid)
+            frames.append(m)
+            new += 1
+            if isinstance(ca, int) and (oldest is None or ca < oldest):
+                oldest = ca
+        if new == 0 or oldest is None or oldest <= since:
+            break
+        until = oldest
+    return frames
+
+
+async def take_frames(relays, flt, since, ask=None):
     async def one(u):
         try:
-            return u, await query(u, flt), None
+            return u, await query_pages(u, flt, since, ask), None
         except Exception as e:  # a relay that does not answer is counted, not fatal
             return u, [], type(e).__name__ + ": " + str(e)[:120]
     return await asyncio.gather(*(one(u) for u in relays))
@@ -196,8 +230,11 @@ def cmd_take(a, frames_for=None):
     all_heads, all_contra, unread = [], [], []
     for peer in sorted(peers):
         pin = peers[peer]
-        flt = {"kinds": [pin.get("kind", 30078)], "authors": [pin["signer"]], "limit": LIMIT}
-        per_relay = frames_for(peer, pin, flt) if frames_for else asyncio.run(take_frames(pin["relays"], flt))
+        mine = index.get("peers", {}).get(peer, {})
+        flt = {"kinds": [pin.get("kind", 30078)], "authors": [pin["signer"]]}
+        since = max((row.get("event_created_at", 0) for row in mine.get("heads", {}).values()), default=0)
+        since = since - MARGIN if since else int(now.timestamp()) - LOOKBACK
+        per_relay = frames_for(peer, pin, flt) if frames_for else asyncio.run(take_frames(pin["relays"], flt, since))
         answered = sum(1 for _, frames, err in per_relay if not err)
         heads, notes, signed = heads_from_frames(peer, pin, per_relay)
         for n in notes:
@@ -206,7 +243,6 @@ def cmd_take(a, frames_for=None):
             unread.append(peer)
             print(peer + ": only " + str(answered) + " relays answered")
             continue
-        mine = index.get("peers", {}).get(peer, {})
         recorded = {k: v["head_hash"] for k, v in mine.get("heads", {}).items()}
         chosen, contra, linked = select(peer, pin, heads, recorded, taken_at, known_event_ids(mine), signed)
         what = ", ".join(str(h["entry"]) for h in chosen) or "nothing new"
@@ -248,7 +284,8 @@ def cmd_note(a):
         peer = index.setdefault("peers", {}).setdefault(h["peer"], {})
         slot = peer.setdefault("heads", {})
         key = str(h["entry"])
-        row = {"head_hash": h["head_hash"], "event_id": h["event_id"], "n": a.n}
+        row = {"head_hash": h["head_hash"], "event_id": h["event_id"], "event_created_at": h["event_created_at"],
+               "n": a.n}
         if key in slot and slot[key]["head_hash"] != h["head_hash"]:
             peer.setdefault("contradicted", {}).setdefault(key, []).append(row)  # the first one recorded stays
             continue
@@ -347,6 +384,24 @@ def _selftest_body(ok):
     chosen, contra, linked = select("testpeer", tpin, th, {"10": "8" * 64}, "2026-12-02T00:00:00Z", frozenset(), ts)
     ok("a newest head whose chain does not run through the recorded 10 is a contradiction", linked[0] == "fork"
        and contra == [10] and [h["entry"] for h in chosen] == [14])
+    # paging back through a relay that answers a few events at a time
+    evs = [{"id": "%064x" % i, "created_at": 100 + i} for i in range(10)]
+
+    def small_relay(cap, honours_until=True):
+        async def ask(url, f):
+            got = [e for e in evs if e["created_at"] >= f["since"]
+                   and (not honours_until or "until" not in f or e["created_at"] <= f["until"])]
+            got.sort(key=lambda e: -e["created_at"])
+            return ['["EVENT","' + SUB + '",' + json.dumps(e) + "]" for e in got[:cap]]
+        return ask
+
+    def paged(cap, since, honours_until=True):
+        fr = asyncio.run(query_pages("wss://x.example", {"kinds": [30078]}, since, small_relay(cap, honours_until)))
+        return sorted(json.loads(m)[2]["created_at"] for m in fr)
+
+    ok("paging collects every event from since to now, three at a time", paged(3, 100) == list(range(100, 110)))
+    ok("paging stops at since", paged(3, 105) == list(range(105, 110)))
+    ok("a relay that ignores until gives one page, and the paging stops", paged(3, 100, False) == [107, 108, 109])
     swapped = [(R[0], [tframe(11), tframe(12, cs[11]), tframe(13), tframe(14)], None), (R[1], [tframe(14)], None)]
     th3, _, ts3 = heads_from_frames("testpeer", tpin, swapped)
     chosen, contra, linked = select("testpeer", tpin, th3, {"10": hh[10]}, "2026-12-02T00:00:00Z", frozenset(), ts3)
