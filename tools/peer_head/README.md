@@ -63,3 +63,18 @@ command refuses an event that does not check, and writes the body `POST /ledger/
 
 `python3 tools/peer_head/peer_head.py --selftest` runs the BIP-340 vectors, the first head, and controls that each
 break one rule and have to be refused (CI: core-tests).
+
+## Every day
+
+`.github/workflows/peer-head-anchor.yml` runs `fetch_heads.py take` once a day (02:53 UTC). For each pinned peer it
+asks every pinned relay for the peer's events, cuts each event object out of its `EVENT` frame byte for byte, and
+counts a head only when two relays or more served it with the same bytes and it checks. It records:
+
+- the peer's newest head, when its entry is above the newest one recorded for that peer;
+- every pair of signed heads that contradict each other: two heads of the same peer for the same entry with different
+  `head_hash`, both from the relays today, or one today against one recorded before. Both go into the ledger and the
+  run turns red.
+
+A day on which no head has moved appends nothing. The job appends the body, reads the entry back with `check-entry`,
+and keeps the body in `ops/peer_heads/<date>-<n>.json` and the entry number in `ops/peer_heads/index.json`
+(`fetch_heads.py note`). `fetch_heads.py --selftest` runs the job's rules on frames made in the test, with no network.
