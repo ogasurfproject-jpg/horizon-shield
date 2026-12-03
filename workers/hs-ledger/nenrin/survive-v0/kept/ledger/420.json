@@ -1,0 +1,13 @@
+{
+  "n": 420,
+  "work": "NENRIN slot witness batch (1 observations)",
+  "claim_sha256": "3346f6decfa1bf9d7e7392f68c6573046a3674c60423e6205ed2a435cf1453fe",
+  "record_canonical": "{\"schema\":\"nenrin-slot-witness-batch-v0\",\"anchored_at\":\"2026-12-02T00:30:35.343Z\",\"count\":1,\"records\":[{\"sha\":\"e161eba651a2a13e03ea057b513ee3c0e4cf63158db187661a014e8dc7402f56\",\"request_slot\":null,\"receipt_event_id\":null,\"verdict\":\"slot_log_copy\",\"observed_at\":\"2026-12-02T00:30:32Z\",\"response_sha256\":\"d38797cfcbe7544dba2c362ed696693d5bcfaaa363682717342a67582fb464bf\"}]}",
+  "schema": "v0-plain",
+  "created_at": "2026-12-02T00:30:35.343Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 978405,
+  "block_time": "2026-12-02 01:36 UTC",
+  "stamped_at": "2026-12-02T03:19:06.233Z",
+  "anchored_by": "schedule"
+}

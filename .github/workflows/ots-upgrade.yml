@@ -1,0 +1,87 @@
+name: ots-upgrade
+
+# Once a day, the pending OpenTimestamps proofs of files kept in this repository are upgraded once Bitcoin has
+# confirmed them: a Yakumo store's verification record, the early claims at the root, the commitment of a musubi
+# settle-core blind run (tools/ots_upgrade/ots_upgrade.py, README next to it). A proof is selected only when it stamps
+# the current bytes of its file and holds no Bitcoin attestation yet, so a kept proof never changes again. Every
+# upgraded proof is checked before it is kept: the same file digest, and its lowest Bitcoin attestation reaching the
+# merkle root of the block header at that height as served by both mempool.space and blockstream.info. A proof that
+# fails is put back as it was and the run turns red. One line per kept proof goes to ots-upgrade/history.jsonl.
+# Reads public endpoints only (the OpenTimestamps calendars, the two explorers) and uses no secret.
+# The copy of the ledger under survive-v0/kept, the issuer key observations and the test vectors are not touched.
+
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ots-upgrade
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: self test (made up proofs and explorers, no network)
+        run: python -I -B tools/ots_upgrade/ots_upgrade.py selftest | tail -1 | grep "^SELF-TEST PASSED"
+      - name: which proofs are pending
+        id: select
+        run: |
+          set -o pipefail
+          python -I -B tools/ots_upgrade/ots_upgrade.py select --list "$RUNNER_TEMP/pending.txt" --keep "$RUNNER_TEMP/before" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "n=$(grep -c . "$RUNNER_TEMP/pending.txt" || true)" >> "$GITHUB_OUTPUT"
+      - name: ots upgrade (a calendar that does not answer leaves its proof pending)
+        if: steps.select.outputs.n != '0'
+        run: |
+          python -m pip install --disable-pip-version-check -q "opentimestamps-client==0.8.0"
+          while IFS= read -r p; do
+            ots upgrade "$p" || echo "ots upgrade did not complete $p (left for the check)"
+            rm -f -- "$p.bak"
+          done < "$RUNNER_TEMP/pending.txt"
+      - name: check every upgraded proof against two explorers (a proof that fails is put back)
+        id: check
+        if: steps.select.outputs.n != '0'
+        timeout-minutes: 12
+        run: |
+          set +e
+          timeout 660 python -u -I -B tools/ots_upgrade/ots_upgrade.py check --list "$RUNNER_TEMP/pending.txt" --keep "$RUNNER_TEMP/before" --history ots-upgrade/history.jsonl 2>&1 | tee "$RUNNER_TEMP/check.txt"
+          rc=${PIPESTATUS[0]}
+          cat "$RUNNER_TEMP/check.txt" >> "$GITHUB_STEP_SUMMARY"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          [ "$rc" = 0 ] || [ "$rc" = 3 ]
+      - name: record the kept proofs and their history lines
+        if: steps.check.outcome == 'success'
+        run: |
+          git config user.name "nenrin-ots-upgrade"
+          git config user.email "contact@the-horizons-innovation.com"
+          while IFS= read -r p; do git add -- "$p"; done < "$RUNNER_TEMP/pending.txt"
+          [ ! -f ots-upgrade/history.jsonl ] || git add -- ots-upgrade/history.jsonl
+          stray=$(git status --porcelain --untracked-files=all | grep -v -E '^[MA]  ' || true)
+          if [ -n "$stray" ]; then printf '%s\n' "$stray"; echo "::error::files changed other than the listed proofs and the history"; exit 1; fi
+          if git diff --cached --quiet; then echo "nothing kept" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          n=$(git diff --cached --name-only -- '*.ots' | grep -c . || true)
+          git commit -q -m "ots-upgrade: $(date -u +%Y-%m-%d) ($n proofs)"
+          ok=0
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
+          echo "kept $n proofs" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: red when an upgraded proof failed its check
+        if: steps.check.outputs.rc == '3'
+        run: |
+          echo "::error::an upgraded proof failed its check and was put back (see the check step)"
+          exit 1

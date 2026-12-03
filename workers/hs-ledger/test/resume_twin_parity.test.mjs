@@ -35,7 +35,7 @@ function ibatch(n, records, { ots_status = "confirmed", bitcoin_block = 970000 +
 function lagreement(parties) {
   const rec = { schema: "a2a-agreement-v1.1", agreement_id: "ag-" + parties.join(","), parties: parties.map((d, i) => ({ role: i ? "contractor" : "principal", domain: d, key_url: "https://" + d + "/k.json" })) };
   const rc = canonicalUtf8(rec);
-  return { canonical_sha256: sha(rc), record_canonical: rc, report: { record_schema: "a2a-agreement-v1.1" } };
+  return { canonical_sha256: sha(rc), record_canonical: rc, report: { record_schema: "a2a-agreement-v1.1", key_urls_checked: true } };
 }
 function lbatch(n, items) {
   const rc = JSON.stringify({ schema: "nenrin-agreement-batch-v1", records: items.map((s) => ({ canonical_sha256: s.canonical_sha256, record_schema: s.report.record_schema })) });

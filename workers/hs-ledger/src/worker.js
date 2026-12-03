@@ -9,8 +9,8 @@
 // injects its own Web Crypto hasher. No node imports in the core, so this bundles as is.
 import { ed25519PointOk } from "./ed25519_point.mjs";
 import { servedKeyB64 } from "./ssh_ed25519.mjs";
-import { walkChain, exportRow, boundHeadRecord, markerSha, CHAIN_SCHEMA, CHAIN_ROOT, CHAIN_FIELDS, CHAIN_RECIPE, HEAD_FIELDS, HEAD_RECIPE } from "./chain_v1.mjs";
-import { appendEntry, LEDGER_SEQUENCER } from "./ledger_append.mjs";
+import { walkChain, exportRow, boundHeadRecord, markerSha, CHAIN_SCHEMA, CHAIN_ROOT, CHAIN_FIELDS, CHAIN_RECIPE, HEAD_FIELDS, HEAD_RECIPE, HEAD_HOLD, HEAD_HOLD_WHY } from "./chain_v1.mjs";
+import { appendEntry, sequencerSeq, LEDGER_SEQUENCER } from "./ledger_append.mjs";
 import { assembleResume as assembleResumeV1, Reject as ResumeReject, checkMeasurement as resumeCheckMeasurement, admissionLine as resumeAdmissionLine } from "../nenrin/resume-v1/resume_v1.mjs";
 import { resumeToTrustSignal, toA2ATrustSignal } from "../nenrin/trust-signal-v1/trust_signal_v1.mjs";
 import { handleTaskWitness, handleTaskTrustSignal, anchorTaskWitnessPool, handleTaskEvidence } from "../nenrin/task-delegation-bind-v0/task_ledger_v0.mjs";
@@ -44,7 +44,9 @@ export { RefundDoorDO };
 import { handleFuruiDayIntake, handleFuruiDayGet, furuiDaySelfDescription, KEYS_PATH as FURUI_KEYS_PATH, FURUI_DAY_SCHEMA } from "../nenrin/furui-check-day-v0/furui_check_day_intake.mjs";
 import { FURUI_CHECK_KEYS } from "../nenrin/furui-check-day-v0/furui_check_keys.mjs";
 // 2026-11-03: the agreement intake's rows (MUSUBI contracts and agreements) in the Résumé's agreements[]
-import { intakeAgreementRows } from "../nenrin/resume-v1/intake_rows.mjs";
+import { intakeAgreementRows, intakeRowsToRead, intakeAnswerFromKv, INTAKE_KV_PREFIX } from "../nenrin/resume-v1/intake_rows.mjs";
+// 2026-12-02: an agreement row is listed only when the verifier found it attributable (key_urls_checked true)
+import { reportAttributes, restsOnPublicLabelKey, ATTRIBUTION_WITHHELD, DETAIL_REPORT as ATTRIBUTION_DETAIL_REPORT, DETAIL_PUBLIC_LABEL as ATTRIBUTION_DETAIL_PUBLIC_LABEL } from "../nenrin/resume-v1/attribution.mjs";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
 const enc = new TextEncoder();
@@ -246,6 +248,48 @@ function b64ToBytes(b64) {
   return out;
 }
 const getEntry = async (env, n) => { const r = await env.LEDGER.get(`entry:${n}`); return r ? JSON.parse(r) : null; };
+// 2026-12-02 (resume_fast_v1). GET /resume read its KV one key at a time: up to 400 entries, then one get for every record
+// a batch in them lists, with nothing between it and the 1,000 operations one invocation may make (measured 2026-12-01:
+// 2.6 to 42.9 s for one Résumé). kvGetMany reads the same keys with the binding's bulk get: up to KV_BULK_KEYS keys a
+// call, each call one operation, the values the same strings, a key that is not there null. Where the binding does not
+// answer an array of keys with a map of strings (a mock, the Cloud Run copy, an older runtime), or a bulk call fails
+// (a response over 25 MB is refused), every key is read on its own, as before. ops is the number of KV calls made.
+// 2026-12-03: the namespace and the keys a call are parameters (default: this ledger's own KV, 100 keys), so the
+// Résumé can read the agreement intake's KV the same way (resume_intake_kv_v1); every read of the ledger's own KV is
+// unchanged.
+const KV_BULK_KEYS = 100;
+// The agreement intake's KV holds whole records: 40 keys a call is 20 records, each a bytes value and a meta value. The
+// intake refuses a body over 65,536 bytes before it stores anything (MAX_RAW_BYTES of hs-agreement-intake, for
+// agreements and contracts alike), and a meta is its own small JSON (the verdict, the parties, the versions), so a call
+// answers well under 2 MiB, far below the 25 MiB a bulk get may answer. MAX_BYTES (262,144 characters, resume-v1/
+// intake_rows.mjs) is this ledger's own check after reading, not the intake's limit. If a call fails anyway, kvGetMany
+// reads those keys one by one, and if the whole read fails every row goes through AGREEMENT_INTAKE as before.
+const INTAKE_KV_BULK_KEYS = 40;
+async function kvGetMany(env, keys, ns = env.LEDGER, perCall = KV_BULK_KEYS) {
+  const uniq = [...new Set(keys)];
+  const out = new Map();
+  if (!uniq.length) return { map: out, bulk: true, ops: 0 };
+  const chunks = [];
+  for (let i = 0; i < uniq.length; i += perCall) chunks.push(uniq.slice(i, i + perCall));
+  let bulk = true;
+  try {
+    const maps = await Promise.all(chunks.map((c) => ns.get(c)));
+    for (let i = 0; i < chunks.length && bulk; i++) {
+      const m = maps[i];
+      if (m === null || typeof m !== "object" || typeof m.get !== "function" || typeof m.has !== "function") { bulk = false; break; }
+      for (const k of chunks[i]) {
+        const v = m.get(k);
+        if (!m.has(k) || (v !== null && typeof v !== "string")) { bulk = false; break; }
+        out.set(k, v);
+      }
+    }
+  } catch { bulk = false; }
+  if (bulk) return { map: out, bulk: true, ops: chunks.length };
+  out.clear();
+  const vals = await Promise.all(uniq.map((k) => ns.get(k)));
+  uniq.forEach((k, i) => out.set(k, vals[i] === undefined ? null : vals[i]));
+  return { map: out, bulk: false, ops: uniq.length };
+}
 // 2026-10-13. The chain walk read entry:1..n one after another; at n = 95 GET /ledger/head took about 20 s in production
 // (one KV round trip per entry). The entries are now read up front, ENTRY_PREFETCH_PARALLEL at a time, and the walk reads
 // from that map. The walk itself, its order, its hashing and a missing entry breaking the chain are unchanged: an entry
@@ -1296,7 +1340,9 @@ the rule set, the decision and the marks. No content text is in the record.
 - \`GET ${origin}/resume?endpoint={url}\`, the Résumé of an endpoint. Its
   \`admissions[]\` lists the anchored admissions whose relying party is on that
   endpoint's host (record_sha256, ledger_n, decision, the closed part of a 0.4
-  content block, revoked; no text). \`agreements[]\` lists the anchored agreements.
+  content block, revoked; no text). \`agreements[]\` lists the anchored agreements
+  the verifier found attributable to the parties' domains (key_urls_checked);
+  any other is named in not_counted as attribution_withheld.
 - \`GET ${origin}/furui-check-day/{canonical_sha256}\`, a content check runner's
   signed daily root (furui-check-day-v0): the RFC 6962 root of the day's signed
   check envelopes and their count, nothing else. \`GET ${origin}/furui-check-day\`
@@ -1679,7 +1725,7 @@ async function handle(request, env) {
     if (p === REFUND_BASE || p.startsWith(REFUND_BASE + "/")) return handleRefundSandbox(request, env, url);
 
     if (p === "/" || p === "/health")
-      return json({ ok: true, service: "hs-ledger", ledger: "JIDEC", anchor: "Bitcoin via OpenTimestamps", claim_schema: "jidec-claim-v1", path_schema: "jidec-path-v1", spec: "SPEC_HASH_INDEPENDENCE_v1.md (entry #2); JIDEC_PATH_SPEC_v1.md (entry #5)", routes: ["/ledger", "/ledger/head", "/ledger/export.jsonl", "/ledger/{n}", "/ledger/{n}/ots", "/verify/{n}", "/reference/{sha}", "/paths", "/paths/{sha}", "/paths/{sha}/replay", "/paths/query", "/witness", "/witness/pending", "/witness/{sha}", "/resume?endpoint={url}", "/trust-signal?endpoint={url}", "/agreement", "/agreement/pending", "/agreement/{canonical_sha256}", "/admission", "/admission/{canonical_sha256}", "/revocation", "/revocation/{canonical_sha256}", "/furui-check-day", "/furui-check-day/{canonical_sha256}", "/.well-known/furui-check-keys.json", "/evidence/trace", "/evidence/vouch", "/evidence/vouch/{sha}", "/evidence/vouch/id/{credential id}", "/evidence/slot", "/evidence/slot/{sha}", "/evidence/slot/s/{request_slot}", "/evidence/slot-log", "/evidence/slot-log/{date}", "/evidence/slot-log/{date}.ots"], discovery: { api_catalog: "/.well-known/api-catalog", agent_card: "/.well-known/agent-card.json", jwks: "/.well-known/jwks.json", security_txt: "/.well-known/security.txt", llms_txt: "/llms.txt", a2a: "/a2a", cite: "/cite/{citation}", precedence: "/precedence/{citation}", mcp: MCP_ORIGIN + "/mcp" }, transparency: TRANSPARENCY, privacy: PRIVACY, sequencer: LEDGER_SEQUENCER, chain_read: LEDGER_CHAIN_READ });
+      return json({ ok: true, service: "hs-ledger", ledger: "JIDEC", anchor: "Bitcoin via OpenTimestamps", claim_schema: "jidec-claim-v1", path_schema: "jidec-path-v1", spec: "SPEC_HASH_INDEPENDENCE_v1.md (entry #2); JIDEC_PATH_SPEC_v1.md (entry #5)", routes: ["/ledger", "/ledger/head", "/ledger/export.jsonl", "/ledger/{n}", "/ledger/{n}/ots", "/verify/{n}", "/reference/{sha}", "/paths", "/paths/{sha}", "/paths/{sha}/replay", "/paths/query", "/witness", "/witness/pending", "/witness/{sha}", "/resume?endpoint={url}", "/trust-signal?endpoint={url}", "/agreement", "/agreement/pending", "/agreement/{canonical_sha256}", "/admission", "/admission/{canonical_sha256}", "/revocation", "/revocation/{canonical_sha256}", "/furui-check-day", "/furui-check-day/{canonical_sha256}", "/.well-known/furui-check-keys.json", "/evidence/trace", "/evidence/vouch", "/evidence/vouch/{sha}", "/evidence/vouch/id/{credential id}", "/evidence/slot", "/evidence/slot/{sha}", "/evidence/slot/s/{request_slot}", "/evidence/slot-log", "/evidence/slot-log/{date}", "/evidence/slot-log/{date}.ots"], discovery: { api_catalog: "/.well-known/api-catalog", agent_card: "/.well-known/agent-card.json", jwks: "/.well-known/jwks.json", security_txt: "/.well-known/security.txt", llms_txt: "/llms.txt", a2a: "/a2a", cite: "/cite/{citation}", precedence: "/precedence/{citation}", mcp: MCP_ORIGIN + "/mcp" }, transparency: TRANSPARENCY, privacy: PRIVACY, sequencer: LEDGER_SEQUENCER, chain_read: LEDGER_CHAIN_READ, checkpoint_range: CHECKPOINT_RANGE });
 
     /* ---------------------- 看板 routes (additive, read-only) ---------------------- */
 
@@ -2029,7 +2075,7 @@ async function handle(request, env) {
       const seq = Number((await env.LEDGER.get("seq")) || 0);
       const w = await walkChain(await entryGetter(env, seq), seq);
       if (!w.ok) return json({ schema: "jidec-head-v1", chain: CHAIN_SCHEMA, error: "chain_broken", broken_at: w.broken_at, last_linked: w.n, head_before_break: w.head }, 409, { "cache-control": "no-store" });
-      return json(Object.assign(await boundHeadRecord(w.n, w.head), { recipe: CHAIN_RECIPE, fields: CHAIN_FIELDS, marker_recipe: HEAD_RECIPE, marker_fields: HEAD_FIELDS, export: origin + "/ledger/export.jsonl",
+      return json(Object.assign(await boundHeadRecord(w.n, w.head), { recipe: CHAIN_RECIPE, fields: CHAIN_FIELDS, marker_recipe: HEAD_RECIPE, marker_fields: HEAD_FIELDS, hold: HEAD_HOLD, hold_why: HEAD_HOLD_WHY, export: origin + "/ledger/export.jsonl",
         anchored_in: "the head as it stood is written into each daily nenrin-witness-batch-v1 entry (ledger_head) and, at the end of any daily run that added entries, into a nenrin-head-checkpoint-v1 entry with the end marker hash; their claim_sha256 are stamped to Bitcoin; compare a head you hold with the one a stamped entry carries",
         does_not_establish: ["that every submission the ledger received was appended; the chain covers what was appended", "that the head served now equals a head you did not obtain independently; hold one, or read one from a stamped batch"] }), 200, { "cache-control": "no-store" });
     }
@@ -2214,7 +2260,57 @@ async function handle(request, env) {
       // same read shape as GET /paths: newest first, parallel, ceiling 400
       const ns = [];
       for (let n = seq; n >= 1 && ns.length < 400; n--) ns.push(n);
-      const entries = await Promise.all(ns.map((n) => getEntry(env, n).then((e) => [n, e])));
+      // 2026-12-02 (resume_fast_v1): the entries, and then every key the loop below reads, are read in bulk before it.
+      // The keys are derived here exactly as the loop derives them; a key this pass did not foresee is still read on
+      // its own (kvPre). The loop, its order and everything it writes are unchanged.
+      const kvE = await kvGetMany(env, ns.map((n) => `entry:${n}`));
+      const entries = ns.map((n) => { const r = kvE.map.get(`entry:${n}`); return [n, r ? JSON.parse(r) : null]; });
+      const kvKeys = [];
+      for (const [, e] of entries) {
+        if (!e) continue;
+        const wb = asWitnessBatch(e.record_canonical);
+        if (wb) { for (const r of wb.records) if (r && typeof r.sha === "string") kvKeys.push(`wit:anchored:${r.sha.toLowerCase()}`); continue; }
+        let ab = null;
+        try { ab = JSON.parse(e.record_canonical); } catch { ab = null; }
+        if (ab && ab.schema === "nenrin-agreement-batch-v1" && Array.isArray(ab.records))
+          for (const r of ab.records) if (r && typeof r.canonical_sha256 === "string" && r.record_schema !== FURUI_DAY_SCHEMA) kvKeys.push(`agr:anchored:${r.canonical_sha256.toLowerCase()}`);
+      }
+      const kvR = await kvGetMany(env, kvKeys);
+      const kvPre = (k) => (kvR.map.has(k) ? Promise.resolve(kvR.map.get(k)) : env.LEDGER.get(k));
+      // 2026-12-03 (resume_intake_kv_v1): the agreement intake's rows. Their bytes were fetched inside the loop, one
+      // service binding call a row, and Cloudflare allows 32 Worker invocations in one request, each binding call one
+      // of them (Service bindings, Limits): from about the 32nd row naming a host on, the calls threw and the rows were
+      // named intake_bytes_unavailable (fetch_failed) although the intake had them (on 2026-12-02 the busiest host had 8
+      // such rows in the window, so none was lost yet). Where the intake's KV is bound (INTAKE_KV, the namespace its
+      // GET /contract/{sha} and GET /agreement/{sha} read), every row the loop will read is read here first, in bulk, by
+      // the same keys, and answered by the same rule as those routes (intakeAnswerFromKv): no service binding call at
+      // all, except for a row whose KV value the binding would answer otherwise (not text, or a leading U+FEFF, which
+      // Response.text() drops), read through the binding as before. Where it is not bound (the Cloud Run copy), or this
+      // read fails, each row goes through AGREEMENT_INTAKE as before. The rows, their order, their checks and every byte
+      // of the answer are unchanged.
+      const intakePre = new Map();
+      let kvI = null;
+      if (env.INTAKE_KV && typeof env.INTAKE_KV.get === "function") {
+        const want = [];
+        const ihost = epUrl.hostname.toLowerCase();
+        for (const [, e] of entries) {
+          if (!e) continue;
+          let ab = null;
+          try { ab = JSON.parse(e.record_canonical); } catch { ab = null; }
+          if (ab && ab.schema === "nenrin-agreement-batch-v1" && Array.isArray(ab.records)) want.push(...intakeRowsToRead(ab.records, ihost));
+        }
+        const ikeys = [];
+        for (const w of want) ikeys.push(INTAKE_KV_PREFIX[w.kind] + "bytes:" + w.sha, INTAKE_KV_PREFIX[w.kind] + "meta:" + w.sha);
+        try {
+          kvI = await kvGetMany(env, ikeys, env.INTAKE_KV, INTAKE_KV_BULK_KEYS);
+          // a row the KV cannot answer byte for byte as the binding would (intakeAnswerFromKv answers null) is left out
+          // here and goes through AGREEMENT_INTAKE in the loop, as before (2026-12-03)
+          for (const w of want) {
+            const a = intakeAnswerFromKv(kvI.map.get(INTAKE_KV_PREFIX[w.kind] + "bytes:" + w.sha), kvI.map.get(INTAKE_KV_PREFIX[w.kind] + "meta:" + w.sha));
+            if (a) intakePre.set(w.url, a);
+          }
+        } catch { kvI = null; intakePre.clear(); }
+      }
       const measurements = [];
       const agreements = [];
       const admissionsSeen = [];
@@ -2239,7 +2335,7 @@ async function handle(request, env) {
         if (batch) {
           const anchored = anchoredOf(e);
           const items = await Promise.all(batch.records.map((r, idx) =>
-            (r && typeof r.sha === "string" ? env.LEDGER.get(`wit:anchored:${r.sha.toLowerCase()}`) : Promise.resolve(null))
+            (r && typeof r.sha === "string" ? kvPre(`wit:anchored:${r.sha.toLowerCase()}`) : Promise.resolve(null))
               .then((raw) => { let a = null; try { a = raw ? JSON.parse(raw) : null; } catch { a = null; } return [r, idx, a]; })));
           for (const [r, idx, a] of items) {
             const sha = r && typeof r.sha === "string" ? r.sha.toLowerCase() : null;
@@ -2273,7 +2369,7 @@ async function handle(request, env) {
             const host = epUrl.hostname.toLowerCase();
             const skip = new Set(["a2a-admission-v0", "a2a-revocation-v0", FURUI_DAY_SCHEMA]);
             const rows = ab.records.map((r, idx) => [r, idx]).filter(([r]) => r && typeof r.canonical_sha256 === "string" && !skip.has(r.record_schema));
-            const items = await Promise.all(rows.map(([r, idx]) => env.LEDGER.get(`agr:anchored:${r.canonical_sha256.toLowerCase()}`)
+            const items = await Promise.all(rows.map(([r, idx]) => kvPre(`agr:anchored:${r.canonical_sha256.toLowerCase()}`)
               .then((raw) => { let a = null; try { a = raw ? JSON.parse(raw) : null; } catch { a = null; } return [r, idx, a]; })));
             for (const [r, idx, a] of items) {
               const sha = r.canonical_sha256.toLowerCase();
@@ -2288,6 +2384,11 @@ async function handle(request, env) {
               }).filter(Boolean) : [];
               if (!doms.some((d) => host === d || host.endsWith("." + d))) continue;
               if ((await sha256hex(st.record_canonical)).toLowerCase() !== sha) { not_counted.push({ n, record_sha256: sha, why: "agreement_bytes_do_not_hash_to_the_listed_sha", url: aurl }); continue; }
+              // 2026-12-02: listed only when the verifier's stored report says key_urls_checked true (resume-v1/attribution.mjs)
+              if (!reportAttributes(st)) { not_counted.push({ n, record_sha256: sha, why: ATTRIBUTION_WITHHELD, detail: ATTRIBUTION_DETAIL_REPORT, kind: "agreement", url: aurl }); continue; }
+              // 2026-12-03: nor when it rests on a key made from a public label (resume-v1/attribution.mjs); intake 0.2.2
+              // refuses such a record, and this keeps one stored before it out of agreements[]
+              if (restsOnPublicLabelKey(rec)) { not_counted.push({ n, record_sha256: sha, why: ATTRIBUTION_WITHHELD, detail: ATTRIBUTION_DETAIL_PUBLIC_LABEL, kind: "agreement", url: aurl }); continue; }
               if (!anchoredOf(e)) { not_counted.push({ n, record_sha256: sha, ots_status: e.ots_status || "unstamped", why: anchorWhy(e), kind: "agreement", url: aurl }); continue; }
               agreements.push({ record_sha256: sha, source_ledger_n: n, _k: [n, idx] });
             }
@@ -2296,7 +2397,7 @@ async function handle(request, env) {
             //      cannot be checked is named in not_counted. The rows above (canonical_sha256) are read exactly as before.
             {
               const ir = await intakeAgreementRows(ab.records, { n, host, anchored: anchoredOf(e), anchorWhy: anchorWhy(e), otsStatus: e.ots_status || "unstamped",
-                fetchBytes: (u) => intakeBytes(env, u), sha256hex });
+                fetchBytes: (u) => (intakePre.has(u) ? Promise.resolve(intakePre.get(u)) : intakeBytes(env, u)), sha256hex });
               agreements.push(...ir.lines);
               not_counted.push(...ir.not_counted);
             }
@@ -2305,7 +2406,7 @@ async function handle(request, env) {
             //      only to mark an admission whose contract a principal revoked in a later anchored entry (revoked: true).
             const arows = ab.records.map((r, idx) => [r, idx]).filter(([r]) => r && typeof r.canonical_sha256 === "string"
               && (r.record_schema === "a2a-admission-v0" || r.record_schema === "a2a-revocation-v0"));
-            const aitems = await Promise.all(arows.map(([r, idx]) => env.LEDGER.get(`agr:anchored:${r.canonical_sha256.toLowerCase()}`)
+            const aitems = await Promise.all(arows.map(([r, idx]) => kvPre(`agr:anchored:${r.canonical_sha256.toLowerCase()}`)
               .then((raw) => { let a = null; try { a = raw ? JSON.parse(raw) : null; } catch { a = null; } return [r, idx, a]; })));
             for (const [r, idx, a] of aitems) {
               const sha = r.canonical_sha256.toLowerCase();
@@ -2416,7 +2517,12 @@ async function handle(request, env) {
         return json(_ts);
       }
       if (url.searchParams.get("format") === "md" || wantsMarkdown(request)) return md(resumeMarkdown(envelope, origin));
-      return json(envelope);
+      // how this answer's KV was read (bulk, or key by key) and in how many calls before subject_responses: a header, so
+      // that the body, and resume_sha256 with it, are byte for byte what they were
+      // 2026-12-03: and how the agreement intake's rows were read: from its KV (kv-bulk or kv-single, in how many calls,
+      // for how many rows) or through the service binding (binding)
+      return json(envelope, 200, { "x-hs-kv-read": `${kvE.bulk && kvR.bulk ? "bulk" : "single"}; ops=${1 + kvE.ops + kvR.ops}`,
+        "x-hs-intake-read": kvI ? `${kvI.bulk ? "kv-bulk" : "kv-single"}; ops=${kvI.ops}; rows=${intakePre.size}` : "binding" });
     }
 
     // --- Paths (Phase 3, jidec-path-v1). Read endpoints are public; replay is host-allowlisted. ---
@@ -2664,15 +2770,37 @@ async function anchorWitnessPool(env, origin, trigger) {
 // everything before it. An idle day after a checkpoint writes nothing, so the ledger does not grow on its own.
 // A broken chain is not stamped as if it were whole; it is reported and skipped.
 const HEAD_CHECKPOINT_SCHEMA = "nenrin-head-checkpoint-v1";
+// 2026-11-27. The range comes from the larger of the KV seq and the sequencer's own count (src/ledger_append.mjs,
+// sequencerSeq): the KV seq this isolate reads can be the value it read before the run's first append, so the
+// checkpoint trailed the entries its own run wrote. Entries the sequencer has handed out but this isolate cannot read
+// yet are waited for (CHECKPOINT_TRIES reads, CHECKPOINT_WAIT_MS apart; env.LEDGER_CHECKPOINT_WAIT_MS only in tests).
+// If they are still not readable, the checkpoint states the head of the entries it could read, which is true, and
+// says which ones it could not. A hole at or below the KV seq is a hole in the ledger and is not stamped, as before.
+const CHECKPOINT_TRIES = 4;
+const CHECKPOINT_WAIT_MS = 20000;
+// Served on GET /health as "checkpoint_range", so a reader can tell this build is live (the sequencer mark stays).
+const CHECKPOINT_RANGE = "sequencer-count-20261127";
 async function headCheckpoint(env, origin, trigger) {
-  const seq = Number((await env.LEDGER.get("seq")) || 0);
+  const kvSeq = Number((await env.LEDGER.get("seq")) || 0);
+  const doSeq = await sequencerSeq(env);
+  const seq = Math.max(kvSeq, doSeq || 0);
   if (!seq) return { status: 200, body: { ok: true, written: false, note: "empty ledger" } };
-  const last = await getEntry(env, seq);
+  const waitMs = Number.isSafeInteger(Number(env.LEDGER_CHECKPOINT_WAIT_MS)) && Number(env.LEDGER_CHECKPOINT_WAIT_MS) >= 0 ? Number(env.LEDGER_CHECKPOINT_WAIT_MS) : CHECKPOINT_WAIT_MS;
+  let w = null;
+  for (let i = 0; i < CHECKPOINT_TRIES; i++) {
+    w = await walkChain(await entryGetter(env, seq), seq);
+    if (w.ok || w.broken_at <= kvSeq) break;
+    if (i + 1 < CHECKPOINT_TRIES) await new Promise((r) => setTimeout(r, waitMs));
+  }
+  if (!w.ok && w.broken_at <= kvSeq) return { status: 200, body: { ok: false, written: false, broken_at: w.broken_at, note: "chain broken; a broken head is not stamped as whole" } };
+  const unread = w.ok ? null : { from: w.broken_at, to: seq };
+  const top = w.n;
+  if (!top) return { status: 200, body: { ok: false, written: false, unread, note: "no entry of the ledger could be read" } };
+  const last = await getEntry(env, top);
   let lastSchema = null;
   try { lastSchema = last && last.record_canonical ? JSON.parse(last.record_canonical).schema : null; } catch (_e) { lastSchema = null; }
-  if (lastSchema === HEAD_CHECKPOINT_SCHEMA) return { status: 200, body: { ok: true, written: false, note: "the last entry is already a head checkpoint" } };
-  const w = await walkChain(await entryGetter(env, seq), seq);
-  if (!w.ok) return { status: 200, body: { ok: false, written: false, broken_at: w.broken_at, note: "chain broken; a broken head is not stamped as whole" } };
+  if (lastSchema === HEAD_CHECKPOINT_SCHEMA && !unread) return { status: 200, body: { ok: true, written: false, note: "the last entry is already a head checkpoint" } };
+  if (lastSchema === HEAD_CHECKPOINT_SCHEMA) return { status: 200, body: { ok: false, written: false, unread, note: "the readable entries end in a head checkpoint and the newer ones cannot be read yet; nothing new to stamp" } };
   const rec = {
     schema: HEAD_CHECKPOINT_SCHEMA,
     anchored_at: new Date().toISOString(),
@@ -2690,7 +2818,7 @@ async function headCheckpoint(env, origin, trigger) {
   const ap = await appendEntry(env, h, entry);
   if (ap.dedup) return { status: 200, body: { ok: true, written: false, n: ap.n, dedup: true } };
   const n = ap.n;
-  return { status: 201, body: { ok: true, written: true, n, url: `${origin}/ledger/${n}`, head_of: w.n } };
+  return { status: 201, body: { ok: true, written: true, n, url: `${origin}/ledger/${n}`, head_of: w.n, seq_kv: kvSeq, seq_sequencer: doSeq, unread } };
 }
 
 // Agreement pool batch and anchor (boundary 2.4), mirroring anchorWitnessPool. Bundles the

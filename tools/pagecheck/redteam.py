@@ -392,6 +392,16 @@ CONTENT_CASES = [
     ("content_ok_faq_namespace",             False, None, dict(ns="faq", body="よくある質問。")),
     ("content_ok_blog_namespace",            False, None, dict(ns="blog", body="記事本文。")),
     ("content_ok_souba_namespace",           False, None, dict(ns="souba", body="相場の解説。")),
+    # v1.5.0: Google にだけ見せない頁。記事の面で、核(tools/google_core/core.json)に無い頁の googlebot=noindex だけが通る
+    ("content_ok_googlebot_noindex_outside_core", False, None, dict(ns="souba", body="相場の解説。", head_extra='<meta name="googlebot" content="noindex">\n')),
+    ("content_ok_googlebot_noindex_qa",      False, None, dict(ns="qa", body="本文。", head_extra="<meta content='NoIndex' name='GoogleBot'>\n")),
+    ("content_googlebot_noindex_on_core",    True, ("ROBOTS",), dict(ns="aeo", slug="外壁塗装-適正価格", body="本文。", head_extra='<meta name="googlebot" content="noindex">\n')),
+    ("content_googlebot_noindex_nofollow",   True, ("ROBOTS",), dict(ns="qa", body="本文。", head_extra='<meta name="googlebot" content="noindex,nofollow">\n')),
+    ("content_googlebot_none",               True, ("ROBOTS",), dict(ns="qa", body="本文。", head_extra='<meta name="googlebot" content="none">\n')),
+    ("content_googlebot_nofollow_only",      True, ("ROBOTS",), dict(ns="faq", body="本文。", head_extra='<meta name="googlebot" content="nofollow">\n')),
+    ("content_bingbot_noindex",              True, ("ROBOTS",), dict(ns="qa", body="本文。", head_extra='<meta name="bingbot" content="noindex">\n')),
+    ("content_googlebot_news_noindex",       True, ("ROBOTS",), dict(ns="blog", body="本文。", head_extra='<meta name="googlebot-news" content="noindex">\n')),
+    ("content_robots_noindex_beside_googlebot", True, ("ROBOTS",), dict(ns="souba", body="本文。", robots='<meta name="robots" content="noindex">\n', head_extra='<meta name="googlebot" content="noindex">\n')),
     # v1.3.1: 移転スタブ(meta refresh + noindex + canonical が移転先)は記事の面でだけ正当
     ("stub_ok_blog_to_existing",             False, None, dict(ns="blog", **_STUB("/souba/"))),
     ("stub_ok_souba_to_existing",            False, None, dict(ns="souba", **_STUB("/souba/"))),

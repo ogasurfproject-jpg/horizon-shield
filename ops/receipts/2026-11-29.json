@@ -1,0 +1,43 @@
+{
+ "schema": "hs-fair-price-receipt-day-copy-v1",
+ "date": "2026-11-29",
+ "store": "https://mcp.horizonshield.dev/ledger/",
+ "count": 2,
+ "receipts": [
+  {
+   "sha": "4363dc865260c7296721065de6f71871f7101d6ab6f7c306a9ce115d0d289acf",
+   "record": {
+    "claim": {
+     "work": "屋根葺き替え スレート 30坪",
+     "unit": "一式",
+     "fair_min": 900000,
+     "fair_avg": 1400000,
+     "fair_max": 1800000,
+     "source": "HORIZON SHIELD souba-db",
+     "issued_at": "2026-11-29T09:55:03.159Z"
+    },
+    "claim_sha256": "4363dc865260c7296721065de6f71871f7101d6ab6f7c306a9ce115d0d289acf",
+    "bitcoin_block": 949356,
+    "issued_at": "2026-11-29T09:55:03.159Z"
+   }
+  },
+  {
+   "sha": "b6595b9e5ceb3cf3ef56c011519432e967178b4325da9fd66b46bdd551a70391",
+   "record": {
+    "claim": {
+     "work": "外壁塗装 30坪 一式（シリコン）",
+     "unit": "一式",
+     "fair_min": 700000,
+     "fair_avg": 900000,
+     "fair_max": 1150000,
+     "source": "HORIZON SHIELD souba-db",
+     "issued_at": "2026-11-29T23:07:06.951Z"
+    },
+    "claim_sha256": "b6595b9e5ceb3cf3ef56c011519432e967178b4325da9fd66b46bdd551a70391",
+    "bitcoin_block": 949356,
+    "issued_at": "2026-11-29T23:07:06.951Z"
+   }
+  }
+ ],
+ "refused": []
+}

@@ -13,6 +13,9 @@
 # turn). If the artifact chain breaks, the probe starts again from the committed history and the rows of the missing
 # hours are simply absent.
 # Run by hand: Actions -> status-probe -> Run workflow (tick "commit" to commit at once).
+# 2026-12-03: GitHub ran this hourly schedule one to three times a day (11-23 to 12-02), so workers/hs-cron-dispatch
+# 0.3.3 (a Cloudflare cron) dispatches it every hour at :53, with no inputs ("commit" keeps its default, false). The
+# schedule below stays as a late fallback.
 name: status-probe
 
 on:

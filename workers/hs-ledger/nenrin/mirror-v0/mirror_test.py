@@ -47,6 +47,8 @@ class Ledger:
         self.missing = set()           # entry numbers whose json 404s
         self.unstamped = set()         # entry numbers the ledger reports as unstamped (its /ots answers 404)
         self.ots_404 = set()           # entry numbers whose /ots 404s while the entry claims a stamp
+        self.pending = set()           # entry numbers the ledger reports as pending (stamped, not yet in a block)
+        self.proof = {}                # entry number -> proof bytes served at /ots instead of the made up one
         self.flaky = {}                # path -> list of answers to give first, each a status code or "drop" (close, no answer)
         self.requests = []
 
@@ -66,7 +68,8 @@ class Ledger:
 
     def entry(self, n):
         return {"n": n, "work": "entry %d" % n, "claim_sha256": sha(self.raw[n]), "record_canonical": self.raw[n].decode("utf-8"),
-                "ots_status": "unstamped" if n in self.unstamped else "confirmed", "bitcoin_block": None if n in self.unstamped else 968000 + n,
+                "ots_status": "unstamped" if n in self.unstamped else ("pending" if n in self.pending else "confirmed"),
+                "bitcoin_block": None if (n in self.unstamped or n in self.pending) else 968000 + n,
                 "created_at": "2026-09-26T00:00:00Z"}
 
     def index(self):
@@ -101,6 +104,8 @@ def make_handler(L):
                 if len(parts) == 3 and parts[2] == "ots":
                     if n in L.unstamped or n in L.ots_404:
                         return self._send(404, b'{"error":"proof not yet available"}')
+                    if n in L.proof:
+                        return self._send(200, L.proof[n], "application/octet-stream")
                     return self._send(200, b"\x00OpenTimestamps\x00fake-proof-for-%d" % n, "application/octet-stream")
                 if q.get("format") == ["raw"]:
                     return self._send(200, L.raw[n], "application/octet-stream")
@@ -339,9 +344,81 @@ def main():
             n += 1; print("[13] the waits between tries come from RETRY_WAITS (NENRIN_MIRROR_RETRY_WAITS): %.2f s with 0.25,0.5, %.2f s with 0,0" % (slow, fast))
         finally:
             M.RETRY_WAITS = saved_waits; L.flaky = {}; L.missing = set()
+
+        # [14] 2026-12-03: an entry copied while the ledger reported it pending kept that pending json and proof for good
+        # (pull fetched each file once). An entry whose kept json says pending is asked again on every pull, and replaced
+        # only when the ledger serves it confirmed with the same claim and record, and a proof that stamps that claim and
+        # holds a Bitcoin attestation. The raw claim is never touched.
+        def vu(x):
+            out = bytearray()
+            while True:
+                b7, x = x & 0x7f, x >> 7
+                out.append(b7 | (0x80 if x else 0))
+                if not x:
+                    return bytes(out)
+
+        def proof(digest_hex, bitcoin):
+            att = (b"\x00" + bytes.fromhex("0588960d73d71901") + vu(len(vu(950275))) + vu(950275)) if bitcoin else \
+                  (b"\x00" + bytes.fromhex("83dfe30d2ef90c8e") + vu(len(b"https://a.example") + 1) + vu(len(b"https://a.example")) + b"https://a.example")
+            return M.OTS_MAGIC + b"\x01\x08" + bytes.fromhex(digest_hex) + b"\xf0" + vu(16) + b"\x5a" * 16 + b"\x08" + att
+
+        c2 = sha(L.raw[2])
+        assert M.ots_file_digest(proof(c2, True)) == c2 and M.ots_file_digest(b"\x00OpenTimestamps\x00fake-proof-for-2") is None
+        P = os.path.join(tmp, "P")
+        L.pending = {2}; L.proof = {2: proof(c2, False)}
+        assert M.pull(base, P, quiet=True) == 0
+        jp, op, rp = (os.path.join(P, "ledger", "2." + x) for x in ("json", "ots", "raw"))
+        raw0 = open(rp, "rb").read()
+        assert json.loads(open(jp, encoding="utf-8").read())["ots_status"] == "pending" and open(op, "rb").read() == proof(c2, False)
+        before = len(L.requests)
+        assert M.pull(base, P, quiet=True) == 0                       # still pending: asked again, the proof not fetched
+        got = L.requests[before:]
+        assert got.count("/ledger/2?format=json") == 1 and got.count("/ledger/2/ots") == 0, got
+        L.pending = set()
+        for wrong in (proof(sha(b"another claim"), True), proof(c2, False), b"\x00OpenTimestamps\x00fake-proof-for-2"):
+            L.proof = {2: wrong}                                        # confirmed, but another digest, no Bitcoin, or not a proof
+            assert M.pull(base, P, quiet=True) == 0
+            assert json.loads(open(jp, encoding="utf-8").read())["ots_status"] == "pending" and open(op, "rb").read() == proof(c2, False)
+        L.proof = {2: proof(c2, True)}
+        rr = subprocess.run([sys.executable, os.path.join(HERE, "mirror.py"), "pull", "--dir", P, "--base", base], capture_output=True, text=True,
+                            env=dict(os.environ, NENRIN_MIRROR_RETRY_WAITS="0,0"))
+        assert rr.returncode == 0 and "1 kept pending proof(s) replaced by the confirmed proof the ledger now serves: 2" in rr.stdout, rr.stdout
+        assert open(op, "rb").read() == proof(c2, True) and json.loads(open(jp, encoding="utf-8").read())["ots_status"] == "confirmed"
+        assert open(rp, "rb").read() == raw0
+        man = json.loads(open(os.path.join(P, "manifest.json"), encoding="utf-8").read())
+        assert [e for e in man["entries"] if e["n"] == 2][0]["ots_status"] == "confirmed" and "refreshed" not in man
+        assert M.verify(P, quiet=True) == 0
+        before = len(L.requests)
+        assert M.pull(base, P, quiet=True) == 0                       # confirmed now: never asked again
+        assert L.requests[before:].count("/ledger/2?format=json") == 0
+        L.proof = {}
+        n += 1; print("[14] a kept pending proof: asked again each pull; replaced only by a confirmed entry with the same claim and record and a proof of that claim with a Bitcoin attestation; raw untouched")
+
+        # [15] the same day: entry 339 was kept with its json already confirmed and its .ots still the pending proof (the two
+        # were fetched at different moments). A kept proof of the entry's own claim with no Bitcoin attestation is asked
+        # again whatever the kept json says; a kept file that is not a proof of that claim is never asked again.
+        Q = os.path.join(tmp, "Q")
+        c1 = sha(L.raw[1])
+        L.proof = {1: proof(c1, False)}
+        assert M.pull(base, Q, quiet=True) == 0
+        q1 = os.path.join(Q, "ledger", "1.ots")
+        assert json.loads(open(os.path.join(Q, "ledger", "1.json"), encoding="utf-8").read())["ots_status"] == "confirmed"
+        assert open(q1, "rb").read() == proof(c1, False) and M.kept_proof_waits(q1, {"claim_sha256": c1})
+        L.proof = {1: proof(c1, True)}
+        before = len(L.requests)
+        assert M.pull(base, Q, quiet=True) == 0
+        got = L.requests[before:]
+        assert open(q1, "rb").read() == proof(c1, True) and not M.kept_proof_waits(q1, {"claim_sha256": c1})
+        assert got.count("/ledger/1/ots") == 1 and got.count("/ledger/2/ots") == 0 and got.count("/ledger/2?format=json") == 0, got
+        before = len(L.requests)
+        assert M.pull(base, Q, quiet=True) == 0
+        assert L.requests[before:].count("/ledger/1?format=json") == 0 and L.requests[before:].count("/ledger/1/ots") == 0
+        assert M.verify(Q, quiet=True) == 0
+        L.proof = {}
+        n += 1; print("[15] a kept pending proof under a confirmed json (entry 339): asked again and replaced by the proof with a Bitcoin attestation; a made up proof is never asked again")
     finally:
         srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
-    print("\nSELF-TEST PASSED: nenrin-mirror-v0, %d checks (honest pull, resume, tampered copy, lying server, diff, unreachable entry, content digests, CLI, contract address rule, records named without bytes_url, entries awaiting their first stamp, fetches tried again)" % n)
+    print("\nSELF-TEST PASSED: nenrin-mirror-v0, %d checks (honest pull, resume, tampered copy, lying server, diff, unreachable entry, content digests, CLI, contract address rule, records named without bytes_url, entries awaiting their first stamp, fetches tried again, kept pending proofs refreshed, a pending proof under a confirmed json)" % n)
 
 
 if __name__ == "__main__":

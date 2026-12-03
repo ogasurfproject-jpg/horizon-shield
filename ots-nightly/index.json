@@ -1,6 +1,114 @@
 {
  "nights": [
   {
+   "answers_sha256": "40550038de88736f55e1e9425e019d4efe7a8ee8ce88094d2639bee9ade75e5e",
+   "counts": {
+    "confirmed": 422,
+    "entries": 424,
+    "not_checked": 0,
+    "ok": 422,
+    "other": 0,
+    "pending": 2,
+    "red": 0,
+    "too_recent": 0,
+    "unstamped": 0
+   },
+   "night": "2026-12-02",
+   "path": "nights/2026-12-02.json",
+   "result_sha256": "a3a947ef05e9fc1dbd6069c2ee715061c06e9856898192406a666f4c9312b26a",
+   "verdict": "green"
+  },
+  {
+   "answers_sha256": "9d9af687032aba9af5d41aa3ca9722271d2e29fc58a41719f49e2918761343ac",
+   "counts": {
+    "confirmed": 411,
+    "entries": 417,
+    "not_checked": 0,
+    "ok": 411,
+    "other": 0,
+    "pending": 6,
+    "red": 0,
+    "too_recent": 0,
+    "unstamped": 0
+   },
+   "night": "2026-12-01",
+   "path": "nights/2026-12-01.json",
+   "result_sha256": "d8b8266879642cff6dcabb4e7b2033965ce6be9c79296d3856423244c8244661",
+   "verdict": "green"
+  },
+  {
+   "answers_sha256": "392c70a376230105f3e4cc5490541359a47dc94cf146a519aaf422d0fc48dabc",
+   "counts": {
+    "confirmed": 405,
+    "entries": 410,
+    "not_checked": 0,
+    "ok": 405,
+    "other": 0,
+    "pending": 5,
+    "red": 0,
+    "too_recent": 0,
+    "unstamped": 0
+   },
+   "night": "2026-11-30",
+   "path": "nights/2026-11-30.json",
+   "result_sha256": "0f2072921ecdb9c1c48cf295cb3acda7d153c26fec4d3a611d18aab488aaae31",
+   "verdict": "green"
+  },
+  {
+   "answers_sha256": "eeddcfb41741333836053f2aeae68d12656e600832c6e8f22341036f2cb246af",
+   "counts": {
+    "confirmed": 405,
+    "entries": 405,
+    "not_checked": 0,
+    "ok": 405,
+    "other": 0,
+    "pending": 0,
+    "red": 0,
+    "too_recent": 0,
+    "unstamped": 0
+   },
+   "night": "2026-11-29",
+   "path": "nights/2026-11-29.json",
+   "result_sha256": "bfb03f5a92921e43f51354926bc9568a6636b010b05771bcca0518c6d937953a",
+   "verdict": "green"
+  },
+  {
+   "answers_sha256": "ac0b635c15ddb23c70a0e36df8fdf5306328906449cf701075e2664b07f483e8",
+   "counts": {
+    "confirmed": 393,
+    "entries": 398,
+    "not_checked": 0,
+    "ok": 393,
+    "other": 0,
+    "pending": 5,
+    "red": 0,
+    "too_recent": 0,
+    "unstamped": 0
+   },
+   "night": "2026-11-28",
+   "path": "nights/2026-11-28.json",
+   "result_sha256": "0aeed05b218d6a6546097324ce47ef82f5ff05aa933636ff7219add25b7ddaae",
+   "verdict": "green"
+  },
+  {
+   "answers_sha256": "9e3220eb6990229ca766bc442eec8ee2814b5f5ae1ac2083a7f34d99cdaf44d2",
+   "counts": {
+    "confirmed": 388,
+    "entries": 393,
+    "not_checked": 0,
+    "ok": 388,
+    "other": 0,
+    "pending": 5,
+    "red": 0,
+    "too_recent": 0,
+    "unstamped": 0
+   },
+   "night": "2026-11-27",
+   "path": "nights/2026-11-27.json",
+   "result_sha256": "82e0b1bc3e536cc9f4904e06b9602b3e9cb73544a4e3aa34bf0259b981ba4521",
+   "verdict": "green"
+  },
+  {
    "answers_sha256": "8b937c2ba1b406dbef7d016570da0aba6d288ad51c6257c7a701951bb59c52b4",
    "counts": {
     "confirmed": 383,

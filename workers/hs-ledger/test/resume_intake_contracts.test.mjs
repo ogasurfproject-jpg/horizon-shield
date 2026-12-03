@@ -41,7 +41,7 @@ function ibatch(n, records, { ots_status = "confirmed", bitcoin_block = 970000 +
 function lagreement(parties) {
   const rec = { schema: "a2a-agreement-v1.1", agreement_id: "ag-" + parties.join(","), parties: parties.map((d, i) => ({ role: i ? "contractor" : "principal", domain: d, key_url: "https://" + d + "/keys/agreement.json" })), publication: "public" };
   const rc = canonicalUtf8(rec);
-  return { canonical_sha256: sha(rc), record_canonical: rc, report: { record_schema: "a2a-agreement-v1.1", verdict: "accepted" } };
+  return { canonical_sha256: sha(rc), record_canonical: rc, report: { record_schema: "a2a-agreement-v1.1", verdict: "accepted", key_urls_checked: true } };
 }
 function lbatch(n, items) {
   const b = { schema: "nenrin-agreement-batch-v1", anchored_at: "2026-11-01T00:30:00Z", count: items.length,
@@ -138,6 +138,16 @@ t("4a. an intake agreement whose bytes hash to its sha is listed", JSON.stringif
 seed([[ibatch(86, [arow])]], { [INTAKE + "/agreement/" + AGS]: [200, AGB + " "] });
 r = await resume(EP);
 t("4b. one byte more: named agreement_bytes_do_not_hash_to_the_listed_sha", r.j.agreements.length === 0 && (r.j.not_counted || []).some((x) => x.record_sha256 === AGS && x.why === "agreement_bytes_do_not_hash_to_the_listed_sha" && x.kind === "agreement"), r.j.not_counted);
+// 2026-12-02: an intake agreement whose bytes put this site's key_url on another host is not the site's (attribution.mjs)
+const OFFB = canonicalUtf8({ schema: "a2a-agreement-v1.1", agreement_id: "intake-off", parties: [{ role: "payer", domain: "shield.the-horizons-innovation.com", key_url: "https://attacker.example/keys/door.json" }, { role: "payee", domain: "attacker.example", key_url: "https://attacker.example/keys/agreement.json" }] });
+const OFFS = sha(OFFB);
+const orow = { sha: OFFS, kind: "agreement", schema: "a2a-agreement-v1.1", parties: ["shield.the-horizons-innovation.com", "attacker.example"], bytes_url: INTAKE + "/agreement/" + OFFS, agreed_at: null, verifier_version: "x" };
+seed([[ibatch(87, [orow])]], { [INTAKE + "/agreement/" + OFFS]: [200, OFFB] });
+r = await resume(EP);
+t("4c. an intake agreement with the site's key_url on another host: not listed, named attribution_withheld (key_url_not_under_the_party_domain)",
+  r.j.agreements.length === 0 && (r.j.not_counted || []).some((x) => x.record_sha256 === OFFS && x.why === "attribution_withheld" && x.detail === "key_url_not_under_the_party_domain" && x.kind === "agreement"), r.j);
+r = await resume("https://attacker.example/");
+t("4c. the other party's own Résumé does not list it either (one record, one answer)", r.j.agreements.length === 0 && (r.j.not_counted || []).some((x) => x.record_sha256 === OFFS && x.why === "attribution_withheld"), r.j);
 
 // ---- 5. the ledger's own rows are read as before, and both kinds sort by entry then batch order ----
 const LA = lagreement(["shield.the-horizons-innovation.com", "buyer.example.net"]);

@@ -15,7 +15,15 @@ const path = require('path');
 const STORY_DIR = path.join(__dirname, 'story');
 const LP_URL = 'https://shield.the-horizons-innovation.com';
 const LINE_URL = 'https://line.me/R/ti/p/@172piime';
-const DEFAULT_MODELS = ['claude-opus-5-5', 'claude-sonnet-5', 'claude-sonnet-4-6'];
+const DEFAULT_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5', 'claude-sonnet-4-6'];
+// 1 回の稿の上限。日本語の 2400 字は 4096 では足りない時があり、途中で切れた稿が門に落ちていた(2026-11-24、11-27)。
+// 2026-11-28: claude-opus-5-5 は考える段(adaptive thinking)が毎回入り、止められない。max_tokens は考える段と本文の
+// 合計の上限なので(Claude の移行の手引き)、考える段が長い日は 8192 でも本文が短く切れるか空になる。16000 にする。
+const MAX_TOKENS = 16000;
+// 同じモデルが門に続けて落ちたら、次のモデルに替える回数。
+const SAME_MODEL_GATE_FAILS = 2;
+// 全部のモデルを合わせた、門で見る回数の上限。
+const GATE_TRIES = 6;
 
 // 長いダッシュの類(文字コードで持つ。ソースに字そのものを置かない)
 const DASH_CODES = [0x2012, 0x2013, 0x2014, 0x2015, 0x2E3A, 0x2E3B, 0x2500, 0x2501];
@@ -109,10 +117,25 @@ function previousBody(outline, state, ep, dir = STORY_DIR) {
 }
 
 /* 書かれた本文を整える。見出し・記号・ダッシュを落とし、段落を空行で区切る。 */
+// 「今日の目盛り」の見出しはこちらで付ける。稿の後ろ半分の行頭に出たら、そこから後を落とす。前半の行頭に出た時は、
+// その行だけを落とす(前は最初に出た所から後を全部落としたので、稿の頭に書かれると本文が 0 字になった)。
+// 文の途中(会話の中など)の語は本文なので残す。
+const MEMORI_HEAD_RE = /^[\s\u3000]*今日の目盛り/;
+function cutMemori(text) {
+  const t = String(text || '');
+  const ls = t.split('\n');
+  const half = t.length / 2;
+  let pos = 0;
+  for (let i = 0; i < ls.length; i++) {
+    if (MEMORI_HEAD_RE.test(ls[i]) && pos >= half) return ls.slice(0, i).filter((l) => !MEMORI_HEAD_RE.test(l)).join('\n');
+    pos += ls[i].length + 1;
+  }
+  return ls.filter((l) => !MEMORI_HEAD_RE.test(l)).join('\n');
+}
+
 function cleanBody(text) {
   let t = String(text || '').replace(/\r/g, '');
-  const cut = t.indexOf('今日の目盛り');
-  if (cut >= 0) t = t.slice(0, cut);
+  t = cutMemori(t);
   const lines = t.split('\n').map((l) => l.trim()).filter((l) => l.length);
   const out = [];
   lines.forEach((l, i) => {
@@ -196,12 +219,25 @@ async function callModel({ apiKey, model, system, user, fetchImpl }) {
   const r = await fetchImpl('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model, max_tokens: 4096, system, messages: [{ role: 'user', content: user }] }),
+    body: JSON.stringify({ model, max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: user }] }),
   });
   let data = null; try { data = await r.json(); } catch (_e) { data = null; }
   if (!r.ok) return { ok: false, status: r.status, why: (data && data.error && (data.error.type + ': ' + data.error.message)) || ('HTTP ' + r.status) };
   const text = ((data && data.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
-  return { ok: true, text };
+  const stop = (data && data.stop_reason) || '';
+  const out = (data && data.usage && data.usage.output_tokens) || 0;
+  return { ok: true, text, stop, out };
+}
+
+/* 稿が最後まで書かれたか。stop_reason が end_turn か stop_sequence なら最後まで。無い応答(古い形)は最後までとみなす。 */
+function finished(r) {
+  return !r.stop || r.stop === 'end_turn' || r.stop === 'stop_sequence';
+}
+
+/* 止まった理由の後ろに足す、モデルの止まり方。 */
+function stopNote(r) {
+  if (finished(r)) return '';
+  return ' (stop_reason ' + r.stop + (r.out ? '、' + r.out + ' tokens' : '') + ')';
 }
 
 /* 門に落ちた稿の理由を、次の書き直しの指示に足す文。1 回目の指示には入れない。 */
@@ -214,7 +250,9 @@ function retryNote(reasons) {
   return t;
 }
 
-/* 書く。門を通るまで最大4回。モデルが無い・混んでいるときは次のモデルへ。門に落ちたら、落ちた理由を次の指示に足す。 */
+/* 書く。モデルが無い・混んでいるときは次のモデルへ。稿が空か途中で切れたら、そのモデルには書かせず次のモデルへ。
+   門に落ちたら、落ちた理由を次の指示に足して書き直す。同じモデルが門に SAME_MODEL_GATE_FAILS 回続けて落ちたら次のモデルへ。
+   門で見るのは全部で GATE_TRIES 回まで。どれでも通らなければ、出さずに止める。 */
 async function generate(ep, ctx, opts) {
   const o = opts || {};
   const fetchImpl = o.fetchImpl || fetch;
@@ -223,14 +261,21 @@ async function generate(ep, ctx, opts) {
   const { system, user: user0 } = buildPrompt(ctx.bible, ctx.outline, ctx.state, ep, ctx.prevBody);
   let user = user0;
   const tried = [];
-  let mi = 0, gateTries = 0;
-  for (let attempt = 0; attempt < 10 && mi < models.length && gateTries < 4; attempt++) {
+  // 書かれた稿を全部とっておく(門で止まった時に debug/ に残し、何が返ったかを後で読めるように)。鍵は入れない。
+  const drafts = [];
+  let mi = 0, gateTries = 0, sameFails = 0;
+  for (let attempt = 0; attempt < 14 && mi < models.length && gateTries < GATE_TRIES; attempt++) {
     const model = models[mi];
     const r = await callModel({ apiKey: o.apiKey, model, system, user, fetchImpl });
     if (!r.ok) {
       tried.push(model + ': ' + r.why);
-      if (r.status === 529 || r.status === 503 || r.status === 429) { await sleep(8000 * (attempt + 1)); if (attempt % 2 === 1) mi++; continue; }
-      mi++; continue;
+      if (r.status === 529 || r.status === 503 || r.status === 429) { await sleep(8000 * (attempt + 1)); if (attempt % 2 === 1) { mi++; sameFails = 0; } continue; }
+      mi++; sameFails = 0; continue;
+    }
+    drafts.push({ model, stop_reason: r.stop || null, output_tokens: r.out || 0, chars: String(r.text || '').replace(/\s/g, '').length, text: String(r.text || '') });
+    if (!String(r.text || '').trim() || !finished(r)) {
+      tried.push(model + ': 稿が空か途中で切れた(' + String(r.text || '').replace(/\s/g, '').length + '字)' + stopNote(r));
+      mi++; sameFails = 0; continue;
     }
     let title = ep.title, line = ep.line, raw = r.text;
     if (ep.free) {
@@ -248,11 +293,20 @@ async function generate(ep, ctx, opts) {
       if (MACHINE_RE.test(t2) || DASH_TEST.test(t2) || BRAND_RE.test(t2)) extra.push('題か目盛りに出してはいけない語');
     }
     gateTries++;
-    if (g.ok && !extra.length) return { ok: true, body, title, line, model, tries: gateTries };
-    tried.push(model + ': 門 ' + g.reasons.concat(extra).join(' / '));
+    if (g.ok && !extra.length) return { ok: true, body, title, line, model, tries: gateTries, drafts };
+    tried.push(model + (r.out ? '(' + r.out + ' tokens)' : '') + ': 門 ' + g.reasons.concat(extra).join(' / '));
     user = user0 + '\n\n' + retryNote(g.reasons.concat(extra));
+    sameFails++;
+    // 次のモデルがある時だけ替える。モデルが 1 つなら、今までどおり同じモデルで書き直す。
+    if (sameFails >= SAME_MODEL_GATE_FAILS && mi + 1 < models.length) { mi++; sameFails = 0; }
   }
-  return { ok: false, reasons: tried };
+  return { ok: false, reasons: tried, drafts };
+}
+
+/* 門で止まった日に debug/ に残す中身。書かれた稿と止まり方だけで、鍵や指示は入れない。 */
+function draftsJson(ep, r) {
+  const ds = ((r && r.drafts) || []).map((d) => ({ model: d.model, stop_reason: d.stop_reason, output_tokens: d.output_tokens, chars: d.chars, text: d.text }));
+  return JSON.stringify({ key: ep && ep.key, at: new Date().toISOString(), reasons: (r && r.reasons) || [], drafts: ds }, null, 2) + '\n';
 }
 
 /* note に載せる全文 */
@@ -406,9 +460,9 @@ function savePosted(ep, body, url, now, source, dir = STORY_DIR) {
 }
 
 module.exports = {
-  STORY_DIR, LP_URL, LINE_URL, DEFAULT_MODELS, DASH_RE, DASH_TEST, MACHINE_RE,
+  STORY_DIR, LP_URL, LINE_URL, DEFAULT_MODELS, MAX_TOKENS, SAME_MODEL_GATE_FAILS, GATE_TRIES, DASH_RE, DASH_TEST, MACHINE_RE,
   loadOutline, loadBible, loadState, mainEpisodes, gaidenSeeds, nextEpisode, episodeByKey, peekNext, remaining,
-  label, fullTitle, prewritten, previousBody, cleanBody, gateBody, buildPrompt, parseFree, retryNote, generate,
+  label, fullTitle, prewritten, previousBody, cutMemori, cleanBody, gateBody, buildPrompt, parseFree, retryNote, generate, draftsJson,
   composePost, broadcastText, xText, ownerNotice, jstDate, alreadyPostedToday, savePosted,
   hashtagsFor, eyecatchHtml, lacquered,
 };

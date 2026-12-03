@@ -72,6 +72,8 @@ self_asserted(バイト無し / jidec-path-v1 でない / witness{name,vantage} 
   - 保存したバイトの sha256 が、合意の束(nenrin-agreement-batch-v1)に載った sha と合う。
   - その束が錨の付いた entry である(OTS が確定し、block と時刻がある)。
 - 満たさない合意は not_counted に理由つきで入る: 保存したバイトが束の sha と合わない物は agreement_bytes_do_not_hash_to_the_listed_sha、束にまだ錨の無い物は not_yet_anchored(確定して時刻の無い物は confirmed_without_block_time)。同じ束の admission、revocation、furui-check-day の行は合意でないので読まない。
+- 2026-12-02 から、もう 1 つ足した: 検証器がその合意を当事者の domain に帰属すると言った物だけを載せる(attribution.mjs)。台帳の pool の行は、保存した検証器の report の key_urls_checked が真偽値の true の物だけ。結の受け口の agreement の行(report は一緒に来ない)は、bytes の各当事者の key_url の host が、その当事者の domain の下にある物だけ。載せない物は not_counted に attribution_withheld で入る(detail は report_key_urls_checked_not_true か key_url_not_under_the_party_domain、kind "agreement")。照らす順は、bytes の sha の後、錨の前。v1.1 で key_url が別の host にある合意は、検証器が finding key_url_off_domain と key_urls_checked false で受ける(2026-09-11 の決め、替えていない)ので、受付には入り束にも載るが、Résumé には載らない。契約(kind contract)の行は今までどおり。
+- 2026-12-03 から、さらに 1 つ: 公の label から作った鍵(label の sha256 が秘密の半分で、誰でも署名できる鍵。今は /keys/seki-check-agent.json と /keys/seki-check-principal.json、SEKI の扉の check contract の 2 本)に拠る行は、どちらの出所でも、合意でも契約でも載せない。当事者か署名が、その鍵を public_key_ed25519_b64 に pin しているか、key_url でその file を名指している(path の最後の名を、percent escape を戻し小文字にして比べる)物。not_counted に attribution_withheld で入り、detail は key_made_from_public_label。照らす順は、台帳の pool では report の照らしの後、受け口の行では parties の照らしの後(key_url の照らしの前)。鍵の list は admission_intake.mjs の PUBLIC_LABEL_KEYS と PUBLIC_LABEL_KEY_FILES で、tools/keys_dir_check.mjs が keys/ と一対一に保つ。これで、check contract(contract_sha256 d8f28e81)は shield.the-horizons-innovation.com と the-horizons-innovation.com の agreements[] から not_counted に移る。台帳と受け口には今までどおり残る。
 - 合意のある端点では agreements[] が入るので、resume_sha256 が前と替わる。合意の無い端点は前と同じ空の list で、resume_sha256 も替わらない。
 - rings[] は核が受けられるが、route はまだ渡していない(空)。次版で ring entry を同じ二段認証で載せる。
 
@@ -103,6 +105,7 @@ route 自体は MIT で fork 可。でも fork は空の台帳・証人ゼロ・
 - 読む kind は contract(a2a-contract-v0)と agreement。execution は契約の下の証拠で、合意ではないので読まない。
 - 誰の Résumé に載るか: 行の parties に、その端点の host(またはその親の domain)がある物。照らした後の記録の parties にもその host が無ければ載せない。
 - bytes は受け口から、kind と sha で決まった道(/contract/{sha}、/agreement/{sha})で引く。台帳は同じ zone の公開の host を引けないので、service binding(AGREEMENT_INTAKE、hs-agreement-intake)で引く。行の bytes_url がその道でなければ引かない。
+- 2026-12-03(resume_intake_kv_v1): Cloudflare では、受け口の KV(INTAKE_KV、受け口の AGR と同じ namespace)が束ねられていれば、窓の中で引く行を全部、ループの前にまとめて読む(1 回に 40 key、行ごとに bytes と meta)。答えは受け口の GET /contract/{sha}、GET /agreement/{sha} と同じ決まりで作る(bytes が無ければ 404、meta の verdict が accepted でなければ 410 withheld、それ以外は bytes)。行ごとに service binding を呼ぶと、1 つの request で Worker を呼べるのは 32 回までなので、32 本目あたりから先の行が intake_bytes_unavailable(fetch_failed)になっていた。束ねられていない所(Cloud Run の写し)と、この読みが落ちた時は、今までどおり 1 行ずつ service binding で引く。どちらで引いても、行、順、照らし、答えの bytes は同じ(test/resume_intake_kv.test.mjs)。KV の値を binding と同じ bytes で答えられない行(text でない値、頭が U+FEFF の値。binding の答えは Response.text() を通り、頭の U+FEFF が 1 つ落ちる)は、その行だけ service binding で引く。外の人の照らし方(bytes_url を引いて sha を照らす)は替わらない。
 - 照らしは二段で、agreements[] と同じ:
   - bytes が束の sha と合う。契約は contract_sha256 = sha256("a2a-contract-v0\n" + 署名を除いた canonical)、合意は bytes の sha256。契約の sha は条項を名指し、bytes の並べ方は名指さない。
   - その束が錨の付いた entry である。
@@ -114,6 +117,7 @@ route 自体は MIT で fork 可。でも fork は空の台帳・証人ゼロ・
   - contract_bytes_do_not_match_the_contract_sha256
   - agreement_bytes_do_not_hash_to_the_listed_sha
   - record_parties_do_not_name_this_host
+  - attribution_withheld(kind agreement で detail key_url_not_under_the_party_domain は 2026-12-02 から。kind を問わず detail key_made_from_public_label は 2026-12-03 から)
   - not_yet_anchored、confirmed_without_block_time
 - 足した日に、受け口の契約か合意を持つ端点の resume_sha256 が替わる。持たない端点の Résumé は 1 バイトも替わらない。
 - 言わない事: 契約が守られたか。それは結の精算(settle)が言う。agreements[] は、両者が署名した条項が錨の付いた束にある事だけを言う。

@@ -29,7 +29,11 @@
   "account_id": "c15ff64aba400e541853dec1fbe5e76a",
   "workers_dev": true,
   "kv_namespaces": [
-    { "binding": "LEDGER", "id": "37f6ebec621e42e9b9d6362ef6114e78" }
+    { "binding": "LEDGER", "id": "37f6ebec621e42e9b9d6362ef6114e78" },
+    // 2026-12-03 (resume_intake_kv_v1): the agreement intake's own KV (worker hs-agreement-intake, its binding AGR).
+    // GET /resume only reads from it: the bytes and the meta of the intake rows in its window, in bulk, answered by the
+    // same rule as the intake's GET /contract/{sha} and GET /agreement/{sha}. Nothing here writes to it.
+    { "binding": "INTAKE_KV", "id": "9ab7a7f1fba842d2a70c82efbe91713e" }
   ],
   "services": [
     // 第二の掟：同一アカウントの workers.dev を fetch すると自分に戻ってくる。

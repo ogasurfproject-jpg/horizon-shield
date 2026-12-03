@@ -225,6 +225,66 @@
       "admission_sha256": "793264d849ab83e89b83be7a3307d8972b74d13b442d5e2ac1cefa093df96cb5",
       "execution_sha256": "e4497aa97370394d21eebbc45fed22f693042215b72661cdb42c40389a553a28",
       "record_sha256": "a60d28130ee711e39d23b0fe7986ed5ffaf9b024a4cd8e78f0c059895f5b28be",
+      "settle": "v1.19",
+      "settled": true,
+      "settlement_sha256": "64429cee37fe7550841046ad1ec2e174c163e2e8c471f53dc311528f78173d23",
+      "status": "final",
+      "verdict": "within_grant"
+    },
+    "2026-11-27": {
+      "admission_sha256": "85a5de97083a931cc1c91832755a68a488cba41ce0ad90e62f75ff7dc556db49",
+      "execution_sha256": "56bb72fd45be08760f416c70f2c30891c3bc26bbc721b22227f738c844b6db4e",
+      "record_sha256": "912d4dba1ed3a822ceb66af925dcb9aa9391ff8f78dbf8bd9a44f5bfdf2792a0",
+      "settle": "v1.19",
+      "settled": true,
+      "settlement_sha256": "253beb72891144d99640d6c7f4d833d859378ff7e2fd8233bc3fbe5360792315",
+      "status": "final",
+      "verdict": "within_grant"
+    },
+    "2026-11-28": {
+      "admission_sha256": "e9e29c62a0f59f62cff301750415d96ddae408c8e2d611a3490a3c43189044be",
+      "execution_sha256": "63ba83c05b0b50243a5ec5ecf927bff601de375d9a26474843ea1d2b9d2e1be6",
+      "record_sha256": "fd882c68d593928b59332dae28a0de60fe66ac2129f8bb3609e0caa6d3380894",
+      "settle": "v1.19",
+      "settled": true,
+      "settlement_sha256": "8e1d62d02782b8184b36bdd21e102a6614b933d6601b249d263af1e3112c3dc2",
+      "status": "final",
+      "verdict": "within_grant"
+    },
+    "2026-11-29": {
+      "admission_sha256": "8fea2bec420b4001e6dc114d160bb7247fcfdaeda9509566da2c59dca446ac37",
+      "execution_sha256": "58b8911c302febc290456df6cb548b9d06d44508ccbca781a285187bbd0c382f",
+      "record_sha256": "2b8121419a17eb47c391b1ecdbc2a9a55524efab7b9ea3b9753e391ce1060826",
+      "settle": "v1.19",
+      "settled": true,
+      "settlement_sha256": "ae03fbe892da9efefc53282de206e59b1cba2c34941defe13dc4c4be2afcea27",
+      "status": "final",
+      "verdict": "within_grant"
+    },
+    "2026-11-30": {
+      "admission_sha256": "63ff4c1bb86877df4161a11ca3bf382eb70335b716846f22c3512e7114661c28",
+      "execution_sha256": "fe85f1b20b3fa0a46ee3bca7af6a72fd39bec3a36bce4384da29886e83e327ac",
+      "record_sha256": "dd4568b022c555738b00cb88860e83d07ec230a9e2f0e6c3985f70621eb7696e",
+      "settle": "v1.19",
+      "settled": true,
+      "settlement_sha256": "35cadfba4f4f4d13970169af98f71aa742329d56795b7ca6f8f614b75d5a2f73",
+      "status": "final",
+      "verdict": "within_grant"
+    },
+    "2026-12-01": {
+      "admission_sha256": "0704b30014f87b3218cdb4079f680106f8fa138c240f63afebaf5685eb6c33ff",
+      "execution_sha256": "c738892f2024a518d94ad04e603036399196e8c6568a39b0f7eb227677fc9913",
+      "record_sha256": "61822d83aeab234fa3b6e54d68621c90835f17c96669342c48385c6cafee81f5",
+      "settle": "v1.19",
+      "settled": true,
+      "settlement_sha256": "068f2179ed7d729853ab6a84494393805993c6ef01881dafe6854b1b4296c0f1",
+      "status": "final",
+      "verdict": "within_grant"
+    },
+    "2026-12-02": {
+      "admission_sha256": "56840f3b614c5ac23811d3a2c11e1a8d57b86315d2adbdf53eb8778abeace356",
+      "execution_sha256": "02fa47de5bbf5ad47a90552db2c7020b986b937188c39e6a93d131fdbf8d5344",
+      "record_sha256": "724207cf1f176700ef51efddc52c51e1b36378ef2a8a446e5a68fc127e24a2fe",
       "settle": null,
       "settled": false,
       "settlement_sha256": null,

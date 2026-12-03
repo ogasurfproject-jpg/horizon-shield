@@ -1,6 +1,6 @@
 {
   "schema": "hs-adoption-count-v1",
-  "measured_at": "2026-11-23T07:39:15Z",
+  "measured_at": "2026-11-30T08:22:43Z",
   "metrics": {
     "independent_implementations": {
       "count": 19,
@@ -267,9 +267,9 @@
     "independent_witnesses": {
       "count": 7,
       "ledger": {
-        "ledger_n": 372,
-        "ledger_head": "b39eaf193697af2a66ddead41a45b16553ccf8c61753f4eff389f25263f6e837",
-        "witness_batches": 62,
+        "ledger_n": 411,
+        "ledger_head": "4447527d7da1c495605410d897f34d371b34c73e4397c9631c8d6ad7947b7ca4",
+        "witness_batches": 69,
         "unreadable_entries": [],
         "refused_shared_host": [],
         "signed_domains": {
@@ -278,7 +278,8 @@
             298,
             322,
             344,
-            362
+            362,
+            379
           ],
           "api.babyblueviper.com": [
             57,
@@ -288,7 +289,8 @@
           "invinoveritas.dev": [
             273,
             283,
-            298
+            298,
+            406
           ],
           "kuangmi-bit.github.io": [
             71,
@@ -338,7 +340,14 @@
             349,
             355,
             362,
-            368
+            368,
+            373,
+            379,
+            384,
+            389,
+            394,
+            401,
+            406
           ],
           "ovaic.org": [
             273
@@ -756,7 +765,7 @@
           "repo": "kuangmi-bit/conduct-witness",
           "created_from_template": true,
           "reproduce_success_last_30_days": true,
-          "last_success": "2026-11-16T13:59:53Z"
+          "last_success": "2026-11-23T16:29:19Z"
         }
       ],
       "method": "GitHub search for repositories named like conduct-witness, kept when template_repository is ogasurfproject-jpg/conduct-witness-template and reproduce.yml has a successful run in the last 30 days"

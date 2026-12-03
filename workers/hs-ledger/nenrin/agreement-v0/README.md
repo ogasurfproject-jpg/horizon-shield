@@ -217,10 +217,35 @@ Full reasoning in `ops/AGREEMENT_EXT_v0_1_DRAFT.md` section 6.9.
 ## The intake
 
 The intake is `agreement_intake.mjs` (`POST /agreement`, `GET /agreement/{sha}`, `/agreement/pending`,
-the daily batch and anchor; tests in `agreement_intake.test.mjs`, 55, and `../../test/agreement.test.mjs`,
+the daily batch and anchor; tests in `agreement_intake.test.mjs`, 95, and `../../test/agreement.test.mjs`,
 17). What it may and may not do was written down first, in `ops/AGREEMENT_INTAKE_v0_BOUNDARY.md`;
 the five things that were deliberately left undecided are settled in `ops/AGREEMENT_INTAKE_v0_DECISIONS.md`. The verifier opens no socket; every fetch, every retry, every 503, the deduplication
 and the anchoring belong on the other side of that line.
+
+Where a key is read, and the shape of a party's name (intake 0.2.1, 2026-12-02). The intake fetches a `key_url` only
+when it is `https://<host>/keys/<one file name>` (ASCII letters, digits, dot, hyphen and underscore; no further path,
+query, fragment or percent escape), and only when the host, and every party's `domain`, is two or more dot separated
+labels of ASCII letters, digits and hyphens (no empty label, no label starting or ending with a hyphen, no trailing
+dot) and not an IP address in any spelling. These are the rules admission-intake 0.5.2 puts on `POST /admission` and
+`POST /revocation`, checked by the same functions (`keyUrlProblem` and `hostShapeOk` in
+`../musubi-v0/admission_intake.mjs`). They cover each party's `key_url` and, under v1, a signature's. Any other refuses
+the record as `key_url_not_under_keys` or `host_malformed` before anything is fetched and before the verifier runs. A
+site serves many files, and a file published for another reason can carry a key whose private half someone else holds
+(a test vector with the public test key of RFC 8032, a witness's answer); under v1.1 the signer pins the key, so before
+this rule such a file made an agreement signed with that key attributable to the site. The verifier is unchanged:
+whether the host is the party's own domain is still its question (v1 refuses, v1.1 finds `key_url_off_domain` and
+withholds attribution, as described above).
+
+Keys made from public labels (intake 0.2.2, 2026-12-03). Two keys under this project's `/keys/` are made on purpose
+from public labels, for the SEKI door's check contract (`seki-check-agent.json` and `seki-check-principal.json`: the
+sha256 of the label is the private half, so anyone can sign with them). Both sit under the site's own `/keys/`, so
+under 0.2.1 an agreement naming the site as a party with one of them passed the place rule and the verifier found it
+attributable to the site. The intake now refuses a record whose party or signature pins one of these keys, or names
+one of their files by `key_url`, before anything is fetched, and one whose `key_url` serves one of them under another
+name after the fetch, before the verifier runs (422, `key_made_from_public_label`). The keys and the file names are
+`PUBLIC_LABEL_KEYS` and `PUBLIC_LABEL_KEY_FILES` in `../musubi-v0/admission_intake.mjs`, the list the admission intake
+has refused by since 0.5.2, and the check is `namesPublicLabelKey` there. The Résumé withholds such a record stored
+before (`../resume-v1/attribution.mjs`).
 
 ## The second implementation, and how far it has got
 

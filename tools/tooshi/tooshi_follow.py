@@ -16,7 +16,10 @@
             not_yet on two published days in a row (today included), this writes one comment on the witness issue with
             yesterday's day record (sha, n, root), read from the runner and the ledger. It never writes twice for a day
             (its marker, or the record sha in any earlier comment), and writes nothing when the day is empty or not
-            accepted yet.
+            accepted yet. 0.2: while the line goes on waiting it writes at most once in REPEAT_DAYS days (it wrote every
+            day from 2026-11-27 to 2026-11-29, a notice a day to everyone who follows the witness issue): when a comment
+            of the bot carries the marker of a day fewer than REPEAT_DAYS days before the day to announce, nothing is
+            written. Any day record of the last KEEP_DAYS days can still be answered; the note says so.
   --today     the day the run acts for; without it, the day of tooshi/latest.json (the newest published audit), so a
             run by hand just after 00:00 UTC acts for the audit just published, not for a day with no audit yet.
   --selftest  fixed answers, no network.
@@ -29,7 +32,7 @@ import datetime, hashlib, json, os, re, sys, urllib.error, urllib.request
 API = "https://api.github.com"
 RUNNER = "https://furui.horizonshield.dev"
 LEDGER = "https://ledger.horizonshield.dev"
-UA = "tooshi-follow/0.1"
+UA = "tooshi-follow/0.2"
 LABELS = ("tooshi", "tooshi-red")
 BOT = "github-actions[bot]"
 TITLE = re.compile(r"^TOOSHI red (\d{4}-\d{2}-\d{2})$")
@@ -40,6 +43,8 @@ DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 CLOSED_MARK = "<!-- tooshi-follow: closed %s -->"
 HELD_MARK = "<!-- tooshi-follow: held %s -->"
 READY_MARK = "<!-- furui-day-ready: %s -->"
+READY_ANY = re.compile(r"<!-- furui-day-ready: (\d{4}-\d{2}-\d{2}) -->")
+REPEAT_DAYS = 7         # while check 9 goes on waiting, the witness issue gets one announcement in this many days at most
 W9 = "9_witness_answer"
 MAX_CLOSE = 10          # issues closed in one run at most
 LOOKAHEAD = 60          # later days read for one issue at most
@@ -331,7 +336,7 @@ def ready_note(day, rec, k, today):
         "- Leaves are served until %s." % until, "",
         "The procedure is the one in the issue text above, with the day changed and %s. If the Bitcoin anchor is not confirmed when you run, leave `bitcoin_anchor` out. An answer made before the anchor stays valid." % leaf, "",
         "Why this comment: check 9 of the daily audit (TOOSHI) has read \"no signed witness answer\" on %d audit days in a row. The audit of %s (04:05 UTC) reads this day record. Only an answer signed with a key served from a witness's own domain closes that line, so we cannot close it ourselves. One answer is enough." % (k, nxt), "",
-        "Written by the workflow tooshi-follow (tools/tooshi/tooshi_follow.py), not by hand. It writes only when check 9 has waited %d audits in a row, and once per day record." % STREAK,
+        "Written by the workflow tooshi-follow (tools/tooshi/tooshi_follow.py), not by hand. It writes only when check 9 has waited %d audits in a row, and then at most once in %d days. An answer for any day record of the last %d days closes the line just as well; this comment names the newest one." % (STREAK, REPEAT_DAYS, KEEP_DAYS),
         READY_MARK % day]) + "\n"
 
 
@@ -353,6 +358,10 @@ def follow_announce(dirp, repo, issue, api, send, get, today, dry=False):
     texts = [it.get("body") or ""] + [c.get("body") or "" for c in cm if isinstance(c, dict)]
     if any((READY_MARK % day) in t or rec["sha"] in t for t in texts):
         return "nothing", "the day record of %s (%s) is already named on issue %d" % (day, rec["sha"][:8], issue)
+    told = sorted(m for c in cm if by_bot(c) for m in READY_ANY.findall(c.get("body") or "") if m < day)
+    if told and (d_(day) - d_(told[-1])).days < REPEAT_DAYS:
+        return "nothing", "the bot announced the day record of %s on issue %d; the next announcement is for %s at the earliest (one in %d days)" % (
+            told[-1], issue, (d_(told[-1]) + datetime.timedelta(days=REPEAT_DAYS)).strftime("%Y-%m-%d"), REPEAT_DAYS)
     if dry:
         return "would_announce", "%s %s n %d" % (day, rec["sha"][:8], rec["n"])
     send("POST", "/repos/%s/issues/%d/comments" % (repo, issue), {"body": ready_note(day, rec, k, today)})
@@ -587,6 +596,20 @@ def selftest():
                   (("announced", "2026-11-12 %s n 6" % rs[:8]), 1, True, True, True, True, True, True, True)))
     a2 = follow_announce(wn, "o/r", 75, g.api, g.send, getter(), "2026-11-13")
     cases.append(("a second run of the day writes nothing", (a2[0], len(g.sent)), ("nothing", 1)))
+    cases.append(("0.2: the note says once in 7 days at most, and that any day record of the last 7 days can be answered",
+                  ("at most once in 7 days" in body, "any day record of the last 7 days" in body), (True, True)))
+    for lb, old, want in (("the bot announced 1 day before: nothing, and the reason names the next day", [READY_MARK % "2026-11-11"], "nothing"),
+                          ("the bot announced 6 days before: nothing", [READY_MARK % "2026-11-06"], "nothing"),
+                          ("the bot announced 7 days before: announced again", [READY_MARK % "2026-11-05"], "announced"),
+                          ("the marker of 1 day before in someone else's comment does not count: announced", [("someone", READY_MARK % "2026-11-11")], "announced"),
+                          ("a marker of a later day (a clock set wrong) does not count: announced", [READY_MARK % "2026-11-20"], "announced")):
+        g7 = GH([issue(75, "", title="W", login="owner", labels=())], {75: list(old)})
+        r7 = follow_announce(wn, "o/r", 75, g7.api, g7.send, getter(), "2026-11-13")
+        cases.append(("0.2: %s" % lb, (r7[0], len(g7.sent)), (want, 1 if want == "announced" else 0)))
+    g7 = GH([issue(75, "", title="W", login="owner", labels=())], {75: [READY_MARK % "2026-11-11"]})
+    cases.append(("0.2: the reason of a held announcement names the earliest next day",
+                  follow_announce(wn, "o/r", 75, g7.api, g7.send, getter(), "2026-11-13")[1],
+                  "the bot announced the day record of 2026-11-11 on issue 75; the next announcement is for 2026-11-18 at the earliest (one in 7 days)"))
     g = GH([issue(75, "", title="W", login="owner", labels=())], {75: ["by hand: record_sha256: `%s`" % rs]})
     cases.append(("a day record a person already named (its sha in a comment) is not announced again", (follow_announce(wn, "o/r", 75, g.api, g.send, getter(), "2026-11-13")[0], g.sent), ("nothing", [])))
     g = GH([issue(75, "", title="W", login="owner", labels=())])

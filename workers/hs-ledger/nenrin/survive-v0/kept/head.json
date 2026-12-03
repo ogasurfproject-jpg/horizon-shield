@@ -1,11 +1,11 @@
 {
   "schema": "jidec-head-v1",
-  "n": 388,
-  "head": "25b3ca6ad544ff4d8ac293cc159258c64dcddbc90fcca6b52ed0b85e90043f0f",
+  "n": 429,
+  "head": "d84e76f0df5f7661d81f7297b2c9162757ea9e5cca4d7be6ddf373c8ac841074",
   "root": "0000000000000000000000000000000000000000000000000000000000000000",
   "chain": "jidec-chain-v1",
-  "prev_entry_sha256": "25b3ca6ad544ff4d8ac293cc159258c64dcddbc90fcca6b52ed0b85e90043f0f",
-  "entry_sha256": "de59d020e3bddc909de8d58de55dca406ece8e169919f17fe420639b958e02b4",
+  "prev_entry_sha256": "d84e76f0df5f7661d81f7297b2c9162757ea9e5cca4d7be6ddf373c8ac841074",
+  "entry_sha256": "44873ce2e0b5fb46bc8604935139ada78f07f39d986097d55eea3786460cdadb",
   "recipe": "entry_sha256 = sha256(canon({n, schema, claim_sha256, created_at, prev_entry_sha256})); canon = keys sorted, separators , and : without spaces, non-ASCII escaped (json.dumps sort_keys=True, separators=(',',':'), ensure_ascii=True); an absent schema or created_at is omitted, never null; entry 1 links to 64 zeros",
   "fields": [
     "n",
@@ -14,13 +14,15 @@
     "created_at",
     "prev_entry_sha256"
   ],
-  "marker_recipe": "marker entry_sha256 = sha256(canon({n, schema: \"jidec-head-v1\", prev_entry_sha256: head, head})), the same canon as entries; prev_entry_sha256 and head are both the last entry_sha256",
+  "marker_recipe": "marker entry_sha256 = sha256(canon({n, schema: \"jidec-head-v1\", prev_entry_sha256: head, head})), the same canon as entries; prev_entry_sha256 and head are both the last entry_sha256; the hash to hold, and to give an outside checker (vlc-check --expect-head), is this marker's entry_sha256, not head",
   "marker_fields": [
     "n",
     "schema",
     "prev_entry_sha256",
     "head"
   ],
+  "hold": "entry_sha256",
+  "hold_why": "hold entry_sha256: it is the end marker's own hash, which binds head (the last entry's hash) and n; the stamped nenrin-head-checkpoint-v1 entries carry it, and vlc-check --expect-head compares against it. head alone does not bind n, and passing it fails VLC-L1-1",
   "export": "https://ledger.horizonshield.dev/ledger/export.jsonl",
   "anchored_in": "the head as it stood is written into each daily nenrin-witness-batch-v1 entry (ledger_head) and, at the end of any daily run that added entries, into a nenrin-head-checkpoint-v1 entry with the end marker hash; their claim_sha256 are stamped to Bitcoin; compare a head you hold with the one a stamped entry carries",
   "does_not_establish": [

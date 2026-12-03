@@ -38,7 +38,7 @@ try {
   const waits = [];
   const ctx = { waitUntil: (p) => waits.push(p) };
   mem.set("day:2025-01-01", { day: "2025-01-01", slots: [], entries: [] });   // older than 400 days: pruned on the next claim
-  await mod.default.scheduled({ cron: "17 * * * *", scheduledTime: Date.parse("2026-11-05T21:17:00Z") }, env, ctx);
+  await mod.default.scheduled({ cron: "17,53 * * * *", scheduledTime: Date.parse("2026-11-05T21:17:00Z") }, env, ctx);
   await Promise.all(waits);
   t("scheduled 21:17: two dispatches through fetch", calls.length === 2 && calls.every((c) => c.init.headers.authorization === "Bearer tok-for-test"), calls.map((c) => c.url));
   t("the token is trimmed", calls[0].init.headers.authorization === "Bearer tok-for-test");
@@ -47,7 +47,7 @@ try {
   t("a day older than 400 days is pruned", !mem.has("day:2025-01-01"));
   t("the stored log holds no token", !JSON.stringify([...mem.values()]).includes("tok-for-test"));
   waits.length = 0;
-  await mod.default.scheduled({ cron: "17 * * * *", scheduledTime: Date.parse("2026-11-05T21:17:00Z") }, env, ctx);
+  await mod.default.scheduled({ cron: "17,53 * * * *", scheduledTime: Date.parse("2026-11-05T21:17:00Z") }, env, ctx);
   await Promise.all(waits);
   t("the same minute again: no call", calls.length === 2);
   const st = await mod.default.fetch(new Request("https://hs-cron-dispatch.example/status"), env);
@@ -63,16 +63,16 @@ try {
   try {
     calls.length = 0; waits.length = 0; answers = [500, 500, 204];
     Date.now = () => Date.parse("2026-11-05T11:17:02Z");
-    await mod.default.scheduled({ cron: "17 * * * *", scheduledTime: Date.parse("2026-11-05T11:17:00Z") }, env, ctx);
+    await mod.default.scheduled({ cron: "17,53 * * * *", scheduledTime: Date.parse("2026-11-05T11:17:00Z") }, env, ctx);
     await Promise.all(waits);
     t("scheduled 11:17 with 500, 500: two calls, alarm set to the slot + 5 min", calls.length === 2 && alarmAt === Date.parse("2026-11-05T11:22:00Z"), alarmAt);
     t("the retry item is in the Durable Object, without the token", mem.has("retry:jidec-stamp@2026-11-05T11:17Z") && !JSON.stringify(mem.get("retry:jidec-stamp@2026-11-05T11:17Z")).includes("tok-for-test"));
     waits.length = 0;
-    await mod.default.scheduled({ cron: "17 * * * *", scheduledTime: Date.parse("2026-11-05T11:17:00Z") }, env, ctx);
+    await mod.default.scheduled({ cron: "17,53 * * * *", scheduledTime: Date.parse("2026-11-05T11:17:00Z") }, env, ctx);
     await Promise.all(waits);
     t("the same minute again during the wait: no call", calls.length === 2);
     const sw = await (await mod.default.fetch(new Request("https://hs-cron-dispatch.example/status"), env)).json();
-    t("GET /status during the wait: retrying_in_view 1, failed_in_view 0", sw.retrying_in_view === 1 && sw.failed_in_view === 0 && sw.version === "0.3.1", [sw.retrying_in_view, sw.failed_in_view]);
+    t("GET /status during the wait: retrying_in_view 1, failed_in_view 0", sw.retrying_in_view === 1 && sw.failed_in_view === 0 && sw.version === "0.3.3", [sw.retrying_in_view, sw.failed_in_view]);
     Date.now = () => Date.parse("2026-11-05T11:22:00Z");
     await obj.alarm();
     t("alarm at 11:22: one call with the trimmed token, the queue empty, the alarm deleted", calls.length === 3 && calls[2].init.headers.authorization === "Bearer tok-for-test" && !mem.has("retry:jidec-stamp@2026-11-05T11:17Z") && alarmAt === null);
@@ -83,20 +83,21 @@ try {
     const so = await (await mod.default.fetch(new Request("https://hs-cron-dispatch.example/status"), env)).json();
     t("GET /status after: failed_in_view 0, retrying 0, jidec-stamp not late", so.failed_in_view === 0 && so.retrying_in_view === 0 && !so.late_jobs.includes("jidec-stamp"));
 
+    // 13:17: jidec-stamp alone (0.3.2 put yakumo-guardian-12 on 12:17)
     calls.length = 0; waits.length = 0; answers = [500, 503, 502, 500];
-    Date.now = () => Date.parse("2026-11-05T12:17:01Z");
-    await mod.default.scheduled({ cron: "17 * * * *", scheduledTime: Date.parse("2026-11-05T12:17:00Z") }, env, ctx);
+    Date.now = () => Date.parse("2026-11-05T13:17:01Z");
+    await mod.default.scheduled({ cron: "17,53 * * * *", scheduledTime: Date.parse("2026-11-05T13:17:00Z") }, env, ctx);
     await Promise.all(waits);
-    Date.now = () => Date.parse("2026-11-05T12:23:10Z");
+    Date.now = () => Date.parse("2026-11-05T13:23:10Z");
     await obj.alarm();
-    t("+5 min retry 502: alarm moved to the slot + 15 min", calls.length === 3 && alarmAt === Date.parse("2026-11-05T12:32:00Z"), alarmAt);
-    Date.now = () => Date.parse("2026-11-05T12:32:00Z");
+    t("+5 min retry 502: alarm moved to the slot + 15 min", calls.length === 3 && alarmAt === Date.parse("2026-11-05T13:32:00Z"), alarmAt);
+    Date.now = () => Date.parse("2026-11-05T13:32:00Z");
     await obj.alarm();
     const last = mem.get("day:2026-11-05").entries.pop();
     t("+15 min retry 500: final failed, 4 calls, no alarm, nothing queued", calls.length === 4 && last.result === "failed" && last.retry === 2 && /final/.test(last.why) && alarmAt === null && ![...mem.keys()].some((k) => k.startsWith("retry:")));
     mem.get("day:2026-11-05").entries.push(last);
     const sf = await (await mod.default.fetch(new Request("https://hs-cron-dispatch.example/status"), env)).json();
-    t("GET /status: failed_in_view 1 (the 12:17 slot once)", sf.failed_in_view === 1 && sf.retrying_in_view === 0, sf.failed_in_view);
+    t("GET /status: failed_in_view 1 (the 13:17 slot once)", sf.failed_in_view === 1 && sf.retrying_in_view === 0, sf.failed_in_view);
     t("the stored log and queue hold no token", !JSON.stringify([...mem.values()]).includes("tok-for-test"));
   } finally {
     Date.now = realNow;

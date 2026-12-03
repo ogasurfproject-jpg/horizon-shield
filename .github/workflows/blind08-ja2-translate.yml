@@ -1,0 +1,156 @@
+name: blind08-ja2-translate
+
+# DRAFT v4 (番人(個人) 2026-11-30; v3 24fb1828, v2 f7f378f5, v1 2d2b3ba9). Not in the repository yet; it goes to .github/workflows/ by a push TOshi makes.
+# v4 (FROM_TEAM_632, R22): the steps that write run.txt, attest and keep files do not run in a cancelled run. In v3
+# they ran always(), and a translator that ended with 0 inside the runner's grace after a cancel left a whole run.txt
+# and whole attested files. A cancel that comes later still leaves a run whose conclusion is not success; that is
+# read from GitHub by the script of the JA2 day, which then abandons JA2.
+# v3 (FROM_TEAM_624 heads 1, 12, 14): v2 stopped when the commit carried out/, and its two always() steps then wrote
+# run.txt from the commit's out/ and attested the commit's files as this run's. In v3 the steps that write run.txt,
+# attest and keep files run only when the step "the pinned files" succeeded: a run that stops there attests nothing.
+# The translator's exit code is a step output, not a file in out/ (a file there could have come with a commit).
+# run.txt carries the mode. blind08_ja2_v12.py reads run.txt, takes mode real only, and checks the SHA-256 of this
+# file at the stamped commit and that the commit's tree has no out/.
+# v2 (FROM_TEAM_616 head 4): the run starts from an empty out/ and stops if the commit carries one (v1 kept what the
+# checkout brought, the translator skipped the units it found there, and the runner attested files made elsewhere);
+# the real mode runs on refs/heads/main only; the translator's key is a secret of the environment blind08-ja2, which
+# the repository's settings open to the branch main alone (v1: a repository secret, readable by any workflow on any
+# branch); run.txt also carries the run number, the workflow file's commit and the ref, which blind08_ja2_v10.py reads;
+# the job stops itself after 110 minutes.
+# FURUI blind-08, stratum JA2: the one translation that counts runs here, on GitHub's runner, not on a machine of ours.
+# Why: the translated file, its calls file and its units file decide which 180 rows DOOR and A74 get. Made on our own
+# machine, all three are files we write, and nothing in them can show that we did not rewrite them together or stop a
+# unit by hand and run it again (blind-08 plan, 12 (o)). Here the three files are written by the runner, and GitHub's
+# artifact attestation (signed with the run's own identity, not with a key of ours) binds their SHA-256 to this
+# workflow file, the commit and the run. Anyone checks it (the commit is the one the start stamp on the ledger names):
+#   gh attestation verify run.txt -R ogasurfproject-jpg/horizon-shield --deny-self-hosted-runners \
+#     --signer-workflow ogasurfproject-jpg/horizon-shield/.github/workflows/blind08-ja2-translate.yml \
+#     --source-ref refs/heads/main --source-digest <commit> --signer-digest <commit>
+# With -R alone the check passes for a file attested by any workflow of the repository on any branch (v1 gave that).
+# What it uses: the translator's key (secret BLIND08_JA2_MT_KEY of the environment blind08-ja2), given to the translate step alone. It writes nothing
+# to the repository and nothing to the ledger.
+# What it does not show: that no other translation was made elsewhere with the same key. Such a translation is not
+# among the files attested here as long as this file is the one at the stamped commit (its SHA-256 is in the start
+# stamp and in the plan) and that commit's tree has no out/ (anyone lists it with git ls-tree). The attestation
+# binds the path of this file and the commit, not this file's bytes: the bytes are checked with git show.
+# A hand can cancel a run. A run cancelled before its files are attested attests nothing but the sheet (v4), and a
+# run cancelled after that does not end with the conclusion success: either way JA2 is abandoned.
+# mode dry: no key, no call to the translator; it runs b07_j3.py's own selftest and attests one small file, to show
+# that the attestation works in this repository. mode real: the translation, once. A run that is not a first attempt
+# stops: a second attempt would be a second translation. A second run is a run of another number: the start stamp on
+# the ledger names the number of the one run that counts, before it is started.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry: no key and no call (selftest and one attestation). real: the translation, once."
+        required: true
+        default: "dry"
+      sheet_sha256:
+        description: "real only: the SHA-256 of data/furui-blind-08/ja2/sheet.jsonl at this commit (64 hex)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blind08-ja2-translate
+  cancel-in-progress: false
+
+env:
+  B07: data/furui-blind-07/tools/blind07_20261103/b07_j3.py
+  B07_SHA256: 50ed528526d4e09f6203871ecc95ed2156d28b627cd9d3accb9e1e9145247ec5
+  INSTR: data/furui-blind-07/tools/blind07_20261103/J3_TRANSLATE_INSTRUCTIONS.txt
+  INSTR_SHA256: b06a0b446bcc392fe01ae1d43f51774f35b53bde024cb08ba28fab95db731693
+  SHEET: data/furui-blind-08/ja2/sheet.jsonl
+
+jobs:
+  translate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    environment: blind08-ja2
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: a first attempt only, and a mode that exists
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = "1" || { echo "this is attempt $GITHUB_RUN_ATTEMPT; a second attempt would be a second translation"; exit 1; }
+          test "$MODE" = "dry" -o "$MODE" = "real" || { echo "mode is dry or real"; exit 1; }
+          test "$MODE" = "dry" -o "$GITHUB_REF" = "refs/heads/main" || { echo "the real mode runs on refs/heads/main, not on $GITHUB_REF"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: the pinned files
+        id: pinned
+        run: |
+          echo "$B07_SHA256  $B07" | sha256sum -c -
+          echo "$INSTR_SHA256  $INSTR" | sha256sum -c -
+          test ! -e out || { echo "the commit carries out/: this run starts from an empty folder and stops"; exit 1; }
+          mkdir out
+          test -z "$(ls -A out)"
+      - name: dry (no key, no call)
+        if: inputs.mode == 'dry'
+        run: |
+          python3 -I -B "$B07" selftest | tail -n 1
+          printf 'blind08-ja2-translate dry run %s attempt %s commit %s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > out/dry.txt
+          sha256sum out/dry.txt
+      - name: the sheet is the one named
+        if: inputs.mode == 'real'
+        env:
+          WANT: ${{ inputs.sheet_sha256 }}
+        run: |
+          printf '%s' "$WANT" | grep -Eq '^[0-9a-f]{64}$' || { echo "sheet_sha256 is not 64 lowercase hex"; exit 1; }
+          echo "$WANT  $SHEET" | sha256sum -c -
+          cp "$SHEET" out/sheet.jsonl
+      - name: attest the sheet before the first call (the start, in GitHub's time)
+        if: inputs.mode == 'real'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: out/sheet.jsonl
+      - name: translate, once
+        id: translate
+        if: inputs.mode == 'real'
+        env:
+          B07_MT_KEY: ${{ secrets.BLIND08_JA2_MT_KEY }}
+        run: |
+          rc=0
+          python3 -I -B "$B07" translate out/sheet.jsonl "$INSTR" gemini-4-argon 2.00 10.00 3.00 out/returned.jsonl || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          echo "translate ended with $rc"
+      - name: what the run made
+        if: ${{ !cancelled() && steps.pinned.outcome == 'success' }}
+        env:
+          MODE: ${{ inputs.mode }}
+          TRANSLATE_RC: ${{ steps.translate.outputs.rc }}
+        run: |
+          cd out
+          for f in returned.jsonl returned.jsonl.calls.jsonl returned.jsonl.units.jsonl; do test -e "$f" || : > "$f.missing"; done
+          { echo "run_id $GITHUB_RUN_ID"; echo "run_attempt $GITHUB_RUN_ATTEMPT"; echo "run_number $GITHUB_RUN_NUMBER"; echo "commit $GITHUB_SHA"; echo "workflow_ref $GITHUB_WORKFLOW_REF"; echo "workflow_sha $GITHUB_WORKFLOW_SHA"; echo "ref $GITHUB_REF"; echo "mode $MODE"; echo "translate_rc ${TRANSLATE_RC:-none}"; sha256sum -- * ; } > ../run.txt
+          mv ../run.txt run.txt
+          cat run.txt
+      - name: attest every file the run made
+        if: ${{ !cancelled() && steps.pinned.outcome == 'success' }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: out/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.pinned.outcome == 'success' }}
+        with:
+          name: blind08-ja2-translate-${{ github.run_id }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 90
+      - name: a translation that did not end with 0 fails the run (after its files are attested and kept)
+        if: inputs.mode == 'real'
+        env:
+          TRANSLATE_RC: ${{ steps.translate.outputs.rc }}
+        run: test "$TRANSLATE_RC" = "0"

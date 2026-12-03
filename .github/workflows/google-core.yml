@@ -1,0 +1,58 @@
+name: google core
+
+# The pages Google is shown on shield.the-horizons-innovation.com (tools/google_core/core.json, 2026-12-03).
+# Red when a core page is missing, carries noindex, has a canonical to another URL or is left out of Googlebot's crawl
+# by robots.txt, or when sitemap-google.xml does not list exactly the core pages. The summary also counts the pages
+# outside the core (googlebot noindex, out of Googlebot's crawl, still open to Google) and names the open ones.
+# Other search engines and AI crawlers are not part of this: they read their own robots.txt groups and the robots meta.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "robots.txt"
+      - "sitemap-google.xml"
+      - "tools/google_core/**"
+      - "tools/pagecheck/validate.py"
+      - "**/*.html"
+      - ".github/workflows/google-core.yml"
+  pull_request:
+    paths:
+      - "robots.txt"
+      - "sitemap-google.xml"
+      - "tools/google_core/**"
+      - "tools/pagecheck/validate.py"
+      - "**/*.html"
+      - ".github/workflows/google-core.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.html
+            /robots.txt
+            /sitemap*.xml
+            /tools/google_core/
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: the checker's own tests
+        shell: bash
+        run: python3 -I -B tools/google_core/google_core.py selftest | tail -n 1 | grep -x "SELFTEST ok"
+      - name: the core pages, robots.txt and sitemap-google.xml agree
+        shell: bash
+        run: |
+          python3 -I -B tools/google_core/google_core.py check . > out.txt 2>&1 && rc=0 || rc=$?
+          cat out.txt
+          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

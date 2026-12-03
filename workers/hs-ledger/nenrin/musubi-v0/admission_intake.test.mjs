@@ -5,7 +5,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { createHash, generateKeyPairSync, sign as cryptoSign } from "node:crypto";
-import { handleAdmissionIntake, handleRevocationIntake, handleStoredGet, admissionSelfDescription, MAX_BYTES, LIMITS_BY_VERSION } from "./admission_intake.mjs";
+import { makeRevocationFixture } from "./admission_revocation_fixture.mjs";
+import { handleAdmissionIntake, handleRevocationIntake, handleStoredGet, admissionSelfDescription, MAX_BYTES, LIMITS_BY_VERSION, keyUrlUnderKeys,
+  hostShapeOk, keyUrlProblem, PUBLIC_LABEL_KEYS } from "./admission_intake.mjs";
+import { createPrivateKey, createPublicKey } from "node:crypto";
 import { verifyAdmissionText, DOES_NOT_ESTABLISH_V04, DOES_NOT_ESTABLISH_V05, contentFromChecksV05 } from "./admission_verify_v0.mjs";
 import { canonical as musubiCanonical } from "./canonical_v0.mjs";
 import { canonicalUtf8, parseStrict } from "../agreement-v0/agreement_canonical.mjs";
@@ -16,9 +19,14 @@ let pass = 0, fail = 0;
 const t = (name, ok, detail) => { ok ? pass++ : fail++; console.log((ok ? "ok   " : "NG   ") + name + (ok || detail === undefined ? "" : "   <<< " + (typeof detail === "string" ? detail : JSON.stringify(detail)))); };
 const sha = (s) => createHash("sha256").update(s, "utf8").digest("hex");
 
+// 0.5.2 (2026-12-02): a revocation's principal key is read only at /keys/<one file name>. R is the fixture's contract and
+// revocations with the principal's key moved under /keys/ and re-signed (admission_revocation_fixture.mjs says why).
+const makeR = (mut) => makeRevocationFixture(C, mut);
+const R = makeR();
+
 function world({ keys = null, bound = true } = {}) {
   const mem = new Map(), queued = [], fetched = [];
-  const served = keys || { [C.relying_party.key_url]: C.relying_pub_b64, [C.principal_key_url]: C.principal_pub_b64 };
+  const served = keys || { [C.relying_party.key_url]: C.relying_pub_b64, [C.principal_key_url]: C.principal_pub_b64, [R.principal_key_url]: R.principal_pub_b64 };
   return { mem, queued, fetched,
     deps: { origin: "https://ledger.horizonshield.dev", recorderDomain: "ledger.horizonshield.dev", now: () => "2026-10-10T00:00:00.000Z",
       fetchKey: async (u) => { fetched.push(u); return served[u] ? { ok: true, key: served[u] } : { ok: false, why: "key_url answered 404" }; },
@@ -101,28 +109,36 @@ w = world(); w.deps.rateLimit = async () => ({ ok: false, error: "daily_cap", ca
 t("rate limited: 429, before any parsing", (await handleAdmissionIntake(post({ record_canonical: C.admission_public }), w.deps)).status === 429 && w.fetched.length === 0);
 
 // ---- POST /revocation ----
+// (0.5.2: on R, the fixture's contract and revocations with the principal's key under /keys/; see R at the top)
 w = world();
-r = await handleRevocationIntake(post({ record_canonical: C.revocation_grant, contract_canonical: C.contract_canonical }), w.deps);
-t("the principal's revocation of the grant: 201, pending_anchor, revokes grant", r.status === 201 && r.body.report.revokes === "grant" && r.body.report.contract_sha256 === C.contract_sha256, r.body);
-t("only the revocation is stored, not the contract", w.mem.size === 1 && w.mem.get(sha(C.revocation_grant)).record_canonical === C.revocation_grant && !JSON.stringify([...w.mem.values()]).includes("authorized_actions"));
-r = await handleRevocationIntake(post({ record_canonical: C.revocation_key, contract_canonical: C.contract_canonical }), w.deps);
+r = await handleRevocationIntake(post({ record_canonical: R.revocation_grant, contract_canonical: R.contract_canonical }), w.deps);
+t("the principal's revocation of the grant: 201, pending_anchor, revokes grant", r.status === 201 && r.body.report.revokes === "grant" && r.body.report.contract_sha256 === R.contract_sha256, r.body);
+t("only the revocation is stored, not the contract", w.mem.size === 1 && w.mem.get(sha(R.revocation_grant)).record_canonical === R.revocation_grant && !JSON.stringify([...w.mem.values()]).includes("authorized_actions"));
+r = await handleRevocationIntake(post({ record_canonical: R.revocation_key, contract_canonical: R.contract_canonical }), w.deps);
 t("the principal's revocation of one key: 201, revokes key", r.status === 201 && r.body.report.revokes === "key", r.body);
-t("GET /revocation/{sha} serves the exact bytes", (await handleStoredGet("revocation", sha(C.revocation_key), w.deps)).body.record_canonical === C.revocation_key);
+t("GET /revocation/{sha} serves the exact bytes", (await handleStoredGet("revocation", sha(R.revocation_key), w.deps)).body.record_canonical === R.revocation_key);
 const rrev = async (name, bodyObj, code, deps) => {
   const ww = deps || world();
   const rr = await handleRevocationIntake(post(bodyObj), ww.deps);
   t("refused, nothing stored: " + name + " (" + code + ")", rr.status === 422 && (rr.body.refusals || []).includes(code) && ww.mem.size === 0, rr.body);
 };
-await rrev("a revocation signed by the contractor", { record_canonical: C.revocation_by_contractor, contract_canonical: C.contract_canonical }, "bad_signature");
-await rrev("a revocation sent with another contract", { record_canonical: C.revocation_grant, contract_canonical: C.other_contract_canonical }, "other_contract");
-await rrev("the contract edited after signing (and the revocation re-pointed)", { record_canonical: C.revocation_grant, contract_canonical: edit(C.contract_canonical, (o) => { o.nonce = "0".repeat(32); }) }, "other_contract");
-await rrev("an extra field in the revocation", { record_canonical: edit(C.revocation_grant, (o) => { o.reason = "x"; }), contract_canonical: C.contract_canonical }, "malformed");
-await rrev("revoked_by is not the principal", { record_canonical: edit(C.revocation_grant, (o) => { o.revoked_by = "contractor"; }), contract_canonical: C.contract_canonical }, "malformed");
-await rrev("the principal's key_url now serves another key", { record_canonical: C.revocation_grant, contract_canonical: C.contract_canonical }, "key_url_serves_another_key", world({ keys: { [C.principal_key_url]: C.stranger_pub_b64 } }));
+await rrev("a revocation signed by the contractor", { record_canonical: R.revocation_by_contractor, contract_canonical: R.contract_canonical }, "bad_signature");
+await rrev("a revocation sent with another contract", { record_canonical: R.revocation_grant, contract_canonical: C.other_contract_canonical }, "other_contract");
+await rrev("the contract edited after signing (and the revocation re-pointed)", { record_canonical: R.revocation_grant, contract_canonical: edit(R.contract_canonical, (o) => { o.nonce = "0".repeat(32); }) }, "other_contract");
+await rrev("an extra field in the revocation", { record_canonical: edit(R.revocation_grant, (o) => { o.reason = "x"; }), contract_canonical: R.contract_canonical }, "malformed");
+await rrev("revoked_by is not the principal", { record_canonical: edit(R.revocation_grant, (o) => { o.revoked_by = "contractor"; }), contract_canonical: R.contract_canonical }, "malformed");
+await rrev("the principal's key_url now serves another key", { record_canonical: R.revocation_grant, contract_canonical: R.contract_canonical }, "key_url_serves_another_key", world({ keys: { [R.principal_key_url]: C.stranger_pub_b64 } }));
 w = world({ keys: {} });
-r = await handleRevocationIntake(post({ record_canonical: C.revocation_grant, contract_canonical: C.contract_canonical }), w.deps);
+r = await handleRevocationIntake(post({ record_canonical: R.revocation_grant, contract_canonical: R.contract_canonical }), w.deps);
 t("principal's key_url unreachable: 503, not a verdict", r.status === 503 && w.mem.size === 0);
-t("no contract sent: 400", (await handleRevocationIntake(post({ record_canonical: C.revocation_grant }), world().deps)).status === 400);
+t("no contract sent: 400", (await handleRevocationIntake(post({ record_canonical: R.revocation_grant }), world().deps)).status === 400);
+// 0.5.2: the fixture's own contract names the principal's key outside /keys/; its revocation is now refused, nothing fetched
+w = world();
+r = await handleRevocationIntake(post({ record_canonical: C.revocation_grant, contract_canonical: C.contract_canonical }), w.deps);
+t("0.5.2: the fixture's revocation (its contract's principal key at a.example/k.json, outside /keys/): 422 key_url_not_under_keys, nothing fetched or stored",
+  r.status === 422 && r.body.refusals.join() === "key_url_not_under_keys" && w.fetched.length === 0 && w.mem.size === 0, r.body);
+t("0.5.2: R is the fixture's contract with only the principal's key moved (same parties, grant, nonce)",
+  (() => { const a = JSON.parse(C.contract_canonical), b = JSON.parse(R.contract_canonical); const strip = (o) => { const c = JSON.parse(JSON.stringify(o)); delete c.signatures; for (const p of c.parties) { delete p.key_url; delete p.public_key_ed25519_b64; } return JSON.stringify(c); }; return strip(a) === strip(b); })());
 
 // ---- the self description ----
 const d = admissionSelfDescription("https://ledger.horizonshield.dev");
@@ -411,6 +427,162 @@ t("the self description says what the intake does not do", d.what_this_does_not_
     live += r4.status === 201 && r4.body.report.admit_version === "0.4" && verifyAdmissionText(text, L4.relying_pub_b64).verdict === "accepted";
   }
   t("v0.4 as before: the three records the ledger served on 2026-11-07 are accepted by this intake and the verifier", live === 3);
+}
+
+// ---- 0.5.1: a relying party's key is read at /keys/<one file name> of its domain and nowhere else ----
+{
+  // the attack: a file the site serves for another reason carries a key whose private half someone else holds
+  // (a published test vector with the public test key of RFC 8032; a published witness answer with its witness's key).
+  // The holder signs an admission under the site's domain and names that file as the key_url.
+  const other = generateKeyPairSync("ed25519");
+  const otherPub = other.publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("base64");
+  const signedBy = (keyUrl) => {
+    const o = JSON.parse(C.admission_public);
+    o.relying_party = { domain: C.relying_party.domain, key_url: keyUrl };
+    const b = Object.fromEntries(Object.entries(o).filter(([k]) => k !== "signatures"));
+    const sig = cryptoSign(null, Buffer.from("a2a-admission-v0\n" + musubiCanonical(b), "utf8"), other.privateKey).toString("base64");
+    o.signatures = [{ alg: "ed25519", domain: C.relying_party.domain, sig }];
+    return musubiCanonical(o);
+  };
+  const H = "https://" + C.relying_party.domain;
+  const VEC = H + "/docs/anchored-claim/vectors/inputs/test_witness_key.json";
+  const serves = (u) => world({ keys: { [u]: otherPub, [C.relying_party.key_url]: C.relying_pub_b64 } });
+  let ww = serves(VEC);
+  let rr = await handleAdmissionIntake(post({ record_canonical: signedBy(VEC) }), ww.deps);
+  t("0.5.1: an admission signed with a key that a file outside /keys/ serves, the signature good: refused, nothing stored",
+    rr.status === 422 && rr.body.refusals.length === 1 && rr.body.refusals[0] === "key_url_not_under_keys" && ww.mem.size === 0 && ww.queued.length === 0, rr.body);
+  t("0.5.1: and nothing was fetched for it", ww.fetched.length === 0, ww.fetched);
+  t("0.5.1: the refusal says where a key is read", /\/keys\/<one file name>/.test(String(rr.body.why)), rr.body);
+  // the control: the same signer and record with the key under /keys/ is a relying party's second key, and is stored
+  const K2 = H + "/keys/second.json";
+  ww = serves(K2);
+  rr = await handleAdmissionIntake(post({ record_canonical: signedBy(K2) }), ww.deps);
+  t("0.5.1: the same record with its key at /keys/second.json: stored (the rule is about the place, not the key)", rr.status === 201 && ww.fetched.length === 1 && ww.fetched[0] === K2, rr.body);
+  t("0.5.1: the report says the place was checked", rr.body.report.checked.includes("key_url is /keys/<one file name> of that domain"), rr.body.report);
+  // every other way to name a file outside /keys/, or to make the fetched URL another than the one read
+  const bad = ["/keys/../docs/anchored-claim/vectors/inputs/test_witness_key.json", "/keys/a/b.json", "/keys/", "/keys", "/keys/a.json?x=1", "/keys/a.json#f",
+    "/keys/%2e%2e/k.json", "/keys/a%2Fb.json", "/keys//a.json", "/keys/.a.json", "/keys/a..json", "/keys/..", "/Keys/a.json", "/KEYS/a.json", "/.well-known/a.json",
+    "/k.json", "/keys/a.json\n", "/keys/a.json ", "/keys/a b.json", "/keys/a.json/", "/keys/a\\b.json", "/keys/\u30ad\u30fc.json", "/keys/" + "a".repeat(129), "/docs/keys/a.json", "//keys/a.json"];
+  let refusedAll = 0, fetchedAny = 0;
+  for (const p of bad) {
+    ww = serves(H + p);
+    rr = await handleAdmissionIntake(post({ record_canonical: signedBy(H + p) }), ww.deps);
+    if (rr.status === 422 && rr.body.refusals.includes("key_url_not_under_keys") && ww.mem.size === 0) refusedAll++; else console.log("     not refused: " + JSON.stringify(p) + " " + JSON.stringify(rr.body).slice(0, 200));
+    fetchedAny += ww.fetched.length;
+  }
+  t("0.5.1: " + bad.length + " other shapes of key_url are refused the same way, none fetched", refusedAll === bad.length && fetchedAny === 0, { refusedAll, fetchedAny });
+  t("0.5.1: the names in use pass (seki-door.json, agreement.json, witness.pub, a name of 128, a port)",
+    ["/keys/seki-door.json", "/keys/agreement.json", "/keys/witness.pub", "/keys/a", "/keys/_a-b.c", "/keys/" + "a".repeat(128)].every((p) => keyUrlUnderKeys(H + p)) && keyUrlUnderKeys("https://door.example:8443/keys/door.json"));
+  t("0.5.1: not a string, not https, no host: not under /keys/", [null, undefined, 5, {}, ["https://a.example/keys/a.json"], "", "http://a.example/keys/a.json", "https:///keys/a.json", "/keys/a.json", "https://a.example@b.example/keys/a.json"].every((u) => keyUrlUnderKeys(u) === false));
+  // a key_url on another host is still the older refusal, and is not fetched either
+  ww = serves("https://elsewhere.example/keys/a.json");
+  rr = await handleAdmissionIntake(post({ record_canonical: signedBy("https://elsewhere.example/keys/a.json") }), ww.deps);
+  t("0.5.1: a key_url on another host is signer_not_on_own_domain as before", rr.status === 422 && rr.body.refusals.length === 1 && rr.body.refusals[0] === "signer_not_on_own_domain" && ww.fetched.length === 0, rr.body);
+  const sd = admissionSelfDescription("https://ledger.horizonshield.dev");
+  t("0.5.1: GET /admission says the rule (the version is 0.5.2 since 2026-12-02)", sd.intake === "admission-intake 0.5.2" && /key_url_not_under_keys/.test(sd.key_url) && /\/keys\/<one file name>/.test(sd.key_url), sd);
+  // since 0.5.2 a revocation is held to /keys/ too: the fixture's principal serves /k.json, so its revocation is refused (above), and R moves it
+  t("0.5.2: the fixture's principal key is outside /keys/, R's is inside", !keyUrlUnderKeys(C.principal_key_url) && keyUrlUnderKeys(R.principal_key_url));
+}
+
+// ---- 0.5.2: the shape of the host (a relying party's domain, a principal's domain, a key_url's host) ----
+{
+  const other = generateKeyPairSync("ed25519");
+  const otherPub = other.publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("base64");
+  const signedAs = (dom, keyUrl) => {
+    const o = JSON.parse(C.admission_public);
+    o.relying_party = { domain: dom, key_url: keyUrl };
+    const b = Object.fromEntries(Object.entries(o).filter(([k]) => k !== "signatures"));
+    o.signatures = [{ alg: "ed25519", domain: dom, sig: cryptoSign(null, Buffer.from("a2a-admission-v0\n" + musubiCanonical(b), "utf8"), other.privateKey).toString("base64") }];
+    return musubiCanonical(o);
+  };
+  const D = "shield.the-horizons-innovation.com";
+  // C1 (2026-11-30) found these taken by 0.5.1 when the record named itself the same way (the worst-case web served a key for them)
+  const badHosts = [D + ".", D + "..", "." + D, "shield..the-horizons-innovation.com", "-shield.the-horizons-innovation.com", "shield-.the-horizons-innovation.com",
+    "shield.the-horizons-innovation-.com", "185.199.108.153", "3116067993", "0xb9c76c99", "0271.0307.0154.0231", "185.199.27801", "127.1", "0x7f.1", "a.0x", "a.0X1F",
+    "a.1", "localhost", "a".repeat(64) + ".example", ("a".repeat(63) + ".").repeat(4) + "example"];
+  let refused = 0, fetched = 0, stored = 0;
+  for (const h of badHosts) {
+    const u = "https://" + h + "/keys/x.json";
+    const ww = world({ keys: { [u]: otherPub } });
+    const rr = await handleAdmissionIntake(post({ record_canonical: signedAs(h, u) }), ww.deps);
+    if (rr.status === 422 && rr.body.refusals.join() === "host_malformed") refused++; else console.log("     not refused: " + JSON.stringify(h) + " " + rr.status + " " + JSON.stringify(rr.body).slice(0, 160));
+    fetched += ww.fetched.length; stored += ww.mem.size;
+  }
+  t("0.5.2: an underscore is not a host name's letter (and the older host check refuses it as signer_not_on_own_domain)", !hostShapeOk("a_b.example") && keyUrlProblem("https://a_b.example/keys/x.json") === "host_malformed");
+  t("0.5.2: " + badHosts.length + " host spellings (trailing dot, empty label, hyphen at a label's end, IPv4 in decimal, hex, octal, short and dotted forms, one label, a label of 64, a name over 253) named as the relying party's own: 422 host_malformed, none fetched, none stored",
+    refused === badHosts.length && fetched === 0 && stored === 0, { refused, fetched, stored });
+  const goodHosts = [D, "shop.example", "SHOP.Example", "xn--shield.example", "a1.example", "1a.example", "1.example", "example.123a", "a-b.c-d.example", "a".repeat(63) + ".example"];
+  let ok = 0;
+  for (const h of goodHosts) {
+    const u = "https://" + h + "/keys/x.json";
+    const ww = world({ keys: { [u]: otherPub } });
+    const rr = await handleAdmissionIntake(post({ record_canonical: signedAs(h, u) }), ww.deps);
+    if (rr.status === 201 && ww.fetched.length === 1) ok++; else console.log("     not stored: " + JSON.stringify(h) + " " + rr.status + " " + JSON.stringify(rr.body).slice(0, 160));
+  }
+  t("0.5.2: " + goodHosts.length + " host names of the right shape (upper case, xn--, a digit label that is not the last, a label of 63) are stored as before", ok === goodHosts.length, { ok });
+  t("0.5.2: hostShapeOk and keyUrlProblem are the one check (a host of the wrong shape is host_malformed, a path off /keys/ is key_url_not_under_keys)",
+    badHosts.every((h) => !hostShapeOk(h) && keyUrlProblem("https://" + h + "/keys/x.json") === "host_malformed") && goodHosts.every((h) => hostShapeOk(h) && keyUrlProblem("https://" + h + "/keys/x.json") === null)
+    && keyUrlProblem("https://" + D + "/docs/x.json") === "key_url_not_under_keys" && keyUrlProblem("https://" + D + ":8443/keys/door.json") === null && [null, 5, "", "http://a.example/keys/a.json"].every((u) => keyUrlProblem(u) === "key_url_not_under_keys"));
+  // the revocation: a contract whose principal's domain or key_url host is of the wrong shape is refused before any fetch
+  // (each contract and revocation re-signed, so the refusal is the host's and nothing earlier)
+  for (const [label, f, code] of [["domain with a trailing dot", (p) => { p.domain = p.domain + "."; p.key_url = "https://" + p.domain + "/keys/principal.json"; }, "host_malformed"],
+    ["domain and key_url host an IPv4 short form", (p) => { p.domain = "127.1"; p.key_url = "https://127.1/keys/principal.json"; }, "host_malformed"],
+    ["key_url outside /keys/ on its own domain", (p) => { p.key_url = "https://" + p.domain + "/docs/anchored-claim/vectors/inputs/test_witness_key.json"; }, "key_url_not_under_keys"]]) {
+    const RR = makeR(f);
+    const ww = world({ keys: { [RR.principal_key_url]: RR.principal_pub_b64 } });
+    const rr = await handleRevocationIntake(post({ record_canonical: RR.revocation_grant, contract_canonical: RR.contract_canonical }), ww.deps);
+    t("0.5.2: revocation, the principal's " + label + ": 422 " + code + ", nothing fetched or stored", rr.status === 422 && (rr.body.refusals || []).join() === code && ww.fetched.length === 0 && ww.mem.size === 0, rr.body);
+  }
+  {
+    const RR = makeR((p) => { p.key_url = "https://" + p.domain + "/keys/second.json"; });
+    const ww = world({ keys: { [RR.principal_key_url]: RR.principal_pub_b64 } });
+    const rr = await handleRevocationIntake(post({ record_canonical: RR.revocation_grant, contract_canonical: RR.contract_canonical }), ww.deps);
+    t("0.5.2: revocation, the control (the principal's key at /keys/second.json of its domain): 201", rr.status === 201 && ww.fetched.length === 1, rr.body);
+  }
+  const sd = admissionSelfDescription("https://ledger.horizonshield.dev");
+  t("0.5.2: GET /admission says the host rule, host_malformed, and that a revocation is held to /keys/", /host_malformed/.test(sd.host) && /IP address/.test(sd.host) && /0\.5\.2/.test(sd.key_url) && /revocation/.test(sd.key_url));
+}
+
+// ---- 0.5.2 candidate A: keys made from public labels speak for no one here ----
+{
+  // the two keys of the SEKI door's check contract are made from public labels (their files say so). They are made here,
+  // in this process, only to sign; the private halves are not printed or kept.
+  const fromLabel = (label) => {
+    const priv = createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), createHash("sha256").update(label, "utf8").digest()]), format: "der", type: "pkcs8" });
+    return { priv, pub: Buffer.from(createPublicKey(priv).export({ format: "jwk" }).x, "base64url").toString("base64") };
+  };
+  const AG = fromLabel("seki-check-v0:agent"), PR = fromLabel("seki-check-v0:principal");
+  t("A: the listed keys are the ones the two labels make", PUBLIC_LABEL_KEYS[AG.pub] === "seki-check-v0:agent" && PUBLIC_LABEL_KEYS[PR.pub] === "seki-check-v0:principal" && Object.keys(PUBLIC_LABEL_KEYS).length === 2);
+  const D = "shield.the-horizons-innovation.com";
+  for (const [name, k] of [["seki-check-agent.json", AG], ["seki-check-principal.json", PR]]) {
+    const u = "https://" + D + "/keys/" + name;
+    const o = JSON.parse(C.admission_public);
+    o.relying_party = { domain: D, key_url: u };
+    o.signatures = [{ alg: "ed25519", domain: D, sig: cryptoSign(null, Buffer.from("a2a-admission-v0\n" + musubiCanonical(Object.fromEntries(Object.entries(o).filter(([x]) => x !== "signatures"))), "utf8"), k.priv).toString("base64") }];
+    const ww = world({ keys: { [u]: k.pub } });
+    const rr = await handleAdmissionIntake(post({ record_canonical: musubiCanonical(o) }), ww.deps);
+    t("A: an admission in the door's name, key_url /keys/" + name + ", signed with the key its label makes: 422 key_made_from_public_label, nothing stored",
+      rr.status === 422 && rr.body.refusals.join() === "key_made_from_public_label" && ww.mem.size === 0, rr.body);
+  }
+  // a revocation of a contract whose principal is a public label key (the check contract's shape)
+  const RR = makeRevocationFixture(C);
+  const c = JSON.parse(RR.contract_canonical);
+  const prin = c.parties.find((p) => p.role === "principal");
+  prin.public_key_ed25519_b64 = PR.pub;
+  const without = (o, drop) => Object.fromEntries(Object.entries(o).filter(([x]) => !drop.includes(x)));
+  const cm = "a2a-contract-v0\n" + musubiCanonical(without(c, ["signatures"]));
+  const con = c.parties.find((p) => p.role === "contractor");
+  c.signatures = c.signatures.map((s) => Object.assign({}, s, { signature: cryptoSign(null, Buffer.from(cm, "utf8"), s.domain === prin.domain ? PR.priv : AG.priv).toString("base64") }));
+  con.public_key_ed25519_b64 = AG.pub;
+  const cm2 = "a2a-contract-v0\n" + musubiCanonical(without(c, ["signatures"]));
+  c.signatures = c.signatures.map((s) => Object.assign({}, s, { signature: cryptoSign(null, Buffer.from(cm2, "utf8"), s.domain === prin.domain ? PR.priv : AG.priv).toString("base64") }));
+  const rv = JSON.parse(RR.revocation_grant);
+  rv.contract_ref = Object.assign({}, rv.contract_ref, { contract_sha256: createHash("sha256").update(cm2, "utf8").digest("hex") });
+  rv.signatures = rv.signatures.map((s) => Object.assign({}, s, { sig_b64: cryptoSign(null, Buffer.from("a2a-revocation-v0\n" + musubiCanonical(without(rv, ["signatures", "anchor"])), "utf8"), PR.priv).toString("base64") }));
+  const ww = world({ keys: { [prin.key_url]: PR.pub } });
+  const rr = await handleRevocationIntake(post({ record_canonical: musubiCanonical(rv), contract_canonical: musubiCanonical(c) }), ww.deps);
+  t("A: a revocation of a contract whose principal key is made from a public label: 422 key_made_from_public_label, nothing fetched or stored",
+    rr.status === 422 && rr.body.refusals.join() === "key_made_from_public_label" && ww.fetched.length === 0 && ww.mem.size === 0, rr.body);
 }
 
 console.log("");

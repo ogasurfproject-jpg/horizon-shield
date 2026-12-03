@@ -1,0 +1,10 @@
+work: xfam-spec-protocol-v1
+documents:
+  PROTOCOL_xfam_spec_v1.md sha256 0f73a348c480ac6ef30c7dd7d72ea22695a0047c9ed7769c64a2b3796c494d21
+  xfam_spec_v1.py sha256 dcef7e88f663c9eb59d719557d9501edee68e06a50d9ff54965c123205f8698a
+  PREPARE.json sha256 5affa23e91d6606c998e9b65d2ebb97c5e06264e74879243e0fccd7d71ace054
+models: anthropic claude-fable-5-2, openai gpt-6.2-astra, gemini gemini-4-carbon, xai grok-4.7
+
+This entry records the sha256 of the protocol of a study and of the files it names, before any run of the study.
+Establishes: that files with these sha256 existed no later than the block this entry is anchored to, and who recorded them.
+Does not establish: that the protocol is right, that the runs followed it, or any result.

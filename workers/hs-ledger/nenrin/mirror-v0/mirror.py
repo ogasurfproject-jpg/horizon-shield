@@ -104,6 +104,53 @@ def _is_hex64(s):
     return isinstance(s, str) and len(s) == 64 and all(c in "0123456789abcdef" for c in s)
 
 
+# 2026-12-03. pull fetched each file once, so an entry copied while the ledger still reported it as pending kept its
+# pending json and its pending proof for good: on that day the survive drill read 79 kept proofs as pending although
+# the ledger served all of them confirmed. An entry whose kept json says pending is now asked again on every pull.
+# The kept json and .ots are replaced only when the ledger serves the entry confirmed with the same claim_sha256 and
+# record_canonical, and a proof that stamps that claim_sha256 and holds a Bitcoin attestation. Nothing else is ever
+# rewritten, and a raw claim never is. Whether the attestation is valid is still the reader's check (survive.py).
+OTS_MAGIC = b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94"
+OTS_TAG_BITCOIN = bytes.fromhex("0588960d73d71901")
+
+
+def ots_file_digest(b):
+    """the sha256 file digest a detached .ots stamps (hex), or None when the bytes are not a version 1 sha256 proof"""
+    k = len(OTS_MAGIC)
+    if not isinstance(b, (bytes, bytearray)) or len(b) < k + 34 or not b.startswith(OTS_MAGIC) or b[k] != 1 or b[k + 1] != 0x08:
+        return None
+    return bytes(b[k + 2:k + 34]).hex()
+
+
+def kept_proof_waits(op, entry):
+    """2026-12-03, the same day: entry 339 was kept with its json already confirmed but its .ots still the pending proof
+    (the json and the proof were fetched at different moments). A kept proof of the entry's own claim that holds no
+    Bitcoin attestation is asked again too, whatever the kept json says."""
+    b = _read(op)
+    return ots_file_digest(b) == entry.get("claim_sha256") and OTS_TAG_BITCOIN not in b
+
+
+def refresh_pending(base, d, n, entry):
+    """-> (new entry dict, new json bytes) when the kept pending entry and proof were replaced, else (None, None)"""
+    st, jb = fetch("%s/ledger/%d?format=json" % (base, n)); time.sleep(PAUSE)
+    if st != 200 or not jb:
+        return None, None
+    try:
+        new = json.loads(jb.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return None, None
+    claim = entry.get("claim_sha256")
+    if (not isinstance(new, dict) or new.get("ots_status") != "confirmed" or new.get("claim_sha256") != claim
+            or new.get("record_canonical") != entry.get("record_canonical") or not _is_hex64(claim)):
+        return None, None
+    st, ob = fetch("%s/ledger/%d/ots" % (base, n)); time.sleep(PAUSE)
+    if st != 200 or not ob or ots_file_digest(ob) != claim or OTS_TAG_BITCOIN not in ob:
+        return None, None
+    _write(os.path.join(d, "ledger", "%d.ots" % n), ob)
+    _write(os.path.join(d, "ledger", "%d.json" % n), jb)
+    return new, jb
+
+
 ALLOW_HTTP = False   # set when the base itself is a loopback http server (the self test); https otherwise
 
 
@@ -211,7 +258,7 @@ def pull(base, d, n_from=None, n_to=None, quiet=False):
     global ALLOW_HTTP
     base = base.rstrip("/")
     ALLOW_HTTP = base.startswith("http://127.0.0.1") or base.startswith("http://localhost")
-    problems, entries, objects, named_problems, awaiting = [], [], {}, [], []
+    problems, entries, objects, named_problems, awaiting, refreshed = [], [], {}, [], [], []
     st, body = fetch(base + "/ledger?format=json")
     if st != 200:
         print("cannot read %s/ledger?format=json (status %s)" % (base, st)); return 2
@@ -234,6 +281,12 @@ def pull(base, d, n_from=None, n_to=None, quiet=False):
             entry = json.loads(jb.decode("utf-8"))
         except Exception:  # noqa: BLE001
             problems.append({"n": n, "what": "entry_json_unparseable"}); entries.append(e); continue
+        if isinstance(entry, dict) and os.path.exists(os.path.join(d, "ledger", "%d.ots" % n)) and (
+                entry.get("ots_status") == "pending" or kept_proof_waits(os.path.join(d, "ledger", "%d.ots" % n), entry)):
+            fresh, fjb = refresh_pending(base, d, n, entry)
+            if fresh is not None:
+                entry, jb = fresh, fjb
+                refreshed.append(n)
         e["json"] = True
         claim = entry.get("claim_sha256")
         e["claim_sha256"] = claim
@@ -339,6 +392,8 @@ def pull(base, d, n_from=None, n_to=None, quiet=False):
     say("manifest.json sha256 %s; %d entries, %d objects, %d problem(s), %d named record(s) not obtained%s" % (sha256_hex(mb), len(entries), len(objects), len(problems), len(named_problems),
         "" if not awaiting else ", %d awaiting their first stamp (%s)" % (len(awaiting), ", ".join(str(x) for x in awaiting))))
     say("content_sha256 %s  entries_sha256 %s  (compare these with another mirror; the manifest sha never matches by design)" % (man["content_sha256"], man["entries_sha256"]))
+    if refreshed:   # a per-pull event, not part of the evidence: printed, never written into the manifest
+        say("%d kept pending proof(s) replaced by the confirmed proof the ledger now serves: %s" % (len(refreshed), ", ".join(str(x) for x in refreshed)))
     # one line each, as verify prints them, so a red run names the entry without opening manifest.json
     for p in problems + named_problems:
         say("  " + json.dumps(p, ensure_ascii=False))

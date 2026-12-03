@@ -1,0 +1,345 @@
+{
+ "answer": {
+  "accepted": {
+   "canonical_hex": "<the canonical UTF-8 bytes, lower case hex>"
+  },
+  "refused": {
+   "rejected": true,
+   "why": "<optional, recorded, not scored>"
+  }
+ },
+ "cases": [
+  {
+   "expect": {
+    "canonical_hex": "7b7d"
+   },
+   "from": "stated: Test Cases, Canonical bytes, row 1",
+   "input": "{}",
+   "name": "table-empty-object",
+   "stated_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b2261223a66616c73652c227a223a747275657d"
+   },
+   "from": "stated: Test Cases, Canonical bytes, row 2 (the input written z first, then a)",
+   "input": "{\"z\":true,\"a\":false}",
+   "name": "table-object-z-then-a",
+   "stated_sha256": "2d4c5e658033e60d493bb262f74a47856d87537f8084d73a2f7b16fb1221f181"
+  },
+  {
+   "expect": {
+    "canonical_hex": "22e280a8e280a922"
+   },
+   "from": "stated: Test Cases, Canonical bytes, row 3 (the two characters written as they are)",
+   "input": "\"\u2028\u2029\"",
+   "name": "table-u2028-u2029-literal",
+   "stated_sha256": "e3a0e2262ac7790f4df36b522a8fbdd4ee3370d568eb15dc25c5f1775f14ed6c"
+  },
+  {
+   "expect": {
+    "canonical_hex": "22e280a8e280a922"
+   },
+   "from": "derived: row 3 with the two characters escaped; strict parsing decodes escapes (RFC 8259 section 7)",
+   "input": "\"\\u2028\\u2029\"",
+   "name": "table-u2028-u2029-escaped",
+   "stated_sha256": "e3a0e2262ac7790f4df36b522a8fbdd4ee3370d568eb15dc25c5f1775f14ed6c"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Test Cases, must be rejected: any JSON number",
+   "input": "{\"a\":1}",
+   "name": "reject-number-member"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Test Cases, must be rejected: any JSON number",
+   "input": "[\"a\",0]",
+   "name": "reject-number-in-array"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Test Cases, must be rejected: duplicate decoded object keys",
+   "input": "{\"a\":\"x\",\"a\":\"y\"}",
+   "name": "reject-duplicate-key"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Test Cases, must be rejected: duplicate decoded object keys (the second key is the letter a, escaped)",
+   "input": "{\"a\":\"x\",\"\\u0061\":\"y\"}",
+   "name": "reject-duplicate-key-after-decoding"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Test Cases, must be rejected: a lone high or low surrogate (a high one)",
+   "input": "\"\\ud83d\"",
+   "name": "reject-lone-high-surrogate"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Test Cases, must be rejected: a lone high or low surrogate (a low one)",
+   "input": "\"\\ude00\"",
+   "name": "reject-lone-low-surrogate"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Test Cases, must be rejected: a lone high or low surrogate (a high one, then an escape that is not a low one)",
+   "input": "\"\\ud83d\\u0041\"",
+   "name": "reject-high-surrogate-then-letter"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Canonical byte contract, strict parsing MUST reject invalid JSON syntax",
+   "input": "{\"a\":\"x\",}",
+   "name": "reject-trailing-comma"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Canonical byte contract, strict parsing MUST reject invalid JSON syntax",
+   "input": "{a:\"x\"}",
+   "name": "reject-unquoted-key"
+  },
+  {
+   "expect": {
+    "rejected": true
+   },
+   "from": "instance: Canonical byte contract, strict parsing MUST reject invalid JSON syntax",
+   "input": "[\"a\"",
+   "name": "reject-unclosed-array"
+  },
+  {
+   "expect": {
+    "canonical_hex": "222f22"
+   },
+   "from": "stated: Test Cases, escape table, row 1 (as a string value)",
+   "input": "\"\\/\"",
+   "name": "escape-1-value"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b222f223a747275657d"
+   },
+   "from": "instance: Test Cases, escape table, row 1 as an object key (the table's note: each input spelling is valid in either an object key or a string value)",
+   "input": "{\"\\/\":true}",
+   "name": "escape-1-key"
+  },
+  {
+   "expect": {
+    "canonical_hex": "224122"
+   },
+   "from": "stated: Test Cases, escape table, row 2 (as a string value)",
+   "input": "\"\\u0041\"",
+   "name": "escape-2-value"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b2241223a747275657d"
+   },
+   "from": "instance: Test Cases, escape table, row 2 as an object key (the table's note: each input spelling is valid in either an object key or a string value)",
+   "input": "{\"\\u0041\":true}",
+   "name": "escape-2-key"
+  },
+  {
+   "expect": {
+    "canonical_hex": "22e280a822"
+   },
+   "from": "stated: Test Cases, escape table, row 3 (as a string value)",
+   "input": "\"\\u2028\"",
+   "name": "escape-3-value"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b22e280a8223a747275657d"
+   },
+   "from": "instance: Test Cases, escape table, row 3 as an object key (the table's note: each input spelling is valid in either an object key or a string value)",
+   "input": "{\"\\u2028\":true}",
+   "name": "escape-3-key"
+  },
+  {
+   "expect": {
+    "canonical_hex": "22f09f988022"
+   },
+   "from": "stated: Test Cases, escape table, row 4 (as a string value)",
+   "input": "\"\\ud83d\\ude00\"",
+   "name": "escape-4-value"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b22f09f9880223a747275657d"
+   },
+   "from": "instance: Test Cases, escape table, row 4 as an object key (the table's note: each input spelling is valid in either an object key or a string value)",
+   "input": "{\"\\ud83d\\ude00\":true}",
+   "name": "escape-4-key"
+  },
+  {
+   "expect": {
+    "canonical_hex": "225c753030316622"
+   },
+   "from": "stated: Test Cases, escape table, row 5 (as a string value)",
+   "input": "\"\\u001F\"",
+   "name": "escape-5-value"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b225c7530303166223a747275657d"
+   },
+   "from": "instance: Test Cases, escape table, row 5 as an object key (the table's note: each input spelling is valid in either an object key or a string value)",
+   "input": "{\"\\u001F\":true}",
+   "name": "escape-5-key"
+  },
+  {
+   "expect": {
+    "canonical_hex": "225c6e22"
+   },
+   "from": "stated: Test Cases, escape table, row 6 (as a string value)",
+   "input": "\"\\u000a\"",
+   "name": "escape-6-value"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b225c6e223a747275657d"
+   },
+   "from": "instance: Test Cases, escape table, row 6 as an object key (the table's note: each input spelling is valid in either an object key or a string value)",
+   "input": "{\"\\u000a\":true}",
+   "name": "escape-6-key"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b22efbda1223a2261222c22f09f9880223a2262227d"
+   },
+   "from": "stated: Test Cases, key order example",
+   "input": "{\"\\ud83d\\ude00\":\"b\",\"\\uff61\":\"a\"}",
+   "name": "order-scalar-not-utf16",
+   "stated_sha256": "d3de80fa0633739b82cd52ea8b5f72f67bc8b853f18a0ad984d077525df331df"
+  },
+  {
+   "expect": {
+    "canonical_hex": "5b2261222c2261222c2262225d"
+   },
+   "from": "derived: Test Cases (arrays keep their order) and the canonical output rules",
+   "input": "[\"a\",\"a\",\"b\"]",
+   "name": "array-order-aab"
+  },
+  {
+   "expect": {
+    "canonical_hex": "5b2261222c2262222c2261225d"
+   },
+   "from": "derived: Test Cases (arrays keep their order) and the canonical output rules",
+   "input": "[\"a\",\"b\",\"a\"]",
+   "name": "array-order-aba"
+  },
+  {
+   "expect": {
+    "canonical_hex": "22c3a922"
+   },
+   "from": "derived: Test Cases (no normalisation) and the escape table (every other scalar value as its literal UTF-8)",
+   "input": "\"\u00e9\"",
+   "name": "string-precomposed-e-acute"
+  },
+  {
+   "expect": {
+    "canonical_hex": "2265cc8122"
+   },
+   "from": "derived: Test Cases (no normalisation) and the escape table (every other scalar value as its literal UTF-8)",
+   "input": "\"e\u0301\"",
+   "name": "string-decomposed-e-acute"
+  },
+  {
+   "expect": {
+    "canonical_hex": "5b6e756c6c2c747275652c66616c73655d"
+   },
+   "from": "derived: Canonical byte contract, rules 4 and 8 (null and the booleans as null, true and false; no whitespace)",
+   "input": "[ null , true , false ]",
+   "name": "literals-null-true-false"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b2265766964656e63654d656d626572223a226172746966616374222c226578706563746564446967657374223a2262613738313662663866303163666561343134313430646535646165323232336230303336316133393631373761396362343130666636316632303031356164222c226f7065726174696f6e223a225348413235365f455155414c53222c22736368656d61223a227276722e636c61696d2e7368613235362d657175616c732e7630227d"
+   },
+   "from": "stated: Test Cases, Identity example (claimDigest)",
+   "input": "{\"evidenceMember\":\"artifact\",\"expectedDigest\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\"operation\":\"SHA256_EQUALS\",\"schema\":\"rvr.claim.sha256-equals.v0\"}",
+   "name": "identity-claimDigest",
+   "stated_sha256": "1a3e1868528b22a4a7b33943922cc968ae84c5d3a8b588b56ccb17c6e4d022c9"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b2265766964656e63654d656d626572223a226172746966616374222c226578706563746564446967657374223a2262613738313662663866303163666561343134313430646535646165323232336230303336316133393631373761396362343130666636316632303031356164222c226f7065726174696f6e223a225348413235365f455155414c53222c22736368656d61223a227276722e636c61696d2e7368613235362d657175616c732e7630227d"
+   },
+   "from": "derived: the claimDigest bytes written with every object's members in reverse order and whitespace; the canonical output rules (scalar value order, no whitespace) give the stated bytes back",
+   "input": "{\n  \"schema\" : \"rvr.claim.sha256-equals.v0\",\n  \"operation\" : \"SHA256_EQUALS\",\n  \"expectedDigest\" : \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\n  \"evidenceMember\" : \"artifact\"\n}",
+   "name": "identity-claimDigest-loose",
+   "stated_sha256": "1a3e1868528b22a4a7b33943922cc968ae84c5d3a8b588b56ccb17c6e4d022c9"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b226d656d62657273223a5b7b22627974654c656e677468223a2233222c22646967657374223a2262613738313662663866303163666561343134313430646535646165323232336230303336316133393631373761396362343130666636316632303031356164222c226964223a226172746966616374222c226d6564696154797065223a226170706c69636174696f6e2f6f637465742d73747265616d222c22737461747573223a2250524553454e54227d5d2c22736368656d61223a227276722e65766964656e63652d7365742e7630227d"
+   },
+   "from": "stated: Test Cases, Identity example (evidenceSetDigest)",
+   "input": "{\"members\":[{\"byteLength\":\"3\",\"digest\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\"id\":\"artifact\",\"mediaType\":\"application/octet-stream\",\"status\":\"PRESENT\"}],\"schema\":\"rvr.evidence-set.v0\"}",
+   "name": "identity-evidenceSetDigest",
+   "stated_sha256": "ad2e277f24b256b63cbdfffefa750fa2fea84b93dea0cb18a38ba52ec66e2f99"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b226d656d62657273223a5b7b22627974654c656e677468223a2233222c22646967657374223a2262613738313662663866303163666561343134313430646535646165323232336230303336316133393631373761396362343130666636316632303031356164222c226964223a226172746966616374222c226d6564696154797065223a226170706c69636174696f6e2f6f637465742d73747265616d222c22737461747573223a2250524553454e54227d5d2c22736368656d61223a227276722e65766964656e63652d7365742e7630227d"
+   },
+   "from": "derived: the evidenceSetDigest bytes written with every object's members in reverse order and whitespace; the canonical output rules (scalar value order, no whitespace) give the stated bytes back",
+   "input": "{\n  \"schema\" : \"rvr.evidence-set.v0\",\n  \"members\" : [ {\n      \"status\" : \"PRESENT\",\n      \"mediaType\" : \"application/octet-stream\",\n      \"id\" : \"artifact\",\n      \"digest\" : \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\n      \"byteLength\" : \"3\"\n    } ]\n}",
+   "name": "identity-evidenceSetDigest-loose",
+   "stated_sha256": "ad2e277f24b256b63cbdfffefa750fa2fea84b93dea0cb18a38ba52ec66e2f99"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b226576616c756174696f6e223a7b2265766964656e63654d656d626572223a226172746966616374222c226578706563746564446967657374223a2262613738313662663866303163666561343134313430646535646165323232336230303336316133393631373761396362343130666636316632303031356164222c226f62736572766564446967657374223a2262613738313662663866303163666561343134313430646535646165323232336230303336316133393631373761396362343130666636316632303031356164222c226f7065726174696f6e223a225348413235365f455155414c53227d2c226f7574636f6d65223a225645524946494544222c22726561736f6e436f6465223a227276722e6578616d706c652e6469676573745f6d61746368222c22736368656d61223a227276722e63616e6f6e6963616c2d726573756c742e6578616d706c652e7630227d"
+   },
+   "from": "stated: Test Cases, Identity example (resultDigest)",
+   "input": "{\"evaluation\":{\"evidenceMember\":\"artifact\",\"expectedDigest\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\"observedDigest\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\"operation\":\"SHA256_EQUALS\"},\"outcome\":\"VERIFIED\",\"reasonCode\":\"rvr.example.digest_match\",\"schema\":\"rvr.canonical-result.example.v0\"}",
+   "name": "identity-resultDigest",
+   "stated_sha256": "6b5d6e0529e10b3bda66e187b774942cab2d7e69a579222f4892168bb28894dd"
+  },
+  {
+   "expect": {
+    "canonical_hex": "7b226576616c756174696f6e223a7b2265766964656e63654d656d626572223a226172746966616374222c226578706563746564446967657374223a2262613738313662663866303163666561343134313430646535646165323232336230303336316133393631373761396362343130666636316632303031356164222c226f62736572766564446967657374223a2262613738313662663866303163666561343134313430646535646165323232336230303336316133393631373761396362343130666636316632303031356164222c226f7065726174696f6e223a225348413235365f455155414c53227d2c226f7574636f6d65223a225645524946494544222c22726561736f6e436f6465223a227276722e6578616d706c652e6469676573745f6d61746368222c22736368656d61223a227276722e63616e6f6e6963616c2d726573756c742e6578616d706c652e7630227d"
+   },
+   "from": "derived: the resultDigest bytes written with every object's members in reverse order and whitespace; the canonical output rules (scalar value order, no whitespace) give the stated bytes back",
+   "input": "{\n  \"schema\" : \"rvr.canonical-result.example.v0\",\n  \"reasonCode\" : \"rvr.example.digest_match\",\n  \"outcome\" : \"VERIFIED\",\n  \"evaluation\" : {\n    \"operation\" : \"SHA256_EQUALS\",\n    \"observedDigest\" : \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\n    \"expectedDigest\" : \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\n    \"evidenceMember\" : \"artifact\"\n  }\n}",
+   "name": "identity-resultDigest-loose",
+   "stated_sha256": "6b5d6e0529e10b3bda66e187b774942cab2d7e69a579222f4892168bb28894dd"
+  }
+ ],
+ "corpus": "erc8404-rvr-canonical-json-v0",
+ "from_kinds": {
+  "derived": "the expected bytes are written out by hand from the output rules the ERC states",
+  "instance": "the ERC states the rule for a kind of input and this input is one of that kind",
+  "stated": "the ERC's Test Cases section gives this input, or describes it exactly, and its canonical bytes or digest"
+ },
+ "profile": "rvr-canonical-json-v0",
+ "schema": "hs-tsunagi-canonical-v0",
+ "source": {
+  "commit": "9952d15e9791afe661e6e6d2510009d00e14035f",
+  "copy": "tools/erc8404/erc-8404_9952d15e.md",
+  "license": "CC0-1.0 (the ERC's own Copyright section)",
+  "path": "ERCS/erc-8404.md",
+  "repository": "https://github.com/ethereum/ERCs",
+  "sha256": "2a3937f28fe36ec3962183608ae7af85e03fbaeb9e011d35603a4d67780b075d"
+ },
+ "what_this_is": "The cases of rvr-canonical-json-v0, the canonical JSON of ERC-8404 (Recomputable Verification Receipts), taken from the ERC's own text (source). The board gives an implementation the cases without their answers, as [{\"name\", \"input\"}], and compares what it writes back with expect: {\"canonical_hex\": the canonical UTF-8 bytes in lower case hex}, or {\"rejected\": true} for an input the ERC says to refuse. from says where each case comes from (from_kinds). Built by tools/erc8404/erc8404_corpus.py from the pinned copy of the ERC."
+}

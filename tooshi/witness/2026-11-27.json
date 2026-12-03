@@ -1,0 +1,48 @@
+{
+ "checked_at": "2026-11-29T04:36:38Z",
+ "day": "2026-11-27",
+ "domains": {
+  "invinoveritas.dev": {
+   "basis_url": null,
+   "checked_at": null,
+   "counted": false,
+   "insider_name": false,
+   "not_counted": false,
+   "operator_name": null,
+   "operator_named": false
+  }
+ },
+ "line": {
+  "runner-1": {
+   "matched_operators": 0,
+   "own": 0
+  }
+ },
+ "not_counted_read": true,
+ "note": "Domains are self-declared; we have not verified who operates them.",
+ "records": {
+  "runner-1": "758229020bb42083b1c6c56d786f56c79ffd077d49dbd61fb19cd8e7ccb941d6",
+  "runner-2": "a9879de5962c39d57978256d46804565aa1e6eaa0a2e62fd94e982d3ddb79b11"
+ },
+ "result_sha256": "7259848a9b402b94955cde8465cc34feead0c7c8f17b861f73262ffc4cbb4138",
+ "rows": [
+  {
+   "answer_sha256": "6bbeca831cf9952cec9a690bca612542e665942bc4e36dcac89a826b452a58e0",
+   "counted": true,
+   "domain": "invinoveritas.dev",
+   "implementation_sha256": null,
+   "kit": null,
+   "ledger_head": null,
+   "origin": null,
+   "outcome": null,
+   "revocation": null,
+   "runner_id": "runner-1",
+   "schema": "witness-answer-v0",
+   "state": "ok",
+   "steps": []
+  }
+ ],
+ "rule": "A domain is counted when a person found a named operator on its pages (operator_named, with basis_url and checked_at), its operator_name is not an insider of the operator or Yakumo (insider_name), and it is not in NOT_COUNTED.json. matched_operators counts the distinct operator_name of counted domains with an ok row, per runner; own counts those rows of origin own.",
+ "schema": "tooshi-witness-day-v0",
+ "state": "ok"
+}

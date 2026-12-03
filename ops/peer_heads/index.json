@@ -1,0 +1,26 @@
+{
+ "peers": {
+  "invinoveritas": {
+   "heads": {
+    "281": {
+     "event_created_at": 1795943967,
+     "event_id": "7206f1679cc35f8f9373cd9d8edd54d0baceeb004c08d68639ad2ca4600dbd9d",
+     "head_hash": "1659a3bdc027ac296c86d3aeed638371fe9c5de5639a49552aa1f626a7e7ad8c",
+     "n": 423
+    },
+    "291": {
+     "event_created_at": 1796207799,
+     "event_id": "537f61170c1bd18efd192d6720d5fe364cc6dd1b6cbaefb72e8dee45febb0bc6",
+     "head_hash": "1ccac13fdb8f4a733fd955eee66a0c93fd1a9d82c9108db2a5c1163bbbb99526",
+     "n": 424
+    },
+    "303": {
+     "event_created_at": 1796272502,
+     "event_id": "51e578a8eaf9e34391d378df1deb975683f9a148e5c27f3d355daf678229ad9c",
+     "head_hash": "55e0948cb1f6b1c679d4621a4b9efc7afd61abba2a7f74e9e65d708a76e59c51",
+     "n": 430
+    }
+   }
+  }
+ }
+}

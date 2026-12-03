@@ -20,6 +20,7 @@ import {
   handleAgreementIntake, handleAgreementGet, agreementSelfDescription,
   AgreementDedupeDO, decideDedupe, INTAKE_VERSION, buildAgreementBatch,
 } from "./agreement_intake.mjs";
+import { keyUrlUnderKeys, PUBLIC_LABEL_KEYS } from "../musubi-v0/admission_intake.mjs";
 
 // ---- tiny runner ---------------------------------------------------------------------------------
 let pass = 0, fail = 0;
@@ -405,6 +406,227 @@ const deps = (store, extra) => Object.assign({ verify, fetchKey: fetchKeyOK, sto
     t("privacy: with \"publication\": \"public\" signed by both, it is published (201)", r2.status === 201);
     const d = agreementSelfDescription(ORIGIN);
     t("privacy: GET /agreement states the rule and links the policy", /publication/.test(d.publication_requires_both_parties) && /RECORD_PRIVACY_v1/.test(d.privacy_policy));
+  }
+
+  // --- intake 0.2.1: a party's key is read at /keys/<one file name> and nowhere else (the rule of admission-intake 0.5.1) ---
+  {
+    // the attack (2026-11-30): a file a site serves for another reason carries a key whose private half everyone holds
+    // (the site serves a test vector with the public test key of RFC 8032, TEST 1). The holder names the site's domain as a
+    // party, that file as its key_url, pins the test key (v1.1) and signs. The verifier finds the served key on the party's own
+    // domain and calls the signature attributable to that domain; before 0.2.1 the intake stored and anchored the record.
+    const seed = Buffer.from("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60", "hex");   // RFC 8032 7.1 TEST 1, public
+    const tPriv = crypto.createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), seed]), format: "der", type: "pkcs8" });
+    const tPub = Buffer.from(crypto.createPublicKey(tPriv).export({ format: "jwk" }).x, "base64url").toString("base64");
+    t("0.2.1: the test key is RFC 8032 TEST 1", Buffer.from(tPub, "base64").toString("hex") === "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+    const DOOR = "shield.the-horizons-innovation.com";
+    const H = "https://" + DOOR;
+    const VEC = H + "/docs/anchored-claim/vectors/inputs/test_witness_key.json";
+    const doorV11 = (keyUrl) => {
+      const rec = v11Record((r) => {
+        r.parties = [Object.assign(p11(DOOR, "payer", tPub, "a".repeat(64), "party-b.example"), { key_url: keyUrl }),
+                     p11("party-b.example", "payee", B.pubB64, "b".repeat(64), DOOR)];
+        r.terms.who_pays_whom = { from: DOOR, to: "party-b.example" };
+      });
+      const msg = Buffer.from(signingBytes(rec, "a2a-agreement-v1.1"));
+      rec.signatures = [{ domain: DOOR, alg: "ed25519", signature: crypto.sign(null, msg, tPriv).toString("base64") },
+                        { domain: "party-b.example", alg: "ed25519", signature: crypto.sign(null, msg, B.priv).toString("base64") }];
+      return canonicalUtf8(rec);
+    };
+    const doorV1 = (keyUrl, sigKeyUrl) => {
+      const rec = v1Record();
+      rec.parties = [Object.assign(partyV1(DOOR, "payer", "a".repeat(64)), { key_url: keyUrl }), partyV1("party-b.example", "payee", "b".repeat(64))];
+      rec.terms.who_pays_whom = DOOR + " pays party-b.example";
+      const msg = Buffer.from(signingBytes(rec, "a2a-agreement-v1"));
+      rec.signatures = [{ domain: DOOR, alg: "ed25519", signature: crypto.sign(null, msg, tPriv).toString("base64"), key_url: sigKeyUrl === undefined ? keyUrl : sigKeyUrl },
+                        { domain: "party-b.example", alg: "ed25519", signature: crypto.sign(null, msg, B.priv).toString("base64"), key_url: URL_B }];
+      return canonicalUtf8(rec);
+    };
+    // a key server that serves the test key wherever it is asked to, and counts what was fetched
+    const serving = (u) => {
+      const fetched = [];
+      const keys = { [u]: tPub, [URL_B]: B.pubB64, [URL_A]: A.pubB64 };
+      return { fetched, fetchKey: async (x) => { fetched.push(x); return x in keys ? { ok: true, key: keys[x] } : { ok: false, why: "key_url answered 404" }; } };
+    };
+    const file = async (can, u) => {
+      const s = doBackedStore(), k = serving(u);
+      const r = await handleAgreementIntake(req({ record_canonical: can }), deps(s, { fetchKey: k.fetchKey }));
+      return { r, fetched: k.fetched, stored: s._dos.size + s._pending.size };
+    };
+
+    // the record is otherwise good: the verifier alone, handed the key the site serves, accepts it and claims attribution
+    const can11 = doorV11(VEC);
+    const ref = await verify(parseStrict(can11), { keys: { [VEC]: tPub, [URL_B]: B.pubB64 }, recorderDomain: RECORDER, now: NOW, inputText: can11 });
+    t("0.2.1: v1.1 the attack record verifies on its own, attributable to the site's domain (the hole the rule closes)",
+      ref.verdict === "accepted" && ref.key_urls_checked === true, ref.verdict + " " + JSON.stringify(ref.refusals));
+    let x = await file(can11, VEC);
+    t("0.2.1: v1.1 the site's domain as a party, its key_url a file outside /keys/, the test key: 422 key_url_not_under_keys",
+      x.r.status === 422 && x.r.body.reason_code === "key_url_not_under_keys" && x.r.body.status === "refused" && x.r.body.key_urls.length === 1 && x.r.body.key_urls[0] === VEC, JSON.stringify(x.r.body).slice(0, 300));
+    t("0.2.1: v1.1 nothing was fetched, no verifier verdict, nothing stored or queued",
+      x.fetched.length === 0 && x.r.body.verdict === undefined && x.r.body.report === undefined && x.stored === 0, JSON.stringify(x.fetched));
+    t("0.2.1: the refusal says where a key is read", /\/keys\/<one file name>/.test(x.r.body.why) && x.r.body.stage === "key_place");
+
+    const can1 = doorV1(VEC);
+    const ref1 = await verify(parseStrict(can1), { keys: { [VEC]: tPub, [URL_B]: B.pubB64 }, recorderDomain: RECORDER, now: NOW, inputText: can1 });
+    t("0.2.1: v1 the attack record verifies on its own (the key served on the party's domain)", ref1.verdict === "accepted", ref1.verdict + " " + JSON.stringify(ref1.refusals));
+    x = await file(can1, VEC);
+    t("0.2.1: v1 the same attack: 422 key_url_not_under_keys, nothing fetched, nothing stored",
+      x.r.status === 422 && x.r.body.reason_code === "key_url_not_under_keys" && x.fetched.length === 0 && x.stored === 0, JSON.stringify(x.r.body).slice(0, 300));
+    x = await file(doorV1(H + "/keys/second.json", VEC), VEC);
+    t("0.2.1: v1 a signature's key_url outside /keys/ (the party's under it): refused the same way, nothing fetched",
+      x.r.status === 422 && x.r.body.reason_code === "key_url_not_under_keys" && x.r.body.key_urls.join() === VEC && x.fetched.length === 0 && x.stored === 0, JSON.stringify(x.r.body).slice(0, 300));
+
+    // the control: the same signer and record with the key under /keys/ of the same domain is stored, as before (the rule is
+    // about the place, not the key; who may put a key under /keys/ is the site's business)
+    const K2 = H + "/keys/second.json";
+    x = await file(doorV11(K2), K2);
+    t("0.2.1: v1.1 the same record with its key at /keys/second.json: 201, both keys fetched",
+      x.r.status === 201 && x.fetched.length === 2 && x.fetched.includes(K2) && x.fetched.includes(URL_B), x.r.status + " " + JSON.stringify(x.r.body).slice(0, 300));
+    x = await file(doorV1(K2), K2);
+    t("0.2.1: v1 the same record with its key at /keys/second.json: 201, both keys fetched",
+      x.r.status === 201 && x.fetched.length === 2 && x.fetched.includes(K2) && x.fetched.includes(URL_B), x.r.status + " " + JSON.stringify(x.r.body).slice(0, 300));
+    x = await file(canonicalUtf8(signV11(v11Record())), "https://unused.example/keys/x.json");
+    t("0.2.1: v1.1 the usual record (party-a.example and party-b.example, /keys/agreement.json): 201 as before", x.r.status === 201 && x.fetched.length === 2);
+    x = await file(canonicalUtf8(signV1(v1Record())), "https://unused.example/keys/x.json");
+    t("0.2.1: v1 the usual record: 201 as before", x.r.status === 201 && x.fetched.length === 2);
+
+    // every other way to name a file outside /keys/, or to make the fetched URL another than the one read (the admission list)
+    const bad = ["/keys/../docs/anchored-claim/vectors/inputs/test_witness_key.json", "/keys/a/b.json", "/keys/", "/keys", "/keys/a.json?x=1", "/keys/a.json#f",
+      "/keys/%2e%2e/k.json", "/keys/a%2Fb.json", "/keys//a.json", "/keys/.a.json", "/keys/a..json", "/keys/..", "/Keys/a.json", "/KEYS/a.json", "/.well-known/a.json",
+      "/k.json", "/keys/a.json\n", "/keys/a.json ", "/keys/a b.json", "/keys/a.json/", "/keys/a\\b.json", "/keys/\u30ad\u30fc.json", "/keys/" + "a".repeat(129), "/docs/keys/a.json", "//keys/a.json",
+      "/docs/anchored-claim/vectors/inputs/E256_record_signature.json"];
+    let r11 = 0, r1 = 0, fetchedAny = 0, storedAny = 0;
+    for (const p of bad) {
+      for (const [v, can] of [["v1.1", doorV11(H + p)], ["v1", doorV1(H + p)]]) {
+        const y = await file(can, H + p);
+        const ok = y.r.status === 422 && y.r.body.reason_code === "key_url_not_under_keys";
+        if (ok) { if (v === "v1.1") r11++; else r1++; } else console.log("     not refused (" + v + "): " + JSON.stringify(p) + " " + y.r.status + " " + JSON.stringify(y.r.body).slice(0, 160));
+        fetchedAny += y.fetched.length; storedAny += y.stored;
+      }
+    }
+    t("0.2.1: " + bad.length + " other shapes of key_url, v1.1 and v1: all refused, none fetched, none stored",
+      r11 === bad.length && r1 === bad.length && fetchedAny === 0 && storedAny === 0, JSON.stringify({ r11, r1, fetchedAny, storedAny }));
+    t("0.2.1: the refusal is keyUrlUnderKeys's judgment (the admission function, imported): every shape above is outside, /keys/second.json is inside",
+      bad.every((p) => !keyUrlUnderKeys(H + p)) && keyUrlUnderKeys(K2) && keyUrlUnderKeys(URL_A) && keyUrlUnderKeys(URL_B));
+    x = await file(doorV11("HTTPS://" + DOOR + "/keys/second.json"), "HTTPS://" + DOOR + "/keys/second.json");
+    t("0.2.1: an upper case scheme (which the fetcher would take) is refused, not fetched", x.r.status === 422 && x.r.body.reason_code === "key_url_not_under_keys" && x.fetched.length === 0);
+    x = await file(doorV11("http://" + DOOR + "/docs/anchored-claim/vectors/inputs/test_witness_key.json"), "http://" + DOOR + "/x");
+    t("0.2.1: a key_url that is not https is not fetched (only the other party's /keys/ one is) and the verifier refuses it, as before (bad_key_url)",
+      x.r.status === 422 && x.fetched.join() === URL_B && x.r.body.report && x.r.body.report.refusals.some((f) => f.code === "bad_key_url"), x.r.status + " " + JSON.stringify(x.fetched) + " " + JSON.stringify(x.r.body.report && x.r.body.report.refusals));
+
+    // what the rule does not change: under v1.1 a key_url on another host is the verifier's finding, as since 2026-09-11
+    const OFF = "https://elsewhere.example/keys/a.json";
+    x = await file(doorV11(OFF), OFF);
+    t("0.2.1: v1.1 a key_url under /keys/ of another host: 201 as before, with the finding key_url_off_domain and attribution withheld",
+      x.r.status === 201 && x.r.body.report.findings.some((f) => f.code === "key_url_off_domain") && x.r.body.report.key_urls_checked === false, x.r.status + " " + JSON.stringify(x.r.body).slice(0, 300));
+    x = await file(doorV1(OFF), OFF);
+    t("0.2.1: v1 a key_url under /keys/ of another host: refused by the verifier as before (bad_key_url)",
+      x.r.status === 422 && x.r.body.report && x.r.body.report.refusals.some((f) => f.code === "bad_key_url"), x.r.status + " " + JSON.stringify(x.r.body).slice(0, 300));
+
+    // the shape of the host (admission-intake 0.5.2's hostShapeOk): a party named with a trailing dot, an empty label, a
+    // hyphen at a label's end, or as an IP address in any spelling, is refused before anything is fetched
+    const asV11 = (dom, keyUrl) => {
+      const rec = v11Record((r) => {
+        r.parties = [Object.assign(p11(dom, "payer", tPub, "a".repeat(64), "party-b.example"), { key_url: keyUrl }),
+                     p11("party-b.example", "payee", B.pubB64, "b".repeat(64), dom)];
+        r.terms.who_pays_whom = { from: dom, to: "party-b.example" };
+      });
+      const msg = Buffer.from(signingBytes(rec, "a2a-agreement-v1.1"));
+      rec.signatures = [{ domain: dom, alg: "ed25519", signature: crypto.sign(null, msg, tPriv).toString("base64") },
+                        { domain: "party-b.example", alg: "ed25519", signature: crypto.sign(null, msg, B.priv).toString("base64") }];
+      return canonicalUtf8(rec);
+    };
+    const asV1 = (dom, keyUrl) => {
+      const rec = v1Record();
+      rec.parties = [Object.assign(partyV1(dom, "payer", "a".repeat(64)), { key_url: keyUrl }), partyV1("party-b.example", "payee", "b".repeat(64))];
+      rec.terms.who_pays_whom = dom + " pays party-b.example";
+      const msg = Buffer.from(signingBytes(rec, "a2a-agreement-v1"));
+      rec.signatures = [{ domain: dom, alg: "ed25519", signature: crypto.sign(null, msg, tPriv).toString("base64"), key_url: keyUrl },
+                        { domain: "party-b.example", alg: "ed25519", signature: crypto.sign(null, msg, B.priv).toString("base64"), key_url: URL_B }];
+      return canonicalUtf8(rec);
+    };
+    const badHosts = [DOOR + ".", "." + DOOR, "shield..the-horizons-innovation.com", "-shield.the-horizons-innovation.com", "shield.the-horizons-innovation-.com",
+      "185.199.108.153", "3116067993", "0xb9c76c99", "0271.0307.0154.0231", "185.199.27801", "127.1", "a.0x1f", "localhost"];
+    let hb = 0, hf = 0, hs = 0;
+    for (const h of badHosts) {
+      for (const can of [asV11(h, "https://" + h + "/keys/x.json"), asV1(h, "https://" + h + "/keys/x.json")]) {
+        const y = await file(can, "https://" + h + "/keys/x.json");
+        if (y.r.status === 422 && y.r.body.reason_code === "host_malformed") hb++; else console.log("     not refused: " + JSON.stringify(h) + " " + y.r.status + " " + JSON.stringify(y.r.body).slice(0, 160));
+        hf += y.fetched.length; hs += y.stored;
+      }
+    }
+    t("0.2.1: " + badHosts.length + " host spellings named as a party and as its key_url's host, v1.1 and v1: all host_malformed, none fetched, none stored",
+      hb === badHosts.length * 2 && hf === 0 && hs === 0, JSON.stringify({ hb, hf, hs }));
+    x = await file(asV11(DOOR, "https://127.1/keys/x.json"), "https://127.1/keys/x.json");
+    t("0.2.1: a party of the right shape whose key_url's host is an IP spelling: host_malformed, nothing fetched", x.r.status === 422 && x.r.body.reason_code === "host_malformed" && x.fetched.length === 0, JSON.stringify(x.r.body).slice(0, 200));
+    x = await file(asV11("Shield.The-Horizons-Innovation.com", "https://Shield.The-Horizons-Innovation.com/keys/second.json"), "https://Shield.The-Horizons-Innovation.com/keys/second.json");
+    t("0.2.1: upper case letters are a host name's letters: not refused by the shape (the verifier decides the rest)", x.r.body.reason_code !== "host_malformed" && x.fetched.length > 0, x.r.status + " " + JSON.stringify(x.r.body).slice(0, 200));
+
+    const d = agreementSelfDescription(ORIGIN);
+    t("0.2.1: GET /agreement says the rule (key_url and domain)", /key_url_not_under_keys/.test(d.key_url) && /\/keys\/<one file name>/.test(d.key_url)
+      && /host_malformed/.test(d.domain) && /IP address/.test(d.domain));
+
+    // --- intake 0.2.2 (2026-12-03): keys made from public labels speak for no one (the rule of admission-intake 0.5.2) ---
+    // Two keys under the site's /keys/ are made from public labels on purpose (the SEKI door's check contract):
+    // seki-check-agent.json and seki-check-principal.json, private half sha256 of the label. Under 0.2.1 a record naming
+    // the site as a party with one of them passed the place rule, the verifier found the key on the party's own domain
+    // (key_urls_checked true), and the Résumé listed the record as the site's agreement. Anyone could have made it.
+    const labelPair = (label) => {
+      const priv = crypto.createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), crypto.createHash("sha256").update(label, "utf8").digest()]), format: "der", type: "pkcs8" });
+      return { priv, pub: Buffer.from(crypto.createPublicKey(priv).export({ format: "jwk" }).x, "base64url").toString("base64") };
+    };
+    const LA = labelPair("seki-check-v0:agent");
+    t("0.2.2: the key the label seki-check-v0:agent makes is the one PUBLIC_LABEL_KEYS lists", PUBLIC_LABEL_KEYS[LA.pub] === "seki-check-v0:agent");
+    const LABEL_URL = H + "/keys/seki-check-agent.json", MIRROR = H + "/keys/mirror.json";
+    const labelV11 = (keyUrl, pair) => {
+      const rec = v11Record((r) => {
+        r.parties = [Object.assign(p11(DOOR, "payer", pair.pub, "a".repeat(64), "party-b.example"), { key_url: keyUrl }),
+                     p11("party-b.example", "payee", B.pubB64, "b".repeat(64), DOOR)];
+        r.terms.who_pays_whom = { from: DOOR, to: "party-b.example" };
+      });
+      const msg = Buffer.from(signingBytes(rec, "a2a-agreement-v1.1"));
+      rec.signatures = [{ domain: DOOR, alg: "ed25519", signature: crypto.sign(null, msg, pair.priv).toString("base64") },
+                        { domain: "party-b.example", alg: "ed25519", signature: crypto.sign(null, msg, B.priv).toString("base64") }];
+      return canonicalUtf8(rec);
+    };
+    const labelV1 = (keyUrl, pair, sigKeyUrl) => {
+      const rec = v1Record();
+      rec.parties = [Object.assign(partyV1(DOOR, "payer", "a".repeat(64)), { key_url: keyUrl }), partyV1("party-b.example", "payee", "b".repeat(64))];
+      rec.terms.who_pays_whom = DOOR + " pays party-b.example";
+      const msg = Buffer.from(signingBytes(rec, "a2a-agreement-v1"));
+      rec.signatures = [{ domain: DOOR, alg: "ed25519", signature: crypto.sign(null, msg, pair.priv).toString("base64"), key_url: sigKeyUrl === undefined ? keyUrl : sigKeyUrl },
+                        { domain: "party-b.example", alg: "ed25519", signature: crypto.sign(null, msg, B.priv).toString("base64"), key_url: URL_B }];
+      return canonicalUtf8(rec);
+    };
+    // a key server: the label key at the label file and at the mirror, the RFC test key at /keys/second.json
+    const fileL = async (can) => {
+      const s = doBackedStore(), fetched = [];
+      const keys = { [LABEL_URL]: LA.pub, [MIRROR]: LA.pub, [K2]: tPub, [URL_B]: B.pubB64, [URL_A]: A.pubB64 };
+      const r = await handleAgreementIntake(req({ record_canonical: can }), deps(s, { fetchKey: async (u) => { fetched.push(u); return u in keys ? { ok: true, key: keys[u] } : { ok: false, why: "key_url answered 404" }; } }));
+      return { r, fetched, stored: s._dos.size + s._pending.size };
+    };
+    const refusedPL = (x, stage) => x.r.status === 422 && x.r.body.reason_code === "key_made_from_public_label" && x.r.body.status === "refused" && x.r.body.stage === stage
+      && x.r.body.report === undefined && x.r.body.verdict === undefined && x.stored === 0;
+
+    const canL = labelV11(LABEL_URL, LA);
+    const refL = await verify(parseStrict(canL), { keys: { [LABEL_URL]: LA.pub, [URL_B]: B.pubB64 }, recorderDomain: RECORDER, now: NOW, inputText: canL });
+    t("0.2.2: v1.1 signed with the label key served at the site's /keys/seki-check-agent.json verifies on its own, attributable to the site (the hole)",
+      refL.verdict === "accepted" && refL.key_urls_checked === true, refL.verdict + " " + JSON.stringify(refL.refusals));
+    let y = await fileL(canL);
+    t("0.2.2: v1.1 that record: 422 key_made_from_public_label before anything is fetched, no verdict, nothing stored", refusedPL(y, "key_place") && y.fetched.length === 0, JSON.stringify(y.r.body).slice(0, 300));
+    t("0.2.2: the refusal names the two keys and why they speak for no one", /seki-check-v0:agent/.test(y.r.body.why) && /seki-check-v0:principal/.test(y.r.body.why) && /anyone can sign/.test(y.r.body.why));
+    y = await fileL(labelV11(MIRROR, LA));
+    t("0.2.2: v1.1 the label key pinned, served under another file name: refused by the pinned key, before anything is fetched", refusedPL(y, "key_place") && y.fetched.length === 0, JSON.stringify(y.r.body).slice(0, 300));
+    y = await fileL(labelV1(LABEL_URL, LA));
+    t("0.2.2: v1 (no key pinned) its key_url the label file: refused by the file name, before anything is fetched", refusedPL(y, "key_place") && y.fetched.length === 0, JSON.stringify(y.r.body).slice(0, 300));
+    y = await fileL(labelV1(MIRROR, LA));
+    t("0.2.2: v1 its key_url another file that serves the label key: refused after the fetch, before the verifier runs", refusedPL(y, "key_check") && y.fetched.includes(MIRROR), JSON.stringify(y.r.body).slice(0, 300));
+    y = await fileL(labelV1(K2, labelPair("selftest-v0:other"), LABEL_URL));
+    t("0.2.2: v1 a signature's key_url the label file (the party's another): refused before anything is fetched", refusedPL(y, "key_place") && y.fetched.length === 0, JSON.stringify(y.r.body).slice(0, 300));
+    y = await fileL(labelV11(K2, { priv: tPriv, pub: tPub }));
+    t("0.2.2: the control, a key not made from a listed label at /keys/second.json: not refused by this rule (201)", y.r.status === 201, y.r.status + " " + JSON.stringify(y.r.body).slice(0, 200));
+    const d2 = agreementSelfDescription(ORIGIN);
+    t("0.2.2: GET /agreement says the rule and the version", INTAKE_VERSION === "0.2.2" && d2.intake_version === "0.2.2" && /key_made_from_public_label/.test(d2.public_label_keys)
+      && Object.keys(PUBLIC_LABEL_KEYS).every((k) => d2.public_label_keys.includes(k)));
   }
 
   console.log("");

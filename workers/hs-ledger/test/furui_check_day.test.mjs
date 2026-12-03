@@ -128,7 +128,7 @@ const EP = "https://shop.example.org/mcp";
 function agreementStored(parties, tamper) {
   const rec = { schema: "a2a-agreement-v1.1", agreement_id: "x".repeat(8) + parties.join(","), parties: parties.map((d, i) => ({ role: i ? "contractor" : "principal", domain: d, key_url: "https://" + d + "/keys/agreement.json" })), publication: "public" };
   const rc = canonicalUtf8(rec);
-  return { canonical_sha256: sha(rc), record_canonical: tamper ? rc + " " : rc, report: { record_schema: "a2a-agreement-v1.1", verdict: "accepted" } };
+  return { canonical_sha256: sha(rc), record_canonical: tamper ? rc + " " : rc, report: { record_schema: "a2a-agreement-v1.1", verdict: "accepted", key_urls_checked: true } };
 }
 function agreementBatch(n, items, { ots_status = "confirmed", bitcoin_block = 974000 + n, block_time = "2026-11-01T01:00:00Z" } = {}) {
   const b = { schema: "nenrin-agreement-batch-v1", anchored_at: "2026-11-01T00:30:00Z", count: items.length,

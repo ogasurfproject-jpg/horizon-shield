@@ -1,0 +1,39 @@
+# souba-publish-later-v0
+
+published_jst: 2026-11-29
+base: 4c4c7359fb33074db7a0136b6ee348d01969abed
+commit_later_half: 7e170e3d1ca5eff24df570a5d9d9930d2ede44c8
+commit_head_sentences: 61860043d0d8f1d73f31dbf911917f4e0d24b4d2
+commit_first_half_corrections: 8b2821a30fe8eb848da19d1329ac556986676737
+split_entry: 308
+split_claim_sha256: ad49025dcfd179e206744c5a00473a57da9bdd10ecbbf6bc4c96d8af3db488f4
+split_entry_block: 975532
+draw_block: 975533
+draw_block_hash: 0000000000000000000040645635b8a06e97b6dd5f8659f74e8cfe0273061f28
+manifest_sha256: 18db13e8ab9761027a248daa7421446c51375fadf94dc06f607e0e48412372f2
+pages_list_sha256: 8b3d6055e431796bfc5918c24f247786cb9e40270b2c663b13d700281a6f1508
+first_half_publish_entry: 314
+first_half_publish_claim_sha256: 9775ffe8f291b77ba5a33d17a37307a3cb2c3f36d3daa5e89e7487f3de7366ff
+later_n: 169
+later_list_sha256: 0e526f6ea7253721e944b00ba137d54871fd1f814a404bc048ab9d2fc0e8f1e3
+published_later_n: 166
+published_later_list_sha256: 59ca552e1d68f35da68ab15b89b8a246954856ba47833b910062189d94747994
+deferred_later: amido-amado mado
+deferred_reason: hs-partner-002 pages-01 post window 2026-11-28 to 2026-12-11 (window replacement, screen door)
+held_later: roof-150man
+held_reason: shares a question with gravity-title-intent-rct-v0 pages; primary range ends 2026-12-06
+files_n: 224
+files_list_sha256: f64f8bf80725f71f7944db8df709c4c17d9a8096313a04a793908f7eb0b39137
+souba_pages_n: 224
+patch_later_half_sha256: c31cc4aea61e2f48059e54a1ff6342c5af50c18d4a20fa8ec2c336b744a63d62
+patch_head_sentences_sha256: e665b3194f190335fa9ff713e519df8fae4b140d16e16cb480e20fb34bb9b459
+patch_first_half_corrections_sha256: e073610fbc029efdbf0980614859f5a973a47c0bfaad121c8c352747193b9641
+souba_db_git_blob: 5fa35481663fce168b305113cc185ba24f058ba2
+tools_souba_git_tree: 760d983e8ff57dbaec51f7d6d25d9cc27080ecb0
+held_pages_sha256: 1a67738433e52f2aeedb20dca67b49e71467d06e6970f94d8d7131e8d01f5835
+
+This entry records the day the later half of the price pages was rebuilt (D+15 of the souba-split-v0 draw),
+the pages of the later half held back (to 2026-12-07 and to 2026-12-12), and the sha256 of the list of files (path and sha256) in the three commits
+(the later half, the head sentences, the corrections to the head sentences of the first half).
+Establishes: that the list of files with this sha256 existed no later than the block this entry is anchored to.
+Does not establish: anything about the effect of the change on the pages.

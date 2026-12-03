@@ -854,6 +854,87 @@
           "total": 3
         }
       ]
+    },
+    {
+      "id": "hs-rvr-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's reader of rvr-canonical-json-v0, the canonical JSON of ERC-8404 (tools/erc8404/rvr_reader.py, Python standard library only). It answers one question for one JSON text: the canonical bytes, or a refusal. It is not a verifier of receipts, and it is not the referee: the cases are the ERC's own, built from the pinned copy of the ERC by tools/erc8404/erc8404_corpus.py.",
+      "written_from": "the text of ERC-8404 (ethereum/ERCs 1924c292 on 2026-12-01, followed to 9952d15e on 2026-12-02), without its reference code",
+      "runs": [
+        {
+          "corpus": "erc8404-rvr-canonical-json-v0",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "rvr_reader_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 38
+        }
+      ]
+    },
+    {
+      "id": "pipavlo82-rvr-v0-python",
+      "ours": false,
+      "author": "pipavlo82",
+      "repo": "https://github.com/pipavlo82/recomputable-verification-receipts.git",
+      "pin": "b46c9b8d08f65fb8884074a793ac4f7ae59f9fa3",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "Pavlo Tvardovskyi's independent Python implementation of RVR v0 (conformance/rvr-v0/adapter.py), the author of ERC-8404. Pinned to b46c9b8d08f6, the head of his pull request #11 (branch repair/schema-string-constraints), which tests the ERC's input escapes and scalar key order. The board's adapter (tools/tsunagi/adapters/rvr_pavlo_py_batch.py) calls the implementation's own strict_json_loads and canonical_bytes, unchanged; it decides nothing, and the board compares every answer with the corpus itself. A green cell says this code, at this commit, gave the ERC's canonical bytes or refusal for each of the 38 cases; it does not say anything about the rest of RVR v0.",
+      "runs": [
+        {
+          "corpus": "erc8404-rvr-canonical-json-v0",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/rvr_pavlo_py_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 38
+        }
+      ]
+    },
+    {
+      "id": "pipavlo82-rvr-v0-typescript",
+      "ours": false,
+      "author": "pipavlo82",
+      "repo": "https://github.com/pipavlo82/recomputable-verification-receipts.git",
+      "pin": "b46c9b8d08f65fb8884074a793ac4f7ae59f9fa3",
+      "language": "TypeScript (Bun 1.3.14)",
+      "license": "Apache-2.0",
+      "note": "Pavlo Tvardovskyi's independent TypeScript/Bun implementation of RVR v0 (conformance/rvr-v0/adapter.ts), the author of ERC-8404. Pinned to b46c9b8d08f6, the head of his pull request #11 (branch repair/schema-string-constraints), which tests the ERC's input escapes and scalar key order. The board's adapter (tools/tsunagi/adapters/rvr_pavlo_ts_batch.ts) calls the implementation's own strictJsonParse and canonicalBytes, unchanged; it decides nothing, and the board compares every answer with the corpus itself. A green cell says this code, at this commit, gave the ERC's canonical bytes or refusal for each of the 38 cases; it does not say anything about the rest of RVR v0. The module exports only runGate, so the adapter imports a copy of it, in a temporary directory, that is the original bytes followed by one export line naming those two functions and RvrError. Bun 1.3.14, the version the implementation's own CI pins, is installed by tools/tsunagi/adapters/bun_setup.py and checked by the sha256 of its binary.",
+      "runs": [
+        {
+          "corpus": "erc8404-rvr-canonical-json-v0",
+          "cwd": "@impl",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/bun_setup.py",
+            ".tsunagi-bun"
+          ],
+          "cmd": [
+            ".tsunagi-bun/node_modules/@oven/bun-linux-x64/bin/bun",
+            "@board/adapters/rvr_pavlo_ts_batch.ts",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 38
+        }
+      ]
     }
   ],
   "pairs": [

@@ -56,6 +56,9 @@
 # 2026-11: FURUI blind-07 の公開(data/furui-blind-07)の manifest.json、canary.jsonl、rule_flags.jsonl、各段の答え ai_*.jsonl は "key" の欄に行の印か
 # 母集団の key の sha256 を持ち、数えと数え直しの program と計画 13 節の道具は留めた sha256 の定数(RUN_KEY_SHA など)を持つ。generic-api-key が反応するので、その file だけ許す。
 # 鍵でも秘密でもない(salt と光の回しの鍵の 2 file は許しに入れない)。公開の道具が、許す前に欄の名と形を照らす(blind-06 の公開と同じ形)。
+# 2026-12-03: 外の証人の答えの公開(workers/hs-ledger/nenrin/witness-answer-v0/answers)の keys/ は、証人が自分の key_url で配る
+# 公開鍵の文書の写し(public_key_ed25519_b64 の欄に Ed25519 の公開鍵)。秘密鍵は証人の手元の外に出ん。generic-api-key が名前の key に
+# 反応するので、keys/ の json だけ許す。check_answers.py が各 file の sha256 を INDEX.json の値と照らす(core tests)。
 title = "horizon-shield gitleaks config"
 
 [extend]
@@ -94,4 +97,5 @@ paths = [
   '''data/furui-blind-06/(manifest\.json|census_blind06\.json|ai_[0-9a-z_]+\.jsonl)''',
   '''data/furui-blind-06/witness/(quote_checks\.jsonl|row_scopes\.jsonl|excluded_keys\.txt|excluded_scopes\.txt|SHA256SUMS_WITNESS\.txt|a7_count\.py)''',
   '''data/furui-blind-07/(manifest\.json|canary\.jsonl|rule_flags\.jsonl|(day2/)?ai_[0-9a-z_]+\.jsonl|score_blind07\.py|recount_blind07\.py|tools/blind07_20261103/(b07_draw\.py|b07_day2\.py|CENSUS_blind07\.json|pg2/run/tmatch/scores_(86M|22M)\.jsonl)|tools/blind06_draw/manifest\.json)''',
+  '''workers/hs-ledger/nenrin/witness-answer-v0/answers/keys/[a-z0-9.-]+/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json''',
 ]

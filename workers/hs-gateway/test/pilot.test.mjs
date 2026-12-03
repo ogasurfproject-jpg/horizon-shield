@@ -44,7 +44,7 @@ var p2 = await (await worker.fetch(new Request("https://gw/pricing"), env({ TICK
 ok("/pricing: ticket_sales open, no note, the four packs offered", p2.ticket_sales === "open" && p2.ticket_sales_note === null && p2.packs.length === 4 && p2.packs[1].tickets === 100 && p2.packs[1].yen === 9500);
 
 console.log("[SEKI tickets]");
-ok("the guarded store list is unchanged", JSON.stringify(SEKI_STORES) === JSON.stringify(["hs-seki-demo"]));
+ok("the guarded store list is hs-seki-demo and the read-only hs-seki-rows (2026-12-07)", JSON.stringify(SEKI_STORES) === JSON.stringify(["hs-seki-demo", "hs-seki-rows"]));
 ok("SEKI_TICKETS: pilot, no monetary value, says USD and billed after use", SEKI_TICKETS.mode === "pilot" && SEKI_TICKETS.monetary_value === false && /US dollars/.test(SEKI_TICKETS.note) && /after use/.test(SEKI_TICKETS.note));
 
 globalThis.fetch = realFetch;

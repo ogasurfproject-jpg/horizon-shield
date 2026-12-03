@@ -5,6 +5,8 @@ name: yakumo-guardian
 # 軽微な異常は自動修復(例: 公開済みページが404 -> Pagesデプロイを自ら発火して再確認)。
 # 直せない異常は GitHub Issue(🛡保全)を起票してTOshiに報告。全緑に戻ったら自分でIssueを閉じる。
 # 難しい修繕はIssue上でTOshiとClaudeが協働する(三段構え: 自動修復 -> 報告 -> 共同修繕)。
+# 2026-12-02: workers/hs-cron-dispatch 0.3.2 dispatches this at 00:17, 06:17, 12:17 and 18:17 UTC (the schedule below
+# stays as a late fallback). GitHub ran "23 */6" one or two times a day, and not at all from 12-01 02:35 to 12-02 00:38 UTC.
 
 on:
   schedule:
