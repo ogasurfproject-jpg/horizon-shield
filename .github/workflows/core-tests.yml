@@ -129,6 +129,9 @@ jobs:
       - name: the FURUI witness kit (offline; a test world, openssl keys made in the test)
         working-directory: workers/hs-ledger/nenrin/witness-kit
         run: python -I -B -W error::ResourceWarning test_furui_witness.py
+      - name: published witness answers (offline, against the kept key documents and day records, with controls that have to fail)
+        working-directory: workers/hs-ledger/nenrin/witness-answer-v0/answers
+        run: python -I -B check_answers.py | tail -n 1 | grep "^ANSWERS OK"
       - name: the ledger token rotation (dry run with a fake home)
         run: bash ops/rotate_ledger_admin_token.test.sh
       - name: MUSUBI immune v0 (self test, and the first attack recomputed from its records)

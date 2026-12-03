@@ -1,0 +1,23 @@
+{
+ "schema": "witness-answers-published-v0",
+ "note": "Signed witness answers that outside witnesses sent us and agreed to have published. Each is kept exactly as sent, beside the day record it answers (the bytes the ledger serves) and a copy of the document the witness's key_url served when we checked it. check_answers.py checks them offline.",
+ "answers": [
+  {
+   "kind": "furui-day",
+   "day": "2026-11-17",
+   "witness": "b7n0de.com",
+   "answer": "furui-day/2026-11-17/b7n0de.com.json",
+   "answer_sha256": "33706917d8cb1a45ded0d3f9b5f5a4f2e518d4835419f9dfed76f66f1d9e4801",
+   "received": "2026-12-02T15:49:23Z, by mail, as an attachment",
+   "consent": "2026-12-03T07:30:33Z, by mail: to publish this answer next to the day record exactly as sent, and to cite the monthly answers in the revised ledger paper",
+   "day_record": "furui-day/2026-11-17/day-record.json",
+   "day_record_sha256": "b8d56e219767f6d030a1f32cf23aa5f4a5f5fd1d6a1393fe02bf3eaa8bf9db7f",
+   "day_record_source": "https://ledger.horizonshield.dev/furui-check-day/b8d56e219767f6d030a1f32cf23aa5f4a5f5fd1d6a1393fe02bf3eaa8bf9db7f",
+   "day_record_ledger_entry": 345,
+   "witness_document": "keys/b7n0de.com/2026-12-03.json",
+   "witness_document_sha256": "374c29cd78263a6ce3631d5634c129c21c2bb0bb767688d8b1f37d1ec2f4c820",
+   "witness_document_source": "https://b7n0de.com/.well-known/b7n0de-witness-keys.json",
+   "witness_document_taken": "2026-12-03"
+  }
+ ]
+}

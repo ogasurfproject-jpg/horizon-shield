@@ -1,0 +1,8 @@
+{
+  "public_key_ed25519_b64": "c0c68QqLwiJedIAWlSIgbsZ9N2w7ApaTo9yGDB1n2IA=",
+  "use": "external-witness",
+  "domain": "b7n0de.com",
+  "key_url": "https://b7n0de.com/.well-known/b7n0de-witness-keys.json",
+  "valid_from": "2026-11-18",
+  "valid_until": "2027-11-18"
+}
