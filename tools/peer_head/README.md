@@ -70,7 +70,9 @@ break one rule and have to be refused (CI: core-tests).
 
 ## Every day
 
-`.github/workflows/peer-head-anchor.yml` runs `fetch_heads.py take` once a day (02:53 UTC). For each pinned peer it
+`.github/workflows/peer-head-anchor.yml` runs `fetch_heads.py take` once a day (02:53 UTC; on a day GitHub does not
+start that run, the fallback schedule at 11:29 UTC runs it, and otherwise finds today's successful run and does
+nothing). For each pinned peer it
 asks every pinned relay for the peer's events, cuts each event object out of its `EVENT` frame byte for byte, and
 counts a head only when two relays or more served it with the same bytes and it checks. It records:
 

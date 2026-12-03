@@ -13,21 +13,50 @@ name: peer head anchor
 # last (a fork). Those heads are appended before the run turns red: keeping them is what this record is for.
 # Secret: LEDGER_ADMIN_TOKEN (the one receipt-anchor.yml and jidec-stamp.yml use; never printed). The schedule is
 # outside the ledger's batch (00:20 to 01:05 UTC) and after the receipt anchor (01:37 UTC).
+# 2026-12-03: GitHub never started the 02:53 UTC run of 2026-12-03 (the day's run was dispatched by hand at 08:50 UTC).
+# So there is a second schedule at 11:29 UTC, as a fallback only: a scheduled run first asks the Actions API whether this
+# workflow already has a successful run created today (UTC), by either schedule or by hand, and if so does nothing. The
+# job still runs at most once a day; a dispatch by hand always runs. Both times are outside the operator's quiet windows.
 
 on:
   schedule:
     - cron: "53 2 * * *"
+    - cron: "29 11 * * *"
   workflow_dispatch: {}
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: peer-head-anchor
   cancel-in-progress: false
 
 jobs:
+  once-a-day:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.today.outputs.skip }}
+    steps:
+      - name: a scheduled run does nothing when today already has a successful run
+        id: today
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then echo "skip=0" >> "$GITHUB_OUTPUT"; echo "run by hand: always runs"; exit 0; fi
+          D=$(date -u +%Y-%m-%d)
+          # if the question cannot be asked, run: a second run in one day appends nothing unless a head moved
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/peer-head-anchor.yml/runs?status=success&created=%3E%3D$D&per_page=50" \
+                --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID)] | length") || n="unknown"
+          echo "successful runs of this workflow created today ($D, UTC), not counting this one: $n"
+          if [ "$n" = "0" ] || [ "$n" = "unknown" ]; then echo "skip=0" >> "$GITHUB_OUTPUT"
+          else echo "skip=1" >> "$GITHUB_OUTPUT"; echo "today already has a successful run; nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+
   anchor:
+    needs: once-a-day
+    if: needs.once-a-day.outputs.skip == '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
