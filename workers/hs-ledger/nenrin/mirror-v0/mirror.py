@@ -122,6 +122,14 @@ def ots_file_digest(b):
     return bytes(b[k + 2:k + 34]).hex()
 
 
+def kept_proof_waits(op, entry):
+    """2026-12-03, the same day: entry 339 was kept with its json already confirmed but its .ots still the pending proof
+    (the json and the proof were fetched at different moments). A kept proof of the entry's own claim that holds no
+    Bitcoin attestation is asked again too, whatever the kept json says."""
+    b = _read(op)
+    return ots_file_digest(b) == entry.get("claim_sha256") and OTS_TAG_BITCOIN not in b
+
+
 def refresh_pending(base, d, n, entry):
     """-> (new entry dict, new json bytes) when the kept pending entry and proof were replaced, else (None, None)"""
     st, jb = fetch("%s/ledger/%d?format=json" % (base, n)); time.sleep(PAUSE)
@@ -273,7 +281,8 @@ def pull(base, d, n_from=None, n_to=None, quiet=False):
             entry = json.loads(jb.decode("utf-8"))
         except Exception:  # noqa: BLE001
             problems.append({"n": n, "what": "entry_json_unparseable"}); entries.append(e); continue
-        if isinstance(entry, dict) and entry.get("ots_status") == "pending" and os.path.exists(os.path.join(d, "ledger", "%d.ots" % n)):
+        if isinstance(entry, dict) and os.path.exists(os.path.join(d, "ledger", "%d.ots" % n)) and (
+                entry.get("ots_status") == "pending" or kept_proof_waits(os.path.join(d, "ledger", "%d.ots" % n), entry)):
             fresh, fjb = refresh_pending(base, d, n, entry)
             if fresh is not None:
                 entry, jb = fresh, fjb
