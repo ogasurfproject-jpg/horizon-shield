@@ -5,12 +5,9 @@
   "record_canonical": "{\"schema\":\"nenrin-head-checkpoint-v1\",\"anchored_at\":\"2026-12-03T00:30:35.031Z\",\"ledger_head\":{\"chain\":\"jidec-chain-v1\",\"n\":426,\"entry_sha256\":\"69648fcee7b8096ceebadce96a8b6a1980661fca79b3ea815179d99e46a1e07b\",\"marker_sha256\":\"d4f29a82ffb95051c5c37cb1b81ec4afe4461cf3b601f62cb4770f3926002c3d\"},\"note\":\"the jidec-chain-v1 head of entries 1..n and the hash of the bound jidec-head-v1 end marker at n; this entry's claim_sha256 is stamped to Bitcoin, which bounds both from above\"}",
   "schema": "v0-plain",
   "created_at": "2026-12-03T00:30:35.058Z",
-  "ots_status": "pending",
-  "bitcoin_block": null,
-  "block_time": null,
-  "stamped_at": "2026-12-03T01:20:18.104Z",
-  "anchored_by": "schedule",
-  "pending_stage": "fresh",
-  "pending_hours": 1,
-  "pending_stale_after_hours": 6
+  "ots_status": "confirmed",
+  "bitcoin_block": 978556,
+  "block_time": "2026-12-03 01:57 UTC",
+  "stamped_at": "2026-12-03T03:19:04.247Z",
+  "anchored_by": "schedule"
 }
