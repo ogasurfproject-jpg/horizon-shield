@@ -8,6 +8,7 @@ Status: v0, 2026-11-04; v0.2 for a FURUI day, 2026-11-20. Everything this page u
 * `test_witness_answer_v0.py`: its tests. They block every socket before they start. Run `python3 -I -B test_witness_answer_v0.py` (or `python3 -I -B witness_answer_v0.py selftest`).
 * `vectors.json`: answers (v0 and v0.2) and an enrollment with their expected verdicts, signed with the public test key of RFC 8032 section 7.1 TEST 1. The tests rebuild it and compare.
 * `fixtures/`: `tooshi_day_2026-11-04.json` is a byte copy of `tooshi/days/2026-11-04.json` in this repository; `pipavlo82_witness_json_20261104.json` is the key document `https://pipavlo82.github.io/keys/witness.json` served on 2026-11-04 (a public key).
+* `answers/`: signed answers that outside witnesses sent us and agreed to have published, each kept exactly as sent beside the day record it answers and a copy of the witness's key document. `answers/check_answers.py` checks them offline (CI: core tests).
 
 To take the helper by itself:
 
