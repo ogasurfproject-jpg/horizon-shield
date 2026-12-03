@@ -52,11 +52,12 @@ jobs:
       - name: check every upgraded proof against two explorers (a proof that fails is put back)
         id: check
         if: steps.select.outputs.n != '0'
+        timeout-minutes: 12
         run: |
           set +e
-          python -I -B tools/ots_upgrade/ots_upgrade.py check --list "$RUNNER_TEMP/pending.txt" --keep "$RUNNER_TEMP/before" --history ots-upgrade/history.jsonl > "$RUNNER_TEMP/check.txt" 2>&1
-          rc=$?
-          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/check.txt"
+          timeout 660 python -u -I -B tools/ots_upgrade/ots_upgrade.py check --list "$RUNNER_TEMP/pending.txt" --keep "$RUNNER_TEMP/before" --history ots-upgrade/history.jsonl 2>&1 | tee "$RUNNER_TEMP/check.txt"
+          rc=${PIPESTATUS[0]}
+          cat "$RUNNER_TEMP/check.txt" >> "$GITHUB_STEP_SUMMARY"
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           [ "$rc" = 0 ] || [ "$rc" = 3 ]
       - name: record the kept proofs and their history lines
