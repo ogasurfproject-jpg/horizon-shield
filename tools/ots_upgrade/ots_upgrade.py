@@ -234,12 +234,20 @@ def bitcoin_header(height, merkle_internal, get, explorers=EXPLORERS):
     return "ok", "", {"block_height": height, "block_hash": bh}
 
 
-def http_get(url, tries=3, wait=5):
+# 2026-12-03. The first run sat in the check step until the job's 20 minutes ran out, with no line in the log (the
+# output went to a file that is written at the end). Now every request asks for any type, waits at most 20 seconds and
+# is tried twice; the whole check has a deadline after which the proofs not yet checked are put back for the next day;
+# and every line is printed as it happens.
+HTTP_TIMEOUT = 20
+CHECK_DEADLINE = 480
+
+
+def http_get(url, tries=2, wait=3):
     """(status, body) or (None, None) when the host did not answer after the tries"""
     for i in range(tries):
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
                 return resp.status, resp.read(1 << 16)
         except urllib.error.HTTPError as e:
             return e.code, b""
@@ -329,9 +337,11 @@ def read_list(list_file):
     return paths
 
 
-def cmd_check(root, list_file, keep, history, get=http_get, day=None, explorers=EXPLORERS):
+def cmd_check(root, list_file, keep, history, get=http_get, day=None, explorers=EXPLORERS, deadline=None):
     day = day or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     paths = read_list(list_file)
+    t0 = time.monotonic()
+    deadline = CHECK_DEADLINE if deadline is None else deadline
     counts = {"kept": 0, "pending": 0, "put_back": 0, "failed": 0}
     lines = []
     for p in paths:
@@ -346,7 +356,7 @@ def cmd_check(root, list_file, keep, history, get=http_get, day=None, explorers=
             why = "the proof cannot be read after the upgrade (%s)" % type(e).__name__
         if after == before:
             counts["pending"] += 1
-            print("pending    %s  (no Bitcoin attestation from the calendars yet)" % p)
+            print("pending    %s  (no Bitcoin attestation from the calendars yet)" % p, flush=True)
             continue
         state, why0, anchor = "fail", "", None
         if after is not None:
@@ -361,8 +371,11 @@ def cmd_check(root, list_file, keep, history, get=http_get, day=None, explorers=
                     why0 = "the file is %s, the proof stamps %s" % (fsha[:16], d1.hex()[:16])
                 elif not btc:
                     state, why0 = "not_yet", "changed, but holds no Bitcoin attestation"
+                elif time.monotonic() - t0 > deadline:
+                    state, why0 = "not_yet", "the check ran past its %d seconds before this proof" % deadline
                 else:
                     low = min(btc, key=lambda a: a["height"])
+                    print("asking    %s  (Bitcoin block %d, %s)" % (p, low["height"], " and ".join(n for n, _ in explorers)), flush=True)
                     state, why0, anchor = bitcoin_header(low["height"], low["msg"], get, explorers)
             except (Bad, OSError) as e:
                 why0 = str(e)
@@ -377,16 +390,16 @@ def cmd_check(root, list_file, keep, history, get=http_get, day=None, explorers=
                 "bitcoin": anchor, "explorers": [n for n, _ in explorers],
             }, sort_keys=True, separators=(",", ":")))
             print("kept       %s  (Bitcoin block %d %s, the same header from %s)" % (
-                p, anchor["block_height"], anchor["block_hash"][:16], " and ".join(n for n, _ in explorers)))
+                p, anchor["block_height"], anchor["block_hash"][:16], " and ".join(n for n, _ in explorers)), flush=True)
             continue
         with open(full, "wb") as fh:
             fh.write(before)
         if state == "not_yet":
             counts["put_back"] += 1
-            print("put back   %s  (%s; tried again the next day)" % (p, why0))
+            print("put back   %s  (%s; tried again the next day)" % (p, why0), flush=True)
         else:
             counts["failed"] += 1
-            print("FAILED     %s  (%s; the proof was put back as it was)" % (p, why0))
+            print("FAILED     %s  (%s; the proof was put back as it was)" % (p, why0), flush=True)
     if lines:
         os.makedirs(os.path.dirname(history) or ".", exist_ok=True)
         with open(history, "a", encoding="utf-8") as fh:
@@ -542,6 +555,11 @@ def selftest():
         w(p9 + ".ots", _ots(dig[p9], done_tree(pre9, 900010)))
         c = cmd_check(root, lst2, keep, hist, get=mk_get({}, down=True), day="2026-12-03")
         ok(c["put_back"] == 1 and c["failed"] == 0 and not os.path.exists(hist), "check: explorers down put the proof back")
+        w(p9 + ".ots", _ots(dig[p9], done_tree(pre9, 900010)))
+        asked = []
+        c = cmd_check(root, lst2, keep, hist, get=lambda u: asked.append(u) or (None, None), day="2026-12-03", deadline=-1)
+        ok(c["put_back"] == 1 and c["failed"] == 0 and not asked and judge(root, p9 + ".ots")[0] == "selected",
+           "check: past the deadline a proof is put back without asking the explorers")
         w(p9 + ".ots", _ots(dig[p9], done_tree(pre9, 900010)))
         h9b, bh9b = _fake_chain(b"\x55" * 32, 900010)
         c = cmd_check(root, lst2, keep, hist, get=mk_get({900010: (h9, bh9)}, other={900010: (h9b, bh9b)}), day="2026-12-03")
