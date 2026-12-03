@@ -77,13 +77,18 @@
       414,
       415,
       416,
-      417
+      417,
+      418,
+      419,
+      420,
+      421,
+      422
     ]
   },
   "chain": {
     "broken_at": null,
-    "head": "70aa3d96221d4c250f3b5150eccfad9a60ca94a364408eb64d3ab10686aeb9e4",
-    "rebuilt_through": 417,
+    "head": "442853f2332e06fbb4df9e07fcf27b45c7b7fcf70418de155eb186250c38e0dd",
+    "rebuilt_through": 422,
     "stamped_heads": [
       {
         "carried_by": 58,
@@ -669,33 +674,43 @@
         "carried_by": 415,
         "head_n": 411,
         "result": "match"
+      },
+      {
+        "carried_by": 418,
+        "head_n": 417,
+        "result": "match"
+      },
+      {
+        "carried_by": 421,
+        "head_n": 417,
+        "result": "match"
       }
     ],
-    "stamped_heads_matched": 117
+    "stamped_heads_matched": 119
   },
   "copy": {
-    "directory": "swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f",
+    "directory": "swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb",
     "is_todays_visit": false,
     "kind": "cooked_ahead",
-    "precooked_at": "2026-12-01T03:34:44Z",
-    "revision": "4df2f0453317a93bba0151157b6c04b191428737",
-    "revision_age_hours": 24.0,
-    "revision_date": "2026-12-01T03:19:07+00:00",
-    "visit_date": "2026-12-01T03:19:20.489000+00:00"
+    "precooked_at": "2026-12-02T03:28:11Z",
+    "revision": "d9ee57d04dda78406a7a48c323e1e43a83a98dd6",
+    "revision_age_hours": 24.2,
+    "revision_date": "2026-12-02T03:19:08+00:00",
+    "visit_date": "2026-12-02T03:19:18.963000+00:00"
   },
   "digests": {
     "failed": [],
-    "ok": 417
+    "ok": 422
   },
   "does_not_establish": [
     "that any claim in the ledger is true",
     "that the copy is complete past its highest entry; the newest entries may not have reached the custodian yet",
     "that two explorers agreeing is Bitcoin consensus; check headers against your own node for that",
     "anything about entries whose proofs are still pending; they are listed, not counted",
-    "that the copy is today's: it is the copy asked for at 2026-12-01T03:34:44Z, of the revision committed at 2026-12-01T03:19:07+00:00 (24.0 hours before the drill); entries added after that are not in it"
+    "that the copy is today's: it is the copy asked for at 2026-12-02T03:28:11Z, of the revision committed at 2026-12-02T03:19:08+00:00 (24.2 hours before the drill); entries added after that are not in it"
   ],
-  "drill_at": "2026-12-02T03:19:51Z",
-  "entries": 417,
+  "drill_at": "2026-12-03T03:29:36Z",
+  "entries": 422,
   "establishes": [
     "these ledger bytes were rebuilt from the named custodian without connecting to any operator host",
     "every digest, the jidec-chain-v1 head, the stamped heads and the Bitcoin anchors were recomputed from the copy and two public explorers"
@@ -708,65 +723,65 @@
   "outcome": "rebuilt",
   "range": [
     1,
-    417
+    422
   ],
-  "report_sha256": "d075e4d0b5a2e9d9b2d879057dcfa85a3be863e6d70be2f461e4561a5f28de41",
+  "report_sha256": "32d351d8a0a5cfba61b8a8a09a570b14b1ff9b30aaec5a4c761ec849dca258b8",
   "schema": "nenrin-survive-drill-v0",
   "source": {
-    "archive_sha256": "3b6eb245f479a9cb8fe059e084efe886e73a50fcf5d9de08f0dc48b5ed83c040",
+    "archive_sha256": "bed72ab9d77d3cf3e6802acaa95b035b2ef988cfc9aabf9f8b0f43e44757fd73",
     "cooked_ahead": {
       "candidates": 3,
-      "requested_at": "2026-12-01T03:34:44Z",
+      "requested_at": "2026-12-02T03:28:11Z",
       "used": true
     },
     "copy": {
-      "directory": "swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f",
+      "directory": "swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb",
       "is_todays_visit": false,
       "kind": "cooked_ahead",
-      "precooked_at": "2026-12-01T03:34:44Z",
-      "revision": "4df2f0453317a93bba0151157b6c04b191428737",
-      "revision_age_hours": 24.0,
-      "revision_date": "2026-12-01T03:19:07+00:00",
-      "visit_date": "2026-12-01T03:19:20.489000+00:00"
+      "precooked_at": "2026-12-02T03:28:11Z",
+      "revision": "d9ee57d04dda78406a7a48c323e1e43a83a98dd6",
+      "revision_age_hours": 24.2,
+      "revision_date": "2026-12-02T03:19:08+00:00",
+      "visit_date": "2026-12-02T03:19:18.963000+00:00"
     },
     "custodian": "software-heritage",
-    "directory": "swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f",
+    "directory": "swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb",
     "operator_controlled": false,
-    "revision": "4df2f0453317a93bba0151157b6c04b191428737",
-    "snapshot": "72051aed8a71cde677a933f2b652e8d88941478f",
+    "revision": "d9ee57d04dda78406a7a48c323e1e43a83a98dd6",
+    "snapshot": "a06fb6fcce76c598a013f3792041d4fc61d3025e",
     "todays_visit": {
-      "directory": "swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb",
-      "revision": "d9ee57d04dda78406a7a48c323e1e43a83a98dd6",
-      "revision_date": "2026-12-02T03:19:08+00:00",
-      "snapshot": "a06fb6fcce76c598a013f3792041d4fc61d3025e",
-      "visit_date": "2026-12-02T03:19:18.963000+00:00"
+      "directory": "swh:1:dir:afbf2e8a56964f9141c449e800504f7babd8e4cf",
+      "revision": "fa464ff25c52758a4f0b2aa17e354053256f2db8",
+      "revision_date": "2026-12-03T03:28:45+00:00",
+      "snapshot": "648dfd8d2474f759cb3db11168fccf6c969677ad",
+      "visit_date": "2026-12-03T03:28:56.080000+00:00"
     },
     "vault": {
       "ahead_get": [
         {
-          "at": "2026-12-02T03:19:55Z",
-          "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f/raw/\",\"progress_message\":null,\"id\":422752545,\"status\":\"done\",\"swhid\":\"swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f\"}",
-          "body_sha256": "5603c5c94a40c7de02ef425f9aa855760b97f89ca91196c30d68ef70571d4880",
+          "at": "2026-12-03T03:29:44Z",
+          "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb/raw/\",\"progress_message\":null,\"id\":422758449,\"status\":\"done\",\"swhid\":\"swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb\"}",
+          "body_sha256": "256fd2ba342fe97a460d616c8586ac72357addd054fb6630892563239e3545c1",
           "http_status": 200,
           "method": "GET",
           "status": "done",
-          "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f/",
-          "vault_id": 422752545
+          "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb/",
+          "vault_id": 422758449
         }
       ],
-      "directory": "swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb",
+      "directory": "swh:1:dir:afbf2e8a56964f9141c449e800504f7babd8e4cf",
       "post": {
-        "at": "2026-12-02T03:19:54Z",
-        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb/raw/\",\"progress_message\":null,\"id\":422758449,\"status\":\"new\",\"swhid\":\"swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb\"}",
-        "body_sha256": "add6afb8a12e8f5d69bece63736af8b74a6fe18cd9396ae0ef78b17e0713df0a",
+        "at": "2026-12-03T03:29:43Z",
+        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:afbf2e8a56964f9141c449e800504f7babd8e4cf/raw/\",\"progress_message\":null,\"id\":422765914,\"status\":\"new\",\"swhid\":\"swh:1:dir:afbf2e8a56964f9141c449e800504f7babd8e4cf\"}",
+        "body_sha256": "3763faad7744d5e9c21267a07fd3e512859864c3ad0543e45c585874df1cb741",
         "http_status": 200,
         "method": "POST",
         "status": "new",
-        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:8418d0a7aaaccaa82edf90aa67f7b2d7a9ab82fb/",
-        "vault_id": 422758449
+        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:afbf2e8a56964f9141c449e800504f7babd8e4cf/",
+        "vault_id": 422765914
       }
     },
-    "visit_date": "2026-12-01T03:19:20.489000+00:00"
+    "visit_date": "2026-12-02T03:19:18.963000+00:00"
   },
   "version": "0.1.0"
 }
