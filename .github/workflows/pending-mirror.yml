@@ -5,6 +5,8 @@ name: pending mirror
 # 束ねた後は mirror-v0 / survive-v0 が写す。この job はその前の窓を 1 時間に縮める。鍵は要らん(公開の読みだけ)。
 # 新しい記録が無い時は commit せん。手で回す: Actions -> pending mirror -> Run workflow。
 # 本体と試験: workers/hs-ledger/nenrin/pending-v0/ (pending_mirror.py、pending_mirror_test.py)。
+# 2026-12-03: GitHub はこの毎時の schedule を 1 日 1〜3 回しか起こさない(11-23〜12-02)。workers/hs-cron-dispatch 0.3.3
+# (Cloudflare の cron)が毎時 :53 に workflow_dispatch で起こす。下の schedule は遅れて来る控えとして残す。
 
 on:
   schedule:

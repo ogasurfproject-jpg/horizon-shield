@@ -19,6 +19,14 @@
 // schedule one or two times a day instead of four, and not at all from 12-01 02:35 to 12-02 00:38 UTC, when bot-watch
 // called it OVERDUE. The patrol is safe to run twice: its runs queue in its concurrency group and it keeps one issue by
 // title.
+// 0.3.3 (2026-12-03): the hourly cron line becomes "17,53 * * * *" (one line, two minutes; still 5 lines). At :53:
+// pending-mirror.yml and status-probe.yml every hour, and peer-head-anchor.yml at 02:53 UTC, the time its own schedule
+// names. GitHub ran the two hourly ":23" schedules one to three times a day from 11-23 to 12-02 and not at all on 12-03
+// up to 12:30 UTC (bot-watch called both OVERDUE at 12-03 06:17 UTC), and it never started peer-head-anchor's 02:53 run
+// of 12-03 nor its 11:29 fallback (that day was dispatched by hand at 08:50 UTC). All three are safe to run twice:
+// pending-mirror commits only a new record, status-probe commits at most every 6 h, peer-head-anchor appends nothing
+// when no pinned head moved, and each queues in its concurrency group. :53 keeps them off the :17 minute and outside
+// the minutes 24 to 50 in which the deploy script may start.
 //
 // Rules this file keeps:
 //   - One POST /repos/{repo}/actions/workflows/{file}/dispatches per job and cron slot. A slot is claimed in the log
@@ -39,7 +47,7 @@
 //     failed_in_view counts slots that never got an ok dispatch (a slot ok on a retry is not a failure), and a slot
 //     whose retry is still waiting is counted in retrying_in_view instead, until RETRY_STALE_MS after its due time.
 
-export const VERSION = "0.3.2";
+export const VERSION = "0.3.3";
 export const REPO = "ogasurfproject-jpg/horizon-shield";
 export const REF = "main";
 export const USER_AGENT = "hs-cron-dispatch/" + VERSION + " (+https://github.com/" + REPO + "/tree/main/workers/hs-cron-dispatch)";
@@ -55,7 +63,12 @@ export const RETRY_AFTER_MIN = [5, 15];
 export const RETRY_STALE_MS = 30 * 60 * 1000;
 
 // The cron lines of wrangler.jsonc, UTC. The test checks that wrangler.jsonc says exactly these.
-export const CRONS = ["17 * * * *", "37 1 * * *", "23 3 * * *", "5,35 4 * * *", "10 19 * * *"];
+export const CRONS = ["17,53 * * * *", "37 1 * * *", "23 3 * * *", "5,35 4 * * *", "10 19 * * *"];
+// 0.3.3: a cron line this version replaced, taken as the line that replaced it. wrangler deploy switches the version
+// and the cron triggers in separate steps, so for a few seconds 0.3.3 can be invoked with 0.3.2's "17 * * * *". Jobs
+// are chosen by the scheduled time either way, and the slot claim stops a second call. (A version rollback leaves the
+// triggers as they are: going back to 0.3.2 means deploying the 0.3.2 tree, which sets its own triggers.)
+export const CRON_REPLACED = { "17 * * * *": "17,53 * * * *" };
 
 // hour null: every hour at that minute. inputs(ms): the workflow_dispatch inputs; each workflow declares them.
 export const JOBS = [
@@ -71,7 +84,10 @@ export const JOBS = [
   { id: "yakumo-guardian-00", file: "yakumo-guardian.yml", hour: 0, minute: 17, period_h: 24, inputs: () => ({}) },
   { id: "yakumo-guardian-06", file: "yakumo-guardian.yml", hour: 6, minute: 17, period_h: 24, inputs: () => ({}) },
   { id: "yakumo-guardian-12", file: "yakumo-guardian.yml", hour: 12, minute: 17, period_h: 24, inputs: () => ({}) },
-  { id: "yakumo-guardian-18", file: "yakumo-guardian.yml", hour: 18, minute: 17, period_h: 24, inputs: () => ({}) }
+  { id: "yakumo-guardian-18", file: "yakumo-guardian.yml", hour: 18, minute: 17, period_h: 24, inputs: () => ({}) },
+  { id: "peer-head-anchor", file: "peer-head-anchor.yml", hour: 2, minute: 53, period_h: 24, inputs: () => ({}) },
+  { id: "pending-mirror", file: "pending-mirror.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) },
+  { id: "status-probe", file: "status-probe.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) }
 ];
 // /status calls a job late when its last ok dispatch is older than period_h plus this.
 export const GRACE_H = 1;
@@ -181,7 +197,7 @@ export async function runCron({ store, token, cron, scheduledTime, now, doFetch,
   const day = utcDay(ms), slot = slotMinute(ms), at = new Date(now).toISOString();
   const jobs = jobsAt(ms);
   const out = [];
-  if (!CRONS.includes(cron)) {
+  if (!CRONS.includes(cron) && !Object.prototype.hasOwnProperty.call(CRON_REPLACED, cron)) {
     await store.append(day, { at, slot, cron: clip(cron, 40), job: null, result: "unknown_cron", why: "this cron line is not in CRONS; nothing dispatched" });
     return [{ result: "unknown_cron" }];
   }

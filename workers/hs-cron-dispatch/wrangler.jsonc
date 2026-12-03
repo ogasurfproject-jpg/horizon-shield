@@ -16,8 +16,9 @@
   "observability": { "enabled": true, "logs": { "enabled": true } },
 
   // UTC (JST = UTC + 9). Must equal CRONS in src/core.mjs (the test checks it).
-  //   17 * * * *    jidec-stamp every hour; survive-drill at 03:17; bot-watch at 06:17 (0.3.1); seki-heartbeat at 21:17;
-  //                 yakumo-guardian at 00:17, 06:17, 12:17 and 18:17 (0.3.2)
+  //   17,53 * * * * jidec-stamp every hour at :17; survive-drill at 03:17; bot-watch at 06:17 (0.3.1); seki-heartbeat
+  //                 at 21:17; yakumo-guardian at 00:17, 06:17, 12:17 and 18:17 (0.3.2); pending-mirror and
+  //                 status-probe every hour at :53, peer-head-anchor at 02:53 (0.3.3; one line, still 5 lines)
   //   37 1 * * *    receipt-anchor (the day before)
   //   23 3 * * *    issuer-keys
   //   5,35 4 * * *  tooshi-daily (04:05 as schedule, 04:35 as second)
@@ -25,7 +26,7 @@
   // Cloudflare limits Cron Triggers per account (Workers Paid 250, Free 5); no limit per Worker is documented.
   // The retries at +5 and +15 min (0.3.0) use the Durable Object alarm below, not a cron line.
   "triggers": {
-    "crons": ["17 * * * *", "37 1 * * *", "23 3 * * *", "5,35 4 * * *", "10 19 * * *"]
+    "crons": ["17,53 * * * *", "37 1 * * *", "23 3 * * *", "5,35 4 * * *", "10 19 * * *"]
   },
 
   // The log: one SQLite backed Durable Object (one instance). One record per UTC day, 400 days. No token, no headers.
