@@ -1,16 +1,108 @@
 {
   "anchors": {
-    "confirmed": 428,
+    "confirmed": 417,
     "explorers": [
       "blockstream.info",
       "mempool.space"
     ],
-    "failed": [],
+    "failed": [
+      {
+        "heights": [
+          978405,
+          978409
+        ],
+        "n": 418,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978405,
+          978409
+        ],
+        "n": 419,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978405,
+          978409
+        ],
+        "n": 420,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978405,
+          978409
+        ],
+        "n": 421,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978405,
+          978409
+        ],
+        "n": 422,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978467
+        ],
+        "n": 423,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978467
+        ],
+        "n": 424,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978556,
+          978557
+        ],
+        "n": 425,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978556,
+          978557
+        ],
+        "n": 426,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978556,
+          978557
+        ],
+        "n": 427,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978556,
+          978557
+        ],
+        "n": 428,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "heights": [
+          978561
+        ],
+        "n": 429,
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      }
+    ],
     "first_block": 959118,
-    "last_block": 978561,
-    "pending": [
-      339
-    ]
+    "last_block": 978273,
+    "pending": []
   },
   "chain": {
     "broken_at": null,
@@ -630,7 +722,7 @@
     "that two explorers agreeing is Bitcoin consensus; check headers against your own node for that",
     "anything about entries whose proofs are still pending; they are listed, not counted"
   ],
-  "drill_at": "2026-12-03T04:42:46Z",
+  "drill_at": "2026-12-03T05:05:39Z",
   "entries": 429,
   "establishes": [
     "these ledger bytes were rebuilt from the named custodian without connecting to any operator host",
@@ -641,15 +733,15 @@
     "reachable": false,
     "why": "sinkholed:0.0.0.0"
   },
-  "outcome": "rebuilt",
+  "outcome": "findings",
   "range": [
     1,
     429
   ],
-  "report_sha256": "04c908177843b98a877cfacf5aed0e8cdd01c6ccaa15e5abf7251253e941e1da",
+  "report_sha256": "bfa51caa35f4af232ea0a873ff5b4f4ca7818cf2ff5a078e1f600e7651380877",
   "schema": "nenrin-survive-drill-v0",
   "source": {
-    "archive_sha256": "f13d96a9500423d31ad571480ae0c81336fc7d0ac30ac1517d14ac361fa65c7c",
+    "archive_sha256": "c22119d3bd5b232fc8b8f7967d3155e5ef6713c25d4de9f041ab26e41fa7ddd9",
     "custodian": "github",
     "note": "the operator can delete this account; this source proves the copy's form, not its survival",
     "operator_controlled": true,
