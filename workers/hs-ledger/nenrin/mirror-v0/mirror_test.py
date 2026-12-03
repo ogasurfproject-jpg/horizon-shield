@@ -393,9 +393,32 @@ def main():
         assert L.requests[before:].count("/ledger/2?format=json") == 0
         L.proof = {}
         n += 1; print("[14] a kept pending proof: asked again each pull; replaced only by a confirmed entry with the same claim and record and a proof of that claim with a Bitcoin attestation; raw untouched")
+
+        # [15] the same day: entry 339 was kept with its json already confirmed and its .ots still the pending proof (the two
+        # were fetched at different moments). A kept proof of the entry's own claim with no Bitcoin attestation is asked
+        # again whatever the kept json says; a kept file that is not a proof of that claim is never asked again.
+        Q = os.path.join(tmp, "Q")
+        c1 = sha(L.raw[1])
+        L.proof = {1: proof(c1, False)}
+        assert M.pull(base, Q, quiet=True) == 0
+        q1 = os.path.join(Q, "ledger", "1.ots")
+        assert json.loads(open(os.path.join(Q, "ledger", "1.json"), encoding="utf-8").read())["ots_status"] == "confirmed"
+        assert open(q1, "rb").read() == proof(c1, False) and M.kept_proof_waits(q1, {"claim_sha256": c1})
+        L.proof = {1: proof(c1, True)}
+        before = len(L.requests)
+        assert M.pull(base, Q, quiet=True) == 0
+        got = L.requests[before:]
+        assert open(q1, "rb").read() == proof(c1, True) and not M.kept_proof_waits(q1, {"claim_sha256": c1})
+        assert got.count("/ledger/1/ots") == 1 and got.count("/ledger/2/ots") == 0 and got.count("/ledger/2?format=json") == 0, got
+        before = len(L.requests)
+        assert M.pull(base, Q, quiet=True) == 0
+        assert L.requests[before:].count("/ledger/1?format=json") == 0 and L.requests[before:].count("/ledger/1/ots") == 0
+        assert M.verify(Q, quiet=True) == 0
+        L.proof = {}
+        n += 1; print("[15] a kept pending proof under a confirmed json (entry 339): asked again and replaced by the proof with a Bitcoin attestation; a made up proof is never asked again")
     finally:
         srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
-    print("\nSELF-TEST PASSED: nenrin-mirror-v0, %d checks (honest pull, resume, tampered copy, lying server, diff, unreachable entry, content digests, CLI, contract address rule, records named without bytes_url, entries awaiting their first stamp, fetches tried again, kept pending proofs refreshed)" % n)
+    print("\nSELF-TEST PASSED: nenrin-mirror-v0, %d checks (honest pull, resume, tampered copy, lying server, diff, unreachable entry, content digests, CLI, contract address rule, records named without bytes_url, entries awaiting their first stamp, fetches tried again, kept pending proofs refreshed, a pending proof under a confirmed json)" % n)
 
 
 if __name__ == "__main__":
