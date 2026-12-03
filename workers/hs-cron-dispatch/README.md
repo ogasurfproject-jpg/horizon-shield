@@ -53,7 +53,12 @@ A run by hand (`workflow_dispatch` with `slot` empty) runs as before.
   and not at all on 12-03 up to 12:30 UTC (bot-watch called both OVERDUE at 12-03 06:17 UTC), and it never started
   peer-head-anchor's 02:53 run of 12-03 nor its 11:29 fallback (that day was dispatched by hand at 08:50 UTC). The
   jobs at :17 are unchanged. :53 is off :17 and outside the minutes 24 to 50 in which the deploy script may start.
-  bot-watch counts the dispatch runs of these three workflows too (`WORKER_JOBS`).
+  bot-watch counts the dispatch runs of these three workflows too (`WORKER_JOBS`). `wrangler deploy` switches the
+  version and the cron triggers in separate steps, so for a few seconds 0.3.3 may be invoked with 0.3.2's line
+  `17 * * * *`; it takes that line as its own hourly line (`CRON_REPLACED`), chooses the jobs by the scheduled time,
+  and the slot claim stops a second call. A version rollback (`wrangler rollback`) leaves the triggers as they are,
+  and 0.3.2 would answer `17,53 * * * *` with `unknown_cron` and dispatch nothing: to go back to 0.3.2, deploy the
+  0.3.2 tree, which sets its own triggers.
 - The log keeps every record: the first `failed` stays, and each retry writes its own record with `via: "alarm"`,
   `retry: 1` or `2`, `after_failed_slot: true`, and `retry_next` while another call is still due.
 - The token is never written to the log, never served, and is replaced by `[token]` in any error text.

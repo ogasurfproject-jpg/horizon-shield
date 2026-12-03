@@ -64,6 +64,11 @@ export const RETRY_STALE_MS = 30 * 60 * 1000;
 
 // The cron lines of wrangler.jsonc, UTC. The test checks that wrangler.jsonc says exactly these.
 export const CRONS = ["17,53 * * * *", "37 1 * * *", "23 3 * * *", "5,35 4 * * *", "10 19 * * *"];
+// 0.3.3: a cron line this version replaced, taken as the line that replaced it. wrangler deploy switches the version
+// and the cron triggers in separate steps, so for a few seconds 0.3.3 can be invoked with 0.3.2's "17 * * * *". Jobs
+// are chosen by the scheduled time either way, and the slot claim stops a second call. (A version rollback leaves the
+// triggers as they are: going back to 0.3.2 means deploying the 0.3.2 tree, which sets its own triggers.)
+export const CRON_REPLACED = { "17 * * * *": "17,53 * * * *" };
 
 // hour null: every hour at that minute. inputs(ms): the workflow_dispatch inputs; each workflow declares them.
 export const JOBS = [
@@ -192,7 +197,7 @@ export async function runCron({ store, token, cron, scheduledTime, now, doFetch,
   const day = utcDay(ms), slot = slotMinute(ms), at = new Date(now).toISOString();
   const jobs = jobsAt(ms);
   const out = [];
-  if (!CRONS.includes(cron)) {
+  if (!CRONS.includes(cron) && !Object.prototype.hasOwnProperty.call(CRON_REPLACED, cron)) {
     await store.append(day, { at, slot, cron: clip(cron, 40), job: null, result: "unknown_cron", why: "this cron line is not in CRONS; nothing dispatched" });
     return [{ result: "unknown_cron" }];
   }

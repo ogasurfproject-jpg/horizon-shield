@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CRONS, JOBS, REPO, VERSION, jobsAt, cronMinutes, slotMinute, utcDay, memoryStore, dispatchRequest, runCron,
-  statusView, handleFetch, selfcheck, validDay, SELFCHECK_EVERY_MS, runRetries, retryDue, RETRY_AFTER_MIN, RETRY_STALE_MS
+  statusView, handleFetch, selfcheck, validDay, SELFCHECK_EVERY_MS, runRetries, retryDue, RETRY_AFTER_MIN, RETRY_STALE_MS, CRON_REPLACED
 } from "../src/core.mjs";
 
 globalThis.fetch = () => { throw new Error("the network is not used in this test"); };
@@ -198,6 +198,17 @@ for (const code of [401, 403, 404, 422]) {
   const stL = await statusView({ store: s, now: T("2026-12-04T05:54:00Z"), tokenConfigured: true });
   t("status at 05:54 with no call since 03:53: pending-mirror and status-probe late (1 h + 1 h grace), peer-head-anchor not", stL.late_jobs.includes("pending-mirror") && stL.late_jobs.includes("status-probe") && !stL.late_jobs.includes("peer-head-anchor"), stL.late_jobs);
   t("status: 16 jobs", st.jobs.length === 16 && new Set(JOBS.map((j) => j.id)).size === 16);
+}
+{
+  // 0.3.3: during the deploy the old hourly line "17 * * * *" can still invoke the new version for a few seconds
+  t("CRON_REPLACED maps only 0.3.2's hourly line to 0.3.3's", JSON.stringify(CRON_REPLACED) === '{"17 * * * *":"17,53 * * * *"}' && !CRONS.includes("17 * * * *") && CRONS.includes(CRON_REPLACED["17 * * * *"]));
+  const s = memoryStore(), gh = fakeGitHub([204, 204, 204]);
+  const r = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-12-04T06:17:00Z"), now: T("2026-12-04T06:17:01Z"), doFetch: gh, sleep: noSleep });
+  t("06:17 invoked with the old line: the :17 jobs by time, 3 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["jidec-stamp:dispatched","bot-watch:dispatched","yakumo-guardian-06:dispatched"]' && gh.calls.length === 3, r);
+  const again = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T06:17:00Z"), now: T("2026-12-04T06:17:03Z"), doFetch: gh, sleep: noSleep });
+  t("the same minute by the new line after it: duplicate_slot for all three, no call", again.length === 3 && again.every((x) => x.result === "duplicate_slot") && gh.calls.length === 3, again);
+  const other = await runCron({ store: s, token: TOKEN, cron: "17 */2 * * *", scheduledTime: T("2026-12-04T08:17:00Z"), now: T("2026-12-04T08:17:00Z"), doFetch: gh, sleep: noSleep });
+  t("any other line is still unknown_cron, no call", other[0].result === "unknown_cron" && gh.calls.length === 3);
 }
 {
   // 0.3.3: a 5xx on one :53 job does not stop the others; its retry is queued at +5 min from the slot
