@@ -15,11 +15,12 @@ name: peer head anchor
 # outside the ledger's batch (00:20 to 01:05 UTC) and after the receipt anchor (01:37 UTC).
 # 2026-12-03: GitHub never started the 02:53 UTC run of 2026-12-03 (the day's run was dispatched by hand at 08:50 UTC).
 # So there is a second schedule at 11:29 UTC, as a fallback only: a scheduled run first asks the Actions API whether this
-# workflow already has a successful run created today (UTC), by either schedule or by hand, and if so does nothing. The
-# job still runs at most once a day; a dispatch by hand always runs. Both times are outside the operator's quiet windows.
+# workflow already has a successful run created today (UTC), by either schedule or by hand, and if so does nothing. A
+# schedule never adds a second run to a day; a dispatch always runs. Both times are outside the operator's quiet windows.
 # 2026-12-03 (later): workers/hs-cron-dispatch 0.3.3 (a Cloudflare cron) dispatches this at 02:53 UTC, the time of the
 # first schedule, as it does for the other time-bound workflows here. Both schedules below stay as late fallbacks; a
-# scheduled run does nothing once the day has a successful run.
+# scheduled run does nothing once the day has a successful run. A day has two runs only when GitHub starts its own
+# 02:53 run before the dispatch: the dispatch then runs too and appends nothing unless a peer's head moved in between.
 
 on:
   schedule:
