@@ -5,7 +5,7 @@ name: core tests
 # settle core's vectors (and the section 17, 18 and 19 vectors of settle v1.17, v1.18 and v1.19) and its exercise record, TSUGI's recovery suites, the stamper, the SEKI heartbeat,
 # the ledger token rotation, the receipt anchor, and the price bands hs-hearing copies from souba-db. Since 2026-10-20 also
 # MUSUBI's immune rules and the admission records with their JavaScript twin and the ledger intake. Since 2026-12-02 also the
-# check of a peer ledger's signed head (tools/peer_head). All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
+# check of a peer ledger's signed head (tools/peer_head), and since 2026-12-03 the bytes of the listings kept in tools/peer_head/captures. All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
 # Not here: the agreement suite (agreement-v0/run_all.mjs, longer than ten minutes) and hs-mcp (its source is not in
 # this repository).
 
@@ -126,6 +126,9 @@ jobs:
         run: |
           python -I -B tools/peer_head/peer_head.py --selftest | tail -n 1 | grep "checks, ALL PASS$"
           python -I -B tools/peer_head/fetch_heads.py --selftest | tail -n 1 | grep "checks, ALL PASS$"
+      - name: a peer's whole listing kept in tools/peer_head/captures (byte for byte as taken, against the SHA-256 next to each copy)
+        working-directory: tools/peer_head/captures
+        run: sha256sum --strict -c ./*.sha256
       - name: the FURUI witness kit (offline; a test world, openssl keys made in the test)
         working-directory: workers/hs-ledger/nenrin/witness-kit
         run: python -I -B -W error::ResourceWarning test_furui_witness.py

@@ -89,3 +89,25 @@ in between is missing on the relays, the newest head is recorded without `extend
 A day on which no head has moved appends nothing. The job appends the body, reads the entry back with `check-entry`,
 and keeps the body in `ops/peer_heads/<date>-<n>.json` and the entry number in `ops/peer_heads/index.json`
 (`fetch_heads.py note`). `fetch_heads.py --selftest` runs the job's rules on frames made in the test, with no network.
+
+## A peer's whole listing, kept as it was taken
+
+`captures/` keeps a peer's full listing when a record or a fixture somewhere else was cut from it. A listing grows
+with every new entry, so the exact bytes a fixture names will not be served again. The copy here is those bytes,
+unchanged.
+
+| File | What it is |
+| --- | --- |
+| `captures/invinoveritas_ledger_20261203T120510Z.json` | `GET https://api.babyblueviper.com/ledger`, taken once on 2026-12-03 at 12:05:10 UTC (HTTP 200), byte for byte: 1,152,496 bytes, 303 entries, SHA-256 `7fc577b8170a7367aa19c8cc42ab5f56311442135c8864181071d4a980f5be3b`. |
+| `captures/invinoveritas_ledger_20261203T120510Z.json.sha256` | That SHA-256, in the form `sha256sum -c` reads. |
+
+The fixtures for vlc-1 issue 37 in the other direction (invinoveritas's export graded against its own signed head for
+entry 281, as ledger entry 423 holds it) take the `chain` block of entries 40 to 303 from this copy. The operator of
+invinoveritas agreed to those fixtures. Entry 281's `head_hash` in the copy is `1659a3bd...ad8c`, the first head
+recorded above.
+
+```
+cd tools/peer_head/captures && sha256sum -c invinoveritas_ledger_20261203T120510Z.json.sha256
+```
+
+(`shasum -a 256 -c` on macOS.) CI runs the same check in core-tests.

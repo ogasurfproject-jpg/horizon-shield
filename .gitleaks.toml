@@ -59,6 +59,10 @@
 # 2026-12-03: 外の証人の答えの公開(workers/hs-ledger/nenrin/witness-answer-v0/answers)の keys/ は、証人が自分の key_url で配る
 # 公開鍵の文書の写し(public_key_ed25519_b64 の欄に Ed25519 の公開鍵)。秘密鍵は証人の手元の外に出ん。generic-api-key が名前の key に
 # 反応するので、keys/ の json だけ許す。check_answers.py が各 file の sha256 を INDEX.json の値と照らす(core tests)。
+# 2026-12-03: tools/peer_head/captures/invinoveritas_ledger_20261203T120510Z.json は、invinoveritas が公開で配る判定台帳の一覧
+# (api.babyblueviper.com/ledger)を 2026-12-03T12:05:10Z に一度取った写しで、byte 通り。運営者が公開で配る検証の公開鍵
+# (verifier_pubkey、BIP-340 の x-only 公開鍵)と説明の文が、名前の key に反応する generic-api-key に当たる。鍵でも秘密でもない。
+# 写しは書き換えない物で、その 1 つの file だけ許す。core tests が横の .sha256(7fc577b8…)と byte を照らす。
 title = "horizon-shield gitleaks config"
 
 [extend]
@@ -98,4 +102,5 @@ paths = [
   '''data/furui-blind-06/witness/(quote_checks\.jsonl|row_scopes\.jsonl|excluded_keys\.txt|excluded_scopes\.txt|SHA256SUMS_WITNESS\.txt|a7_count\.py)''',
   '''data/furui-blind-07/(manifest\.json|canary\.jsonl|rule_flags\.jsonl|(day2/)?ai_[0-9a-z_]+\.jsonl|score_blind07\.py|recount_blind07\.py|tools/blind07_20261103/(b07_draw\.py|b07_day2\.py|CENSUS_blind07\.json|pg2/run/tmatch/scores_(86M|22M)\.jsonl)|tools/blind06_draw/manifest\.json)''',
   '''workers/hs-ledger/nenrin/witness-answer-v0/answers/keys/[a-z0-9.-]+/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json''',
+  '''tools/peer_head/captures/invinoveritas_ledger_20261203T120510Z\.json''',
 ]
