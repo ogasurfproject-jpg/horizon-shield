@@ -369,6 +369,50 @@ try:
            raised is not None and raised.trail["post"]["http_status"] == 500 and "http 500" in str(raised), getattr(raised, "trail", None))
     finally:
         urllib.request.install_opener(None)
+
+    print("14. an explorer that refuses is asked again, and a failure says what each explorer answered (2026-12-03)")
+    import urllib.error as _ue
+    class Flaky(Explorer):
+        """refuses with HTTP 429 the first block-height request for each (host, height), or every one for the hosts in always"""
+        def __init__(self, roots, always=()):
+            super().__init__(roots)
+            self.seen, self.always, self.asked = set(), set(always), []
+        def __call__(self, url, timeout=60, data=None, method=None):
+            S.guard(url)
+            host = S.host_of(url)
+            if "/block-height/" in url:
+                self.asked.append(url)
+                key = (host, int(url.rsplit("/", 1)[1]))
+                if host in self.always or key not in self.seen:
+                    self.seen.add(key)
+                    raise _ue.HTTPError(url, 429, "Too Many Requests", None, None)
+            return Explorer.__call__(self, url, timeout, data, method)
+    waits, S.EXPLORER_WAITS = S.EXPLORER_WAITS, (0, 0)
+    try:
+        d = os.path.join(tmp, "flaky"); _, roots, _ = build_ledger(d)
+        r = run(d, Flaky(roots))
+        ok("a 429 the first time is asked again, and the 4 anchors confirm",
+           r["anchors"]["confirmed"] == 4 and not r["anchors"]["failed"], r["anchors"])
+        fl = Flaky(roots, always={"mempool.space"})
+        r = run(d, fl)
+        f = r["anchors"]["failed"]
+        ok("an explorer that keeps refusing leaves the 4 entries failed, not confirmed by one explorer alone",
+           r["anchors"]["confirmed"] == 0 and len(f) == 4
+           and all(x["why"] == "merkle_root_not_confirmed_by_both_explorers" for x in f), r["anchors"])
+        ok("each failure says what each explorer answered for each height and which root the proof needed",
+           all(x["answers"][str(h)]["mempool.space"] == "error: HTTPError 429"
+               and x["answers"][str(h)]["blockstream.info"] == x["want"][str(h)] for x in f for h in x["heights"]), f)
+        ok("the refusing explorer was asked %d times for each of the 4 heights" % S.EXPLORER_TRIES,
+           sum(1 for u in fl.asked if "mempool.space" in u) == 4 * S.EXPLORER_TRIES, len(fl.asked))
+        spent, S._retry_spent[0] = S._retry_spent[0], S.EXPLORER_RETRY_BUDGET
+        S.EXPLORER_WAITS = (1, 1)
+        fl = Flaky(roots, always={"mempool.space"})
+        r = run(d, fl)
+        S._retry_spent[0] = spent
+        ok("with the retry budget spent, a refusing explorer is asked once per height and nothing waits",
+           sum(1 for u in fl.asked if "mempool.space" in u) == 4 and len(r["anchors"]["failed"]) == 4, len(fl.asked))
+    finally:
+        S.EXPLORER_WAITS = waits
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
