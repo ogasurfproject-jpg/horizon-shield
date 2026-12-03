@@ -433,20 +433,44 @@ def check_chain(d, entries):
             "stamped_heads_matched": sum(1 for r in results if r["result"] == "match")}
 
 
+# 2026-12-03: a second drill the same morning had 12 entries (heights 978405 to 978561) fail with
+# merkle_root_not_confirmed_by_both_explorers, and the report did not say what either explorer had answered (most likely
+# a rate limit after two drills within 30 minutes). An explorer that does not answer is now asked again, after the waits
+# below, at most EXPLORER_TRIES times; the waits of one drill add up to at most EXPLORER_RETRY_BUDGET seconds, so an
+# explorer that is down costs minutes, not hours. A failed entry says what each explorer answered for each height and
+# which merkle root the proof needed.
+EXPLORER_TRIES = 3
+EXPLORER_WAITS = (5, 20)
+EXPLORER_RETRY_BUDGET = 240
+_retry_spent = [0.0]
+
+
+def _error_text(ex):
+    code = getattr(ex, "code", None)
+    return "error: " + type(ex).__name__ + ("" if code is None else " %s" % code)
+
+
 def header_merkle_root(height, get=http_get, cache=None):
     cache = {} if cache is None else cache
     if height in cache:
         return cache[height]
     roots = {}
     for base in EXPLORERS:
-        try:
-            st, h = get("%s/block-height/%d" % (base, height))
-            st, b = get("%s/block/%s" % (base, h.decode().strip()))
-            roots[host_of(base)] = json.loads(b)["merkle_root"]
-        except Refused:
-            raise
-        except Exception as ex:
-            roots[host_of(base)] = "error: " + type(ex).__name__
+        for i in range(EXPLORER_TRIES):
+            try:
+                st, h = get("%s/block-height/%d" % (base, height))
+                st, b = get("%s/block/%s" % (base, h.decode().strip()))
+                roots[host_of(base)] = json.loads(b)["merkle_root"]
+                break
+            except Refused:
+                raise
+            except Exception as ex:
+                roots[host_of(base)] = _error_text(ex)
+                wait = EXPLORER_WAITS[min(i, len(EXPLORER_WAITS) - 1)]
+                if i + 1 >= EXPLORER_TRIES or _retry_spent[0] + wait > EXPLORER_RETRY_BUDGET:
+                    break
+                _retry_spent[0] += wait
+                time.sleep(wait)
         time.sleep(0.2)
     cache[height] = roots
     return roots
@@ -483,7 +507,9 @@ def check_anchors(d, entries, get=http_get):
             confirmed.append({"n": n, "block": good})
         else:
             failed.append({"n": n, "why": "merkle_root_not_confirmed_by_both_explorers",
-                           "heights": sorted(a.height for _, a in btc)})
+                           "heights": sorted(a.height for _, a in btc),
+                           "answers": {str(a.height): cache.get(a.height) for _, a in btc},
+                           "want": {str(a.height): msg[::-1].hex() for msg, a in btc}})
     return {"confirmed": len(confirmed), "pending": pending, "failed": failed,
             "first_block": min((c["block"] for c in confirmed), default=None),
             "last_block": max((c["block"] for c in confirmed), default=None),
