@@ -39,8 +39,8 @@ function fakeGitHub(answers) {
   for (const j of JOBS) for (let h = 0; h < 24; h++) if (j.hour === null || j.hour === h) due.add(h * 60 + j.minute);
   t("every job time is a minute some cron fires", [...due].every((m) => fired.has(m)), [...due].filter((m) => !fired.has(m)));
   t("every cron minute has a job (no empty invocations)", [...fired].every((m) => due.has(m)), [...fired].filter((m) => !due.has(m)));
-  t("36 dispatches a day (24 jidec-stamp, 12 daily)", JOBS.reduce((a, j) => a + (j.hour === null ? 24 : 1), 0) === 36);
-  const want = { "01:37": ["receipt-anchor"], "03:17": ["jidec-stamp", "survive-drill"], "03:23": ["issuer-keys"], "04:05": ["tooshi-daily"], "04:35": ["tooshi-daily-second"], "21:17": ["jidec-stamp", "seki-heartbeat"], "19:10": ["ots-nightly"], "19:17": ["jidec-stamp"], "00:17": ["jidec-stamp", "yakumo-guardian-00"], "12:17": ["jidec-stamp", "yakumo-guardian-12"], "18:17": ["jidec-stamp", "yakumo-guardian-18"], "06:17": ["jidec-stamp", "bot-watch", "yakumo-guardian-06"], "05:17": ["jidec-stamp"], "07:17": ["jidec-stamp"], "04:36": [] };
+  t("85 dispatches a day (72 hourly: jidec-stamp at :17, pending-mirror and status-probe at :53; 13 daily)", JOBS.reduce((a, j) => a + (j.hour === null ? 24 : 1), 0) === 85);
+  const want = { "01:37": ["receipt-anchor"], "03:17": ["jidec-stamp", "survive-drill"], "03:23": ["issuer-keys"], "04:05": ["tooshi-daily"], "04:35": ["tooshi-daily-second"], "21:17": ["jidec-stamp", "seki-heartbeat"], "19:10": ["ots-nightly"], "19:17": ["jidec-stamp"], "00:17": ["jidec-stamp", "yakumo-guardian-00"], "12:17": ["jidec-stamp", "yakumo-guardian-12"], "18:17": ["jidec-stamp", "yakumo-guardian-18"], "06:17": ["jidec-stamp", "bot-watch", "yakumo-guardian-06"], "05:17": ["jidec-stamp"], "07:17": ["jidec-stamp"], "04:36": [], "02:17": ["jidec-stamp"], "02:53": ["peer-head-anchor", "pending-mirror", "status-probe"], "03:53": ["pending-mirror", "status-probe"], "11:53": ["pending-mirror", "status-probe"], "23:53": ["pending-mirror", "status-probe"], "02:54": [] };
   for (const [hm, ids] of Object.entries(want)) t("jobs at " + hm + " UTC: " + (ids.join(", ") || "none"), JSON.stringify(jobsAt(T("2026-11-05T" + hm + ":00Z")).map((j) => j.id)) === JSON.stringify(ids));
   const wr = readFileSync(path.join(ROOT, "wrangler.jsonc"), "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
   const cfg = JSON.parse(wr);
@@ -85,11 +85,11 @@ function fakeGitHub(answers) {
 // ---- one cron invocation
 {
   const s = memoryStore(), gh = fakeGitHub([204, 204]);
-  const r = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-11-05T03:17:00Z"), now: T("2026-11-05T03:17:01Z"), doFetch: gh, sleep: noSleep });
+  const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-11-05T03:17:00Z"), now: T("2026-11-05T03:17:01Z"), doFetch: gh, sleep: noSleep });
   t("03:17: two dispatches, both ok", r.length === 2 && r.every((x) => x.result === "dispatched") && gh.calls.length === 2, r);
-  const again = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-11-05T03:17:00Z"), now: T("2026-11-05T03:17:09Z"), doFetch: gh, sleep: noSleep });
+  const again = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-11-05T03:17:00Z"), now: T("2026-11-05T03:17:09Z"), doFetch: gh, sleep: noSleep });
   t("the same cron minute again: duplicate_slot, no call", again.every((x) => x.result === "duplicate_slot") && gh.calls.length === 2, again);
-  const next = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-11-05T04:17:00Z"), now: T("2026-11-05T04:17:00Z"), doFetch: gh, sleep: noSleep });
+  const next = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-11-05T04:17:00Z"), now: T("2026-11-05T04:17:00Z"), doFetch: gh, sleep: noSleep });
   t("the next hour is a new slot", next.length === 1 && next[0].result === "dispatched" && gh.calls.length === 3);
   const day = await s.getDay("2026-11-05");
   t("the log names every claim and result", day.slots.length === 3 && day.entries.filter((e) => e.result === "dispatched").length === 3 && day.entries.filter((e) => e.result === "duplicate_slot").length === 2);
@@ -126,11 +126,11 @@ for (const code of [401, 403, 404, 422]) {
 }
 {
   const s = memoryStore(), gh = fakeGitHub([]);
-  const r = await runCron({ store: s, token: "", cron: "17 * * * *", scheduledTime: T("2026-11-05T21:17:00Z"), now: T("2026-11-05T21:17:00Z"), doFetch: gh, sleep: noSleep });
+  const r = await runCron({ store: s, token: "", cron: "17,53 * * * *", scheduledTime: T("2026-11-05T21:17:00Z"), now: T("2026-11-05T21:17:00Z"), doFetch: gh, sleep: noSleep });
   t("no token: token_not_configured, no call", r.every((x) => x.result === "token_not_configured") && gh.calls.length === 0 && r.length === 2);
   const u = await runCron({ store: s, token: TOKEN, cron: "0 0 * * *", scheduledTime: T("2026-11-05T00:00:00Z"), now: T("2026-11-05T00:00:00Z"), doFetch: gh, sleep: noSleep });
   t("a cron line not in CRONS: written down, no call", u[0].result === "unknown_cron" && gh.calls.length === 0);
-  const nj = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-11-05T05:18:00Z"), now: T("2026-11-05T05:18:00Z"), doFetch: gh, sleep: noSleep });
+  const nj = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-11-05T05:18:00Z"), now: T("2026-11-05T05:18:00Z"), doFetch: gh, sleep: noSleep });
   t("a known cron at a minute with no job: no_job, no call", nj[0].result === "no_job" && gh.calls.length === 0);
 }
 
@@ -138,13 +138,13 @@ for (const code of [401, 403, 404, 422]) {
   // 0.3.1: 06:17 dispatches jidec-stamp and bot-watch, one call each, on the hourly line
   // 0.3.2: and yakumo-guardian-06, after bot-watch (JOBS order), one call
   const s = memoryStore(), gh = fakeGitHub([204, 204, 204]);
-  const r = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-11-05T06:17:00Z"), now: T("2026-11-05T06:17:01Z"), doFetch: gh, sleep: noSleep });
+  const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-11-05T06:17:00Z"), now: T("2026-11-05T06:17:01Z"), doFetch: gh, sleep: noSleep });
   t("06:17: jidec-stamp, bot-watch and yakumo-guardian-06 dispatched, 3 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["jidec-stamp:dispatched","bot-watch:dispatched","yakumo-guardian-06:dispatched"]' && gh.calls.length === 3, r);
   t("06:17: bot-watch.yml dispatches, ref main, inputs {}", gh.calls[1].url.endsWith("/actions/workflows/bot-watch.yml/dispatches") && gh.calls[1].init.body === '{"ref":"main","inputs":{}}');
   t("06:17: yakumo-guardian.yml dispatches, ref main, inputs {}", gh.calls[2].url.endsWith("/actions/workflows/yakumo-guardian.yml/dispatches") && gh.calls[2].init.body === '{"ref":"main","inputs":{}}');
   const st = await statusView({ store: s, now: T("2026-11-05T06:30:00Z"), tokenConfigured: true });
   const bw = st.jobs.find((j) => j.job === "bot-watch");
-  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.2", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.2", bw);
+  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.3", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.3", bw);
 }
 
 {
@@ -153,12 +153,12 @@ for (const code of [401, 403, 404, 422]) {
   t("yakumo-guardian: four jobs at 00:17, 06:17, 12:17 and 18:17 UTC, ids -00 -06 -12 -18, a day each, inputs {}",
     JSON.stringify(yg.map((j) => [j.id, j.hour, j.minute, j.period_h, JSON.stringify(j.inputs(T("2026-11-05T00:00:00Z")))])) ===
       JSON.stringify([["yakumo-guardian-00", 0, 17, 24, "{}"], ["yakumo-guardian-06", 6, 17, 24, "{}"], ["yakumo-guardian-12", 12, 17, 24, "{}"], ["yakumo-guardian-18", 18, 17, 24, "{}"]]), yg.map((j) => j.id));
-  t("yakumo-guardian: on the hourly line, still 5 cron lines", yg.every((j) => cronMinutes("17 * * * *").includes(j.hour * 60 + j.minute)) && CRONS.length === 5);
+  t("yakumo-guardian: on the hourly line, still 5 cron lines", yg.every((j) => cronMinutes("17,53 * * * *").includes(j.hour * 60 + j.minute)) && CRONS.length === 5);
   t("job ids are unique", new Set(JOBS.map((j) => j.id)).size === JOBS.length);
   const s = memoryStore(), gh = fakeGitHub([204, 204]);
-  const r = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-12-02T12:17:00Z"), now: T("2026-12-02T12:17:01Z"), doFetch: gh, sleep: noSleep });
+  const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-02T12:17:00Z"), now: T("2026-12-02T12:17:01Z"), doFetch: gh, sleep: noSleep });
   t("12:17: jidec-stamp and yakumo-guardian-12 dispatched, 2 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["jidec-stamp:dispatched","yakumo-guardian-12:dispatched"]' && gh.calls.length === 2, r);
-  const again = await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-12-02T12:17:00Z"), now: T("2026-12-02T12:17:30Z"), doFetch: gh, sleep: noSleep });
+  const again = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-02T12:17:00Z"), now: T("2026-12-02T12:17:30Z"), doFetch: gh, sleep: noSleep });
   t("12:17 again: duplicate_slot for both, no call", again.every((x) => x.result === "duplicate_slot") && gh.calls.length === 2, again);
   const st = await statusView({ store: s, now: T("2026-12-02T12:30:00Z"), tokenConfigured: true });
   const rows = st.jobs.filter((j) => j.workflow === "yakumo-guardian.yml");
@@ -166,8 +166,50 @@ for (const code of [401, 403, 404, 422]) {
   t("status: four yakumo-guardian rows, -12 last ok 12:17 and not late", rows.length === 4 && y12.at_utc === "12:17" && y12.last_ok_slot === "2026-12-02T12:17Z" && y12.late === false, rows);
 }
 
+{
+  // 0.3.3: the hourly line is "17,53 * * * *" (one line, two minutes). At :53 pending-mirror.yml and status-probe.yml
+  // every hour, and peer-head-anchor.yml at 02:53 UTC (its own schedule's time). Still 5 cron lines.
+  const pick = (id) => JOBS.find((j) => j.id === id);
+  const shape = (j) => [j.id, j.file, j.hour, j.minute, j.period_h, JSON.stringify(j.inputs(T("2026-12-04T02:53:00Z")))];
+  t("peer-head-anchor: peer-head-anchor.yml at 02:53 UTC, a day, inputs {}", JSON.stringify(shape(pick("peer-head-anchor"))) === JSON.stringify(["peer-head-anchor", "peer-head-anchor.yml", 2, 53, 24, "{}"]));
+  t("pending-mirror: pending-mirror.yml every hour at :53, inputs {}", JSON.stringify(shape(pick("pending-mirror"))) === JSON.stringify(["pending-mirror", "pending-mirror.yml", null, 53, 1, "{}"]));
+  t("status-probe: status-probe.yml every hour at :53, inputs {} (its input commit keeps its default false)", JSON.stringify(shape(pick("status-probe"))) === JSON.stringify(["status-probe", "status-probe.yml", null, 53, 1, "{}"]));
+  t("the hourly line fires at :17 and :53 only, 48 minutes a day, and there are still 5 cron lines", CRONS.length === 5 && CRONS[0] === "17,53 * * * *" && cronMinutes(CRONS[0]).length === 48 && cronMinutes(CRONS[0]).every((m) => m % 60 === 17 || m % 60 === 53));
+  t("no job at :53 other than these three; nothing new at :17", JOBS.filter((j) => j.minute === 53).map((j) => j.id).join() === "peer-head-anchor,pending-mirror,status-probe" && JOBS.filter((j) => j.minute === 17).length === 8);
+  t(":53 is outside the minutes 24 to 50 in which the deploy script may start, and off :17", JOBS.filter((j) => j.minute === 53).every((j) => j.minute > 50 && j.minute !== 17));
+  for (const [f, crons] of [["peer-head-anchor.yml", ['"53 2 * * *"', '"29 11 * * *"']], ["pending-mirror.yml", ['"23 * * * *"']], ["status-probe.yml", ['"23 * * * *"']]]) {
+    const y = readFileSync(path.join(REPO_ROOT, ".github", "workflows", f), "utf8");
+    t(f + ": GitHub's own schedule stays as the late fallback (" + crons.join(", ") + ")", crons.every((c) => y.includes("- cron: " + c)));
+  }
+  const s = memoryStore(), gh = fakeGitHub([204, 204, 204]);
+  const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T02:53:00Z"), now: T("2026-12-04T02:53:01Z"), doFetch: gh, sleep: noSleep });
+  t("02:53: peer-head-anchor, pending-mirror and status-probe dispatched, 3 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["peer-head-anchor:dispatched","pending-mirror:dispatched","status-probe:dispatched"]' && gh.calls.length === 3, r);
+  t("02:53: each to its workflow's dispatches, ref main, inputs {}", ["peer-head-anchor.yml", "pending-mirror.yml", "status-probe.yml"].every((f, i) => gh.calls[i].url === "https://api.github.com/repos/" + REPO + "/actions/workflows/" + f + "/dispatches" && gh.calls[i].init.body === '{"ref":"main","inputs":{}}'));
+  const again = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T02:53:00Z"), now: T("2026-12-04T02:53:20Z"), doFetch: gh, sleep: noSleep });
+  t("02:53 again: duplicate_slot for all three, no call", again.length === 3 && again.every((x) => x.result === "duplicate_slot") && gh.calls.length === 3, again);
+  const r3 = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T03:53:00Z"), now: T("2026-12-04T03:53:01Z"), doFetch: gh, sleep: noSleep });
+  t("03:53: pending-mirror and status-probe only, 2 calls", JSON.stringify(r3.map((x) => x.job)) === '["pending-mirror","status-probe"]' && gh.calls.length === 5, r3);
+  const r17 = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T04:17:00Z"), now: T("2026-12-04T04:17:01Z"), doFetch: gh, sleep: noSleep });
+  t("04:17 on the same line: jidec-stamp only, as before", JSON.stringify(r17.map((x) => x.job)) === '["jidec-stamp"]' && gh.calls.length === 6, r17);
+  const st = await statusView({ store: s, now: T("2026-12-04T04:30:00Z"), tokenConfigured: true });
+  const ph = st.jobs.find((j) => j.job === "peer-head-anchor"), pm = st.jobs.find((j) => j.job === "pending-mirror"), sp = st.jobs.find((j) => j.job === "status-probe");
+  t("status: peer-head-anchor at 02:53, last ok slot 02:53, not late", ph && ph.at_utc === "02:53" && ph.last_ok_slot === "2026-12-04T02:53Z" && ph.late === false, ph);
+  t("status: pending-mirror and status-probe every hour at :53, last ok slot 03:53, not late", pm && sp && pm.at_utc === "every hour:53" && sp.at_utc === "every hour:53" && pm.last_ok_slot === "2026-12-04T03:53Z" && sp.last_ok_slot === "2026-12-04T03:53Z" && !pm.late && !sp.late, [pm, sp]);
+  const stL = await statusView({ store: s, now: T("2026-12-04T05:54:00Z"), tokenConfigured: true });
+  t("status at 05:54 with no call since 03:53: pending-mirror and status-probe late (1 h + 1 h grace), peer-head-anchor not", stL.late_jobs.includes("pending-mirror") && stL.late_jobs.includes("status-probe") && !stL.late_jobs.includes("peer-head-anchor"), stL.late_jobs);
+  t("status: 16 jobs", st.jobs.length === 16 && new Set(JOBS.map((j) => j.id)).size === 16);
+}
+{
+  // 0.3.3: a 5xx on one :53 job does not stop the others; its retry is queued at +5 min from the slot
+  const s = memoryStore(), gh = fakeGitHub([204, 500, 500, 204]);
+  const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T02:53:00Z"), now: T("2026-12-04T02:53:05Z"), doFetch: gh, sleep: noSleep });
+  t("02:53 with pending-mirror answering 500, 500: peer-head-anchor and status-probe dispatched, pending-mirror failed and queued for 02:58", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["peer-head-anchor:dispatched","pending-mirror:failed","status-probe:dispatched"]' && r[1].retry_next === "2026-12-04T02:58:00.000Z" && s._alarm === T("2026-12-04T02:58:00Z") && gh.calls.length === 4, r);
+  const rr = await runRetries({ store: s, token: TOKEN, now: T("2026-12-04T02:58:00Z"), doFetch: gh });
+  t("02:58: the pending-mirror retry dispatched, 5 calls", rr.length === 1 && rr[0].job === "pending-mirror" && rr[0].result === "dispatched" && rr[0].retry === 1 && gh.calls.length === 5, rr);
+}
+
 // ---- the delayed retries at +5 and +15 min from the slot (0.3.0)
-const jidec = (s, gh, at, now) => runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T(at), now: T(now || at), doFetch: gh, sleep: noSleep });
+const jidec = (s, gh, at, now) => runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T(at), now: T(now || at), doFetch: gh, sleep: noSleep });
 {
   t("retry steps are +5 and +15 min", JSON.stringify(RETRY_AFTER_MIN) === "[5,15]");
   t("retryDue counts from the slot", retryDue(T("2026-11-04T11:17:00Z"), 1) === T("2026-11-04T11:22:00Z") && retryDue(T("2026-11-04T11:17:00Z"), 2) === T("2026-11-04T11:32:00Z"));
@@ -240,7 +282,7 @@ for (const code of [404, 401]) {
 {
   // two slots waiting at once: the alarm is at the earliest, each is called once at its own time
   const s = memoryStore(), gh = fakeGitHub([500, 500, 500, 500, 500, 500, 204, 204, 204]);
-  await runCron({ store: s, token: TOKEN, cron: "17 * * * *", scheduledTime: T("2026-11-04T03:17:00Z"), now: T("2026-11-04T03:17:00Z"), doFetch: gh, sleep: noSleep });
+  await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-11-04T03:17:00Z"), now: T("2026-11-04T03:17:00Z"), doFetch: gh, sleep: noSleep });
   t("03:17 both jobs fail: two items queued, alarm at 03:22", s._retries.size === 2 && s._alarm === T("2026-11-04T03:22:00Z") && gh.calls.length === 4);
   await runCron({ store: s, token: TOKEN, cron: "23 3 * * *", scheduledTime: T("2026-11-04T03:23:00Z"), now: T("2026-11-04T03:23:00Z"), doFetch: gh, sleep: noSleep });
   t("03:23 fails too: three items, alarm still 03:22", s._retries.size === 3 && s._alarm === T("2026-11-04T03:22:00Z"));
@@ -280,11 +322,11 @@ for (const code of [404, 401]) {
     const cron = CRONS.find((c) => cronMinutes(c).includes(m));
     await runCron({ store: s, token: TOKEN, cron, scheduledTime: ms, now: ms, doFetch: gh, sleep: noSleep });
   }
-  t("a whole day: 36 calls", gh.calls.length === 36, gh.calls.length);
+  t("a whole day: 85 calls", gh.calls.length === 85, gh.calls.length);
   const st = await statusView({ store: s, now: T("2026-11-05T23:30:00Z"), tokenConfigured: true });
   t("status after a whole day: nothing late, nothing failed", st.late_jobs.length === 0 && st.failed_in_view === 0 && st.version === VERSION, st.late_jobs);
   const st2 = await statusView({ store: s, now: T("2026-11-06T02:40:00Z"), tokenConfigured: true });
-  t("status at 02:40 the next day with no calls since: jidec-stamp (2 h), receipt-anchor (01:37 + 25 h) and yakumo-guardian-00 (00:17 + 25 h) late, the rest not yet", JSON.stringify(st2.late_jobs) === JSON.stringify(["jidec-stamp", "receipt-anchor", "yakumo-guardian-00"]), st2.late_jobs);
+  t("status at 02:40 the next day with no calls since: jidec-stamp (2 h), receipt-anchor (01:37 + 25 h), yakumo-guardian-00 (00:17 + 25 h), pending-mirror and status-probe (23:53 + 2 h) late; peer-head-anchor (02:53 + 25 h) not yet", JSON.stringify(st2.late_jobs) === JSON.stringify(["jidec-stamp", "receipt-anchor", "yakumo-guardian-00", "pending-mirror", "status-probe"]), st2.late_jobs);
   const res = await handleFetch({ request: new Request("https://x/status"), store: s, token: TOKEN, now: T("2026-11-05T23:30:00Z"), doFetch: gh });
   const body = await res.text();
   t("GET /status: 200 JSON, token_configured true, the token not in it", res.status === 200 && JSON.parse(body).token_configured === true && !body.includes(TOKEN));

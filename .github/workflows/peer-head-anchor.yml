@@ -17,6 +17,9 @@ name: peer head anchor
 # So there is a second schedule at 11:29 UTC, as a fallback only: a scheduled run first asks the Actions API whether this
 # workflow already has a successful run created today (UTC), by either schedule or by hand, and if so does nothing. The
 # job still runs at most once a day; a dispatch by hand always runs. Both times are outside the operator's quiet windows.
+# 2026-12-03 (later): workers/hs-cron-dispatch 0.3.3 (a Cloudflare cron) dispatches this at 02:53 UTC, the time of the
+# first schedule, as it does for the other time-bound workflows here. Both schedules below stay as late fallbacks; a
+# scheduled run does nothing once the day has a successful run.
 
 on:
   schedule:
