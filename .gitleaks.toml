@@ -63,10 +63,11 @@
 # (api.babyblueviper.com/ledger)を 2026-12-03T12:05:10Z に一度取った写しで、byte 通り。運営者が公開で配る検証の公開鍵
 # (verifier_pubkey、BIP-340 の x-only 公開鍵)と説明の文が、名前の key に反応する generic-api-key に当たる。鍵でも秘密でもない。
 # 写しは書き換えない物で、その 1 つの file だけ許す。core tests が横の .sha256(7fc577b8…)と byte を照らす。
-# 2026-12-04: tools/tsunagi/expected/yoriai-ee6069c/log-v1.json は、寄合(YORIAI、Yakumo Co., Ltd.)が公開リポで配る適合ベクタ
-# (vectors/log-v1.json、commit ee6069c1)の byte 通りの写し。receipts の "key" の欄(17 件)は、ベクタの署名の試験用の Ed25519 の
-# 公開鍵(同じ file の signatures.public_key と同じ値)で、本番の台帳の鍵でも秘密でもない。generic-api-key が名前の key に反応するので、
-# その 1 つの file だけ許す。写しは書き換えない物で、tools/tsunagi/yoriai_corpus.py が読むたびに sha256(7429c992…)を照らす。
+# 2026-12-04: 寄合(YORIAI、Yakumo Co., Ltd.)の公開の適合ベクタ(vectors/log-v1.json)の receipts の "key" の欄は、ベクタの署名の
+# 試験用の Ed25519 の公開鍵 A6EHv/POEL4…(同じ file の signatures.public_key と同じ値)で、寄合の本番の台帳の鍵とは別の値、秘密でもない。
+# generic-api-key が名前の key に反応する(tools/tsunagi/expected/yoriai-ee6069c/log-v1.json で 17 行)。寄合の番人(個人)の頼みで、
+# 写しの置き場でなく、この公開鍵の値だけを許す(寄合のベクタの新しい写しを置いても赤にならず、ほかの鍵は今までどおり止める)。
+# 寄合はベクタを変える時に先に声をかける。
 title = "horizon-shield gitleaks config"
 
 [extend]
@@ -85,6 +86,7 @@ regexes = [
   '''"witness_key":"[0-9a-f]{64}"''',
   '''"relying_keys\.json":\s*"[0-9a-f]{64}"''',
   '''AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==''',
+  '''A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=''',
 ]
 paths = [
   '''workers/hs-ledger/nenrin/task-delegation-bind-v0/t4_fixture\.json''',
@@ -107,5 +109,4 @@ paths = [
   '''data/furui-blind-07/(manifest\.json|canary\.jsonl|rule_flags\.jsonl|(day2/)?ai_[0-9a-z_]+\.jsonl|score_blind07\.py|recount_blind07\.py|tools/blind07_20261103/(b07_draw\.py|b07_day2\.py|CENSUS_blind07\.json|pg2/run/tmatch/scores_(86M|22M)\.jsonl)|tools/blind06_draw/manifest\.json)''',
   '''workers/hs-ledger/nenrin/witness-answer-v0/answers/keys/[a-z0-9.-]+/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json''',
   '''tools/peer_head/captures/invinoveritas_ledger_20261203T120510Z\.json''',
-  '''tools/tsunagi/expected/yoriai-ee6069c/log-v1\.json''',
 ]
