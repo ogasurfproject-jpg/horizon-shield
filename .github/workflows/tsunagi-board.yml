@@ -7,11 +7,17 @@
 #
 # A run of someone else's code that fails is written on the board as a failure, never hidden, and the workflow stays
 # green: the board is the finding. Only a broken board tool (the offline test fails, python crashes) is red.
+#
+# When: hs-cron-dispatch starts this workflow at 18:53 UTC (03:53 JST, 0.3.4), because GitHub starts schedules hours
+# late (12-02 at 15:17 UTC, 12-03 at 19:57 UTC, 12-04 not four hours after its time). GitHub's own schedule stays as a
+# late fallback at 20:41 UTC. A board is one step of every streak, so the day must have one: a scheduled run does nothing
+# when ops/tsunagi/board.json on main was measured less than TSUNAGI_FRESH_HOURS before. A run by workflow_dispatch (the
+# Worker, or a person) always runs.
 name: tsunagi-board
 
 on:
   schedule:
-    - cron: "41 18 * * *"     # every day 18:41 UTC (03:41 JST)
+    - cron: "41 20 * * *"     # the late fallback, 20:41 UTC (05:41 JST); the Worker starts it at 18:53 UTC
   workflow_dispatch:
 
 concurrency:
@@ -19,7 +25,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  decide:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.d.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /ops/tsunagi/board.json
+          sparse-checkout-cone-mode: false
+      - id: d
+        env:
+          EVENT: ${{ github.event_name }}
+          TSUNAGI_FRESH_HOURS: "20"
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os
+          run, why = "true", "a run by " + os.environ["EVENT"]
+          if os.environ["EVENT"] == "schedule":
+              try:
+                  at = json.load(open("ops/tsunagi/board.json", encoding="utf-8"))["measured_at"]
+                  age = (datetime.datetime.now(datetime.timezone.utc)
+                         - datetime.datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)).total_seconds() / 3600
+                  if age < float(os.environ["TSUNAGI_FRESH_HOURS"]):
+                      run, why = "false", "the board on main was measured %.1f h ago (%s): this scheduled run does nothing" % (age, at)
+                  else:
+                      why = "the board on main was measured %.1f h ago (%s): this scheduled run makes the day's board" % (age, at)
+              except (OSError, ValueError, KeyError) as e:
+                  why = "ops/tsunagi/board.json could not be read (%s): this scheduled run makes a board" % type(e).__name__
+          open(os.environ["GITHUB_OUTPUT"], "a").write("run=" + run + "\n")
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write("decide: " + why + "\n")
+          print(why)
+          PY
+
   run:
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
