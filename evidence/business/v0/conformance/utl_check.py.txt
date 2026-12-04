@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""UTL conformance check for HORIZON SHIELD evidence records (Universal Trust Layer v0).
+
+Anyone can run this against the published records and get the same verdicts as the publisher, or find where they differ.
+It does not import the publisher's code: it re-derives everything from the published bytes and the rules below.
+
+  python3 -I utl_check.py.txt https://shield.the-horizons-innovation.com/evidence/business/ [--today YYYY-MM-DD]
+  python3 -I utl_check.py.txt ./evidence/business                # a local copy of the same files
+  python3 -I utl_check.py.txt --selftest                           # runs vectors.json next to this file
+
+The site publishes this file as v0/conformance/utl_check.py.txt, because the site does not serve .py files. The bytes are
+the Python source: save it under any name and run it with python3.
+
+Rules (each failure is printed with the file it is about):
+  R1  index.json has schema hs-evidence-index-v0.
+  R2  every record file's name is the SHA-256 of its bytes, the page names the same SHA-256, and the bytes are canonical
+      (UTF-8 JSON, keys sorted, no spaces, non-ASCII escaped), so the hash is reproducible.
+  R3  the record has the fields of hs-evidence-record-v0 and nothing else at the top; the issuer is named with a valid
+      JP corporate number (check digit) and a host name.
+  R4  every claim on the page matches the record, and the state shown is the written state, except that a verified
+      claim checked more than max_age_days before the page's computed_on day is shown as stale.
+  R5  the five properties of every claim are recomputed from the claim, the state and the source URL host:
+      source_kind is public_registry (host in registry_hosts of discover.json), self (the record's own domain, with or
+      without www.), issuer (the issuer's domain), third_party, or none (no source URL).
+      observed = the source has fetched_at; claimed = state is declared;
+      independently_corroborated = state is verified and source_kind is public_registry or third_party;
+      substantively_verified = state is verified and source_kind is public_registry;
+      cryptographically_valid = not_applicable (v0 records are not signed).
+  R6  every page discloses ranking none, paid placement none, and that membership does not change states.
+  R7  every business on an area page has a current record, and the list is in reading order (kana of the registered
+      name, else the name), not ranked.
+  R8  every superseded record is kept, hashes to its name, names the same subject as its replacement, and its chain
+      ends at a current record.
+  R9  discover.json lists only endpoints that exist and names the same issuer as the issuer's record.
+  R10 every file in MANIFEST.json hashes to the value listed.
+Standard library only. Network: GET of the given base URL and the URLs it names, nothing else.
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+import urllib.request
+from datetime import date
+
+UA = "utl-check/0.5 (+https://shield.the-horizons-innovation.com/evidence/business/v0/discover.json)"
+TOP_REQUIRED = ("schema", "subject", "claims", "not_established", "made_at", "made_by", "max_age_days")
+TOP_OPTIONAL = ("record_kind", "issuer", "supersedes")
+HOST_RE = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+
+
+def canonical(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+
+
+def check_digit_ok(n):
+    if not (isinstance(n, str) and len(n) == 13 and n.isdigit()):
+        return False
+    s = sum(int(ch) * (1 if i % 2 == 0 else 2) for i, ch in enumerate(reversed(n[1:])))
+    return int(n[0]) == 9 - (s % 9)
+
+
+def host_of(url):
+    return re.sub(r"^https?://", "", str(url).lower()).split("/")[0].split(":")[0]
+
+
+def bare(h):
+    h = (h or "").lower().rstrip(".")
+    return h[4:] if h.startswith("www.") else h
+
+
+def state_now(claim, max_age_days, today):
+    st = claim["state"]
+    if st == "verified" and (today - date.fromisoformat(claim["checked_at"][:10])).days > max_age_days:
+        return "stale"
+    return st
+
+
+def properties(claim, state, record, registry_hosts):
+    src = claim.get("source") or {}
+    url = src.get("url")
+    if not url:
+        kind = "none"
+    else:
+        h = host_of(url)
+        own = (record.get("subject") or {}).get("keys", {}).get("domain")
+        iss = (record.get("issuer") or {}).get("domain")
+        if h in registry_hosts:
+            kind = "public_registry"
+        elif own and bare(h) == bare(own):
+            kind = "self"
+        elif iss and bare(h) == bare(iss):
+            kind = "issuer"
+        else:
+            kind = "third_party"
+    return {"observed": bool(src.get("fetched_at")), "claimed": state == "declared", "source_kind": kind,
+            "independently_corroborated": state == "verified" and kind in ("public_registry", "third_party"),
+            "substantively_verified": state == "verified" and kind == "public_registry",
+            "cryptographically_valid": "not_applicable"}
+
+
+def identity(record):
+    k = record["subject"]["keys"]
+    return ("jp-cn", k["jp_corporate_number"]) if k.get("jp_corporate_number") else ("name", record["subject"]["name"])
+
+
+def record_shape(record):
+    """R3: problems with the record's shape (empty list when fine)."""
+    out = []
+    for k in TOP_REQUIRED:
+        if k not in record:
+            out.append("missing %s" % k)
+    extra = set(record) - set(TOP_REQUIRED) - set(TOP_OPTIONAL)
+    if extra:
+        out.append("unknown top-level fields %s" % sorted(extra))
+    if record.get("schema") != "hs-evidence-record-v0":
+        out.append("schema is not hs-evidence-record-v0")
+    iss = record.get("issuer")
+    if not isinstance(iss, dict) or set(iss) != {"name", "jp_corporate_number", "domain"}:
+        out.append("issuer must name exactly name, jp_corporate_number and domain")
+    else:
+        if not check_digit_ok(iss["jp_corporate_number"]):
+            out.append("issuer corporate number fails its check digit")
+        if not HOST_RE.match(str(iss["domain"])):
+            out.append("issuer domain is not a host name")
+    cn = (record.get("subject") or {}).get("keys", {}).get("jp_corporate_number")
+    if cn is not None and not check_digit_ok(cn):
+        out.append("subject corporate number fails its check digit")
+    if "supersedes" in record and not re.fullmatch(r"[0-9a-f]{64}", str(record["supersedes"])):
+        out.append("supersedes is not a sha256")
+    return out
+
+
+class Source:
+    """The package, as a local directory or a base URL. Paths are relative to the evidence/business/ root."""
+
+    def __init__(self, base):
+        self.local = not re.match(r"^https?://", base)
+        self.base = base if self.local else (base if base.endswith("/") else base + "/")
+        self.site_base = None
+
+    def rel(self, url):
+        if self.site_base and url.startswith(self.site_base):
+            return url[len(self.site_base):]
+        return url
+
+    def get(self, rel):
+        if self.local:
+            with open(os.path.join(self.base, rel), "rb") as fh:
+                return fh.read()
+        req = urllib.request.Request(self.base + rel, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read()
+
+    def json(self, rel):
+        return json.loads(self.get(rel).decode("utf-8"))
+
+
+def run(base, today=None):
+    src = Source(base)
+    fails, notes = [], []
+
+    def fail(rule, what, why):
+        fails.append("FAIL %s %s: %s" % (rule, what, why))
+
+    idx = src.json("index.json")
+    if idx.get("schema") != "hs-evidence-index-v0":
+        fail("R1", "index.json", "schema is %r" % idx.get("schema"))
+    disc = src.json("v0/discover.json")
+    registry_hosts = tuple(disc.get("registry_hosts") or ())
+    if not registry_hosts:
+        fail("R9", "v0/discover.json", "registry_hosts is missing")
+    first = idx["entities"][0]["url"] if idx.get("entities") else ""
+    src.site_base = first[:first.index("/c/") + 1] if "/c/" in first else None
+    current, records = {}, {}
+    for e in idx.get("entities", []):
+        what = e.get("entity_id")
+        page = src.json(src.rel(e["json"]))
+        sha = page.get("record_sha256")
+        if sha != e.get("record_sha256"):
+            fail("R2", what, "index and page name different records")
+        b = src.get(src.rel(page["record_url"]))
+        if hashlib.sha256(b).hexdigest() != sha or not page["record_url"].endswith("/%s.json" % sha):
+            fail("R2", what, "record bytes do not hash to the name")
+        rec = json.loads(b.decode("utf-8"))
+        if canonical(rec) != b:
+            fail("R2", what, "record bytes are not canonical")
+        for p in record_shape(rec):
+            fail("R3", what, p)
+        current[sha] = rec
+        records[sha] = rec
+        day = date.fromisoformat(today) if today else date.fromisoformat(page["computed_on"])
+        pc, rc = page.get("claims", []), rec.get("claims", [])
+        if [c.get("id") for c in pc] != [c.get("id") for c in rc]:
+            fail("R4", what, "the page's claims are not the record's claims")
+            continue
+        for c, r in zip(pc, rc):
+            for k in ("claim", "checked_at", "source"):
+                if c.get(k) != r.get(k):
+                    fail("R4", "%s/%s" % (what, r["id"]), "%s differs from the record" % k)
+            if c.get("written") != r["state"]:
+                fail("R4", "%s/%s" % (what, r["id"]), "written state differs from the record")
+            want = state_now(r, rec["max_age_days"], date.fromisoformat(page["computed_on"]))
+            if c.get("state_now") != want:
+                fail("R4", "%s/%s" % (what, r["id"]), "state shown %r, rules give %r" % (c.get("state_now"), want))
+            got = {k: v for k, v in (c.get("properties") or {}).items() if k != "cryptographic_note"}
+            if got != properties(r, want, rec, registry_hosts):
+                fail("R5", "%s/%s" % (what, r["id"]), "properties differ from the rules")
+            if today:
+                later = state_now(r, rec["max_age_days"], day)
+                if later != want:
+                    notes.append("NOTE %s/%s: on %s the state would be %s" % (what, r["id"], today, later))
+        d = page.get("disclosure") or {}
+        if d.get("ranking") != "none" or d.get("paid_placement") != "none" or d.get("membership_changes_states") is not False:
+            fail("R6", what, "disclosure is missing or says otherwise")
+    for a in idx.get("areas", []):
+        ap = src.json(src.rel(a["url"]) + "index.json")
+        readings = []
+        for it in ap.get("items", []):
+            r = current.get(it.get("record_sha256"))
+            if r is None:
+                fail("R7", a["url"], "an item has no current record")
+                continue
+            reg = next((c for c in r["claims"] if c["id"] == "registered_company"), None)
+            readings.append(((reg or {}).get("value") or {}).get("kana") or r["subject"]["name"])
+        if readings != sorted(readings):
+            fail("R7", a["url"], "items are not in reading order")
+    sup = src.json("records/superseded.json").get("superseded_by", {})
+    for old, new in sup.items():
+        try:
+            b = src.get("records/%s.json" % old)
+        except Exception:
+            fail("R8", old[:16], "superseded record is not kept")
+            continue
+        if hashlib.sha256(b).hexdigest() != old:
+            fail("R8", old[:16], "superseded record does not hash to its name")
+            continue
+        orec = json.loads(b.decode("utf-8"))
+        cur, hops = new, 0
+        while cur in sup and hops < 64:
+            cur, hops = sup[cur], hops + 1
+        if cur not in current:
+            fail("R8", old[:16], "the chain does not end at a current record")
+        elif identity(orec) != identity(current[cur]):
+            fail("R8", old[:16], "superseded record names another subject")
+    for ep in disc.get("endpoints", []):
+        if "{" in ep.get("url", ""):
+            continue
+        try:
+            src.get(src.rel(ep["url"]))
+        except Exception:
+            fail("R9", ep["url"], "listed endpoint does not exist")
+    iss = disc.get("issuer") or {}
+    irec = next((r for r in current.values() if r.get("record_kind") == "issuer"), None)
+    if irec is None or irec["subject"]["keys"].get("jp_corporate_number") != iss.get("jp_corporate_number"):
+        fail("R9", "v0/discover.json", "issuer differs from the issuer's record")
+    try:
+        man = src.json("MANIFEST.json").get("files", {})
+    except Exception:
+        man = None
+        notes.append("NOTE MANIFEST.json not found; R10 not checked")
+    for k, v in (man or {}).items():
+        relk = k.split("evidence/business/", 1)[-1]
+        try:
+            if hashlib.sha256(src.get(relk)).hexdigest() != v:
+                fail("R10", relk, "bytes differ from MANIFEST.json")
+        except Exception:
+            fail("R10", relk, "listed file is missing")
+    return {"entities": len(current), "areas": len(idx.get("areas", [])), "superseded": len(sup), "fails": fails, "notes": notes}
+
+
+def selftest():
+    here = os.path.dirname(os.path.abspath(__file__))
+    vec = json.load(open(os.path.join(here, "vectors.json"), encoding="utf-8"))
+    n = ok = 0
+    for v in vec["vectors"]:
+        n += 1
+        i, x = v["input"], v["expect"]
+        if v["kind"] == "canonical":
+            b = canonical(i["record"])
+            good = hashlib.sha256(b).hexdigest() == x["sha256"] and (i.get("bytes") is None or (i["bytes"].encode("utf-8") == b) == x["bytes_are_canonical"])
+        elif v["kind"] == "state":
+            good = state_now(i["claim"], i["max_age_days"], date.fromisoformat(i["today"])) == x["state_now"]
+        elif v["kind"] == "properties":
+            good = properties(i["claim"], i["state_now"], i["record"], tuple(i["registry_hosts"])) == x["properties"]
+        elif v["kind"] == "shape":
+            good = (record_shape(i["record"]) == []) == x["ok"]
+        elif v["kind"] == "check_digit":
+            good = check_digit_ok(i["number"]) == x["ok"]
+        else:
+            good = False
+        ok += bool(good)
+        if not good:
+            print("FAIL vector", v["id"])
+    print("vectors %d / %d" % (ok, n))
+    print("UTL_SELFTEST_OK" if ok == n else "UTL_SELFTEST_NG")
+    return 0 if ok == n else 1
+
+
+def main(argv):
+    if argv == ["--selftest"]:
+        return selftest()
+    if not argv:
+        print(__doc__)
+        return 2
+    today = argv[argv.index("--today") + 1] if "--today" in argv else None
+    res = run(argv[0], today)
+    for line in res["fails"] + res["notes"]:
+        print(line)
+    print("checked %d records, %d area pages, %d superseded" % (res["entities"], res["areas"], res["superseded"]))
+    print("UTL_CONFORMANCE_OK" if not res["fails"] else "UTL_CONFORMANCE_NG %d" % len(res["fails"]))
+    return 0 if not res["fails"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

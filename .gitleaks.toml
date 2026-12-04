@@ -72,6 +72,9 @@
 # token と key に反応する。当たるのは公開の値 3 つだけで、どれも鍵でも秘密でもない: Base の USDC の contract の番地、この受領の
 # decision_ref(sha256 の値で、EIP-3009 の nonce と idempotency_key に入る)、invinoveritas が公開する検証の公開鍵(BIP-340 の
 # x-only、keys/governance-pubkey.json の値)。写しの置き場でなく、この 3 つの値だけを許す。
+# 2026-12-05: 証拠票の一式(evidence/business/)の MANIFEST.json は、一式の各 file の sha256 を file の名ごとに持つ。
+# v0/openapi.json の行は、generic-api-key が名前の api(openapi)に反応する。値は file の digest で、鍵でも秘密でもない。
+# その行の形(名と 64 桁の 16 進)だけを許す。
 title = "horizon-shield gitleaks config"
 
 [extend]
@@ -94,6 +97,7 @@ regexes = [
   '''0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913''',
   '''d3ad39bee8b10b789be0a9e2c1e7c996e7ab4ba8ad7030167d42d35d145149fe''',
   '''6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7''',
+  '''"evidence/business/v0/openapi\.json":\s*"[0-9a-f]{64}"''',
 ]
 paths = [
   '''workers/hs-ledger/nenrin/task-delegation-bind-v0/t4_fixture\.json''',

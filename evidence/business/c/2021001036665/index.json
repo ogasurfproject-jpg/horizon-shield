@@ -1,0 +1,175 @@
+{
+ "claims": [
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "法人として登記され、法人番号が指定されている",
+   "how_to_recheck": "法人番号公表サイトで 2021001036665 を引き、商号と所在地を見る",
+   "id": "registered_company",
+   "note": null,
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国税庁 法人番号公表サイト",
+    "url": "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=2021001036665"
+   },
+   "state_now": "verified",
+   "value": {
+    "address": "神奈川県平塚市大神9丁目4番7号",
+    "kana": "ショウナンサッシ",
+    "name": "湘南サッシ株式会社"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "建設業の許可を持つ",
+   "how_to_recheck": "建設業者の検索で、本店、神奈川県、業種 ガ(一般)、営業所キーワード「平塚市」(2026-12-02 は 47 社)",
+   "id": "construction_license",
+   "note": "業種はガラス工事業(一般)で引いて出た事だけを書いた。ほかの業種と有効期間は詳細の頁で照らす(次の版)",
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+    "url": "https://etsuran2.mlit.go.jp/TAKKEN/kensetuKensaku.do?outPutKbn=1"
+   },
+   "state_now": "verified",
+   "value": {
+    "authority": "神奈川県知事",
+    "kind": "一般建設業",
+    "number": "第020213号",
+    "office": "神奈川県平塚市大神9-4-7",
+    "office_city": "平塚市",
+    "trades": [
+     "ガラス工事業"
+    ]
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "国税庁と国交省の記録は同じ会社を指す",
+   "how_to_recheck": "商号と所在地を 2 つの記録で見比べる",
+   "id": "same_company",
+   "note": "商号と所在地(平塚市大神9-4-7)が 2 つの記録で同じ。同じ名を含む会社がほかに 3 社(横須賀市、横浜市)在るので、所在地で取り違えない",
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国税庁 法人番号公表サイト、国土交通省 建設業者・宅建業者等企業情報検索システム",
+    "url": "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=2021001036665"
+   },
+   "state_now": "verified",
+   "value": {
+    "mlit": "神奈川県平塚市大神9-4-7",
+    "nta": "神奈川県平塚市大神9丁目4番7号"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "窓のメーカー(YKK AP)の店の頁が、MADOショップ平塚大神店を、この会社の登記と許可と同じ所在地で載せる",
+   "how_to_recheck": "MADOショップの平塚大神店の頁で、店舗所在地を読み、国税庁と国交省の所在地(大神9-4-7)と見比べる",
+   "id": "partner_directory",
+   "note": "頁は運営会社の名を載せていない(2026-12-02)。所在地が同じ事までで、店とこの会社が同じである事は示さない。YKK AP と店は別の法人(店の頁にそう書いてある)",
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "third_party",
+    "substantively_verified": false
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "YKK AP株式会社 MADOショップの店の頁",
+    "url": "https://hiratsuka-okami.madoshop.jp/shop/index/"
+   },
+   "state_now": "verified",
+   "value": {
+    "address": "神奈川県平塚市大神9-4-7",
+    "page": "https://hiratsuka-okami.madoshop.jp/shop/index/",
+    "shop": "MADOショップ平塚大神店"
+   },
+   "written": "verified"
+  }
+ ],
+ "computed_on": "2026-12-05",
+ "counts": {
+  "declared": 0,
+  "mismatch": 0,
+  "stale": 0,
+  "unverified": 0,
+  "verified": 4
+ },
+ "disclosure": {
+  "absence": "票が無い事、申告、見つからなかった事は、悪いという意味ではない",
+  "conflict_of_interest": "この会社は Yakumo の加盟店ではない(Yakumo の名簿に無い)。加盟していない会社も同じ決まりで照らした",
+  "membership_changes_states": false,
+  "paid_placement": "none",
+  "ranking": "none"
+ },
+ "entity_id": "jp-cn:2021001036665",
+ "history": [],
+ "how_to_verify": [
+  "record_url の bytes を取り、sha256 を計る。record_sha256(とファイルの名)と同じなら、出した票のまま",
+  "主張ごとに source.url を開き、value と同じかを見る(how_to_recheck の手順)",
+  "照らした日(checked_at)から 90 日を過ぎた確認済みは、古い(stale)として読む",
+  "発行者は issuer の法人番号を国税庁で引き、issuer.domain のトップの構造化データが同じ番号を名乗るかを見る"
+ ],
+ "ids": [
+  "jp-cn:2021001036665",
+  "jp-license:神奈川県知事許可 第020213号"
+ ],
+ "issuer": {
+  "domain": "shield.the-horizons-innovation.com",
+  "jp_corporate_number": "7021001075279",
+  "name": "The HORIZ音s株式会社"
+ },
+ "json": "https://shield.the-horizons-innovation.com/evidence/business/c/2021001036665/index.json",
+ "jurisdiction": "JP",
+ "kind": "business",
+ "name": "湘南サッシ株式会社",
+ "not_established": [
+  "工事の質、安全、仕上がり、対応の良さ",
+  "これからの見積もりが適正であること",
+  "記録の中身が事実であること(公の記録と署名は、誰が何をいつ記録したかを示す)",
+  "未確認と申告は、悪いという意味ではない",
+  "推薦でも順位でもない。比べて決めるのは読む人と AI"
+ ],
+ "record_sha256": "fe79591e2d18c48079ce8a6b5a5e6ea4b3bfb547a7b970b76a2beda41b1416b6",
+ "record_url": "https://shield.the-horizons-innovation.com/evidence/business/records/fe79591e2d18c48079ce8a6b5a5e6ea4b3bfb547a7b970b76a2beda41b1416b6.json",
+ "schema": "hs-evidence-page-v0",
+ "supersedes": null,
+ "updated": "2026-12-02",
+ "url": "https://shield.the-horizons-innovation.com/evidence/business/c/2021001036665/",
+ "version": "0.5.0",
+ "yakumo_member": null
+}
