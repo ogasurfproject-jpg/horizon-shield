@@ -56,6 +56,11 @@ Every verdicts file carries the readings it was made with.
 When -07 is published, dr_check is changed only where the text changes, as it was for -05 and -06, and its version
 goes up.
 
+## Later versions
+
+- `0.2/`: dr_check 0.2.1, the reader of -11 (617 vectors).
+- `0.4/`: dr_check 0.4.0, the reader of -13 and -14 (661 vectors), with the frozen 0.3.0 for -13 beside it.
+
 ## License
 
 MIT, see `LICENSE`.
