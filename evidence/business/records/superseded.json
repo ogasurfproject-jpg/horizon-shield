@@ -1,0 +1,5 @@
+{
+ "note": "古い票の sha256 から、それを替えた票の sha256 へ。古い票の bytes は records/ に残す",
+ "schema": "hs-evidence-superseded-v0",
+ "superseded_by": {}
+}

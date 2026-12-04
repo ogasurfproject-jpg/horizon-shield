@@ -1,0 +1,153 @@
+{
+ "claims": [
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "法人として登記され、法人番号が指定されている",
+   "how_to_recheck": "法人番号公表サイトで 7021001075279 を引き、商号と所在地を見る(商号は全角で Ｔｈｅ　ＨＯＲＩＺ音ｓ株式会社)",
+   "id": "registered_company",
+   "note": null,
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02T12:45:00Z",
+    "publisher": "国税庁 法人番号公表サイト",
+    "url": "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=7021001075279"
+   },
+   "state_now": "verified",
+   "value": {
+    "address": "東京都港区南青山2丁目2-15 ウィン青山942",
+    "kana": "ザホライズン",
+    "name": "The HORIZ音s株式会社"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "shield.the-horizons-innovation.com のトップの構造化データが、法人番号 7021001075279 を名乗っている",
+   "how_to_recheck": "トップを取り、evidence_record.py binding で照らす(構造化データの iso6523Code か、propertyID が法人番号の identifier)",
+   "id": "domain_declares_corporate_number",
+   "note": "domain の持ち主がこの番号を名乗っている事まで。持ち主が法人そのものである事は、この主張だけでは示さない",
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": true,
+    "source_kind": "self",
+    "substantively_verified": false
+   },
+   "source": {
+    "fetched_at": "2026-12-02T12:53:22Z",
+    "publisher": "shield.the-horizons-innovation.com(発行者自身の頁)",
+    "url": "https://shield.the-horizons-innovation.com/"
+   },
+   "state_now": "verified",
+   "value": {
+    "iso6523Code": "0188:7021001075279",
+    "page_bytes": 42290,
+    "page_bytes_sha256": "8c4b729ce535d9d08f408d413641ceb6f136e2192f905d02ca099549e8df513b"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "The HORIZ音s株式会社(自身の言葉)",
+   "claim": "HORIZON SHIELD と Yakumo(検証済み加盟店の名簿)を運営し、この票を出す",
+   "how_to_recheck": "shield.the-horizons-innovation.com の運営者の表記と、Yakumo の頁の運営者の表記を見る",
+   "id": "operates",
+   "note": null,
+   "properties": {
+    "claimed": true,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": false,
+    "source_kind": "none",
+    "substantively_verified": false
+   },
+   "source": null,
+   "state_now": "declared",
+   "value": null,
+   "written": "declared"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "The HORIZ音s株式会社(自身の言葉)",
+   "claim": "Yakumo の運営者なので、加盟店の票では第三者ではない。加盟店の KIRA 診断は自身の診断(declared)として書く",
+   "how_to_recheck": "加盟店の票の yakumo_kira_audit の checked_by と note を見る",
+   "id": "interest",
+   "note": null,
+   "properties": {
+    "claimed": true,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": false,
+    "source_kind": "none",
+    "substantively_verified": false
+   },
+   "source": null,
+   "state_now": "declared",
+   "value": null,
+   "written": "declared"
+  }
+ ],
+ "computed_on": "2026-12-05",
+ "counts": {
+  "declared": 2,
+  "mismatch": 0,
+  "stale": 0,
+  "unverified": 0,
+  "verified": 2
+ },
+ "disclosure": {
+  "absence": "票が無い事、申告、見つからなかった事は、悪いという意味ではない",
+  "conflict_of_interest": "発行者自身の票。確認済みにしたのは、国税庁の記録と、発行者の domain の頁の照らしだけ",
+  "membership_changes_states": false,
+  "paid_placement": "none",
+  "ranking": "none"
+ },
+ "entity_id": "jp-cn:7021001075279",
+ "history": [],
+ "how_to_verify": [
+  "record_url の bytes を取り、sha256 を計る。record_sha256(とファイルの名)と同じなら、出した票のまま",
+  "主張ごとに source.url を開き、value と同じかを見る(how_to_recheck の手順)",
+  "照らした日(checked_at)から 90 日を過ぎた確認済みは、古い(stale)として読む",
+  "発行者は issuer の法人番号を国税庁で引き、issuer.domain のトップの構造化データが同じ番号を名乗るかを見る"
+ ],
+ "ids": [
+  "jp-cn:7021001075279",
+  "domain:shield.the-horizons-innovation.com"
+ ],
+ "issuer": {
+  "domain": "shield.the-horizons-innovation.com",
+  "jp_corporate_number": "7021001075279",
+  "name": "The HORIZ音s株式会社"
+ },
+ "json": "https://shield.the-horizons-innovation.com/evidence/business/c/7021001075279/index.json",
+ "jurisdiction": "JP",
+ "kind": "issuer",
+ "name": "The HORIZ音s株式会社",
+ "not_established": [
+  "発行者の票は、票を誰が出したかを示すだけで、票の中身が正しい事は示さない",
+  "domain が名乗る番号と国税庁の記録を並べただけで、domain の持ち主が法人そのものである事は示さない",
+  "推薦でも順位でもない。発行者自身にも同じ決まりを当てる"
+ ],
+ "record_sha256": "f6e092d3a9d1a77a7a7bdde878ffbdc86c473d484ee0d129497039bf8e257feb",
+ "record_url": "https://shield.the-horizons-innovation.com/evidence/business/records/f6e092d3a9d1a77a7a7bdde878ffbdc86c473d484ee0d129497039bf8e257feb.json",
+ "schema": "hs-evidence-page-v0",
+ "supersedes": null,
+ "updated": "2026-12-02",
+ "url": "https://shield.the-horizons-innovation.com/evidence/business/c/7021001075279/",
+ "version": "0.5.0",
+ "yakumo_member": null
+}

@@ -1,0 +1,316 @@
+{
+ "area": "平塚市",
+ "computed_on": "2026-12-05",
+ "items": [
+  {
+   "claims": [
+    {
+     "checked_at": "2026-12-02",
+     "claim": "法人として登記され、法人番号が指定されている",
+     "id": "registered_company",
+     "source": "国税庁 法人番号公表サイト",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "建設業の許可を持つ",
+     "id": "construction_license",
+     "source": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "unverified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "ishimaru-sasshi.com の会社概要の頁が、この会社を載せる",
+     "id": "site_names_company",
+     "source": "ishimaru-sasshi.com(本人の頁)",
+     "state_now": "declared"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "ishimaru-sasshi.com のトップ頁の構造化データが、この法人番号を名乗っている",
+     "id": "domain_declares_corporate_number",
+     "source": "ishimaru-sasshi.com(本人の頁)",
+     "state_now": "unverified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "対応地域は平塚市と茅ヶ崎市、工事は窓、玄関ドア、網戸ほか(自社サイトの掲示)",
+     "id": "areas_and_works",
+     "source": "ishimaru-sasshi.com(本人の頁)",
+     "state_now": "declared"
+    }
+   ],
+   "entity_url": "https://shield.the-horizons-innovation.com/evidence/business/c/5021002061255/",
+   "matched_by": {
+    "窓": [
+     "area: declared",
+     "work: declared"
+    ]
+   },
+   "name": "有限会社石丸サッシ建材",
+   "record_sha256": "b1c8719094eb5bc2697ff3c39ef447dca6bc193aa90cfb2f5ead1237175fdd2b",
+   "yakumo_member": null
+  },
+  {
+   "claims": [
+    {
+     "checked_at": "2026-12-02",
+     "claim": "法人として登記され、法人番号が指定されている",
+     "id": "registered_company",
+     "source": "国税庁 法人番号公表サイト",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "建設業の許可を持つ",
+     "id": "construction_license",
+     "source": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "国税庁と国交省の記録は同じ会社を指す",
+     "id": "same_company",
+     "source": "国税庁 法人番号公表サイト、国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "窓のメーカー(YKK AP)の店の頁が、MADOショップ平塚真土店をこの会社の店として載せる",
+     "id": "partner_directory",
+     "source": "YKK AP株式会社 MADOショップの店の頁",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "kobayashikenso.co.jp の会社案内の頁が、この会社を運営会社として載せる",
+     "id": "site_names_company",
+     "source": "kobayashikenso.co.jp(本人の頁)",
+     "state_now": "declared"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "kobayashikenso.co.jp のトップ頁の構造化データが、この法人番号を名乗っている",
+     "id": "domain_declares_corporate_number",
+     "source": "kobayashikenso.co.jp(本人の頁)",
+     "state_now": "unverified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "対応地域は平塚市、工事は窓、サッシ、玄関、ガラス、網戸ほか(自社サイトの掲示)",
+     "id": "areas_and_works",
+     "source": "kobayashikenso.co.jp(本人の頁)",
+     "state_now": "declared"
+    }
+   ],
+   "entity_url": "https://shield.the-horizons-innovation.com/evidence/business/c/4021001036498/",
+   "matched_by": {
+    "窓": [
+     "area: declared",
+     "work: declared"
+    ]
+   },
+   "name": "株式会社小林建窓",
+   "record_sha256": "9ea0ea98ed36cca4c04e71e192f0b6fc475b370666f93dc086448f35d495fd2b",
+   "yakumo_member": null
+  },
+  {
+   "claims": [
+    {
+     "checked_at": "2026-12-02",
+     "claim": "法人として登記され、法人番号が指定されている",
+     "id": "registered_company",
+     "source": "国税庁 法人番号公表サイト",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "建設業の許可を持つ",
+     "id": "construction_license",
+     "source": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "国税庁と国交省の記録は同じ会社を指す",
+     "id": "same_company",
+     "source": "国税庁 法人番号公表サイト、国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "窓のメーカー(YKK AP)の店の頁が、MADOショップ平塚大神店を、この会社の登記と許可と同じ所在地で載せる",
+     "id": "partner_directory",
+     "source": "YKK AP株式会社 MADOショップの店の頁",
+     "state_now": "verified"
+    }
+   ],
+   "entity_url": "https://shield.the-horizons-innovation.com/evidence/business/c/2021001036665/",
+   "matched_by": {
+    "窓": [
+     "area: licensed office",
+     "work: licensed trade"
+    ]
+   },
+   "name": "湘南サッシ株式会社",
+   "record_sha256": "fe79591e2d18c48079ce8a6b5a5e6ea4b3bfb547a7b970b76a2beda41b1416b6",
+   "yakumo_member": null
+  },
+  {
+   "claims": [
+    {
+     "checked_at": "2026-12-02",
+     "claim": "法人として登記され、法人番号が指定されている",
+     "id": "registered_company",
+     "source": "国税庁 法人番号公表サイト",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "建設業の許可を持つ",
+     "id": "construction_license",
+     "source": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "国税庁と国交省の記録は同じ会社を指す",
+     "id": "same_company",
+     "source": "国税庁 法人番号公表サイト、国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "業者の紹介の頁(e-業者)が、この会社を平塚市の網戸の業者として、許可の主たる営業所と同じ所在地で載せる",
+     "id": "directory_listing",
+     "source": "e-業者(業者の紹介の頁)",
+     "state_now": "verified"
+    }
+   ],
+   "entity_url": "https://shield.the-horizons-innovation.com/evidence/business/c/8021001036809/",
+   "matched_by": {
+    "窓": [
+     "area: licensed office",
+     "work: licensed trade"
+    ]
+   },
+   "name": "株式会社新堀建材トーヨー住器",
+   "record_sha256": "439a0f2b585644a559dc155b2833743ddd02d0e0f20e8fa8f2a0c81a4e88cc35",
+   "yakumo_member": null
+  },
+  {
+   "claims": [
+    {
+     "checked_at": "2026-12-02",
+     "claim": "法人として登記され、法人番号が指定されている",
+     "id": "registered_company",
+     "source": "国税庁 法人番号公表サイト",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "建設業の許可を持つ",
+     "id": "construction_license",
+     "source": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "国税庁と国交省の記録は同じ会社を指す",
+     "id": "same_company",
+     "source": "国税庁 法人番号公表サイト、国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    }
+   ],
+   "entity_url": "https://shield.the-horizons-innovation.com/evidence/business/c/2021001037168/",
+   "matched_by": {
+    "窓": [
+     "area: licensed office",
+     "work: licensed trade"
+    ]
+   },
+   "name": "株式会社中尾住器",
+   "record_sha256": "bb561370fdecef0d12597baa753a9acc1354a1037970366d6d60fc1da9b20370",
+   "yakumo_member": null
+  },
+  {
+   "claims": [
+    {
+     "checked_at": "2026-12-02",
+     "claim": "法人として登記され、法人番号が指定されている",
+     "id": "registered_company",
+     "source": "国税庁 法人番号公表サイト",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "建設業の許可を持つ",
+     "id": "construction_license",
+     "source": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "Yakumo の名簿の No.002 と、国税庁と国交省の記録は同じ会社を指す",
+     "id": "same_company",
+     "source": "国税庁 法人番号公表サイト、国土交通省 建設業者・宅建業者等企業情報検索システム",
+     "state_now": "verified"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "Yakumo の KIRA 適正診断を通った(実際の見積 5 本、適正度 98、誠実度 A、赤旗 0)",
+     "id": "yakumo_kira_audit",
+     "source": "HORIZON SHIELD Yakumo の検証の記録(発行者自身の記録、OpenTimestamps の時刻の証明つき)",
+     "state_now": "declared"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "対応地域は平塚市ほか湘南と県央、工事は窓、玄関、ガラス、網戸、エクステリア",
+     "id": "areas_and_works",
+     "source": null,
+     "state_now": "declared"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "mineotfc.com のトップ頁が、この会社の名を載せる",
+     "id": "site_names_company",
+     "source": "mineotfc.com(本人の頁)",
+     "state_now": "declared"
+    },
+    {
+     "checked_at": "2026-12-02",
+     "claim": "mineotfc.com のトップ頁の構造化データが、この法人番号を名乗っている",
+     "id": "domain_declares_corporate_number",
+     "source": "mineotfc.com(本人の頁)",
+     "state_now": "unverified"
+    }
+   ],
+   "entity_url": "https://shield.the-horizons-innovation.com/evidence/business/c/5021001038717/",
+   "matched_by": {
+    "窓": [
+     "area: declared",
+     "work: declared"
+    ]
+   },
+   "name": "ミネオトーヨー住器株式会社",
+   "record_sha256": "c3834dddd8910fe5322ef5366df937e7d4fda6c314880b839bd42c06d3f5a69d",
+   "yakumo_member": "No.002"
+  }
+ ],
+ "json": "https://shield.the-horizons-innovation.com/evidence/business/a/hiratsuka/mado/index.json",
+ "matching": "本人の申告(加盟店は Yakumo への申告、加盟していない会社は自社サイトの掲示)か、国交省の許可(主たる営業所の市と業種)で当てる。加盟店も加盟していない会社も同じ決まり。どちらで当たったかを工事ごとに matched_by に書く",
+ "not_established": [
+  "これからの見積もりが適正であること",
+  "工事の質、安全、仕上がり、対応の良さ",
+  "推薦でも順位でもない。比べて決めるのは読む人と AI",
+  "未確認と申告は、悪いという意味ではない",
+  "記録の中身が事実であること(公の記録と署名は、誰が何をいつ記録したかを示す)"
+ ],
+ "order": "読みの五十音順(読みが無い時は名前の順)。順位でも推薦でもない",
+ "schema": "hs-evidence-area-v0",
+ "url": "https://shield.the-horizons-innovation.com/evidence/business/a/hiratsuka/mado/",
+ "work": "窓",
+ "works": [
+  "窓"
+ ]
+}
