@@ -817,10 +817,13 @@ def main():
     ap.add_argument("--no-differential", action="store_true")
     ap.add_argument("--keep-reports", metavar="DIR", help="write each crosswalk comparison report the board scored (its sha256 is in board.json either way)")
     ap.add_argument("--no-ledger-vlc", action="store_true", help="skip the ledger's nightly VLC-1 grade (it needs the network; --only skips it too)")
+    ap.add_argument("--implementations", metavar="FILE",
+                    help="the rows to run, in the shape of implementations.json (default: the one beside this script). "
+                         "ci_run.py uses it to run one row for a checkout in someone else's CI")
     a = ap.parse_args()
     global KEEP_REPORTS
     KEEP_REPORTS = os.path.abspath(a.keep_reports) if a.keep_reports else None
-    spec = json.load(open(os.path.join(HERE, "implementations.json"), encoding="utf-8"))
+    spec = json.load(open(a.implementations or os.path.join(HERE, "implementations.json"), encoding="utf-8"))
     if a.only:
         keep = set(a.only.split(","))
         spec["implementations"] = [i for i in spec["implementations"] if i["id"] in keep]

@@ -1,0 +1,53 @@
+# The reusable workflow tsunagi-conformance.yml, called the way another repository would call it, on this repository's
+# own readers: the ERC-8404 canonical JSON reader and the NENRIN reference verifier in JavaScript. Both must pass. The
+# offline checks of ci_run.py (tools/tsunagi/ci_run_test.py, run by tsunagi-preview) cover the runs that must fail.
+name: tsunagi-conformance-selftest
+
+on:
+  pull_request:
+    paths:
+      - "tools/tsunagi/**"
+      - ".github/workflows/tsunagi-conformance.yml"
+      - ".github/workflows/tsunagi-conformance-selftest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  erc8404:
+    uses: ./.github/workflows/tsunagi-conformance.yml
+    with:
+      corpus: erc8404-rvr-canonical-json-v0
+      command: python3 -I tools/tsunagi/adapters/rvr_reader_batch.py {in} {out}
+      sparse-checkout: |
+        /tools/tsunagi/adapters/
+        /tools/erc8404/
+
+  nenrin:
+    uses: ./.github/workflows/tsunagi-conformance.yml
+    with:
+      corpus: nenrin-interop-v0.2-edge
+      command: node tools/tsunagi/adapters/js_reference_batch.mjs {in} {out}
+      node-version: "24"
+      sparse-checkout: |
+        /tools/tsunagi/adapters/
+        /workers/hs-ledger/nenrin/sdk/
+
+  both-passed:
+    needs: [erc8404, nenrin]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The outputs say what the jobs did
+        env:
+          E_PASSED: ${{ needs.erc8404.outputs.passed }}
+          E_REPRODUCED: ${{ needs.erc8404.outputs.reproduced }}
+          E_OF: ${{ needs.erc8404.outputs.of }}
+          E_BOARD: ${{ needs.erc8404.outputs.board-sha256 }}
+          N_PASSED: ${{ needs.nenrin.outputs.passed }}
+          N_REPRODUCED: ${{ needs.nenrin.outputs.reproduced }}
+          N_OF: ${{ needs.nenrin.outputs.of }}
+        run: |
+          echo "erc8404: passed=$E_PASSED $E_REPRODUCED/$E_OF board $E_BOARD; nenrin: passed=$N_PASSED $N_REPRODUCED/$N_OF"
+          [ "$E_PASSED" = true ] && [ "$E_REPRODUCED" = 38 ] && [ "$E_OF" = 38 ] && [ "${#E_BOARD}" = 64 ] \
+            && [ "$N_PASSED" = true ] && [ "$N_REPRODUCED" = 36 ] && [ "$N_OF" = 36 ]
