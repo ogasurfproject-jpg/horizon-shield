@@ -1,16 +1,35 @@
 {
   "answer": {
-    "at": "2026-12-03T05:11:45Z",
-    "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:50e81a6c4d6d6c2bb9e1f1fb00a558c4c0094c06/raw/\",\"progress_message\":null,\"id\":422766488,\"status\":\"done\",\"swhid\":\"swh:1:dir:50e81a6c4d6d6c2bb9e1f1fb00a558c4c0094c06\"}",
-    "body_sha256": "8f3fe654e451e4f40873a685e83290950d2d0b7f254353d3b5dc2152a783730d",
+    "at": "2026-12-04T04:35:34Z",
+    "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:08b6fc488621038f905c165440d30b29a6733617/raw/\",\"progress_message\":null,\"id\":422772107,\"status\":\"new\",\"swhid\":\"swh:1:dir:08b6fc488621038f905c165440d30b29a6733617\"}",
+    "body_sha256": "0f29e3b0a2e1db06372ba03bd4e458df4e4183dbc0e7a15fea601c8067f3d6b6",
     "http_status": 200,
     "method": "POST",
-    "status": "done",
-    "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:50e81a6c4d6d6c2bb9e1f1fb00a558c4c0094c06/",
-    "vault_id": 422766488
+    "status": "new",
+    "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:08b6fc488621038f905c165440d30b29a6733617/",
+    "vault_id": 422772107
   },
-  "directory": "swh:1:dir:50e81a6c4d6d6c2bb9e1f1fb00a558c4c0094c06",
+  "directory": "swh:1:dir:08b6fc488621038f905c165440d30b29a6733617",
   "recent": [
+    {
+      "answer": {
+        "at": "2026-12-04T04:35:34Z",
+        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:08b6fc488621038f905c165440d30b29a6733617/raw/\",\"progress_message\":null,\"id\":422772107,\"status\":\"new\",\"swhid\":\"swh:1:dir:08b6fc488621038f905c165440d30b29a6733617\"}",
+        "body_sha256": "0f29e3b0a2e1db06372ba03bd4e458df4e4183dbc0e7a15fea601c8067f3d6b6",
+        "http_status": 200,
+        "method": "POST",
+        "status": "new",
+        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:08b6fc488621038f905c165440d30b29a6733617/",
+        "vault_id": 422772107
+      },
+      "directory": "swh:1:dir:08b6fc488621038f905c165440d30b29a6733617",
+      "requested_at": "2026-12-04T04:35:34Z",
+      "revision": "3b2e113ac833f7a25cf104eb1d33c64993e77e12",
+      "revision_date": "2026-12-04T04:08:24+00:00",
+      "snapshot": "259cb9e41c895489801d70c5eec5dcac16c306a4",
+      "status_at_request": "new",
+      "visit_date": "2026-12-04T04:17:58.260000+00:00"
+    },
     {
       "answer": {
         "at": "2026-12-03T05:11:45Z",
@@ -86,32 +105,13 @@
       "snapshot": "a06fb6fcce76c598a013f3792041d4fc61d3025e",
       "status_at_request": "done",
       "visit_date": "2026-12-02T03:19:18.963000+00:00"
-    },
-    {
-      "answer": {
-        "at": "2026-12-01T03:34:44Z",
-        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f/raw/\",\"progress_message\":null,\"id\":422752545,\"status\":\"done\",\"swhid\":\"swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f\"}",
-        "body_sha256": "5603c5c94a40c7de02ef425f9aa855760b97f89ca91196c30d68ef70571d4880",
-        "http_status": 200,
-        "method": "POST",
-        "status": "done",
-        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f/",
-        "vault_id": 422752545
-      },
-      "directory": "swh:1:dir:256746efd2025e1b4cfd4fc8313cdab8473ebc4f",
-      "requested_at": "2026-12-01T03:34:44Z",
-      "revision": "4df2f0453317a93bba0151157b6c04b191428737",
-      "revision_date": "2026-12-01T03:19:07+00:00",
-      "snapshot": "72051aed8a71cde677a933f2b652e8d88941478f",
-      "status_at_request": "done",
-      "visit_date": "2026-12-01T03:19:20.489000+00:00"
     }
   ],
-  "requested_at": "2026-12-03T05:11:45Z",
-  "revision": "ff25d23e70665eb6e6671881d8f4af4c9d1d59eb",
-  "revision_date": "2026-12-03T04:59:12+00:00",
+  "requested_at": "2026-12-04T04:35:34Z",
+  "revision": "3b2e113ac833f7a25cf104eb1d33c64993e77e12",
+  "revision_date": "2026-12-04T04:08:24+00:00",
   "schema": "nenrin-survive-precook-v0",
-  "snapshot": "4082535bd9c8419d7061037f8ba8acbac3c31036",
-  "status_at_request": "done",
-  "visit_date": "2026-12-03T04:59:20.090000+00:00"
+  "snapshot": "259cb9e41c895489801d70c5eec5dcac16c306a4",
+  "status_at_request": "new",
+  "visit_date": "2026-12-04T04:17:58.260000+00:00"
 }

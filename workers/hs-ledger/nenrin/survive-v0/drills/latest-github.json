@@ -7,107 +7,380 @@
     ],
     "failed": [
       {
+        "answers": {
+          "978405": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa"
+          },
+          "978409": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+          }
+        },
         "heights": [
           978405,
           978409
         ],
         "n": 418,
+        "want": {
+          "978405": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa",
+          "978409": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978405": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa"
+          },
+          "978409": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+          }
+        },
         "heights": [
           978405,
           978409
         ],
         "n": 419,
+        "want": {
+          "978405": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa",
+          "978409": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978405": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa"
+          },
+          "978409": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+          }
+        },
         "heights": [
           978405,
           978409
         ],
         "n": 420,
+        "want": {
+          "978405": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa",
+          "978409": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978405": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa"
+          },
+          "978409": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+          }
+        },
         "heights": [
           978405,
           978409
         ],
         "n": 421,
+        "want": {
+          "978405": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa",
+          "978409": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978405": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa"
+          },
+          "978409": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+          }
+        },
         "heights": [
           978405,
           978409
         ],
         "n": 422,
+        "want": {
+          "978405": "11786c3e73ddd5a43754e4af9d04cb96a559ada67f685fe18773fd7f1324afaa",
+          "978409": "82a72b7d6f7d7cea4d1f49e47f550fe2ebcf289f60a67af06d896c01b7b361f7"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978467": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "39d815a75541867f78ccf1b8c11f1b45428899cb54a42f8e3e1100a8a09ee1e8"
+          }
+        },
         "heights": [
           978467
         ],
         "n": 423,
+        "want": {
+          "978467": "39d815a75541867f78ccf1b8c11f1b45428899cb54a42f8e3e1100a8a09ee1e8"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978467": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "39d815a75541867f78ccf1b8c11f1b45428899cb54a42f8e3e1100a8a09ee1e8"
+          }
+        },
         "heights": [
           978467
         ],
         "n": 424,
+        "want": {
+          "978467": "39d815a75541867f78ccf1b8c11f1b45428899cb54a42f8e3e1100a8a09ee1e8"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978556": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "08f0782775d6ecc7807c6091c1d4147e012d33781cd15f1c8bd9c6a5ebba1a3d"
+          },
+          "978557": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "6c9f179d80186f65a4b03b5d874ff7b4914f5030f439d5e03f1148d7af6687a3"
+          }
+        },
         "heights": [
           978556,
           978557
         ],
         "n": 425,
+        "want": {
+          "978556": "08f0782775d6ecc7807c6091c1d4147e012d33781cd15f1c8bd9c6a5ebba1a3d",
+          "978557": "6c9f179d80186f65a4b03b5d874ff7b4914f5030f439d5e03f1148d7af6687a3"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978556": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "08f0782775d6ecc7807c6091c1d4147e012d33781cd15f1c8bd9c6a5ebba1a3d"
+          },
+          "978557": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "6c9f179d80186f65a4b03b5d874ff7b4914f5030f439d5e03f1148d7af6687a3"
+          }
+        },
         "heights": [
           978556,
           978557
         ],
         "n": 426,
+        "want": {
+          "978556": "08f0782775d6ecc7807c6091c1d4147e012d33781cd15f1c8bd9c6a5ebba1a3d",
+          "978557": "6c9f179d80186f65a4b03b5d874ff7b4914f5030f439d5e03f1148d7af6687a3"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978556": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "08f0782775d6ecc7807c6091c1d4147e012d33781cd15f1c8bd9c6a5ebba1a3d"
+          },
+          "978557": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "6c9f179d80186f65a4b03b5d874ff7b4914f5030f439d5e03f1148d7af6687a3"
+          }
+        },
         "heights": [
           978556,
           978557
         ],
         "n": 427,
+        "want": {
+          "978556": "08f0782775d6ecc7807c6091c1d4147e012d33781cd15f1c8bd9c6a5ebba1a3d",
+          "978557": "6c9f179d80186f65a4b03b5d874ff7b4914f5030f439d5e03f1148d7af6687a3"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978556": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "08f0782775d6ecc7807c6091c1d4147e012d33781cd15f1c8bd9c6a5ebba1a3d"
+          },
+          "978557": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "6c9f179d80186f65a4b03b5d874ff7b4914f5030f439d5e03f1148d7af6687a3"
+          }
+        },
         "heights": [
           978556,
           978557
         ],
         "n": 428,
+        "want": {
+          "978556": "08f0782775d6ecc7807c6091c1d4147e012d33781cd15f1c8bd9c6a5ebba1a3d",
+          "978557": "6c9f179d80186f65a4b03b5d874ff7b4914f5030f439d5e03f1148d7af6687a3"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       },
       {
+        "answers": {
+          "978561": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "9dbff2acdff4adaf075693bf9edfd90872a5306a009717f55e23bc1117a313bb"
+          }
+        },
         "heights": [
           978561
         ],
         "n": 429,
+        "want": {
+          "978561": "9dbff2acdff4adaf075693bf9edfd90872a5306a009717f55e23bc1117a313bb"
+        },
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "answers": {
+          "978608": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "61bb25f39af4828e4b776e73b182216b49c35eb0c9be3c7c713fd05473fd549b"
+          }
+        },
+        "heights": [
+          978608
+        ],
+        "n": 430,
+        "want": {
+          "978608": "61bb25f39af4828e4b776e73b182216b49c35eb0c9be3c7c713fd05473fd549b"
+        },
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "answers": {
+          "978682": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "ee2cc4a67738f6fcfa6f7201ebab74870e5b42e52fdfdf492b270ea25e1edda5"
+          },
+          "978684": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "07dada78e794536b3c0d2bd4eb6abe39700061cbe2033122ef285e3d784b93ca"
+          }
+        },
+        "heights": [
+          978682,
+          978684
+        ],
+        "n": 431,
+        "want": {
+          "978682": "ee2cc4a67738f6fcfa6f7201ebab74870e5b42e52fdfdf492b270ea25e1edda5",
+          "978684": "07dada78e794536b3c0d2bd4eb6abe39700061cbe2033122ef285e3d784b93ca"
+        },
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "answers": {
+          "978688": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+          }
+        },
+        "heights": [
+          978688
+        ],
+        "n": 432,
+        "want": {
+          "978688": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+        },
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "answers": {
+          "978688": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+          }
+        },
+        "heights": [
+          978688
+        ],
+        "n": 433,
+        "want": {
+          "978688": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+        },
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "answers": {
+          "978688": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+          }
+        },
+        "heights": [
+          978688
+        ],
+        "n": 434,
+        "want": {
+          "978688": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+        },
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "answers": {
+          "978688": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+          }
+        },
+        "heights": [
+          978688
+        ],
+        "n": 435,
+        "want": {
+          "978688": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+        },
+        "why": "merkle_root_not_confirmed_by_both_explorers"
+      },
+      {
+        "answers": {
+          "978688": {
+            "blockstream.info": "error: HTTPError 429",
+            "mempool.space": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+          }
+        },
+        "heights": [
+          978688
+        ],
+        "n": 436,
+        "want": {
+          "978688": "5b79588fb51be374fcd4f87132f2c8dc63439297110be7e1a58949e9654e1d8a"
+        },
         "why": "merkle_root_not_confirmed_by_both_explorers"
       }
     ],
     "first_block": 959118,
     "last_block": 978273,
-    "pending": []
+    "pending": [
+      437
+    ]
   },
   "chain": {
     "broken_at": null,
-    "head": "d84e76f0df5f7661d81f7297b2c9162757ea9e5cca4d7be6ddf373c8ac841074",
-    "rebuilt_through": 429,
+    "head": "7c414a49dac6feb159aaaaeee854256ac7dd2e7c7fd7c4157b2c9b0967221177",
+    "rebuilt_through": 437,
     "stamped_heads": [
       {
         "carried_by": 58,
@@ -708,13 +981,23 @@
         "carried_by": 427,
         "head_n": 426,
         "result": "match"
+      },
+      {
+        "carried_by": 432,
+        "head_n": 431,
+        "result": "match"
+      },
+      {
+        "carried_by": 435,
+        "head_n": 434,
+        "result": "match"
       }
     ],
-    "stamped_heads_matched": 120
+    "stamped_heads_matched": 122
   },
   "digests": {
     "failed": [],
-    "ok": 429
+    "ok": 437
   },
   "does_not_establish": [
     "that any claim in the ledger is true",
@@ -722,8 +1005,8 @@
     "that two explorers agreeing is Bitcoin consensus; check headers against your own node for that",
     "anything about entries whose proofs are still pending; they are listed, not counted"
   ],
-  "drill_at": "2026-12-03T05:05:39Z",
-  "entries": 429,
+  "drill_at": "2026-12-04T04:28:14Z",
+  "entries": 437,
   "establishes": [
     "these ledger bytes were rebuilt from the named custodian without connecting to any operator host",
     "every digest, the jidec-chain-v1 head, the stamped heads and the Bitcoin anchors were recomputed from the copy and two public explorers"
@@ -736,12 +1019,12 @@
   "outcome": "findings",
   "range": [
     1,
-    429
+    437
   ],
-  "report_sha256": "bfa51caa35f4af232ea0a873ff5b4f4ca7818cf2ff5a078e1f600e7651380877",
+  "report_sha256": "ee8179a1fbf5b452fe3e1c661fbc1c29f5fb9c75a19b0392541f5f700c7a0d3e",
   "schema": "nenrin-survive-drill-v0",
   "source": {
-    "archive_sha256": "c22119d3bd5b232fc8b8f7967d3155e5ef6713c25d4de9f041ab26e41fa7ddd9",
+    "archive_sha256": "832da5c23e071ed6edf283bb6f9df3cd89dd0b72bae0c4577a9efd017e0774b8",
     "custodian": "github",
     "note": "the operator can delete this account; this source proves the copy's form, not its survival",
     "operator_controlled": true,
