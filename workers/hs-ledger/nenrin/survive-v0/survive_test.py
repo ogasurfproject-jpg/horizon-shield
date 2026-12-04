@@ -15,6 +15,17 @@ from opentimestamps.core.op import OpAppend, OpSHA256
 from opentimestamps.core.notary import BitcoinBlockHeaderAttestation, PendingAttestation
 from opentimestamps.core.serialize import BytesSerializationContext
 
+class Clock:
+    """A clock of our own for the explorer session: its waits and gaps pass at once and are recorded."""
+    def __init__(self):
+        self.t, self.slept = 1000.0, []
+    def now(self):
+        return self.t
+    def sleep(self, s):
+        self.slept.append(s); self.t += s
+CLK = Clock()
+S._clock, S._sleep, S.QUIET = CLK.now, CLK.sleep, True
+
 fails = ran = 0
 def ok(name, cond, detail=""):
     global fails, ran
@@ -120,6 +131,11 @@ try:
     d = os.path.join(tmp, "disagree"); _, roots, _ = build_ledger(d)
     r = run(d, Explorer(roots, disagree={("mempool.space", 800001): "ab" * 32}))
     ok("entry 1 not confirmed, named", r["outcome"] == "findings" and r["anchors"]["failed"][0]["n"] == 1, r["anchors"])
+    ok("a different root is a finding, not an unanswered explorer",
+       r["anchors"]["failed"][0]["why"] == "an_explorer_served_another_merkle_root" and not r["anchors"]["unconfirmed"], r["anchors"])
+    r = run(d, Explorer(roots, disagree={("mempool.space", 800001): "ab" * 32, ("blockstream.info", 800001): "ab" * 32}))
+    ok("both explorers agreeing on a root the proof does not need is a finding too",
+       r["outcome"] == "findings" and r["anchors"]["failed"][0]["n"] == 1, r["anchors"])
 
     print("6. the proof is for other bytes")
     d = os.path.join(tmp, "wrongots"); _, roots, _ = build_ledger(d)
@@ -370,7 +386,7 @@ try:
     finally:
         urllib.request.install_opener(None)
 
-    print("14. an explorer that refuses is asked again, and a failure says what each explorer answered (2026-12-03)")
+    print("14. an explorer that refuses is asked again, and an entry says what each explorer answered (2026-12-03, 12-04)")
     import urllib.error as _ue
     class Flaky(Explorer):
         """refuses with HTTP 429 the first block-height request for each (host, height), or every one for the hosts in always"""
@@ -395,24 +411,199 @@ try:
            r["anchors"]["confirmed"] == 4 and not r["anchors"]["failed"], r["anchors"])
         fl = Flaky(roots, always={"mempool.space"})
         r = run(d, fl)
-        f = r["anchors"]["failed"]
-        ok("an explorer that keeps refusing leaves the 4 entries failed, not confirmed by one explorer alone",
-           r["anchors"]["confirmed"] == 0 and len(f) == 4
-           and all(x["why"] == "merkle_root_not_confirmed_by_both_explorers" for x in f), r["anchors"])
-        ok("each failure says what each explorer answered for each height and which root the proof needed",
+        u = r["anchors"]["unconfirmed"]
+        ok("an explorer that keeps refusing leaves the 4 entries unconfirmed: not confirmed by one explorer alone, and not a finding",
+           r["anchors"]["confirmed"] == 0 and len(u) == 4 and not r["anchors"]["failed"] and r["outcome"] == "rebuilt"
+           and all(x["why"] == "an_explorer_did_not_answer" for x in u), r["anchors"])
+        ok("each unconfirmed entry says what each explorer answered for each height and which root the proof needed",
            all(x["answers"][str(h)]["mempool.space"] == "error: HTTPError 429"
-               and x["answers"][str(h)]["blockstream.info"] == x["want"][str(h)] for x in f for h in x["heights"]), f)
-        ok("the refusing explorer was asked %d times for each of the 4 heights" % S.EXPLORER_TRIES,
-           sum(1 for u in fl.asked if "mempool.space" in u) == 4 * S.EXPLORER_TRIES, len(fl.asked))
-        spent, S._retry_spent[0] = S._retry_spent[0], S.EXPLORER_RETRY_BUDGET
+               and x["answers"][str(h)]["blockstream.info"] == x["want"][str(h)] for x in u for h in x["heights"]), u)
+        ok("the report says which entries it could not confirm, and why",
+           any("1 to 2, 4 to 5 (4)" in x and "did not answer" in x for x in r["does_not_establish"]), r["does_not_establish"])
+        ok("the refusing explorer was asked %d times for each of the 4 heights, and twice more after the cool-down" % S.EXPLORER_TRIES,
+           sum(1 for x in fl.asked if "mempool.space" in x) == 4 * (S.EXPLORER_TRIES + 2), len(fl.asked))
+        ok("the second pass is reported", r["anchors"]["asked"]["second_pass_heights"] == 4, r["anchors"]["asked"])
+        budget, S.EXPLORER_RETRY_BUDGET = S.EXPLORER_RETRY_BUDGET, 0
         S.EXPLORER_WAITS = (1, 1)
-        fl = Flaky(roots, always={"mempool.space"})
+        fl = Flaky(roots, always={"mempool.space"}); n0 = len(CLK.slept)
         r = run(d, fl)
-        S._retry_spent[0] = spent
-        ok("with the retry budget spent, a refusing explorer is asked once per height and nothing waits",
-           sum(1 for u in fl.asked if "mempool.space" in u) == 4 and len(r["anchors"]["failed"]) == 4, len(fl.asked))
+        S.EXPLORER_RETRY_BUDGET = budget
+        ok("with no retry budget, a refusing explorer is asked once per height in each pass and no retry waits",
+           sum(1 for x in fl.asked if "mempool.space" in x) == 8 and len(r["anchors"]["unconfirmed"]) == 4
+           and 1 not in CLK.slept[n0:], (len(fl.asked), CLK.slept[n0:][:20]))
     finally:
         S.EXPLORER_WAITS = waits
+
+    print("15. Retry-After is honoured, up to a limit (2026-12-04)")
+    import email.message as _em, email.utils as _eu, time as _time
+    def h429(after):
+        m = _em.Message(); m["Retry-After"] = after; return m
+    ok("Retry-After in seconds", S._retry_after(_ue.HTTPError("u", 429, "x", h429("7"), None)) == 7)
+    ra = S._retry_after(_ue.HTTPError("u", 503, "x", h429(_eu.formatdate(_time.time() + 30, usegmt=True)), None))
+    ok("Retry-After as an HTTP date", ra is not None and 25 <= ra <= 31, ra)
+    ok("no Retry-After, or not a 429 or 503: none", S._retry_after(_ue.HTTPError("u", 429, "x", None, None)) is None
+       and S._retry_after(_ue.HTTPError("u", 500, "x", h429("7"), None)) is None and S._retry_after(ValueError()) is None)
+    class After(Explorer):
+        """blockstream refuses the first block-height request for each height with a Retry-After"""
+        def __init__(self, roots, after):
+            super().__init__(roots); self.after, self.seen = after, set()
+        def __call__(self, url, timeout=60, data=None, method=None):
+            S.guard(url)
+            if "/block-height/" in url and S.host_of(url) == "blockstream.info" and url not in self.seen:
+                self.seen.add(url)
+                raise _ue.HTTPError(url, 429, "Too Many Requests", h429(self.after), None)
+            return Explorer.__call__(self, url, timeout, data, method)
+    d = os.path.join(tmp, "after"); _, roots, _ = build_ledger(d)
+    n0 = len(CLK.slept); r = run(d, After(roots, "7"))
+    ok("a 429 with Retry-After: 7 is waited out (7 s, not the first wait of 5) and the 4 anchors confirm",
+       r["anchors"]["confirmed"] == 4 and CLK.slept[n0:].count(7) == 4 and r["anchors"]["asked"]["retry_after_max_s"] == 7, CLK.slept[n0:])
+    n0 = len(CLK.slept); r = run(d, After(roots, "3600"))
+    ok("a Retry-After of an hour is not waited out: at most %d s, within the retry budget" % S.RETRY_AFTER_MAX,
+       max(CLK.slept[n0:]) <= S.RETRY_AFTER_MAX and r["anchors"]["asked"]["retry_waits_s"] <= S.EXPLORER_RETRY_BUDGET, CLK.slept[n0:])
+
+    print("16. requests to one explorer are spaced, each with a short timeout (2026-12-04)")
+    class Timed(Explorer):
+        def __init__(self, roots):
+            super().__init__(roots); self.at, self.timeouts = [], set()
+        def __call__(self, url, timeout=60, data=None, method=None):
+            self.at.append((S.host_of(url), CLK.t)); self.timeouts.add(timeout)
+            return Explorer.__call__(self, url, timeout, data, method)
+    d = os.path.join(tmp, "paced"); _, roots, _ = build_ledger(d)
+    tm = Timed(roots); run(d, tm)
+    gaps = [b[1] - a[1] for host in ("blockstream.info", "mempool.space")
+            for a, b in zip([x for x in tm.at if x[0] == host], [x for x in tm.at if x[0] == host][1:])]
+    ok("at least %.1f s between two requests to the same explorer" % S.EXPLORER_GAP, gaps and min(gaps) >= S.EXPLORER_GAP - 1e-9, gaps)
+    ok("every explorer request has the %d s timeout" % S.EXPLORER_TIMEOUT, tm.timeouts == {S.EXPLORER_TIMEOUT}, tm.timeouts)
+
+    print("17. a second drill of the run reuses the roots both explorers served the first (2026-12-04)")
+    d = os.path.join(tmp, "shared"); _, roots, _ = build_ledger(d)
+    cache = os.path.join(tmp, "answers.json")
+    ex1 = Explorer(roots)
+    r1 = S.drill("dir:" + d, os.path.join(d, ".w1"), fenced=False, get=ex1, explorer_cache=cache)
+    c = json.load(open(cache))
+    ok("the first drill asks the 4 heights and keeps them", r1["anchors"]["confirmed"] == 4 and len(ex1.calls) == 16
+       and c["schema"] == S.EXPLORER_CACHE_SCHEMA and sorted(c["heights"]) == ["800001", "800002", "800004", "800005"], (len(ex1.calls), c))
+    ex2 = Explorer(roots)
+    r2 = S.drill("dir:" + d, os.path.join(d, ".w2"), fenced=False, get=ex2, explorer_cache=cache)
+    ok("the second asks no explorer and confirms the same 4", r2["anchors"]["confirmed"] == 4 and ex2.calls == []
+       and r2["anchors"]["asked"]["heights_reused"] == 4, (ex2.calls, r2["anchors"]["asked"]))
+    ex3 = Explorer(roots, disagree={("mempool.space", 800001): "ab" * 32})
+    r3 = S.drill("dir:" + d, os.path.join(d, ".w3"), fenced=False, get=ex3, explorer_cache=cache)
+    ok("a reused root still has to be the one the proof needs (the copy is checked again, not the explorers)",
+       r3["anchors"]["confirmed"] == 4 and ex3.calls == [], r3["anchors"])
+    for name, edit in (("older than %d hours" % (S.EXPLORER_CACHE_MAX_AGE_S // 3600), lambda row: row.update(at="2026-01-01T00:00:00Z")),
+                       ("where one explorer had refused", lambda row: row["roots"].update({"mempool.space": "error: HTTPError 429"})),
+                       ("where the explorers differed", lambda row: row["roots"].update({"mempool.space": "ab" * 32}))):
+        c = json.load(open(cache)); edit(c["heights"]["800001"]); json.dump(c, open(cache, "w"))
+        ex4 = Explorer(roots)
+        r4 = S.drill("dir:" + d, os.path.join(d, ".w4"), fenced=False, get=ex4, explorer_cache=cache)
+        ok("a kept answer %s is asked again" % name, r4["anchors"]["confirmed"] == 4 and len(ex4.calls) == 4
+           and all("/800001" in x or "hash800001" in x for x in ex4.calls), ex4.calls)
+    json.dump({"schema": "something-else", "heights": json.load(open(cache))["heights"]}, open(cache, "w"))
+    ex5 = Explorer(roots)
+    r5 = S.drill("dir:" + d, os.path.join(d, ".w5"), fenced=False, get=ex5, explorer_cache=cache)
+    ok("a file of another schema is not used", len(ex5.calls) == 16 and r5["anchors"]["confirmed"] == 4, len(ex5.calls))
+    open(cache, "w").write("{not json")
+    r6 = S.drill("dir:" + d, os.path.join(d, ".w6"), fenced=False, get=Explorer(roots), explorer_cache=cache)
+    ok("an unreadable file is said so and the drill goes on", r6["anchors"]["confirmed"] == 4
+       and "unreadable" in r6["anchors"]["asked"]["earlier_answers"], r6["anchors"]["asked"])
+
+    print("18. heights an explorer did not answer are asked again after a cool-down (2026-12-04)")
+    class Busy(Explorer):
+        """blockstream refuses everything until the clock reaches `until`"""
+        def __init__(self, roots, until):
+            super().__init__(roots); self.until = until
+        def __call__(self, url, timeout=60, data=None, method=None):
+            S.guard(url)
+            if S.host_of(url) == "blockstream.info" and CLK.t < self.until:
+                raise _ue.HTTPError(url, 429, "Too Many Requests", None, None)
+            return Explorer.__call__(self, url, timeout, data, method)
+    waits, S.EXPLORER_WAITS = S.EXPLORER_WAITS, (0, 0)
+    try:
+        d = os.path.join(tmp, "busy"); _, roots, _ = build_ledger(d)
+        r = run(d, Busy(roots, CLK.t + 20))
+        ok("blockstream busy for 20 s, the cool-down of %d s outlasts it, and the second pass confirms all 4" % S.EXPLORER_COOLDOWN,
+           r["anchors"]["confirmed"] == 4 and not r["anchors"]["unconfirmed"] and r["anchors"]["asked"]["second_pass_heights"] == 4, r["anchors"])
+    finally:
+        S.EXPLORER_WAITS = waits
+
+    print("19. the explorers cannot hold a drill past its time budget (2026-12-04)")
+    tb, S.EXPLORER_TIME_BUDGET = S.EXPLORER_TIME_BUDGET, 1.2
+    try:
+        d = os.path.join(tmp, "slow"); _, roots, _ = build_ledger(d)
+        ex = Explorer(roots); r = run(d, ex)
+        a = r["anchors"]
+        ok("with the budget spent, the rest are not asked: unconfirmed, not failed, and the report says so",
+           a["asked"]["time_budget_spent"] and a["confirmed"] + len(a["unconfirmed"]) == 4 and a["unconfirmed"]
+           and not a["failed"] and r["outcome"] == "rebuilt"
+           and any("time budget" in str(v) for x in a["unconfirmed"] for v in x["answers"].values()), a)
+        ok("and asks fewer than all 16", len(ex.calls) < 16, len(ex.calls))
+    finally:
+        S.EXPLORER_TIME_BUDGET = tb
+
+    print("20. a drill that is stopped leaves a dated 'incomplete' report, not yesterday's (2026-12-04)")
+    d = os.path.join(tmp, "stopped"); _, roots, _ = build_ledger(d)
+    out = os.path.join(tmp, "latest.json")
+    json.dump({"outcome": "rebuilt", "drill_at": "2026-01-01T00:00:00Z"}, open(out, "w"))
+    seen = {}
+    orig = S.drill
+    def peek(source, work, fenced, get=None, ahead=None, explorer_cache=None):
+        seen.update(json.load(open(out)))
+        return orig(source, work, fenced, get=Explorer(roots), ahead=ahead, explorer_cache=explorer_cache)
+    S.drill = peek
+    try:
+        rc = S.main(["drill", "--source", "dir:" + d, "--work", os.path.join(tmp, ".w20"), "--out", out])
+    finally:
+        S.drill = orig
+    ok("while the drill runs, the file says incomplete, with today's time",
+       seen.get("outcome") == "incomplete" and seen.get("drill_at", "")[:10] == _time.strftime("%Y-%m-%d", _time.gmtime()), seen)
+    ok("a drill that finishes writes its report over it", rc == 0 and json.load(open(out))["outcome"] == "rebuilt", rc)
+    ok("ranges are written short", S._ranges([418, 419, 420, 431, 433, 434]) == "418 to 420, 431, 433 to 434" and S._ranges([]) == "")
+
+    print("21. the workflow's verdict: red for the copy, a warning for an explorer that did not answer (2026-12-04)")
+    def rp(outcome, conf=None, unc=0):
+        r = {"outcome": outcome, "drill_at": "2026-12-04T05:00:00Z"}
+        if conf is not None:
+            r["anchors"] = {"confirmed": conf, "unconfirmed": [{"n": i} for i in range(unc)], "pending": []}
+        return r
+    def verdict_of(name, swh, gh, before=None):
+        dd = os.path.join(tmp, "v-" + name); os.makedirs(dd)
+        for src, r in (("swh", swh), ("github", gh)):
+            if r is not None:
+                open(os.path.join(dd, "latest-%s.json" % src), "w").write(r if isinstance(r, str) else json.dumps(r))
+        with open(os.path.join(dd, "history.jsonl"), "w") as f:
+            for row in (before or []) + [{"source": s, "outcome": (r or {}).get("outcome") if isinstance(r, dict) else None,
+                                          "confirmed": ((r or {}).get("anchors") or {}).get("confirmed") if isinstance(r, dict) else None,
+                                          "unconfirmed": len(((r or {}).get("anchors") or {}).get("unconfirmed") or []) if isinstance(r, dict) else 0}
+                                         for s, r in (("swh", swh), ("github", gh))]:
+                f.write(json.dumps(row) + "\n")
+        return S.verdict(dd)
+    rc, L = verdict_of("1204", rp("rebuilt", 418), rp("rebuilt", 417, 19))
+    ok("12-04 again (19 entries an explorer did not answer for): green, with a warning that names them",
+       rc == 0 and any("github: 19 entries unconfirmed" in x for x in L), L)
+    rc, L = verdict_of("diff", rp("rebuilt", 418), rp("findings", 417))
+    ok("a root other than the proof's (findings): red", rc == 1 and any("copy problems in: github" in x for x in L), L)
+    seen_ok = [{"source": "swh", "outcome": "rebuilt", "confirmed": 418}, {"source": "github", "outcome": "rebuilt", "confirmed": 417}]
+    rc, L = verdict_of("blind1", rp("rebuilt", 0, 400), rp("rebuilt", 0, 437), seen_ok)
+    ok("no entry confirmed by both explorers today, but the drill before could: a warning", rc == 0 and any("red if the next" in x for x in L), L)
+    seen_blind = [{"source": "swh", "outcome": "rebuilt", "confirmed": 0, "unconfirmed": 400},
+                  {"source": "github", "outcome": "rebuilt", "confirmed": 0, "unconfirmed": 437}]
+    rc, L = verdict_of("blind2", rp("rebuilt", 0, 400), rp("rebuilt", 0, 437), seen_blind)
+    ok("two drills running with no entry confirmed by both explorers: red", rc == 1 and any("two drills running" in x for x in L), L)
+    rc, L = verdict_of("blind3", rp("custodian_unavailable"), rp("rebuilt", 0, 437), [{"source": "github", "outcome": "rebuilt", "confirmed": 0}])
+    ok("a row from before 12-04 (no unconfirmed count) is not taken for a blind drill", rc == 0, L)
+    rc, L = verdict_of("stopped", rp("incomplete"), rp("rebuilt", 437))
+    ok("one drill stopped, the other rebuilt: a warning", rc == 0 and any("swh: incomplete" in x for x in L), L)
+    rc, L = verdict_of("stopped2", rp("incomplete"), rp("incomplete"))
+    ok("both stopped: red, no copy rebuilt", rc == 1 and any("no copy could be rebuilt" in x for x in L), L)
+    rc, L = verdict_of("noreport", None, rp("rebuilt", 437))
+    ok("no report from one drill: a warning", rc == 0 and any("swh: no_report" in x for x in L), L)
+    rc, L = verdict_of("unread", "{not json", rp("rebuilt", 437))
+    ok("an unreadable report: a warning, not a crash", rc == 0 and any("swh: unreadable_report" in x for x in L), L)
+    rc, L = verdict_of("empty", rp("empty_copy"), rp("rebuilt", 437))
+    ok("an empty copy is still red", rc == 1, L)
+    ok("the verdict subcommand returns the same code", S.main(["verdict", "--drills", os.path.join(tmp, "v-blind2")]) == 1
+       and S.main(["verdict", "--drills", os.path.join(tmp, "v-1204")]) == 0)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
