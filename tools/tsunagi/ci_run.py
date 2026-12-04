@@ -45,6 +45,9 @@ def corpora(rb):
     for name in rb.APPROVAL_CORPORA:
         cases, _ = rb.load_approval_corpus(name)
         out[name] = ("batch_approval_referee", len(cases))
+    for name in rb.YORIAI.CORPORA:
+        cases, _ = rb.YORIAI.load(name)
+        out[name] = ("batch_yoriai_referee", len(cases))
     return out
 
 

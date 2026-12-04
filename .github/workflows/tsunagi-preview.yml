@@ -40,6 +40,8 @@ jobs:
         run: python3 tools/tsunagi/implementation_report_test.py
       - name: How ci_run.py runs one row for someone else's CI, offline
         run: python3 tools/tsunagi/ci_run_test.py
+      - name: How the board referees YORIAI's vectors, offline
+        run: python3 -I tools/tsunagi/yoriai_corpus_test.py
       - name: Which rows this pull request adds or changes
         id: rows
         env:
