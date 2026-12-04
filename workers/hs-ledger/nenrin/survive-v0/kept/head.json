@@ -1,11 +1,11 @@
 {
   "schema": "jidec-head-v1",
-  "n": 429,
-  "head": "d84e76f0df5f7661d81f7297b2c9162757ea9e5cca4d7be6ddf373c8ac841074",
+  "n": 437,
+  "head": "7c414a49dac6feb159aaaaeee854256ac7dd2e7c7fd7c4157b2c9b0967221177",
   "root": "0000000000000000000000000000000000000000000000000000000000000000",
   "chain": "jidec-chain-v1",
-  "prev_entry_sha256": "d84e76f0df5f7661d81f7297b2c9162757ea9e5cca4d7be6ddf373c8ac841074",
-  "entry_sha256": "44873ce2e0b5fb46bc8604935139ada78f07f39d986097d55eea3786460cdadb",
+  "prev_entry_sha256": "7c414a49dac6feb159aaaaeee854256ac7dd2e7c7fd7c4157b2c9b0967221177",
+  "entry_sha256": "fbf67b0d5369fa69f9fe7bea96fb2b5e7c670f6a93ed2a270a5b4074bd56c2d7",
   "recipe": "entry_sha256 = sha256(canon({n, schema, claim_sha256, created_at, prev_entry_sha256})); canon = keys sorted, separators , and : without spaces, non-ASCII escaped (json.dumps sort_keys=True, separators=(',',':'), ensure_ascii=True); an absent schema or created_at is omitted, never null; entry 1 links to 64 zeros",
   "fields": [
     "n",

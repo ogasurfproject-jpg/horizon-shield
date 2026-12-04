@@ -1,0 +1,12 @@
+{
+  "n": 431,
+  "work": "xfam-spec-protocol-v1",
+  "claim_sha256": "8e11e027cb51fe94f6358d910d52428c066a6f773f875b650fadcdb9710bd732",
+  "record_canonical": "work: xfam-spec-protocol-v1\ndocuments:\n  PROTOCOL_xfam_spec_v1.md sha256 964b3f8ca2105984d57271f430f0de59fa34b84ce547934a50e6806614b17281\n  xfam_spec_v1.py sha256 cfbff9a396eeb0c83cf0a464487dac10fe55256988cfa79e7b83668b143fae9a\n  PREPARE.json sha256 5affa23e91d6606c998e9b65d2ebb97c5e06264e74879243e0fccd7d71ace054\nmodels: anthropic claude-fable-5-2, openai gpt-6.2-astra, gemini gemini-4-carbon, xai grok-4.7\n\nThis entry records the sha256 of the protocol of a study and of the files it names, before any run of the study.\nEstablishes: that files with these sha256 existed no later than the block this entry is anchored to, and who recorded them.\nDoes not establish: that the protocol is right, that the runs followed it, or any result.\n",
+  "schema": "v0-plain",
+  "created_at": "2026-12-03T23:51:39.375Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 978682,
+  "block_time": "2026-12-04 01:16 UTC",
+  "stamped_at": "2026-12-04T02:20:39.115Z"
+}
