@@ -935,6 +935,114 @@
           "total": 38
         }
       ]
+    },
+    {
+      "id": "yoriai-python",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+      "pin": "ee6069c12ca282e74f321222f0f256af1cd2587d",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "Reference implementations by YORIAI (Yakumo Co., Ltd.), whose representative director also runs this board; not independent implementations. This row is the Python one (python/), pinned to ee6069c12ca2, the commit whose vector files are pinned in tools/tsunagi/expected/yoriai-ee6069c/. The board's adapter (tools/tsunagi/adapters/yoriai_batch.py) calls YORIAI's own functions the way its vectors/check_python.py does; it decides nothing, and the board compares every value with the pinned vectors itself (tools/tsunagi/yoriai_corpus.py). YORIAI's own check prints VECTORS_PASS; that is YORIAI's check, not this cell.",
+      "runs": [
+        {
+          "corpus": "yoriai-measure-v2",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 111
+        },
+        {
+          "corpus": "yoriai-log-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 424
+        },
+        {
+          "corpus": "yoriai-witness-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 72
+        }
+      ]
+    },
+    {
+      "id": "yoriai-js",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+      "pin": "ee6069c12ca282e74f321222f0f256af1cd2587d",
+      "language": "JavaScript (Node 20 or later)",
+      "license": "Apache-2.0",
+      "note": "Reference implementations by YORIAI (Yakumo Co., Ltd.), whose representative director also runs this board; not independent implementations. This row is the JavaScript one (js/), pinned to ee6069c12ca2, the commit whose vector files are pinned in tools/tsunagi/expected/yoriai-ee6069c/. The board's adapter (tools/tsunagi/adapters/yoriai_batch.mjs) calls YORIAI's own functions the way its vectors/check_js.mjs does; it decides nothing, and the board compares every value with the pinned vectors itself (tools/tsunagi/yoriai_corpus.py). YORIAI's own check prints VECTORS_PASS; that is YORIAI's check, not this cell.",
+      "runs": [
+        {
+          "corpus": "yoriai-measure-v2",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 111
+        },
+        {
+          "corpus": "yoriai-log-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 424
+        },
+        {
+          "corpus": "yoriai-witness-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 72
+        }
+      ]
     }
   ],
   "pairs": [
@@ -1006,6 +1114,27 @@
       "b": "agent-evidence-atlas-action-presence",
       "scored_by": "board",
       "what": "the action-presence vectors, read by two outside implementations written by different people, compared case by case"
+    },
+    {
+      "corpus": "yoriai-measure-v2",
+      "a": "yoriai-python",
+      "b": "yoriai-js",
+      "scored_by": "board",
+      "what": "YORIAI's two reference implementations, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
+    },
+    {
+      "corpus": "yoriai-log-v1",
+      "a": "yoriai-python",
+      "b": "yoriai-js",
+      "scored_by": "board",
+      "what": "YORIAI's two reference implementations, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
+    },
+    {
+      "corpus": "yoriai-witness-v1",
+      "a": "yoriai-python",
+      "b": "yoriai-js",
+      "scored_by": "board",
+      "what": "YORIAI's two reference implementations, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
     }
   ],
   "differential": {

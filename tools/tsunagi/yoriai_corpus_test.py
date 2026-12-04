@@ -1,0 +1,122 @@
+"""Offline checks of yoriai_corpus.py, the board's referee for YORIAI's vectors: python3 tools/tsunagi/yoriai_corpus_test.py
+
+No network and no YORIAI checkout: the answers are built from the pinned values, then broken one way at a time.
+"""
+import copy
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import yoriai_corpus as yc  # noqa: E402
+
+FAILS = []
+COUNT = [0]
+
+
+def check(what, cond):
+    COUNT[0] += 1
+    print(("ok  " if cond else "NG  ") + what)
+    if not cond:
+        FAILS.append(what)
+
+
+def perfect(cases):
+    return {k: {"value": copy.deepcopy(v)} for k, v in cases.items()}
+
+
+def main():
+    loaded = {}
+    for name, total in yc.CORPORA.items():
+        cases, batch = yc.load(name)
+        loaded[name] = (cases, batch)
+        check("%s: %d vectors, each named once" % (name, total), len(cases) == total)
+        check("%s: the batch names its corpus and the commit the vectors were taken from" % name,
+              batch["corpus"] == name and batch["source"]["commit"] == "ee6069c12ca282e74f321222f0f256af1cd2587d")
+        res = yc.score(name, cases, perfect(cases), total)
+        check("%s: the pinned values themselves reproduce every vector" % name,
+              res["reproduced"] == res["of"] == total and all(e["ok"] for e in res["per_vector"].values()))
+        check("%s: the board scored it, and result and want are the same sha256 when they agree" % name,
+              res["scored_by"] == "board" and all(e["result"] == e["want"] for e in res["per_vector"].values()))
+
+    cases, batch = loaded["yoriai-log-v1"]
+    ans = perfect(cases)
+    ans["root 3"]["value"] = "00" * 32
+    res = yc.score("yoriai-log-v1", cases, ans, 424)
+    bad = [k for k, e in res["per_vector"].items() if not e["ok"]]
+    check("log: one changed root fails that vector and no other", bad == ["root 3"] and res["reproduced"] == 423)
+    check("log: a wrong value keeps the start of what was written", res["per_vector"]["root 3"].get("got") == json.dumps("00" * 32))
+    ans = perfect(cases)
+    del ans["inclusion 2/5"]
+    ans["head signature"] = {"error": "no key"}
+    ans["receipt signature"] = {"value": cases["receipt signature"], "note": "extra key"}
+    ans["a vector the corpus does not have"] = {"value": 1}
+    res = yc.score("yoriai-log-v1", cases, ans, 424)
+    pv = res["per_vector"]
+    check("log: a missing vector counts against", pv["inclusion 2/5"]["ok"] is False and pv["inclusion 2/5"]["problem"] == "missing")
+    check("log: an error counts against and is kept", pv["head signature"]["ok"] is False and "no key" in pv["head signature"]["problem"])
+    check("log: an answer with another key beside value counts against", pv["receipt signature"]["ok"] is False)
+    check("log: an extra vector is listed", res.get("extra_cases") == ["a vector the corpus does not have"])
+    check("log: 421 of 424", res["reproduced"] == 421)
+    check("log: no output is no pass", yc.score("yoriai-log-v1", cases, None, 424)["reproduced"] == 0
+          and "no readable output" in yc.score("yoriai-log-v1", cases, None, 424)["problem"])
+    check("log: an output that is not an object keyed by name is no pass",
+          "not a JSON object" in yc.score("yoriai-log-v1", cases, [1, 2], 424)["problem"])
+    check("log: the inclusion vectors hand the implementation the path and root to verify, as YORIAI's check does",
+          all(set(v) == {"id", "index", "size", "path", "root"} for v in batch["tree"]["inclusion"]))
+    check("log: the root vectors hand over only the size", all(set(v) == {"id", "size"} for v in batch["tree"]["roots"]))
+    check("log: the batch carries the attestors file for receipts made with the real attestors",
+          isinstance(batch.get("real_attestors", {}).get("attestors"), list))
+
+    cases, batch = loaded["yoriai-measure-v2"]
+    ans = perfect(cases)
+    k0 = "measure 0"
+    ans[k0]["value"] = dict(ans[k0]["value"], tool="anything", reading="anything", something_else=1)
+    res = yc.score("yoriai-measure-v2", cases, ans, 111)
+    check("measure: keys that are not in expected (tool, reading, others) are not compared, as measure-v2.json says",
+          res["per_vector"][k0]["ok"] and res["per_vector"][k0]["result"] == res["per_vector"][k0]["want"])
+    k1 = "measure 1"
+    check("measure: the pinned expected values have no top-level reading", "reading" not in cases[k1])
+    ans = perfect(cases)
+    ans[k1]["value"] = dict(ans[k1]["value"], effective_voters=float(ans[k1]["value"]["effective_voters"]))
+    res = yc.score("yoriai-measure-v2", cases, ans, 111)
+    check("measure: a number written as a JSON number, not a string with three decimals, fails", res["per_vector"][k1]["ok"] is False)
+    ans = perfect(cases)
+    del ans[k1]["value"]["tally"]
+    res = yc.score("yoriai-measure-v2", cases, ans, 111)
+    check("measure: a key of expected that the answer lacks fails", res["per_vector"][k1]["ok"] is False)
+    check("measure: the batch carries each input and no expected value",
+          all(set(v) == {"id", "input"} for v in batch["vectors"]))
+
+    check("numbers: 3 and 3.0 are the same value, 3 and 3.5 are not",
+          yc.canonical({"a": [3.0, 1.0]}) == yc.canonical({"a": [3, 1]}) and yc.canonical(3.5) != yc.canonical(3))
+    check("numbers: true is not 1", yc.canonical(True) != yc.canonical(1))
+
+    cases, batch = loaded["yoriai-witness-v1"]
+    check("witness: the batch carries no checks and no expected report",
+          all("checks" not in v for v in batch["cases"]) and all("expected" not in v for v in batch["reports"]))
+    check("witness: report witnesses that pointed at a case now hold that case's record",
+          all(not (isinstance(r, dict) and "case" in r) for v in batch["reports"] for lst in v["witnesses"].values()
+              if isinstance(lst, list) for r in lst))
+
+    saved = dict(yc.FILES)
+    try:
+        yc.FILES["log-v1.json"] = "0" * 64
+        try:
+            yc.load("yoriai-log-v1")
+            refused = False
+        except ValueError as e:
+            refused = "pinned sha256" in str(e)
+        check("a vector file that is not the pinned bytes is refused", refused)
+    finally:
+        yc.FILES.clear()
+        yc.FILES.update(saved)
+
+    print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
+    print("YORIAI_CORPUS_SELFTEST ok" if not FAILS else "YORIAI_CORPUS_SELFTEST NG")
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

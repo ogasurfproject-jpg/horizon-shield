@@ -37,6 +37,18 @@ endorsement, and a red one is written down, never hidden.
   `erc8404-rvr-canonical-json-v0`, the 38 cases of ERC-8404's `rvr-canonical-json-v0` taken from the ERC's text;
   `tools/erc8404/README.md` has the cases, the contract, a row to copy, and the readers that each break one rule and must
   fail exactly the cases for it.
+- **Refereed by the board, YORIAI's vectors** (`"parse": "batch_yoriai_referee"`): `yoriai-measure-v2` (111),
+  `yoriai-log-v1` (424) and `yoriai-witness-v1` (72), YORIAI's own conformance vectors (github.com/ogasurfproject-jpg/yoriai,
+  `vectors/`), pinned in `tools/tsunagi/expected/yoriai-ee6069c/` with the attestors file, each by sha256, as taken at
+  commit `ee6069c1`. The board writes one JSON object (`corpus`, `source`, the inputs) holding what YORIAI's own checks
+  hand an implementation, your command writes `{"<vector>": {"value": <what you computed>}}` or
+  `{"<vector>": {"error": "..."}}`, and the board compares every value with the pinned one after canonical JSON
+  (`tools/tsunagi/yoriai_corpus.py`); `yoriai-measure-v2` by the rule its vector file states (every key of expected except
+  the top-level `reading`, numbers as strings with three decimals). Vectors are named as YORIAI's checks name a failure
+  (`canonical 3`, `inclusion 2/5`, `receipt: <name>`, `case 12`, `report 3`). The first rows are the reference
+  implementations by YORIAI (Yakumo Co., Ltd.), whose representative director also runs this board, in Python and
+  JavaScript; they are not independent implementations. They run through `adapters/yoriai_batch.py` and `.mjs`, and
+  YORIAI's own `VECTORS_PASS` is YORIAI's check, not the board's cell.
 - **Self-reported** (`count_line`, `all_pass`, `approval_lines`, `json_results`, `pytest`). The board reads the count
   your command prints. Kept for implementations that registered that way; the board says so in the "scored by" column.
 - **Tonight's fresh bundles.** The adversary in `workers/hs-ledger/nenrin/conformance-v0` signs a new set of edge

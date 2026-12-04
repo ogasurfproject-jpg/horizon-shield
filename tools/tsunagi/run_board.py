@@ -16,6 +16,11 @@ without its answer (@in), the implementation writes the canonical bytes in hex o
 compares every answer with a corpus pinned in this repository and taken from the profile's own specification. The first
 is rvr-canonical-json-v0 of ERC-8404, from the ERC's text (tools/erc8404).
 
+YORIAI's vectors (parse "batch_yoriai_referee"): yoriai-measure-v2, yoriai-log-v1 and yoriai-witness-v1, from YORIAI's own
+vector files pinned in expected/yoriai-ee6069c/. The board writes what YORIAI's checks hand an implementation (@in), the
+implementation writes the value it computed for each vector (@out), and the board compares every value with the pinned one
+(yoriai_corpus.py). Vectors are named as YORIAI's checks name a failure.
+
 Nightly differential: the adversary in conformance-v0 signs a fresh set of edge bundles every run (new keys, no
 frozen answer), every implementation that can take a batch reads them, and the board lists each bundle on which two
 of them disagree. A disagreement is a finding about the spec, the reference or the other implementation; a person
@@ -339,6 +344,18 @@ def _ledger_vlc():
 LEDGER_VLC = _ledger_vlc()
 
 
+def _yoriai():
+    """yoriai_corpus.py beside this file: YORIAI's conformance vectors, pinned here and refereed by the board (parse
+    "batch_yoriai_referee"). Loaded by path like the referee, before any outside code runs."""
+    spec = importlib.util.spec_from_file_location("tsunagi_yoriai_corpus", os.path.join(HERE, "yoriai_corpus.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+YORIAI = _yoriai()
+
+
 def canonical(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -490,6 +507,7 @@ def run_board(spec, ext_dir, local=None):
     approval = {n: load_approval_corpus(n) for n in APPROVAL_CORPORA}
     crosswalk = {n: load_crosswalk_expected(n) for n in CROSSWALK_CORPORA}
     canon = {n: load_canonical_corpus(n) for n in CANONICAL_CORPORA}
+    yoriai = {n: YORIAI.load(n) for n in YORIAI.CORPORA}
     snap = snapshot()
     for impl in spec["implementations"]:
         impl_dir = None
@@ -558,7 +576,7 @@ def run_board(spec, ext_dir, local=None):
                                 "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
                 rows.append(row)
                 continue
-            if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee"):
+            if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee"):
                 if run["parse"] == "batch_referee":
                     cases, _ = corpora[run["corpus"]]
                     code, result, secs, tail = run_batch(batch_texts[run["corpus"]], run["cmd"], cwd, env, impl_dir, vectors)
@@ -567,6 +585,9 @@ def run_board(spec, ext_dir, local=None):
                     if run["parse"] == "batch_approval_referee":
                         cases, batch = approval[run["corpus"]]
                         score = score_approval
+                    elif run["parse"] == "batch_yoriai_referee":
+                        cases, batch = yoriai[run["corpus"]]
+                        score = lambda c, r, t, name=run["corpus"]: YORIAI.score(name, c, r, t)  # noqa: E731
                     else:
                         cases, batch = canon[run["corpus"]]
                         score = score_canonical
@@ -674,7 +695,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
             "note": "fresh keys and signatures every run; there is no frozen answer, only whether the implementations agree"}
 
 
-BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee")
+BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee")
 
 
 def cell_key(r):
