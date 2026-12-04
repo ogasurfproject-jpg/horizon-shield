@@ -80,19 +80,23 @@ the ledger's pool first, or not at all.
 Until 2026-12-05 `settle` skipped such a day as a whole. On 2026-12-02 the report was admitted, ran and spent its 20
 tickets, the audit was refused, and compare was answered 402 insufficient_tickets by the gateway and never reached the
 door. The day was NOT as expected because of compare alone, so the paid report was settled by no file; only TOOSHI 17
-(paid_call_chain) saw it. Now such a day is settled from the door's records it holds: a call with no record of the door
-(402, no answer) is left out, and the rest is settled as on any day. `SETTLED.json` then also says `run_result`,
-`calls_settled` and `calls_not_in_settlement`, and the index adds "(the run was not as expected)". A day where no
-admitted call ran is still skipped, since nothing was spent. A call that spent tickets but lacks the door's record or an
-execution record, or an execution record of another call than the report, is an error: settle cannot read that day,
-and the run is red until a person looks.
+(paid_call_chain) saw it. Now such a day is settled from the door's records it holds. Only a call the gateway answered
+before the door may be left out: HTTP 402, no decision, no record of the door, no execution record. The rest is settled
+as on any day, and `SETTLED.json` then also says `run_result`, `calls_settled` and `calls_not_in_settlement`; the index
+adds "(the run was not as expected)". Any other call without the door's record (no answer, or an answer whose record
+`RUN.json` does not hold) may have been admitted and paid, so it is an error, and so is a call that spent tickets but
+lacks the door's record or an execution record, an execution record on a call without the door's record, or an
+execution record of another call than the report: settle cannot read that day, the run is red, and the index says "a
+person has to look" until a person does. A day where no call ran is still skipped, since nothing was spent. (The rule
+that only a 402 answered before the door may be left out came from the Team's review of the change, 2026-12-05.)
 
 A day whose records can never all reach a ledger batch is closed by a person with `UNSETTLED.json` in the day's folder
 (schema `seki-heartbeat-unsettled-v0`: `why`, what was spent, what was checked and when, and how to reopen it). `settle`
 skips it and the index shows "not settled, closed by a person". One day is closed so: 2026-11-12, the first run under
-`seki_demo_v2`. The contract was not yet on file at the agreement intake (HTTP 422), so the execution record of the
-admitted report was refused there and is in no batch, and the day could only wait for it for ever. 2026-11-14 ran no
-admitted call (the report was refused), so there is nothing to settle.
+`seki_demo_v2`. As `contract_on_file` in `heartbeat.py` records, the agreement intake refused the new contract (422
+`grant_key_unknown`), the calls were made anyway, and the execution record of the admitted report was then refused
+(409 `contract_not_filed`), so it is in no batch and the day could only wait for it for ever. 2026-11-14 ran no call
+(the door escalated the report, HTTP 403, and refused audit and compare), so there is nothing to settle.
 
 ## Recompute a settled day
 

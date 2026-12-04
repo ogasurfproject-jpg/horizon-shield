@@ -473,25 +473,55 @@ def door_calls(r):
 # nothing to settle"). On 2026-12-02 the report was admitted, ran and spent its 20 tickets, the audit was refused, and
 # compare was answered 402 insufficient_tickets by the gateway and never reached the door. The day was NOT as expected
 # because of compare alone, so the paid report was settled by no file, and only TOOSHI 17 (paid_call_chain) saw it.
-# Now such a day is settled from the door's records it holds: settled_calls leaves out a call with no record of the door
-# (402, no answer), and settle_day settles the rest as on any day. SETTLED.json then says that the run was not as expected
-# and which calls are not in the settlement. A day not run as expected where no admitted call ran is still skipped
-# (nothing was spent). An admitted call that spent tickets but names no execution record, or an execution record of any
-# call but the report, is an error: settle cannot read that day, and a person has to look.
-# A day whose records can never all reach a ledger batch (2026-11-12: the execution record was refused at the agreement
-# intake, 422, because the contract was not yet on file, so it is in no batch) is closed by a person with UNSETTLED.json
-# in the day's folder, which says why and what was checked. settle skips such a day and the index shows it as closed.
+# Now such a day is settled from the door's records it holds. Only a call the gateway answered before the door may be
+# left out (answered_before_door: HTTP 402, no decision, no record, no execution); settle_day settles the rest as on any
+# day, and SETTLED.json then says that the run was not as expected and which calls are not in the settlement. Any other
+# call without the door's record (no answer, or an answer whose record RUN.json does not hold) could have been admitted
+# and paid, so it is an error, as is a call that spent tickets without both records, an execution record on a call
+# without the door's record, or an execution record of any call but the report: settle cannot read that day, and a
+# person has to look. A day not run as expected where no call ran is still skipped (nothing was spent).
+# A day whose records can never all reach a ledger batch is closed by a person with UNSETTLED.json in the day's folder,
+# which says why and what was checked; settle skips it and the index shows it as closed. 2026-11-12 is closed so: the
+# intake refused the new contract (422 grant_key_unknown) and then the execution record (409 contract_not_filed), as
+# contract_on_file says, so that record is in no batch.
 UNSETTLED = "UNSETTLED.json"
 UNSETTLED_SCHEMA = "seki-heartbeat-unsettled-v0"
 
 
+def answered_before_door(c):
+    """A call the gateway answered before the door (2026-12-02: compare, HTTP 402 insufficient_tickets): no decision, no
+    record of the door, no execution record. Only such a call may be left out of a settlement."""
+    return (c.get("status") == 402 and c.get("decision") is None and not c.get("record_sha256")
+            and not c.get("execution_sha256"))
+
+
 def settled_calls(r):
     """The calls settle reads. On a day run as expected, door_calls (the three, each with the door's signed record). On a
-    day not run as expected, the calls of door_calls that hold the door's signed record (record_sha256)."""
+    day not run as expected, the calls of door_calls that hold the door's signed record (record_sha256); settle_day
+    refuses such a day when a call without that record was not answered before the door."""
     calls = door_calls(r)
     if r.get("result") == "as expected":
         return calls
     return [c for c in calls if is_h64(c.get("record_sha256"))]
+
+
+def settled_record(s, view_from, tip, entries, contract_rel, run=None, left_out=()):
+    """SETTLED.json of a settled day. A day run as expected (run None) holds the eight keys it always held, in the same
+    order; a day not run as expected adds run_result, calls_settled and calls_not_in_settlement (2026-12-05)."""
+    settled = {"schema": "seki-heartbeat-settled-v0", "settle": "v1.20 (v1.12 agrees on the verdict)", "verdict": s.get("verdict"),
+               "status": s.get("status"), "view": {"from": view_from, "to": tip},
+               "ledger_entries": entries, "settlement_sha256": hashlib.sha256(canonical(s).encode()).hexdigest(),
+               "recompute": "anchor_compose.py for each record against its ledger entry (?format=raw and /ots), "
+                            "header_view_fetch.py --to %d (from runs/<date>/, the tools are in ../../../musubi-v0), then settle_v1_20.py --settle ../../../musubi-v0/%s "
+                            "--event execution_report.anchored.json --admission admission_*.anchored.json "
+                            "--relying-key %s=<keys/seki-door.json> --view view.json" % (tip, contract_rel, DOOR_DOMAIN)}
+    if run is not None:
+        settled["run_result"] = run["result"]
+        settled["calls_settled"] = [c["service"] for c in run["calls"]]
+        settled["calls_not_in_settlement"] = [{"service": c.get("service"), "status": c.get("status"),
+                                               "why": "answered HTTP %s by the gateway before the door: no decision, no record" % c.get("status")}
+                                              for c in left_out]
+    return settled
 
 
 # --------------------------------------------------------------------------- run
@@ -894,16 +924,21 @@ def settle_day(day_dir, contract, chunk_dir, get=None, cache=None, contract_rel=
     failed = r.get("result") != "as expected"
     left_out = [c for c in door_calls(r) if c not in settled_calls(r)]
     if failed:
-        calls = settled_calls(r)
+        # a call without the door's record may be left out only when the gateway answered it before the door
+        unread = [str(c.get("service")) for c in door_calls(r) if not is_h64(c.get("record_sha256")) and not answered_before_door(c)]
+        if unread:
+            raise RuntimeError("%s holds no record of the door and was not answered before it (HTTP 402); it may have been admitted "
+                               "and paid, so settle cannot read this day, a person has to look (close it with %s, see README.md)"
+                               % (", ".join(unread), UNSETTLED))
         # a call that spent tickets must hold both the door's record and an execution record, or settle cannot read it
         spent = [str(c.get("service")) for c in door_calls(r) if str(c.get("tickets_spent") or "0") != "0"
                  and not (is_h64(c.get("record_sha256")) and is_h64(c.get("execution_sha256")))]
         if spent:
             raise RuntimeError("%s spent tickets and lacks the door's record or an execution record; settle cannot read this day, "
                                "a person has to look (close it with %s, see README.md)" % (", ".join(spent), UNSETTLED))
-        ran = [c["service"] for c in calls if c.get("execution_sha256")]
+        ran = [str(c.get("service")) for c in door_calls(r) if c.get("execution_sha256")]   # counted over every call
         if not ran:
-            return "skip (the run was not as expected and no admitted call ran; nothing to settle)"
+            return "skip (the run was not as expected and no call ran; nothing to settle)"
         if ran != ["report"]:
             raise RuntimeError("the execution records of this day are %s, not the report's alone; settle cannot read this day" % ran)
     r = dict(r, calls=settled_calls(r))        # the calls that hold the door's record; a scene row is not settled
@@ -945,19 +980,7 @@ def settle_day(day_dir, contract, chunk_dir, get=None, cache=None, contract_rel=
     tip = view["headers"][-1]["height"]
     with open(os.path.join(day_dir, "settlement.json"), "w", encoding="utf-8") as f:
         f.write(canonical(s))
-    settled = {"schema": "seki-heartbeat-settled-v0", "settle": "v1.20 (v1.12 agrees on the verdict)", "verdict": s.get("verdict"),
-               "status": s.get("status"), "view": {"from": view["headers"][0]["height"], "to": tip},
-               "ledger_entries": entries, "settlement_sha256": hashlib.sha256(canonical(s).encode()).hexdigest(),
-               "recompute": "anchor_compose.py for each record against its ledger entry (?format=raw and /ots), "
-                            "header_view_fetch.py --to %d (from runs/<date>/, the tools are in ../../../musubi-v0), then settle_v1_20.py --settle ../../../musubi-v0/%s "
-                            "--event execution_report.anchored.json --admission admission_*.anchored.json "
-                            "--relying-key %s=<keys/seki-door.json> --view view.json" % (tip, contract_rel, DOOR_DOMAIN)}
-    if failed:                                 # a day run as expected keeps the keys above and nothing else
-        settled["run_result"] = r["result"]
-        settled["calls_settled"] = [c["service"] for c in r["calls"]]
-        settled["calls_not_in_settlement"] = [{"service": c.get("service"), "status": c.get("status"),
-                                               "why": ("no record of the door (HTTP %s)" % c["status"]) if c.get("status") is not None
-                                                      else "no record of the door (no answer)"} for c in left_out]
+    settled = settled_record(s, view["headers"][0]["height"], tip, entries, contract_rel, r if failed else None, left_out)
     with open(os.path.join(day_dir, "SETTLED.json"), "w", encoding="utf-8") as f:
         f.write(json.dumps(settled, indent=2) + "\n")
     return "settled: %s %s%s" % (s.get("verdict"), s.get("status"), " (the run was not as expected; settled from the door's records it holds)" if failed else "")
@@ -1021,8 +1044,10 @@ def write_index(root):
             settlement = "%s, %s" % (sv["verdict"], sv["status"]) + (" (the run was not as expected)" if failed else "")
         elif uv:
             settlement = "not settled, closed by a person: %s" % uv.get("short", UNSETTLED)
-        elif failed and not any(c.get("execution_sha256") for c in settled_calls(r)):
-            settlement = "nothing to settle (the run was not as expected and no admitted call ran)"
+        elif failed and [c for c in door_calls(r) if not is_h64(c.get("record_sha256")) and not answered_before_door(c)]:
+            settlement = "not settled: a call holds no record of the door and was not answered before it; a person has to look"
+        elif failed and not any(c.get("execution_sha256") for c in door_calls(r)):
+            settlement = "nothing to settle (the run was not as expected and no call ran)"
         else:
             settlement = "waiting for Bitcoin"
         rows.append("| %s | %s | %s | %s | %s |" % (d, cell("report"), cell("audit"), cell("compare"), settlement))
@@ -1724,7 +1749,12 @@ def _selftest():
             assert len(row["nonce"]) == 32 and set(row["nonce"]) <= H64 and is_h64(row["request_sha256"])
             rq = open(os.path.join(dd, "request_report.json"), encoding="utf-8").read()
             assert hashlib.sha256(rq.encode()).hexdigest() == row["request_sha256"] and json.loads(rq)["nonce"] == row["nonce"]
-            assert door_calls(rj) == [row] and settle_day(dd, cj, os.path.join(td, "nochunks")) == "skip (the run was not as expected and no admitted call ran; nothing to settle)"
+            assert door_calls(rj) == [row]
+            try:                                   # 2026-12-05: a call that got no answer may have been admitted and paid
+                settle_day(dd, cj, os.path.join(td, "nochunks"))
+                raise AssertionError("a call that got no answer was skipped by settle")
+            except RuntimeError as e:
+                assert "holds no record of the door" in str(e), e
             write_index(os.path.join(td, "h2"))
             assert "| 2026-11-14 | ? " in open(os.path.join(td, "h2", "README.md"), encoding="utf-8").read()
             assert run(os.path.join(td, "h2"), "2026-11-14", now=noon, sleep=slept.append) == 1 and posts == ["report"], "already ran: no second call"
@@ -1800,12 +1830,28 @@ def _selftest():
         # the three records the day holds are all located (the 402 compare is not asked for); then the day waits for Bitcoin
         assert settle_day(dd, c24, td, get=lg24) == "pending: ledger entry 1 is not confirmed in Bitcoin yet"
         put([dict(k24[0], decision="refuse", status=403, execution_sha256=None, tickets_spent=None)] + k24[1:])
-        assert settle_day(dd, c24, td, get=lg24) == "skip (the run was not as expected and no admitted call ran; nothing to settle)"
-        for bad in (dict(k24[0], execution_sha256=None), dict(k24[0], record_sha256=None)):
-            put([bad] + k24[1:])
-            raises24(dd, "report spent tickets and lacks the door's record or an execution record")
+        assert settle_day(dd, c24, td, get=lg24) == "skip (the run was not as expected and no call ran; nothing to settle)"
+        write_index(td)
+        assert "| ?  | nothing to settle (the run was not as expected and no call ran) |" in open(os.path.join(td, "README.md")).read()
+        put([dict(k24[0], execution_sha256=None)] + k24[1:])
+        raises24(dd, "report spent tickets and lacks the door's record or an execution record")
+        put([dict(k24[0], record_sha256="b1" * 8)] + k24[1:])           # a record field that is not 64 hex is no record
+        raises24(dd, "report holds no record of the door and was not answered before it")
         put([k24[0], dict(k24[1], decision="admit", status=200, execution_sha256="f2" * 32, tickets_spent="30")] + k24[2:])
         raises24(dd, "not the report's alone")
+        # review of 2026-12-05 (FROM_TEAM_727): only a call answered before the door (HTTP 402, no decision, no record) may be
+        # left out. A call with no answer (Q2a), an answer whose record RUN.json lost (Q2b), and an execution record on a call
+        # without the door's record (Q2c) are each an error, never a quiet settlement of the rest or a skip
+        for bad, who in ((dict(k24[2], status=None), "compare"), (dict(k24[2], status=200, decision="admit"), "compare"),
+                         (dict(k24[2], status=403, decision="refuse"), "compare")):
+            put(k24[:2] + [bad])
+            raises24(dd, "%s holds no record of the door and was not answered before it" % who)
+        assert not answered_before_door(dict(k24[2], execution_sha256="f3" * 32)) and answered_before_door(k24[2])
+        put([dict(k24[0], record_sha256=None, tickets_spent=None)] + k24[1:])
+        raises24(dd, "report holds no record of the door and was not answered before it")
+        write_index(td)
+        assert "| 2026-12-02 | admit  | refuse b2b2b2b2 | ?  | not settled: a call holds no record of the door and was not answered before it; a person has to look |" \
+            in open(os.path.join(td, "README.md")).read()
         put(k24)
         json.dump({"schema": UNSETTLED_SCHEMA, "day": "2026-12-02", "short": "a test"}, open(os.path.join(dd, UNSETTLED), "w"))
         assert settle_day(dd, c24, td, get=lg24) == "skip"
@@ -1814,7 +1860,27 @@ def _selftest():
         os.remove(os.path.join(dd, UNSETTLED))
         json.dump({"verdict": "within_grant", "status": "final"}, open(os.path.join(dd, "SETTLED.json"), "w"))
         write_index(td)
-        assert "| refuse b2b2b2b2 | ?  | within_grant, final (the run was not as expected) |" in open(os.path.join(td, "README.md")).read()
+        idx = open(os.path.join(td, "README.md")).read()
+        assert "| refuse b2b2b2b2 | ?  | within_grant, final (the run was not as expected) |" in idx
+        assert ("the day is settled with settle v1.20 (v1.15 before admission v0.5). A day whose run was not as expected is settled "
+                "from the door's records it holds, and a day a person closed says why in its UNSETTLED.json. ") in idx
+    # SETTLED.json: a day run as expected keeps exactly the bytes the code wrote before 2026-12-05 (eight keys, this order);
+    # a day not run as expected adds the three keys after them
+    s_fake = {"verdict": "within_grant", "status": "final", "deviations": []}
+    old = {"schema": "seki-heartbeat-settled-v0", "settle": "v1.20 (v1.12 agrees on the verdict)", "verdict": "within_grant",
+           "status": "final", "view": {"from": 978000, "to": 978100},
+           "ledger_entries": [431, 432], "settlement_sha256": hashlib.sha256(canonical(s_fake).encode()).hexdigest(),
+           "recompute": "anchor_compose.py for each record against its ledger entry (?format=raw and /ots), "
+                        "header_view_fetch.py --to %d (from runs/<date>/, the tools are in ../../../musubi-v0), then settle_v1_20.py --settle ../../../musubi-v0/%s "
+                        "--event execution_report.anchored.json --admission admission_*.anchored.json "
+                        "--relying-key %s=<keys/seki-door.json> --view view.json" % (978100, "seki_demo_v2/contract.json", DOOR_DOMAIN)}
+    new = settled_record(s_fake, 978000, 978100, [431, 432], "seki_demo_v2/contract.json")
+    assert json.dumps(new, indent=2) == json.dumps(old, indent=2) and list(new) == list(old)
+    r_failed = dict(base24, calls=k24[:2])
+    nf = settled_record(s_fake, 978000, 978100, [431, 432], "seki_demo_v2/contract.json", r_failed, [k24[2]])
+    assert list(nf) == list(old) + ["run_result", "calls_settled", "calls_not_in_settlement"] and {k: nf[k] for k in old} == old
+    assert nf["run_result"] == base24["result"] and nf["calls_settled"] == ["report", "audit"]
+    assert nf["calls_not_in_settlement"] == [{"service": "compare", "status": 402, "why": "answered HTTP 402 by the gateway before the door: no decision, no record"}]
     # the real folders: every day not run as expected is settled, closed by a person, or ran no admitted call (2026-12-02 is
     # settled by the next settle run); no call that spent tickets lacks the door's record or an execution record
     real, seen = os.path.join(HERE, "runs"), {}
@@ -1825,18 +1891,21 @@ def _selftest():
         if r.get("result") == "as expected":
             continue
         has = lambda f: os.path.exists(os.path.join(real, d, f))
-        ran = [c["service"] for c in settled_calls(r) if c.get("execution_sha256")]
+        ran = [c["service"] for c in door_calls(r) if c.get("execution_sha256")]
         seen[d] = "settled" if has("SETTLED.json") else "closed" if has(UNSETTLED) else "nothing paid" if not ran else "to settle"
         assert not [c for c in door_calls(r) if str(c.get("tickets_spent") or "0") != "0"
                     and not (is_h64(c.get("record_sha256")) and is_h64(c.get("execution_sha256")))], d
+        assert has(UNSETTLED) or not [c for c in door_calls(r) if not is_h64(c.get("record_sha256")) and not answered_before_door(c)], d
         if has(UNSETTLED):
             u = json.load(open(os.path.join(real, d, UNSETTLED), encoding="utf-8"))
             assert u.get("schema") == UNSETTLED_SCHEMA and u.get("day") == d and u.get("short") and u.get("why") and u.get("checked"), d
     assert seen.get("2026-11-12") == "closed" and seen.get("2026-11-14") == "nothing paid" and seen.get("2026-12-02") in ("to settle", "settled"), seen
     n += 1; print("[24] a day not run as expected is settled from the door's records it holds (2026-12-02: the report admitted and paid, the audit "
-                  "refused, compare answered 402 before the door); a day where no admitted call ran is skipped; a call that spent tickets "
-                  "without both records, or an execution of another call, is an error; a day a person closed (UNSETTLED.json) is skipped and "
-                  "the index says so. The real days not run as expected: %s" % ", ".join("%s %s" % kv for kv in sorted(seen.items())))
+                  "refused, compare answered 402 before the door); only a call answered before the door may be left out, so a call with no "
+                  "answer, an answer without its record, or an execution without the door's record is an error (review 2026-12-05); a day "
+                  "where no call ran is skipped; a call that spent tickets without both records, or an execution of another call, is an "
+                  "error; a day a person closed (UNSETTLED.json) is skipped and the index says so; SETTLED.json keeps its eight keys and "
+                  "bytes on a day run as expected. The real days not run as expected: %s" % ", ".join("%s %s" % kv for kv in sorted(seen.items())))
     rsrc = inspect.getsource(run)
     assert rsrc.index("sent += 1") < rsrc.index('st, hd, rb = http("POST", "%s/report?store=%s&service=%s"') and rsrc.count("sent += 1") == 1
     assert rsrc.index('record["calls"].append(call)') < rsrc.index("sent += 1") and rsrc.count('record["calls"].append(call)') == 1
