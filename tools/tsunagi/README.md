@@ -121,6 +121,25 @@ To redo a night yourself:
     pip install vlc-check==1.0.0
     vlc-check --log /tmp/l/cut.jsonl --adapter /tmp/l/adapter.json --expect-head <head compared> --json
 
+## For specification authors: the implementation report
+
+[`ops/tsunagi/IMPLEMENTATIONS.md`](../../ops/tsunagi/IMPLEMENTATIONS.md) reads the board the way a specification needs
+it: one section per corpus, every implementation the board ran against it, who maintains it, the commit it ran, how it
+was scored and what it reproduced, and a block of plain text to paste into an Implementation Status section of an
+Internet-Draft ([RFC 7942](https://www.rfc-editor.org/rfc/rfc7942)) or a Test Cases section of an EIP. The same in JSON
+is `implementation_report.json`, sealed by its own `report_sha256`. Both are made each night from the board just kept,
+by `implementation_report.py`, which reads two JSON files, runs no outside code, and refuses a board whose
+`board_sha256` does not match its contents.
+
+The text names the board run it comes from (its board.json sha256) and the commit the cases were taken at, so a reader
+can check every line. It says what a pass does not show, and a failing row, or one that did not run, stays in it. If the
+report cannot be made one night, the board is still kept and the nightly run ends red.
+
+To make it yourself from any board.json:
+
+    python3 tools/tsunagi/implementation_report.py --board ops/tsunagi/board.json \
+        --implementations tools/tsunagi/implementations.json --out /tmp/report
+
 ## Join
 
 Open one pull request that adds your row to `implementations.json`: your public `https` repository, its licence,
