@@ -132,3 +132,38 @@ jobs:
           if [ -f sdk-go/nenrinverify/furui_test.go ]; then (cd sdk-go && go test ./nenrinverify -run Furui -v | tail -5); fi
           python -m pip install -q pytest
           (cd sdk-python/tests && python -m pytest -q -p no:cacheprovider --rootdir=. --import-mode=importlib test_furui_day.py)
+
+  case-2026-12-02:
+    # 2026-12-04: the public case for the IETF AUDIT list: one FURUI day (2026-12-02) as published, and seven rejected
+    # versions (each leaf dropped in turn, one envelope field changed, two leaves swapped). Its checker uses the Python
+    # standard library only and never opens the network.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: workers/hs-ledger/nenrin/furui-check-day-v0/cases/2026-12-02
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: the files are the ones the case names, the day is accepted, every rejected version is rejected, cases equals EXPECTED.json
+        run: |
+          set -euo pipefail
+          sha256sum -c --quiet SHA256SUMS
+          python3 -I -B check_case.py selftest > "$RUNNER_TEMP/self.txt"
+          tail -n 1 "$RUNNER_TEMP/self.txt" | grep -qx 'SELFTEST ok (0 failed)'
+          python3 -I -B check_case.py check raw > "$RUNNER_TEMP/raw.txt"
+          tail -n 1 "$RUNNER_TEMP/raw.txt" | grep -qx 'VERDICT accepted'
+          n=0
+          for v in refused/*/; do
+            if python3 -I -B check_case.py check "$v" > "$RUNNER_TEMP/v.txt"; then echo "::error::$v was accepted"; exit 1; fi
+            tail -n 1 "$RUNNER_TEMP/v.txt" | grep -qx 'VERDICT rejected' || { echo "::error::$v did not end with VERDICT rejected"; exit 1; }
+            echo "$v: $(grep '^NG' "$RUNNER_TEMP/v.txt" | awk '{print $2}' | tr '\n' ' ')"
+            n=$((n + 1))
+          done
+          [ "$n" = 7 ] || { echo "::error::expected 7 rejected versions, found $n"; exit 1; }
+          python3 -I -B check_case.py cases raw > "$RUNNER_TEMP/cases.json"
+          cmp "$RUNNER_TEMP/cases.json" EXPECTED.json
+          echo "case 2026-12-02: sums ok, selftest ok, the day accepted, 7 versions rejected, cases equals EXPECTED.json"
