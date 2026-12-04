@@ -49,6 +49,14 @@ endorsement, and a red one is written down, never hidden.
   implementations by YORIAI (Yakumo Co., Ltd.), whose representative director also runs this board, in Python and
   JavaScript; they are not independent implementations. They run through `adapters/yoriai_batch.py` and `.mjs`, and
   YORIAI's own `VECTORS_PASS` is YORIAI's check, not the board's cell.
+- **Refereed by the board, receipts** (`"parse": "batch_receipt_referee"`): `x402-delivered-resource-v0`, the
+  delivered-resource x402 payment receipt of babyblueviper1/invinoveritas as recorded, and eleven copies of it changed one
+  way each, pinned in `tools/tsunagi/expected/x402-delivered-resource-v0.json` (sha256 pinned in `receipt_corpus.py`) and
+  built by `tools/x402_receipt/build_corpus.py`. The board writes `[{"name", "files": {file name: its text}}]`, your
+  command writes `{"<name>": {"accepted": true or false, "why": [...]}}`, and the board compares `accepted` with the
+  corpus, whose answers are HORIZON SHIELD's outside reader's (`tools/x402_receipt/reader.py`), not the receipt author's;
+  `why` is recorded, not scored. A checker that reads its files from its own directory runs unchanged through
+  `adapters/receipt_dir_batch.py` (exit 0 accepted, 1 refused). `tools/x402_receipt/README.md` has the cases.
 - **Self-reported** (`count_line`, `all_pass`, `approval_lines`, `json_results`, `pytest`). The board reads the count
   your command prints. Kept for implementations that registered that way; the board says so in the "scored by" column.
 - **Tonight's fresh bundles.** The adversary in `workers/hs-ledger/nenrin/conformance-v0` signs a new set of edge
@@ -166,7 +174,8 @@ commit of this repository you pin, so a pass in your CI is the same kind of fact
           corpus: erc8404-rvr-canonical-json-v0
           command: python3 conformance/reader.py {in} {out}
 
-Inputs: `corpus`, `command` (with `{in}` and `{out}` where the files go; split like a shell and run without one),
+Inputs: `corpus`, `command` (with `{in}` and `{out}` where the files go, and `{board}` for this repository's
+`tools/tsunagi` at the pinned commit when you use one of its adapters; split like a shell and run without one),
 `working-directory`, `setup` (a command run first in the same directory, for example `pip install -e .`),
 `sparse-checkout` (paths of your repository to check out), `python-version`, `node-version`. Outputs: `passed`,
 `reproduced`, `of`, `board-sha256`. The job checks out your repository at the commit under test and, from this one,
@@ -178,8 +187,8 @@ reads no secret. The result is in the job summary; the job fails unless every ca
     python3 tools/tsunagi/ci_run.py list
     python3 tools/tsunagi/ci_run.py --corpus <corpus> --command "<your command with {in} and {out}>" --impl-dir <your checkout>
 
-`list` names the corpora a single row can be scored on: the NENRIN corpora, ERC-8404's `rvr-canonical-json-v0` and the
-a2a-approval-v2 vectors. A crosswalk compares two other checkers' saved reports and runs on the board itself. To be on
+`list` names the corpora a single row can be scored on: the NENRIN corpora, ERC-8404's `rvr-canonical-json-v0`, the
+a2a-approval-v2 vectors, YORIAI's vectors and the x402 delivered-resource receipt. A crosswalk compares two other checkers' saved reports and runs on the board itself. To be on
 the board every night, and in IMPLEMENTATIONS.md, add your row (below).
 
 ## Join

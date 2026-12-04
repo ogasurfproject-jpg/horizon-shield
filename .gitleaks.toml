@@ -68,6 +68,10 @@
 # generic-api-key が名前の key に反応する(tools/tsunagi/expected/yoriai-ee6069c/log-v1.json で 17 行)。寄合の番人(個人)の頼みで、
 # 写しの置き場でなく、この公開鍵の値だけを許す(寄合のベクタの新しい写しを置いても赤にならず、ほかの鍵は今までどおり止める)。
 # 寄合はベクタを変える時に先に声をかける。
+# 2026-12-05: tools/x402_receipt/(invinoveritas の delivered-resource の受領の写しと、弊社の読み手)。generic-api-key が名前の
+# token と key に反応する。当たるのは公開の値 3 つだけで、どれも鍵でも秘密でもない: Base の USDC の contract の番地、この受領の
+# decision_ref(sha256 の値で、EIP-3009 の nonce と idempotency_key に入る)、invinoveritas が公開する検証の公開鍵(BIP-340 の
+# x-only、keys/governance-pubkey.json の値)。写しの置き場でなく、この 3 つの値だけを許す。
 title = "horizon-shield gitleaks config"
 
 [extend]
@@ -87,6 +91,9 @@ regexes = [
   '''"relying_keys\.json":\s*"[0-9a-f]{64}"''',
   '''AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==''',
   '''A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=''',
+  '''0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913''',
+  '''d3ad39bee8b10b789be0a9e2c1e7c996e7ab4ba8ad7030167d42d35d145149fe''',
+  '''6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7''',
 ]
 paths = [
   '''workers/hs-ledger/nenrin/task-delegation-bind-v0/t4_fixture\.json''',

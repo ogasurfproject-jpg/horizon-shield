@@ -10,6 +10,9 @@
 #         corpus: erc8404-rvr-canonical-json-v0
 #         command: python3 conformance/reader.py {in} {out}
 #
+# A checker that reads its files from its own directory, such as a receipt checker, can run through one of the board's
+# adapters at the same pinned commit: command: python3 -I {board}/adapters/receipt_dir_batch.py {in} {out}
+#
 # The job checks out your repository at the commit under test, and this repository at the commit you pinned, with only
 # the board's tools and corpora (a sparse checkout of about 2 MB). It runs tools/tsunagi/ci_run.py, which runs
 # run_board.py on one row: your checkout. Your command gets the cases in {in} without their answers and writes its
@@ -28,7 +31,7 @@ on:
         type: string
         required: true
       command:
-        description: "your command, with {in} and {out} where the input and output files go; split like a shell, no shell"
+        description: "your command, with {in} and {out} where the input and output files go, and {board} for the board's tools/tsunagi when you use one of its adapters; split like a shell, no shell"
         type: string
         required: true
       working-directory:

@@ -1,5 +1,6 @@
 # The reusable workflow tsunagi-conformance.yml, called the way another repository would call it, on this repository's
-# own readers: the ERC-8404 canonical JSON reader and the NENRIN reference verifier in JavaScript. Both must pass. The
+# own readers: the ERC-8404 canonical JSON reader, the NENRIN reference verifier in JavaScript and the x402 receipt
+# reader (through the board's adapter). All must pass. The
 # offline checks of ci_run.py (tools/tsunagi/ci_run_test.py, run by tsunagi-preview) cover the runs that must fail.
 name: tsunagi-conformance-selftest
 
@@ -33,6 +34,31 @@ jobs:
       sparse-checkout: |
         /tools/tsunagi/adapters/
         /workers/hs-ledger/nenrin/sdk/
+
+  # A receipt checker that reads its files from its own directory, through the board's adapter named with {board}: this
+  # repository's outside reader of the x402 delivered-resource receipt, the way babyblueviper1/invinoveritas would run check.py.
+  x402:
+    uses: ./.github/workflows/tsunagi-conformance.yml
+    with:
+      corpus: x402-delivered-resource-v0
+      command: python3 -I {board}/adapters/receipt_dir_batch.py --checker reader.py {in} {out}
+      working-directory: tools/x402_receipt
+      sparse-checkout: |
+        /tools/x402_receipt/
+
+  x402-passed:
+    needs: [x402]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The outputs say what the job did
+        env:
+          X_PASSED: ${{ needs.x402.outputs.passed }}
+          X_REPRODUCED: ${{ needs.x402.outputs.reproduced }}
+          X_OF: ${{ needs.x402.outputs.of }}
+          X_BOARD: ${{ needs.x402.outputs.board-sha256 }}
+        run: |
+          echo "x402: passed=$X_PASSED $X_REPRODUCED/$X_OF board $X_BOARD"
+          [ "$X_PASSED" = true ] && [ "$X_REPRODUCED" = 12 ] && [ "$X_OF" = 12 ] && [ "${#X_BOARD}" = 64 ]
 
   both-passed:
     needs: [erc8404, nenrin]

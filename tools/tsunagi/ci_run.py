@@ -48,16 +48,21 @@ def corpora(rb):
     for name in rb.YORIAI.CORPORA:
         cases, _ = rb.YORIAI.load(name)
         out[name] = ("batch_yoriai_referee", len(cases))
+    for name in rb.RECEIPT.CORPORA:
+        cases, _ = rb.RECEIPT.load(name)
+        out[name] = ("batch_receipt_referee", len(cases))
     return out
 
 
 def command_argv(command):
     """The command as an argument list for the board: {in} and {out} (or the board's own @in and @out) where the files
-    go. No shell is involved; the string is split the way a POSIX shell would split it, without expanding anything."""
+    go, and {board} for the board's tools/tsunagi directory at the pinned commit, where its adapters are (for example
+    {board}/adapters/receipt_dir_batch.py). No shell is involved; the string is split the way a POSIX shell would split
+    it, without expanding anything."""
     argv = shlex.split(command)
     if not argv:
         raise ValueError("the command is empty")
-    argv = [a.replace("{in}", "@in").replace("{out}", "@out") for a in argv]
+    argv = [a.replace("{in}", "@in").replace("{out}", "@out").replace("{board}", "@board") for a in argv]
     if not any("@in" in a for a in argv) or not any("@out" in a for a in argv):
         raise ValueError("the command must name the input file with {in} and the output file with {out}")
     return argv
