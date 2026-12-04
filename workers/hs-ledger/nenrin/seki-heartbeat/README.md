@@ -75,6 +75,25 @@ Since 2026-10-21 a run that starts between 00:20 and 00:55 UTC waits until 00:55
 self test [10]), and the intake is not cut by hand while an admission of the same day waits for the ledger's batch: cut
 the ledger's pool first, or not at all.
 
+## A day whose run was not as expected (since 2026-12-05)
+
+Until 2026-12-05 `settle` skipped such a day as a whole. On 2026-12-02 the report was admitted, ran and spent its 20
+tickets, the audit was refused, and compare was answered 402 insufficient_tickets by the gateway and never reached the
+door. The day was NOT as expected because of compare alone, so the paid report was settled by no file; only TOOSHI 17
+(paid_call_chain) saw it. Now such a day is settled from the door's records it holds: a call with no record of the door
+(402, no answer) is left out, and the rest is settled as on any day. `SETTLED.json` then also says `run_result`,
+`calls_settled` and `calls_not_in_settlement`, and the index adds "(the run was not as expected)". A day where no
+admitted call ran is still skipped, since nothing was spent. A call that spent tickets but lacks the door's record or an
+execution record, or an execution record of another call than the report, is an error: settle cannot read that day,
+and the run is red until a person looks.
+
+A day whose records can never all reach a ledger batch is closed by a person with `UNSETTLED.json` in the day's folder
+(schema `seki-heartbeat-unsettled-v0`: `why`, what was spent, what was checked and when, and how to reopen it). `settle`
+skips it and the index shows "not settled, closed by a person". One day is closed so: 2026-11-12, the first run under
+`seki_demo_v2`. The contract was not yet on file at the agreement intake (HTTP 422), so the execution record of the
+admitted report was refused there and is in no batch, and the day could only wait for it for ever. 2026-11-14 ran no
+admitted call (the report was refused), so there is nothing to settle.
+
 ## Recompute a settled day
 
 From `runs/<date>/`, with Python 3 and `cryptography`:
