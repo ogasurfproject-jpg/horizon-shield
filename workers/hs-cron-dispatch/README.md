@@ -23,6 +23,7 @@ day; jidec-stamp, hourly, came 1 to 6 times a day). The GitHub schedules stay in
 | 02:53 | 11:53 | `peer-head-anchor.yml` | none | nothing is appended on a day no pinned peer's head has moved; a second run queues in its concurrency group, and the workflow's own scheduled runs do nothing once the day has a successful run (0.3.3) |
 | every hour at :53 | every hour at :53 | `pending-mirror.yml` | none | commits only when a new pending record was copied; runs queue in its concurrency group (0.3.3) |
 | every hour at :53 | every hour at :53 | `status-probe.yml` | none (`commit` keeps its default, false) | an hourly probe; it commits `ops/status/` at most every 6 hours; runs queue in its concurrency group (0.3.3) |
+| 18:53 | 03:53 | `tsunagi-board.yml` | none | job `decide` of the workflow: a scheduled run (GitHub's fallback, 20:41 UTC) does nothing when `ops/tsunagi/board.json` on main was measured less than 20 h before; a run by `workflow_dispatch` always runs (0.3.4) |
 
 A run by hand (`workflow_dispatch` with `slot` empty) runs as before.
 
@@ -59,6 +60,12 @@ A run by hand (`workflow_dispatch` with `slot` empty) runs as before.
   and the slot claim stops a second call. A version rollback (`wrangler rollback`) leaves the triggers as they are,
   and 0.3.2 would answer `17,53 * * * *` with `unknown_cron` and dispatch nothing: to go back to 0.3.2, deploy the
   0.3.2 tree, which sets its own triggers.
+- 0.3.4: `tsunagi-board.yml` at 18:53 UTC on the hourly line (no new cron line). GitHub ran its `41 18 * * *` schedule at
+  15:17 UTC on 2026-12-02 and 19:57 UTC on 12-03, and had not started the run of 12-04 four hours after its time (that
+  night was dispatched by hand at 22:25 UTC). A board is one step of every streak, so a day must have one board: the
+  workflow's own schedule moves to `41 20 * * *` as a late fallback, and its first job `decide` lets a scheduled run do
+  nothing when `ops/tsunagi/board.json` on main was measured less than 20 hours before. A run by `workflow_dispatch`, from
+  this Worker or a person, always runs. bot-watch counts its dispatch runs too (`WORKER_JOBS`).
 - The log keeps every record: the first `failed` stays, and each retry writes its own record with `via: "alarm"`,
   `retry: 1` or `2`, `after_failed_slot: true`, and `retry_next` while another call is still due.
 - The token is never written to the log, never served, and is replaced by `[token]` in any error text.
