@@ -1,0 +1,29 @@
+{
+  "canonical_sha256": "0285370dc15f412fb1e0d0b1366b95e86c6de7898e41dcc13d2dcc51843148d4",
+  "record_canonical": "{\"clock_skew\":0,\"day\":\"2026-12-02\",\"first_height\":978313,\"last_height\":978496,\"late\":0,\"leaf\":\"sha256(0x00 || musubi-canonical-v0(envelope))\",\"n\":5,\"publication\":\"public\",\"root\":\"ad33f1a9f029723e7f25520137a61283622408900a3f1def2d54d53d0a47e3d5\",\"schema\":\"furui-check-day-v0\",\"signatures\":[{\"alg\":\"ed25519\",\"domain\":\"horizonshield.dev\",\"key_id\":\"runner-1\",\"sig\":\"wb0tUnpjA5HKIYVR3PLnnniv0BUdmHbS80lUyMTCl42G+mNHpzcQjOl4gTHDoMTBbTHtKYDSS4PIVvSSnszrCQ==\"}],\"signer\":{\"domain\":\"horizonshield.dev\",\"key_url\":\"https://ledger.horizonshield.dev/.well-known/furui-check-keys.json\"},\"tree\":\"rfc6962-sha256\"}",
+  "report": {
+    "record_schema": "furui-check-day-v0",
+    "verdict": "accepted",
+    "canonical_sha256": "0285370dc15f412fb1e0d0b1366b95e86c6de7898e41dcc13d2dcc51843148d4",
+    "signer": "horizonshield.dev",
+    "runner_id": "runner-1",
+    "day": "2026-12-02",
+    "n": 5,
+    "verifier_version": "furui-check-day-intake 0.3.0",
+    "checked": [
+      "canonical bytes",
+      "the closed shape",
+      "the key the ledger serves for furui-check, inside its heights",
+      "the runner the key is listed for (runner-1 when the record names none)",
+      "Ed25519 signature",
+      "one record per runner per day"
+    ],
+    "not_checked": [
+      "any envelope, content or check behind the root; only the runner holds the leaves"
+    ]
+  },
+  "status": "pending_anchor",
+  "ledger_entry": null,
+  "ledger_url": null,
+  "submitted_at": "2026-12-03T00:47:44.315Z"
+}

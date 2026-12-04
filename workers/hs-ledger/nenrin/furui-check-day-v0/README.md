@@ -108,3 +108,11 @@ timestamp.
   that nothing was changed afterwards.
 - The content, the scope text or the answer. None of them is kept or served.
 - Envelopes older than 7 days. Only their root remains.
+
+## A case from practice
+
+`cases/2026-12-02/` keeps one day of envelopes (2026-12-02, five leaves) as they were served, with seven rejected versions
+(each leaf dropped in turn, one envelope field changed, two leaves swapped) and a checker that needs only the Python
+standard library, so that the case stays checkable after the runner drops those leaves on 2026-12-09. Its README says how
+to run it and what it does not establish. CI runs it on every change here (`furui-verify-xlang.yml`, job
+`case-2026-12-02`).
