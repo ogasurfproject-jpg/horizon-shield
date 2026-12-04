@@ -46,7 +46,8 @@ sys.exit(3)
 def main():
     code, out, err = ci(["list"])
     check("list names the corpora a single row can be scored on",
-          code == 0 and "erc8404-rvr-canonical-json-v0" in out and "nenrin-interop-v0.2-edge" in out and "musubi-approval-v2" in out, out + err)
+          code == 0 and "erc8404-rvr-canonical-json-v0" in out and "nenrin-interop-v0.2-edge" in out and "musubi-approval-v2" in out
+          and "x402-delivered-resource-v0" in out, out + err)
     check("list leaves out the crosswalk, which needs saved reports", "vate-nenrin-s3-crosswalk-v0" not in out, out)
 
     with tempfile.TemporaryDirectory() as t:
@@ -90,6 +91,26 @@ def main():
         check("an unknown corpus is refused, exit 2", code == 2 and "unknown corpus" in err, err)
         code, out, err = ci(["--corpus", "erc8404-rvr-canonical-json-v0", "--impl-dir", os.path.join(t, "absent"), "--command", "x {in} {out}"])
         check("a missing checkout is refused, exit 2", code == 2, err)
+
+        # a receipt checker that reads its files from its own directory, through the board's adapter named with {board}:
+        # this repository's reader must pass; one that accepts everything, and one that stops on an exception, must not
+        code, out, err = ci(["--corpus", "x402-delivered-resource-v0", "--impl-dir", ROOT, "--cwd", "tools/x402_receipt",
+                             "--command", "python3 -I {board}/adapters/receipt_dir_batch.py --checker reader.py {in} {out}",
+                             "--out", os.path.join(t, "receipt")])
+        check("this repository's receipt reader, run through {board}/adapters/receipt_dir_batch.py, passes 12 of 12",
+              code == 0 and "**pass**: 12 of 12" in out, out + err)
+        yes = os.path.join(t, "yes")
+        os.makedirs(yes)
+        open(os.path.join(yes, "check.py"), "w").write("print('ALL PASS')\n")
+        code, out, err = ci(["--corpus", "x402-delivered-resource-v0", "--impl-dir", yes,
+                             "--command", "python3 -I {board}/adapters/receipt_dir_batch.py {in} {out}", "--out", os.path.join(t, "yes-out")])
+        check("a receipt checker that accepts everything is not a pass: only the recorded case reproduces",
+              code == 1 and "1 of 12" in out and "want refused, got accepted" in out, out + err)
+        open(os.path.join(yes, "check.py"), "w").write("import json\njson.load(open('verdict.json'))['no such key']\n")
+        code, out, err = ci(["--corpus", "x402-delivered-resource-v0", "--impl-dir", yes,
+                             "--command", "python3 -I {board}/adapters/receipt_dir_batch.py {in} {out}", "--out", os.path.join(t, "crash-out")])
+        check("a receipt checker that stops on an exception refuses nothing: every case is an error",
+              code == 1 and "0 of 12" in out and "stopped on an exception" in out, out + err)
 
         try:
             import cryptography  # noqa: F401  the NENRIN reference verifier needs it

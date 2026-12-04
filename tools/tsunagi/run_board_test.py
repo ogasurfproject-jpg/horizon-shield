@@ -265,6 +265,13 @@ t("every canonical-refereed run names a pinned corpus and counts all of its case
   canon_runs and all(r["corpus"] in rb.CANONICAL_CORPORA and r["total"] == len(rb.load_canonical_corpus(r["corpus"])[0]) for r in canon_runs))
 t("integrity: tools/erc8404 (the ERC copy, the corpus builder, the reader) is guarded like the corpora",
   os.path.join(rb.ROOT, "tools", "erc8404", "erc-8404_9952d15e.md") in rb.snapshot())
+rcpt_runs = [r for i in impls for r in i["runs"] if r["parse"] == "batch_receipt_referee"]
+t("every receipt-refereed run names a pinned corpus and counts all of its cases",
+  rcpt_runs and all(r["corpus"] in rb.RECEIPT.CORPORA and r["total"] == len(rb.RECEIPT.load(r["corpus"])[0]) for r in rcpt_runs))
+t("integrity: tools/x402_receipt (the receipt's copy, the corpus builder, the reader) is guarded like the corpora",
+  os.path.join(rb.ROOT, "tools", "x402_receipt", "source", "receipt.json") in rb.snapshot())
+t("receipt rows run through the board's adapter, which runs the checker offline in a copy of its directory",
+  all(r["cmd"][:3] == ["python3", "-I", "@board/adapters/receipt_dir_batch.py"] for r in rcpt_runs))
 code, result, secs, tail = rb.run_batch(cbatch, ["python3", "-I", "rvr_reader_batch.py", "@in", "@out"], os.path.join(rb.HERE, "adapters"), {}, None, {})
 r = rb.score_canonical(ccases, result, 38)
 t("canonical: this project's reader, run through its adapter as the board runs it, reproduces 38/38", code == 0 and r["reproduced"] == 38)

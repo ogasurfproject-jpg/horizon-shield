@@ -1043,6 +1043,56 @@
           "total": 72
         }
       ]
+    },
+    {
+      "id": "hs-x402-receipt-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's outside reader of the delivered-resource x402 payment receipt (tools/x402_receipt/reader.py, Python standard library only: RFC 8785, NIP-01, BIP-340, Keccak-256, EIP-712 and secp256k1 recovery written here). Its answers are the corpus's, so this row checks the reader and the adapter against the pinned corpus; it is not an independent implementation of the corpus.",
+      "written_from": "the receipt's five files, their README and the author's published key (babyblueviper1/invinoveritas 358ece05); it shares no code with the author's check.py",
+      "runs": [
+        {
+          "corpus": "x402-delivered-resource-v0",
+          "cwd": "@hs/tools/x402_receipt",
+          "cmd": [
+            "python3",
+            "-I",
+            "@board/adapters/receipt_dir_batch.py",
+            "--checker",
+            "reader.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_receipt_referee",
+          "total": 12
+        }
+      ]
+    },
+    {
+      "id": "babyblueviper1-invinoveritas-receipt-check",
+      "ours": false,
+      "author": "babyblueviper1",
+      "repo": "https://github.com/babyblueviper1/invinoveritas.git",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "The author's own checker of the delivered-resource receipt (examples/payment-receipt/delivered-resource/check.py, standard library only), run offline, without --rpc. The board's adapter (tools/tsunagi/adapters/receipt_dir_batch.py) copies the checker's directory for each case, puts the case's five files in it and runs check.py there unchanged: exit 0 is accepted, 1 refused. The answers are those of an outside reader the author does not maintain (tools/x402_receipt/reader.py), as the author asked on babyblueviper1/invinoveritas#10. A green cell says this code, at this commit, accepted the recorded receipt and refused each changed copy; not that it refused for the same reason.",
+      "runs": [
+        {
+          "corpus": "x402-delivered-resource-v0",
+          "cwd": "@impl/examples/payment-receipt/delivered-resource",
+          "cmd": [
+            "python3",
+            "-I",
+            "@board/adapters/receipt_dir_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_receipt_referee",
+          "total": 12
+        }
+      ]
     }
   ],
   "pairs": [
@@ -1135,6 +1185,13 @@
       "b": "yoriai-js",
       "scored_by": "board",
       "what": "YORIAI's two reference implementations, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
+    },
+    {
+      "corpus": "x402-delivered-resource-v0",
+      "a": "hs-x402-receipt-reader",
+      "b": "babyblueviper1-invinoveritas-receipt-check",
+      "scored_by": "board",
+      "what": "the outside reader whose answers the corpus pins, and the receipt author's own checker, case by case"
     }
   ],
   "differential": {

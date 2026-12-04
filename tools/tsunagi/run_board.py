@@ -21,6 +21,11 @@ vector files pinned in expected/yoriai-ee6069c/. The board writes what YORIAI's 
 implementation writes the value it computed for each vector (@out), and the board compares every value with the pinned one
 (yoriai_corpus.py). Vectors are named as YORIAI's checks name a failure.
 
+Receipts (parse "batch_receipt_referee"): x402-delivered-resource-v0, the delivered-resource x402 payment receipt of
+babyblueviper1/invinoveritas as recorded and copies of it changed one way each. The board writes each case's files (@in),
+the implementation answers accepted or refused (@out), and the board compares every answer with the corpus pinned in
+expected/, whose answers are an outside reader's (tools/x402_receipt), not the receipt author's (receipt_corpus.py).
+
 Nightly differential: the adversary in conformance-v0 signs a fresh set of edge bundles every run (new keys, no
 frozen answer), every implementation that can take a batch reads them, and the board lists each bundle on which two
 of them disagree. A disagreement is a finding about the spec, the reference or the other implementation; a person
@@ -58,7 +63,8 @@ KEEP_REPORTS = None   # --keep-reports DIR: write each crosswalk comparison repo
 # the board's own tools and adapters. Snapshotted before anything outside runs, checked and restored after each run.
 GUARDED = [os.path.join(NENRIN, d) for d in ("interop-v0", "interop-v0.1", "interop-v0.2", "interop-v0.3", "conformance-v0", "sdk", "sdk-python/src",
                                              "musubi-v0", "trace-intake-v0", "trace-bind-v0", "trace-span-v0", "trace-pin-v0",
-                                             "vate-s3-v0")] + [HERE, os.path.join(ROOT, "tools", "erc8404")]
+                                             "vate-s3-v0")] + [HERE, os.path.join(ROOT, "tools", "erc8404"),
+                                                               os.path.join(ROOT, "tools", "x402_receipt")]
 
 # The a2a-approval-v2 vectors (babyblueviper1, settle v1.10's approver), refereed by the board from this repository's pinned copy,
 # not from the author's repository: an implementation cannot change the answers it is scored against (2026-10-09, #34).
@@ -356,6 +362,18 @@ def _yoriai():
 YORIAI = _yoriai()
 
 
+def _receipt():
+    """receipt_corpus.py beside this file: receipt corpora, pinned here and refereed by the board (parse
+    "batch_receipt_referee"). Loaded by path like the referee, before any outside code runs."""
+    spec = importlib.util.spec_from_file_location("tsunagi_receipt_corpus", os.path.join(HERE, "receipt_corpus.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+RECEIPT = _receipt()
+
+
 def canonical(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -508,6 +526,7 @@ def run_board(spec, ext_dir, local=None):
     crosswalk = {n: load_crosswalk_expected(n) for n in CROSSWALK_CORPORA}
     canon = {n: load_canonical_corpus(n) for n in CANONICAL_CORPORA}
     yoriai = {n: YORIAI.load(n) for n in YORIAI.CORPORA}
+    receipt = {n: RECEIPT.load(n) for n in RECEIPT.CORPORA}
     snap = snapshot()
     for impl in spec["implementations"]:
         impl_dir = None
@@ -576,7 +595,8 @@ def run_board(spec, ext_dir, local=None):
                                 "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
                 rows.append(row)
                 continue
-            if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee"):
+            if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee",
+                                "batch_receipt_referee"):
                 if run["parse"] == "batch_referee":
                     cases, _ = corpora[run["corpus"]]
                     code, result, secs, tail = run_batch(batch_texts[run["corpus"]], run["cmd"], cwd, env, impl_dir, vectors)
@@ -588,6 +608,9 @@ def run_board(spec, ext_dir, local=None):
                     elif run["parse"] == "batch_yoriai_referee":
                         cases, batch = yoriai[run["corpus"]]
                         score = lambda c, r, t, name=run["corpus"]: YORIAI.score(name, c, r, t)  # noqa: E731
+                    elif run["parse"] == "batch_receipt_referee":
+                        cases, batch = receipt[run["corpus"]]
+                        score = lambda c, r, t, name=run["corpus"]: RECEIPT.score(name, c, r, t)  # noqa: E731
                     else:
                         cases, batch = canon[run["corpus"]]
                         score = score_canonical
@@ -695,7 +718,8 @@ def differential(spec, heads, dirs, vectors, snap=None):
             "note": "fresh keys and signatures every run; there is no frozen answer, only whether the implementations agree"}
 
 
-BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee")
+BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee",
+                "batch_receipt_referee")
 
 
 def cell_key(r):
