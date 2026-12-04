@@ -1,0 +1,138 @@
+# TSUNAGI conformance, for your own CI: run your implementation against one TSUNAGI corpus, scored by the nightly
+# board's own code, on every push or pull request of yours.
+#
+# In your repository, pin this workflow to a full commit sha of ogasurfproject-jpg/horizon-shield:
+#
+#   jobs:
+#     tsunagi:
+#       uses: ogasurfproject-jpg/horizon-shield/.github/workflows/tsunagi-conformance.yml@<full commit sha>
+#       with:
+#         corpus: erc8404-rvr-canonical-json-v0
+#         command: python3 conformance/reader.py {in} {out}
+#
+# The job checks out your repository at the commit under test, and this repository at the commit you pinned, with only
+# the board's tools and corpora (a sparse checkout of about 2 MB). It runs tools/tsunagi/ci_run.py, which runs
+# run_board.py on one row: your checkout. Your command gets the cases in {in} without their answers and writes its
+# answers to {out}. The result is in the job summary and in the outputs; the job fails unless every case reproduces
+# and your command exits 0. Nothing is sent anywhere, no secret is read, and the token is read only.
+#
+# What a pass establishes and does not: tools/tsunagi/README.md. The corpora a single row can be scored on:
+# python3 tools/tsunagi/ci_run.py list.
+name: tsunagi-conformance
+
+on:
+  workflow_call:
+    inputs:
+      corpus:
+        description: "a corpus from `python3 tools/tsunagi/ci_run.py list`, for example erc8404-rvr-canonical-json-v0"
+        type: string
+        required: true
+      command:
+        description: "your command, with {in} and {out} where the input and output files go; split like a shell, no shell"
+        type: string
+        required: true
+      working-directory:
+        description: "where to run the command, relative to your repository's root"
+        type: string
+        default: "."
+      setup:
+        description: "a command to run first in the same directory, for example to install your dependencies"
+        type: string
+        default: ""
+      sparse-checkout:
+        description: "paths of your repository to check out, one per line (default: all of it)"
+        type: string
+        default: ""
+      python-version:
+        type: string
+        default: "3.11"
+      node-version:
+        description: "set to install Node.js for your command, for example 24"
+        type: string
+        default: ""
+    outputs:
+      passed:
+        description: "true when every case reproduced and the command exited 0"
+        value: ${{ jobs.conformance.outputs.passed }}
+      reproduced:
+        value: ${{ jobs.conformance.outputs.reproduced }}
+      of:
+        value: ${{ jobs.conformance.outputs.of }}
+      board-sha256:
+        description: "the sha256 of the board.json this run wrote"
+        value: ${{ jobs.conformance.outputs.board_sha256 }}
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      passed: ${{ steps.run.outputs.passed }}
+      reproduced: ${{ steps.run.outputs.reproduced }}
+      of: ${{ steps.run.outputs.of }}
+      board_sha256: ${{ steps.run.outputs.board_sha256 }}
+    steps:
+      - name: Which commit of the board this run uses
+        env:
+          WF_REPO: ${{ job.workflow_repository }}
+          WF_SHA: ${{ job.workflow_sha }}
+        run: |
+          # The board is checked out at the exact commit of this workflow file, never at a branch head.
+          if [ -z "$WF_SHA" ] || [ -z "$WF_REPO" ]; then
+            echo "this runner did not say which commit of the workflow is running; refusing to guess one." >&2
+            exit 1
+          fi
+          echo "board: ${WF_REPO} at ${WF_SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Your repository, at the commit under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: impl
+          persist-credentials: false
+          sparse-checkout: ${{ inputs.sparse-checkout }}
+          sparse-checkout-cone-mode: false
+      - name: The board's tools and corpora, at that commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: board
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/tsunagi/
+            /tools/erc8404/
+            /workers/hs-ledger/nenrin/interop-v0/
+            /workers/hs-ledger/nenrin/interop-v0.1/
+            /workers/hs-ledger/nenrin/interop-v0.2/
+            /workers/hs-ledger/nenrin/interop-v0.3/
+            /workers/hs-ledger/nenrin/trace-intake-v0/
+            /workers/hs-ledger/nenrin/trace-bind-v0/
+            /workers/hs-ledger/nenrin/trace-span-v0/
+            /workers/hs-ledger/nenrin/trace-pin-v0/
+            /workers/hs-ledger/nenrin/vate-s3-v0/
+            /workers/hs-ledger/nenrin/musubi-v0/fixtures/babyblueviper1_approver_v2/
+            /workers/hs-ledger/nenrin/sdk-python/src/nenrin_verify/*.py
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python-version }}
+      - if: inputs.node-version != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: Run your command on the corpus, scored by the board's referee
+        id: run
+        env:
+          CORPUS: ${{ inputs.corpus }}
+          COMMAND: ${{ inputs.command }}
+          SETUP: ${{ inputs.setup }}
+          WORKDIR: ${{ inputs.working-directory }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          AUTHOR: ${{ github.repository_owner }}
+        run: |
+          python3 board/tools/tsunagi/ci_run.py --corpus "$CORPUS" --command "$COMMAND" --setup "$SETUP" \
+            --impl-dir impl --cwd "$WORKDIR" --repo "$REPO_URL" --author "$AUTHOR" --out "$RUNNER_TEMP/tsunagi"

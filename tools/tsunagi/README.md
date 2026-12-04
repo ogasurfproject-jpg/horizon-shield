@@ -140,6 +140,36 @@ To make it yourself from any board.json:
     python3 tools/tsunagi/implementation_report.py --board ops/tsunagi/board.json \
         --implementations tools/tsunagi/implementations.json --out /tmp/report
 
+## Run the board's referee in your own CI
+
+Both ways below score your implementation with the board's own code (`run_board.py` on one row: your checkout), at a
+commit of this repository you pin, so a pass in your CI is the same kind of fact as a cell of the board.
+
+**The reusable workflow.** In your repository, pinned to a full commit sha of this repository:
+
+    jobs:
+      tsunagi:
+        uses: ogasurfproject-jpg/horizon-shield/.github/workflows/tsunagi-conformance.yml@<full commit sha>
+        with:
+          corpus: erc8404-rvr-canonical-json-v0
+          command: python3 conformance/reader.py {in} {out}
+
+Inputs: `corpus`, `command` (with `{in}` and `{out}` where the files go; split like a shell and run without one),
+`working-directory`, `setup` (a command run first in the same directory, for example `pip install -e .`),
+`sparse-checkout` (paths of your repository to check out), `python-version`, `node-version`. Outputs: `passed`,
+`reproduced`, `of`, `board-sha256`. The job checks out your repository at the commit under test and, from this one,
+only the board's tools and corpora (about 2 MB) at the commit of the workflow you pinned. Its token is read only and it
+reads no secret. The result is in the job summary; the job fails unless every case reproduces and your command exits 0.
+
+**Any CI, any runtime.** Check out this repository at a pinned commit and run:
+
+    python3 tools/tsunagi/ci_run.py list
+    python3 tools/tsunagi/ci_run.py --corpus <corpus> --command "<your command with {in} and {out}>" --impl-dir <your checkout>
+
+`list` names the corpora a single row can be scored on: the NENRIN corpora, ERC-8404's `rvr-canonical-json-v0` and the
+a2a-approval-v2 vectors. A crosswalk compares two other checkers' saved reports and runs on the board itself. To be on
+the board every night, and in IMPLEMENTATIONS.md, add your row (below).
+
 ## Join
 
 Open one pull request that adds your row to `implementations.json`: your public `https` repository, its licence,
