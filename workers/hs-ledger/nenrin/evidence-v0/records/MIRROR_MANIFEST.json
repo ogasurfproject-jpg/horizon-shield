@@ -2,12 +2,12 @@
   "schema": "gate-record-mirror-v0",
   "mirror_version": "0.1.1",
   "gate": "https://gate.horizonshield.dev",
-  "taken_at": "2026-12-03T19:57:22.258Z",
-  "register_sha256": "250b99c7f2de40575bc85e3eea1580d72f8277dee22c5e76f5fda05e59d195c3",
+  "taken_at": "2026-12-05T01:19:53.112Z",
+  "register_sha256": "29edcb9044c71e23daf55beeda27c133036349b1fbe8389b6a789d5f684704fe",
   "endpoints": 43,
   "counts": {
-    "mirrored_new": 30,
-    "already_mirrored": 919,
+    "mirrored_new": 14,
+    "already_mirrored": 949,
     "not_stored_by_gate": 248,
     "hash_mismatch": 0,
     "fetch_failed": 0
@@ -923,7 +923,7 @@
       "status": "verified",
       "record_sha256": "3a4d9a2faf81776c8da5fa088a1baf361822b12a337d64ea76cb302df68c4a48",
       "file": "mcp-horizonshield-dev-mcp/3a4d9a2faf81776c8da5fa088a1baf361822b12a337d64ea76cb302df68c4a48.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://mcp.horizonshield.dev/mcp",
@@ -931,6 +931,14 @@
       "status": "verified",
       "record_sha256": "9a5e0c3156b1b0db0ea4153f72029eeef8d5a725428460fe866f558c0dd967f2",
       "file": "mcp-horizonshield-dev-mcp/9a5e0c3156b1b0db0ea4153f72029eeef8d5a725428460fe866f558c0dd967f2.json",
+      "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://mcp.horizonshield.dev/mcp",
+      "at": "2026-12-04T18:00:19.568Z",
+      "status": "verified",
+      "record_sha256": "e4a9492d5cb5f00ed687e08d3363fa1744db6bc7aefb57dc23b9bfac9889a0ab",
+      "file": "mcp-horizonshield-dev-mcp/e4a9492d5cb5f00ed687e08d3363fa1744db6bc7aefb57dc23b9bfac9889a0ab.json",
       "result": "mirrored_new"
     },
     {
@@ -1843,7 +1851,7 @@
       "status": "verified",
       "record_sha256": "df5d1152bfc7ef5d746da91f54ae39b1d342c45cd830e0f3ad60d7fdf4dc1569",
       "file": "hearing-horizonshield-dev-mcp/df5d1152bfc7ef5d746da91f54ae39b1d342c45cd830e0f3ad60d7fdf4dc1569.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://hearing.horizonshield.dev/mcp",
@@ -1851,6 +1859,14 @@
       "status": "verified",
       "record_sha256": "5b334a267415901488671f9d5abadde4a7c8c0031e90cb3e0394bf4512c0b689",
       "file": "hearing-horizonshield-dev-mcp/5b334a267415901488671f9d5abadde4a7c8c0031e90cb3e0394bf4512c0b689.json",
+      "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://hearing.horizonshield.dev/mcp",
+      "at": "2026-12-04T18:00:21.063Z",
+      "status": "verified",
+      "record_sha256": "f57439e54685a34b938a45fb808d520fe729b47446d24e31da7b33efb81c4387",
+      "file": "hearing-horizonshield-dev-mcp/f57439e54685a34b938a45fb808d520fe729b47446d24e31da7b33efb81c4387.json",
       "result": "mirrored_new"
     },
     {
@@ -2763,7 +2779,7 @@
       "status": "verified",
       "record_sha256": "94799c57fca48cf932b77f8b87411a9df44d3838941020d877702dd0a0d37ca6",
       "file": "web-horizonshield-dev-mcp/94799c57fca48cf932b77f8b87411a9df44d3838941020d877702dd0a0d37ca6.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://web.horizonshield.dev/mcp",
@@ -2771,6 +2787,14 @@
       "status": "verified",
       "record_sha256": "fb54559c70e402231cbb2b4bfad966e804772bd7ad50ff301e95fec74d7ac62a",
       "file": "web-horizonshield-dev-mcp/fb54559c70e402231cbb2b4bfad966e804772bd7ad50ff301e95fec74d7ac62a.json",
+      "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://web.horizonshield.dev/mcp",
+      "at": "2026-12-04T18:00:23.311Z",
+      "status": "verified",
+      "record_sha256": "fcf6ec379160c84bfbeda49403daff4c33c1fb57463becc504563cbed981c592",
+      "file": "web-horizonshield-dev-mcp/fcf6ec379160c84bfbeda49403daff4c33c1fb57463becc504563cbed981c592.json",
       "result": "mirrored_new"
     },
     {
@@ -3667,7 +3691,7 @@
       "status": "verified",
       "record_sha256": "e68c8b1e20345e7ec9a27b0501e93c54f0226b5a9f22d245c6e14780069a6e23",
       "file": "jidec-horizonshield-dev-mcp/e68c8b1e20345e7ec9a27b0501e93c54f0226b5a9f22d245c6e14780069a6e23.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://jidec.horizonshield.dev/mcp",
@@ -3675,6 +3699,14 @@
       "status": "verified",
       "record_sha256": "5c48142389869c1f33291a6fa2db8ec928fe3a7f46cc6865d002e58b7165c706",
       "file": "jidec-horizonshield-dev-mcp/5c48142389869c1f33291a6fa2db8ec928fe3a7f46cc6865d002e58b7165c706.json",
+      "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://jidec.horizonshield.dev/mcp",
+      "at": "2026-12-04T18:00:24.308Z",
+      "status": "verified",
+      "record_sha256": "83a424aa665b7b4062382422e11db3b55db27fc2281d31e362aecd8a7aafb303",
+      "file": "jidec-horizonshield-dev-mcp/83a424aa665b7b4062382422e11db3b55db27fc2281d31e362aecd8a7aafb303.json",
       "result": "mirrored_new"
     },
     {
@@ -4587,7 +4619,7 @@
       "status": "verified",
       "record_sha256": "589b9e8869da149fa23842ff3e93e1e0e299b1424a85b9fc59b2dee69b3f0440",
       "file": "p001-horizonshield-dev-mcp/589b9e8869da149fa23842ff3e93e1e0e299b1424a85b9fc59b2dee69b3f0440.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://p001.horizonshield.dev/mcp",
@@ -4595,6 +4627,14 @@
       "status": "verified",
       "record_sha256": "bb6c73e2f1093c38b41d0cb5daaccefb6bf22826ce6b3841243b8a634cde34e4",
       "file": "p001-horizonshield-dev-mcp/bb6c73e2f1093c38b41d0cb5daaccefb6bf22826ce6b3841243b8a634cde34e4.json",
+      "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://p001.horizonshield.dev/mcp",
+      "at": "2026-12-04T18:00:28.366Z",
+      "status": "verified",
+      "record_sha256": "b4baaec6ef8e413851385e658b26e0c59e860524c1343e26c4d12fd9b31f3736",
+      "file": "p001-horizonshield-dev-mcp/b4baaec6ef8e413851385e658b26e0c59e860524c1343e26c4d12fd9b31f3736.json",
       "result": "mirrored_new"
     },
     {
@@ -5507,7 +5547,7 @@
       "status": "verified",
       "record_sha256": "9d675cfb390a25db6e9f62763a650bd7b37f5ffb09f01e044657b3dc96289f87",
       "file": "p002-horizonshield-dev-mcp/9d675cfb390a25db6e9f62763a650bd7b37f5ffb09f01e044657b3dc96289f87.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://p002.horizonshield.dev/mcp",
@@ -5515,6 +5555,14 @@
       "status": "verified",
       "record_sha256": "cc84b7245abbe3248622495135c64c7552bf863e0911f934b86222ab39eebb23",
       "file": "p002-horizonshield-dev-mcp/cc84b7245abbe3248622495135c64c7552bf863e0911f934b86222ab39eebb23.json",
+      "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://p002.horizonshield.dev/mcp",
+      "at": "2026-12-04T18:00:29.639Z",
+      "status": "verified",
+      "record_sha256": "2ceed42105fd28ae361a198f8f919fb7d9dc02365c05bb920f976a934358cac5",
+      "file": "p002-horizonshield-dev-mcp/2ceed42105fd28ae361a198f8f919fb7d9dc02365c05bb920f976a934358cac5.json",
       "result": "mirrored_new"
     },
     {
@@ -6427,7 +6475,7 @@
       "status": "verified",
       "record_sha256": "7f19f18bb1360f32caf6e90dc95398381651600ab639be34eafbabe641b98da5",
       "file": "gate-horizonshield-dev-mcp/7f19f18bb1360f32caf6e90dc95398381651600ab639be34eafbabe641b98da5.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://gate.horizonshield.dev/mcp",
@@ -6435,6 +6483,14 @@
       "status": "verified",
       "record_sha256": "e8ca0fdf9bfafd29544ad0b854fd86924d3e8ca1e11a5bf05623e03fd3acfbbe",
       "file": "gate-horizonshield-dev-mcp/e8ca0fdf9bfafd29544ad0b854fd86924d3e8ca1e11a5bf05623e03fd3acfbbe.json",
+      "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://gate.horizonshield.dev/mcp",
+      "at": "2026-12-04T18:00:30.887Z",
+      "status": "verified",
+      "record_sha256": "a0fd35b04758edb604f22f8188b7a171ed3060bbc9c7e1d8124aed95d5b722b2",
+      "file": "gate-horizonshield-dev-mcp/a0fd35b04758edb604f22f8188b7a171ed3060bbc9c7e1d8124aed95d5b722b2.json",
       "result": "mirrored_new"
     },
     {
@@ -7171,7 +7227,7 @@
       "status": "verified",
       "record_sha256": "3743771b544c26f4656a2403effc96b5f3a8347f247f706286ae6342a321b6ff",
       "file": "femtech-horizonshield-dev-mcp/3743771b544c26f4656a2403effc96b5f3a8347f247f706286ae6342a321b6ff.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://femtech.horizonshield.dev/mcp",
@@ -7179,6 +7235,14 @@
       "status": "verified",
       "record_sha256": "bf6343db1e661cc62863129923586e569c62ad77fb8c10e42c035edf9a27f08c",
       "file": "femtech-horizonshield-dev-mcp/bf6343db1e661cc62863129923586e569c62ad77fb8c10e42c035edf9a27f08c.json",
+      "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://femtech.horizonshield.dev/mcp",
+      "at": "2026-12-04T18:00:18.534Z",
+      "status": "verified",
+      "record_sha256": "94872fb51eaa21b11c7e8dde953509a48b17450c1b9d3a988f573280ea936468",
+      "file": "femtech-horizonshield-dev-mcp/94872fb51eaa21b11c7e8dde953509a48b17450c1b9d3a988f573280ea936468.json",
       "result": "mirrored_new"
     },
     {
@@ -7595,7 +7659,7 @@
       "status": "pending",
       "record_sha256": "bebebadef7c610c6079f1f994208003f682b26b09e39726fa168c2b3fde66a43",
       "file": "ccdb-horizonshield-dev-mcp/bebebadef7c610c6079f1f994208003f682b26b09e39726fa168c2b3fde66a43.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://ccdb.horizonshield.dev/mcp",
@@ -7603,6 +7667,14 @@
       "status": "pending",
       "record_sha256": "5569f9166fe7b91d613dbfa7cb124ec9ccdcab0849e6121ebc3ac019976c9202",
       "file": "ccdb-horizonshield-dev-mcp/5569f9166fe7b91d613dbfa7cb124ec9ccdcab0849e6121ebc3ac019976c9202.json",
+      "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://ccdb.horizonshield.dev/mcp",
+      "at": "2026-12-04T18:00:15.208Z",
+      "status": "pending",
+      "record_sha256": "d2c7a83588bbded0e37e66138589fdd7a8da0bd4a985580734291f64fb257d41",
+      "file": "ccdb-horizonshield-dev-mcp/d2c7a83588bbded0e37e66138589fdd7a8da0bd4a985580734291f64fb257d41.json",
       "result": "mirrored_new"
     },
     {
@@ -7782,6 +7854,14 @@
       "result": "already_mirrored"
     },
     {
+      "endpoint": "https://integrated-system-gzyu.onrender.com/mcp",
+      "at": "2026-12-04T18:00:33.318Z",
+      "status": "held",
+      "record_sha256": "baadc45e3fee1780daa811f238dd195840a9c56b36aa1a38ade655b4cfe6bec1",
+      "file": "integrated-system-gzyu-onrender-com-mcp/baadc45e3fee1780daa811f238dd195840a9c56b36aa1a38ade655b4cfe6bec1.json",
+      "result": "mirrored_new"
+    },
+    {
       "endpoint": "https://x402broker.com/mcp",
       "at": "2026-10-21T18:01:02.290Z",
       "status": "verified",
@@ -7955,7 +8035,7 @@
       "status": "verified",
       "record_sha256": "1a442a18e5b66f46dcfb1245a89eb4ec13ddbc089de5bcb45fc0c2aaec1cb810",
       "file": "assay-agentdiet-dev-mcp/1a442a18e5b66f46dcfb1245a89eb4ec13ddbc089de5bcb45fc0c2aaec1cb810.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://workflows.agentdiet.dev/mcp",
@@ -8118,6 +8198,14 @@
       "result": "already_mirrored"
     },
     {
+      "endpoint": "https://mesh.agentdiet.dev/mcp",
+      "at": "2026-12-04T18:00:36.654Z",
+      "status": "verified",
+      "record_sha256": "4d65fbcfa07817b6e975e27f7662eaad7826e0613bfa30a8688c2e6cda2c3e33",
+      "file": "mesh-agentdiet-dev-mcp/4d65fbcfa07817b6e975e27f7662eaad7826e0613bfa30a8688c2e6cda2c3e33.json",
+      "result": "mirrored_new"
+    },
+    {
       "endpoint": "https://mcp-security.agentdiet.dev/mcp",
       "at": "2026-10-27T18:00:52.686Z",
       "status": "verified",
@@ -8179,7 +8267,7 @@
       "status": "verified",
       "record_sha256": "038114d720eca848af8ec082bcc59e2b90fb5555ca5cf9a6fb7d7f7ba8035fd4",
       "file": "mcp-security-agentdiet-dev-mcp/038114d720eca848af8ec082bcc59e2b90fb5555ca5cf9a6fb7d7f7ba8035fd4.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://mcp-gateway.agentdiet.dev/mcp",
@@ -8235,7 +8323,7 @@
       "status": "verified",
       "record_sha256": "d8c46762343eebe475674847ce6e2cb8f2d24992714bb08a7acd55963d70ba67",
       "file": "mcp-gateway-agentdiet-dev-mcp/d8c46762343eebe475674847ce6e2cb8f2d24992714bb08a7acd55963d70ba67.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://rag-diet.agentdiet.dev/mcp",
@@ -8300,6 +8388,14 @@
       "record_sha256": "3a9653e22f6324c5db7d9fd524299cea5af6abb9a87a2a23f46c44744e340714",
       "file": "rag-diet-agentdiet-dev-mcp/3a9653e22f6324c5db7d9fd524299cea5af6abb9a87a2a23f46c44744e340714.json",
       "result": "already_mirrored"
+    },
+    {
+      "endpoint": "https://rag-diet.agentdiet.dev/mcp",
+      "at": "2026-12-04T18:00:34.389Z",
+      "status": "verified",
+      "record_sha256": "b54d4309a733417a5c1b11b00a3e6eb5214923d5da412f40f5ce328e7a1a8905",
+      "file": "rag-diet-agentdiet-dev-mcp/b54d4309a733417a5c1b11b00a3e6eb5214923d5da412f40f5ce328e7a1a8905.json",
+      "result": "mirrored_new"
     },
     {
       "endpoint": "https://prompt-guard.agentdiet.dev/mcp",
@@ -8475,7 +8571,7 @@
       "status": "verified",
       "record_sha256": "8a9776a48ec17ef6e1256d0a6c9c763da13defaa6257b38a00707ce6e6eb276b",
       "file": "serp-extract-agentdiet-dev-mcp/8a9776a48ec17ef6e1256d0a6c9c763da13defaa6257b38a00707ce6e6eb276b.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://llms-generator.agentdiet.dev/mcp",
@@ -8691,7 +8787,7 @@
       "status": "verified",
       "record_sha256": "bf80f265487c10d52f407a608db022e7505c25df84980686ca12bac8e4df3087",
       "file": "sec-intel-agentdiet-dev-mcp/bf80f265487c10d52f407a608db022e7505c25df84980686ca12bac8e4df3087.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://domain-osint.agentdiet.dev/mcp",
@@ -8878,6 +8974,14 @@
       "result": "already_mirrored"
     },
     {
+      "endpoint": "https://arxiv-digest.agentdiet.dev/mcp",
+      "at": "2026-12-04T18:00:35.520Z",
+      "status": "verified",
+      "record_sha256": "c57382c70a384c9812cc0fe043f4d91b9515b2b316b85531d59aa5a79605bef6",
+      "file": "arxiv-digest-agentdiet-dev-mcp/c57382c70a384c9812cc0fe043f4d91b9515b2b316b85531d59aa5a79605bef6.json",
+      "result": "mirrored_new"
+    },
+    {
       "endpoint": "https://shopify-spy.agentdiet.dev/mcp",
       "at": "2026-10-22T18:01:19.553Z",
       "status": "verified",
@@ -8923,7 +9027,7 @@
       "status": "verified",
       "record_sha256": "e49995b737ac41ff2668bb0e589ee2f48b8908f4e75f1d5ae68ebbc8bf29ef91",
       "file": "shopify-spy-agentdiet-dev-mcp/e49995b737ac41ff2668bb0e589ee2f48b8908f4e75f1d5ae68ebbc8bf29ef91.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://x402-audit.agentdiet.dev/mcp",
@@ -8971,7 +9075,7 @@
       "status": "verified",
       "record_sha256": "e3436c1fc5fef926cd1ceb93a1b30c28ade2536e2bbb3c65df90b4539f4fec01",
       "file": "x402-audit-agentdiet-dev-mcp/e3436c1fc5fef926cd1ceb93a1b30c28ade2536e2bbb3c65df90b4539f4fec01.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://onchain-risk.agentdiet.dev/mcp",
@@ -9094,6 +9198,14 @@
       "result": "already_mirrored"
     },
     {
+      "endpoint": "https://token-intel.agentdiet.dev/mcp",
+      "at": "2026-12-04T18:00:37.785Z",
+      "status": "verified",
+      "record_sha256": "77693936eb2b1a9201f08fdb4d562881eb51735fc261f659152c2de21946e6ad",
+      "file": "token-intel-agentdiet-dev-mcp/77693936eb2b1a9201f08fdb4d562881eb51735fc261f659152c2de21946e6ad.json",
+      "result": "mirrored_new"
+    },
+    {
       "endpoint": "https://polymarket-odds.agentdiet.dev/mcp",
       "at": "2026-10-24T18:01:09.167Z",
       "status": "verified",
@@ -9211,7 +9323,7 @@
       "status": "verified",
       "record_sha256": "06bc3a0768f516a66c85dee5e5c08e87f2e6c5f0d8bb05d336dc1a12c01d1262",
       "file": "defi-yield-agentdiet-dev-mcp/06bc3a0768f516a66c85dee5e5c08e87f2e6c5f0d8bb05d336dc1a12c01d1262.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://hn-pulse.agentdiet.dev/mcp",
@@ -9331,7 +9443,7 @@
       "status": "verified",
       "record_sha256": "430ab8ee664e4eb7867a6d4eb4b8ff99c840ba65dd54df4021e970b5f4da56f9",
       "file": "shopify-intel-agentdiet-dev-mcp/430ab8ee664e4eb7867a6d4eb4b8ff99c840ba65dd54df4021e970b5f4da56f9.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://whale-momentum.agentdiet.dev/mcp",
@@ -9379,7 +9491,7 @@
       "status": "verified",
       "record_sha256": "a8382357f63d4b4bb8b671cb52992f668588a684af7e40f79b84659468fe6615",
       "file": "whale-momentum-agentdiet-dev-mcp/a8382357f63d4b4bb8b671cb52992f668588a684af7e40f79b84659468fe6615.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://whale-momentum.agentdiet.dev/mcp",
@@ -9387,7 +9499,7 @@
       "status": "verified",
       "record_sha256": "db5874d365eba9cafb33afc109ceb289e4fe3b9eb5980b708b30039c26405123",
       "file": "whale-momentum-agentdiet-dev-mcp/db5874d365eba9cafb33afc109ceb289e4fe3b9eb5980b708b30039c26405123.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     },
     {
       "endpoint": "https://alpha-stream.agentdiet.dev/mcp",
@@ -9587,7 +9699,7 @@
       "status": "pending",
       "record_sha256": "77fd80b07744f99871d238d59ef1cd36bf4fbc774758be98a1e54b1530ad4662",
       "file": "lampy-taila7a335-ts-net-mcp/77fd80b07744f99871d238d59ef1cd36bf4fbc774758be98a1e54b1530ad4662.json",
-      "result": "mirrored_new"
+      "result": "already_mirrored"
     }
   ],
   "establishes": [
