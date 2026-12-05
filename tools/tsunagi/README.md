@@ -82,6 +82,11 @@ endorsement, and a red one is written down, never hidden.
   through `adapters/stdin_rows_batch.py`; the lab's own Python and TypeScript models do, inside the board's run only,
   after `adapters/zip_unpack.py` has checked the zip's sha256. The lab calls its reasons and trace names illustrative;
   a pass is agreement with the lab on these rows, not conformance to ERC-8404.
+  A third row is this project's own reader, written from the candidate's text without the lab's model code
+  (`tools/erc8404/hs_v4_reader.py`, through `adapters/hs_v4_reader_batch.py`). Its note in `implementations.json` says
+  where it differs in principle from the reading the candidate's author is writing down (it treats every embedded
+  resource as applicable, follows no reference, and lets two equal declarations of one identifier stand); none of the
+  109 rows shows those differences.
 - **Self-reported** (`count_line`, `all_pass`, `approval_lines`, `json_results`, `pytest`). The board reads the count
   your command prints. Kept for implementations that registered that way; the board says so in the "scored by" column.
 - **Tonight's fresh bundles.** The adversary in `workers/hs-ledger/nenrin/conformance-v0` signs a new set of edge

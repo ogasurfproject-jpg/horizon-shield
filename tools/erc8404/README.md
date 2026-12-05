@@ -15,6 +15,7 @@ board scores every answer itself, every night (corpus `erc8404-rvr-canonical-jso
 | `erc8404_corpus.py` | Builds the corpus from that copy and nothing else: `../tsunagi/expected/erc8404-rvr-canonical-json-v0.json`, pinned by sha256 in `run_board.py`. It checks every digest the ERC states against the bytes the ERC states, and stops, saying where, when the text is not what it reads. `--check` says whether the corpus file is what the copy gives. |
 | `erc8404_counterfactuals.py` | Readers that each break exactly one rule, and the cases each must fail (below). |
 | `rvr_reader.py` | This project's reader: the canonical bytes of one JSON text, or a refusal and why. Python standard library only. One row on the board (`hs-rvr-reader`), not the referee. |
+| `hs_v4_reader.py` | This project's reader of the bounded subject in the ERC-8404 V4 candidate's lab (pipavlo82/recomputable-verification-receipts 20227d88), written from the candidate's text without the lab's model code; it uses `rvr_reader.py` for the canonical bytes. One row on the board (`hs-erc8404-v4-reader`, corpus `erc8404-v4-lab-v0`), scored against the lab's own 109 expectations. Its docstring and the row's note say where it reads the text differently. |
 
 ## The cases (38)
 

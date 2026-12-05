@@ -276,11 +276,17 @@ v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",
   v4_runs and all(r["corpus"] in rb.V4LAB.CORPORA and r["total"] == len(rb.V4LAB.load(r["corpus"])[0]) for r in v4_runs))
+lab_impls = [i for i in v4_impls if not i.get("ours")]
+lab_runs = [r for i in lab_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
+own_runs = [r for i in v4_impls if i.get("ours") for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("the V4 lab's rows are pinned to a commit and unpack only the zip the lab publishes, checked by its sha256",
-  all(i.get("pin") for i in v4_impls) and all(rb.V4LAB.SOURCE["zip_sha256"] in " ".join(r["setup"]) and "zip_unpack.py" in " ".join(r["setup"])
-                                              for r in v4_runs))
+  len(lab_impls) == 2 and all(i.get("pin") for i in lab_impls)
+  and all(rb.V4LAB.SOURCE["zip_sha256"] in " ".join(r["setup"]) and "zip_unpack.py" in " ".join(r["setup"]) for r in lab_runs))
 t("the V4 lab's models run through the board's stdin adapter, which decides nothing",
-  all(r["cmd"][:4] == ["python3", "-I", "-B", "@board/adapters/stdin_rows_batch.py"] for r in v4_runs))
+  all(r["cmd"][:4] == ["python3", "-I", "-B", "@board/adapters/stdin_rows_batch.py"] for r in lab_runs))
+t("this project's reader of the V4 lab runs from the board's adapters, with no setup and none of the lab's code",
+  len(own_runs) == 1 and own_runs[0]["cwd"] == "@board/adapters" and "setup" not in own_runs[0]
+  and own_runs[0]["cmd"] == ["python3", "-I", "hs_v4_reader_batch.py", "@in", "@out"])
 t("the V4 lab's referee is one the board scores itself", "batch_v4lab_referee" in rb.BOARD_SCORED)
 code, result, secs, tail = rb.run_batch(cbatch, ["python3", "-I", "rvr_reader_batch.py", "@in", "@out"], os.path.join(rb.HERE, "adapters"), {}, None, {})
 r = rb.score_canonical(ccases, result, 38)
