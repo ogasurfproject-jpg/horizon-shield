@@ -30,7 +30,7 @@ Dependencies: Python 3.8+, opentimestamps (pinned in requirements.txt). Nothing 
 import argparse, datetime, email.utils, hashlib, io, json, os, socket, sys, tarfile, time, urllib.error, urllib.parse, urllib.request
 
 SCHEMA = "nenrin-survive-drill-v0"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 REPO_ORIGIN = "https://github.com/ogasurfproject-jpg/horizon-shield"
 KEPT_PATH = "workers/hs-ledger/nenrin/survive-v0/kept"
 OPERATOR_SUFFIXES = ("horizonshield.dev", "the-horizons-innovation.com", "oga-surf-project.workers.dev")
@@ -672,14 +672,38 @@ def _judge(atts, answers):
     return ("finding" if differs else "unconfirmed"), None
 
 
-def check_anchors(d, entries, get=http_get, explorer_cache=None):
+FRESH_PROOF_S = 6 * 3600   # 0.2.1: an entry made this recently may have no proof in the copy yet
+_wall = time.time           # the drill's wall clock (the tests set their own)
+
+
+def _age_s(entry, now):
+    """Seconds from the entry's created_at to now, or None when created_at is missing or not a UTC time."""
+    ca = entry.get("created_at") if isinstance(entry, dict) else None
+    if not isinstance(ca, str) or not ca.endswith("Z"):
+        return None
+    try:
+        t = datetime.datetime.fromisoformat(ca[:-1] + "+00:00").timestamp()
+    except ValueError:
+        return None
+    return now - t
+
+
+def check_anchors(d, entries, get=http_get, explorer_cache=None, now=None):
     from opentimestamps.core.timestamp import DetachedTimestampFile
     from opentimestamps.core.serialize import StreamDeserializationContext
     from opentimestamps.core.notary import BitcoinBlockHeaderAttestation
-    confirmed, pending, failed, unconfirmed, atts = [], [], [], [], {}
+    confirmed, pending, failed, unconfirmed, atts, not_yet_kept = [], [], [], [], {}, []
+    now = _wall() if now is None else now
     for n in sorted(entries):
         p = os.path.join(d, "ledger", "%d.ots" % n)
         if not os.path.exists(p):
+            # 0.2.1: the ledger stamps every hour and the copy keeps the proofs after that, so an entry made in the last
+            # six hours can be in the copy before its proof is (on 2026-12-05 the peer heads entry 446 was made at 02:54Z
+            # and the drill read the copy at 03:25Z). Such an entry is pending, and listed as not yet kept; an older
+            # entry with no proof, or one whose created_at cannot be read, is still a finding.
+            age = _age_s(entries[n], now)
+            if age is not None and 0 <= age < FRESH_PROOF_S:
+                pending.append(n); not_yet_kept.append(n); continue
             failed.append({"n": n, "why": "ots_missing"}); continue
         try:
             with open(p, "rb") as f:
@@ -713,7 +737,7 @@ def check_anchors(d, entries, get=http_get, explorer_cache=None):
     failed.sort(key=lambda x: x["n"])
     log("anchors: %d confirmed by both explorers, %d unconfirmed, %d failed, %d pending (%d requests, %.0f s)"
         % (len(confirmed), len(unconfirmed), len(failed), len(pending), ses.requests, _clock() - ses.t0))
-    return {"confirmed": len(confirmed), "pending": pending, "failed": failed, "unconfirmed": unconfirmed,
+    return {"confirmed": len(confirmed), "pending": pending, "failed": failed, "unconfirmed": unconfirmed, "not_yet_kept": not_yet_kept,
             "first_block": min((c["block"] for c in confirmed), default=None),
             "last_block": max((c["block"] for c in confirmed), default=None),
             "explorers": [host_of(e) for e in EXPLORERS], "asked": ses.report()}
@@ -793,6 +817,11 @@ def drill(source, work, fenced, get=http_get, ahead=None, explorer_cache=None):
             "anything about entries whose proofs are still pending; they are listed, not counted",
         ],
     }
+    if an.get("not_yet_kept"):
+        nk = an["not_yet_kept"]
+        rep["does_not_establish"].append(
+            "that entries %s (%d) have a proof: they were made less than %d hours before this drill and the copy holds no proof "
+            "for them yet; they are counted as pending" % (_ranges(nk), len(nk), FRESH_PROOF_S // 3600))
     if an.get("unconfirmed"):
         un = [x["n"] for x in an["unconfirmed"]]
         rep["does_not_establish"].append(
