@@ -1,4 +1,5 @@
-"""YORIAI's conformance vectors on the TSUNAGI board: yoriai-measure-v2, yoriai-log-v1 and yoriai-witness-v1.
+"""YORIAI's conformance vectors on the TSUNAGI board: yoriai-measure-v2, yoriai-log-v1 and yoriai-witness-v1 as taken at commit
+ee6069c, and yoriai-log-v1-0.16.2 and yoriai-select-v1 as taken at commit 299e481 (the tag v0.16.2).
 
 The board scores these itself. It reads the copies of YORIAI's vector files pinned beside this file (expected/yoriai-ee6069c/,
 taken from github.com/ogasurfproject-jpg/yoriai at commit ee6069c12ca282e74f321222f0f256af1cd2587d), writes for each corpus a
@@ -19,6 +20,13 @@ compares the signature and its verification (the Python check also derives the p
 is given the key), and the JavaScript check's extra, uncounted test that a changed head does not verify is not a vector here.
 The witness cases run every check the checkers run by default (to check 12, the block the claim names), the reports checks
 1 to 9, as YORIAI's checks do. No vector uses the network.
+
+The second pin, expected/yoriai-299e481/ (commit 299e481ee94f8237b04d4d362154cbb8c71a8eb0, the tag v0.16.2, the tree of the
+packages yoriai 0.16.2 on PyPI and npm): there measure-v2.json and witness-v1.json are the same bytes as at ee6069c (SAME_AT_0162
+has their sha256), so the rows pinned to 299e481 run yoriai-measure-v2 and yoriai-witness-v1 as they are; log-v1.json has 14 more
+vectors, the published answers ("publication: <name>", compared whole like a receipt), which is yoriai-log-v1-0.16.2 (438); and
+select-v1.json is new, yoriai-select-v1 (51, "select <k>"), compared by the rule its vector file states, the same rule as
+measure-v2's: every key of expected except the top-level reading. The corpora of the first pin are not changed by the second.
 """
 import hashlib
 import json
@@ -33,14 +41,26 @@ FILES = {
     "witness-v1.json": "38d1c367c1deff2268aeba1828d0832fe9435bed2151508d400181ece75b36ff",
     "attestors.json": "afc756fc450cf59cf6b1d03dfe730024c83ddcb13d1c257aaadcea2f80b3834c",
 }
-CORPORA = {"yoriai-measure-v2": 111, "yoriai-log-v1": 424, "yoriai-witness-v1": 72}
-BY_EXPECTED_KEYS = ("yoriai-measure-v2",)   # compared on the keys of expected only, as measure-v2.json's "compare" says
+SOURCE_0162 = {"repo": "ogasurfproject-jpg/yoriai", "commit": "299e481ee94f8237b04d4d362154cbb8c71a8eb0", "tag": "v0.16.2"}
+DIR_0162 = os.path.join(HERE, "expected", "yoriai-299e481")
+FILES_0162 = {
+    "log-v1.json": "c54daca99d4fa90bc399e52549db12042538074d0c0fc56e5d5e11557c4a6fe2",
+    "select-v1.json": "3431ecd2d594f79fffcfef38630928cfd6a51cd9f3d656cba8070a3c535af071",
+    "attestors.json": "afc756fc450cf59cf6b1d03dfe730024c83ddcb13d1c257aaadcea2f80b3834c",
+}
+SAME_AT_0162 = {"measure-v2.json": FILES["measure-v2.json"], "witness-v1.json": FILES["witness-v1.json"]}   # the same bytes at 299e481
+PINS = {"ee6069c": (DIR, FILES, SOURCE), "299e481": (DIR_0162, FILES_0162, SOURCE_0162)}
+CORPORA = {"yoriai-measure-v2": 111, "yoriai-log-v1": 424, "yoriai-witness-v1": 72, "yoriai-log-v1-0.16.2": 438, "yoriai-select-v1": 51}
+PIN_OF = {"yoriai-measure-v2": "ee6069c", "yoriai-log-v1": "ee6069c", "yoriai-witness-v1": "ee6069c",
+          "yoriai-log-v1-0.16.2": "299e481", "yoriai-select-v1": "299e481"}
+BY_EXPECTED_KEYS = ("yoriai-measure-v2", "yoriai-select-v1")   # compared on the keys of expected only, as measure-v2.json's "compare" says
 
 
-def read_pinned(name):
-    raw = open(os.path.join(DIR, name), "rb").read()
-    if hashlib.sha256(raw).hexdigest() != FILES[name]:
-        raise ValueError("tools/tsunagi/expected/yoriai-ee6069c/%s does not match its pinned sha256" % name)
+def read_pinned(name, pin="ee6069c"):
+    d, files, _ = PINS[pin]
+    raw = open(os.path.join(d, name), "rb").read()
+    if hashlib.sha256(raw).hexdigest() != files[name]:
+        raise ValueError("tools/tsunagi/expected/yoriai-%s/%s does not match its pinned sha256" % (pin, name))
     return json.loads(raw.decode("utf-8"))
 
 
@@ -80,8 +100,8 @@ def _measure():
     return cases, {"vectors": vectors}
 
 
-def _log():
-    doc = read_pinned("log-v1.json")
+def _log(pin="ee6069c"):
+    doc = read_pinned("log-v1.json", pin)
     cases = {}
     b = {"canonical": [], "receipts": []}
     for k, c in enumerate(doc["canonical"]):
@@ -141,7 +161,28 @@ def _log():
     b["signatures"] = {"head_id": "head signature", "receipt_id": "receipt signature", "seed_hex": s["seed_hex"],
                        "public_key": s["public_key"], "head": s["head"], "head_sig": s["head_sig"],
                        "receipt": s["receipt"], "receipt_sig": s["receipt_sig"]}
+    if "publications" in doc:   # LOG.md section 9, in the vector file from v0.16.2 on: the checks of a published answer
+        b["publications"] = []
+        for c in doc["publications"]:
+            name = "publication: " + c["name"]
+            _put(cases, name, c["expect"])
+            b["publications"].append({"id": name, "publication": c["publication"], "proof": c["proof"], "key": c["key"]})
     return cases, b
+
+
+def _log_0162():
+    return _log("299e481")
+
+
+def _select():
+    doc = read_pinned("select-v1.json", "299e481")
+    cases, vectors = {}, []
+    for k, c in enumerate(doc["cases"]):
+        want = dict(c["expected"])
+        want.pop("reading", None)
+        _put(cases, "select %d" % k, want)
+        vectors.append({"id": "select %d" % k, "input": c["input"]})
+    return cases, {"vectors": vectors}
 
 
 def _witness():
@@ -173,19 +214,21 @@ def _witness():
 
 def load(name):
     """(cases {vector name: the value it is scored on}, batch). The batch is what the implementation reads."""
-    build = {"yoriai-measure-v2": _measure, "yoriai-log-v1": _log, "yoriai-witness-v1": _witness}[name]
+    build = {"yoriai-measure-v2": _measure, "yoriai-log-v1": _log, "yoriai-witness-v1": _witness,
+             "yoriai-log-v1-0.16.2": _log_0162, "yoriai-select-v1": _select}[name]
     cases, batch = build()
     if len(cases) != CORPORA[name]:
         raise ValueError("%s has %d vectors, not %d" % (name, len(cases), CORPORA[name]))
-    batch = dict(batch, corpus=name, source=SOURCE, schema="tsunagi-yoriai-batch-v1")
-    if name != "yoriai-measure-v2":
-        batch["real_attestors"] = read_pinned("attestors.json")
+    pin = PIN_OF[name]
+    batch = dict(batch, corpus=name, source=PINS[pin][2], schema="tsunagi-yoriai-batch-v1")
+    if name not in BY_EXPECTED_KEYS:
+        batch["real_attestors"] = read_pinned("attestors.json", pin)
     return cases, batch
 
 
 def compare(name, got, want):
-    """(equal, the value the board records). For yoriai-measure-v2 only the keys of want are taken from got (want already
-    has no top-level reading); elsewhere the whole value is compared."""
+    """(equal, the value the board records). For yoriai-measure-v2 and yoriai-select-v1 only the keys of want are taken from
+    got (want already has no top-level reading); elsewhere the whole value is compared."""
     if name in BY_EXPECTED_KEYS and isinstance(got, dict) and isinstance(want, dict):
         got = {k: got[k] for k in want if k in got}
     return canonical(got) == canonical(want), got

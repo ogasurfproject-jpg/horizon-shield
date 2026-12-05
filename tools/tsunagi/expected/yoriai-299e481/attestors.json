@@ -1,0 +1,31 @@
+{
+ "about": "Attestors whose signature a yoriai-witness-v1 record may carry. Each address was read from Reclaim Protocol's own sources on the date shown, from YORIAI's operator's computer and again from a second network. A checker accepts a witness only when the signer is listed here. To add an attestor, add its address with where it was read.",
+ "attestors": [
+  {
+   "address": "0x244897572368eadf65bfbc5aec98d8e5443a9072",
+   "operator": "Reclaim Protocol",
+   "url": "wss://attestor.reclaimprotocol.org/ws",
+   "seen_at": [
+    "https://attestor.reclaimprotocol.org/address",
+    "https://api.reclaimprotocol.org/api/attestors"
+   ],
+   "fetched": "2026-12-04"
+  },
+  {
+   "address": "0x15ea90114bffea9bb996e8775bf6ca0a338e97e5",
+   "operator": "Reclaim Protocol",
+   "seen_at": [
+    "https://api.reclaimprotocol.org/api/attestors"
+   ],
+   "fetched": "2026-12-04"
+  },
+  {
+   "address": "0x1be31a94361a391bbafb2a4ccd704f57dc04d4bb",
+   "operator": "Reclaim Protocol",
+   "seen_at": [
+    "https://api.reclaimprotocol.org/api/attestors"
+   ],
+   "fetched": "2026-12-04"
+  }
+ ]
+}

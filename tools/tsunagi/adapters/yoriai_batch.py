@@ -26,7 +26,7 @@ def main(impl, inp, outp):
         import yoriai_measure as ym
         for v in b["vectors"]:
             put(v["id"], lambda v=v: ym.measure(v["input"]))
-    elif corpus == "yoriai-log-v1":
+    elif corpus in ("yoriai-log-v1", "yoriai-log-v1-0.16.2"):
         import afterai_core as ac
         import yoriai_log as yl
         real = [a["address"].lower() for a in b["real_attestors"]["attestors"]]   # what yoriai_witness.load_attestors gives
@@ -110,6 +110,8 @@ def main(impl, inp, outp):
         put(s["receipt_id"], lambda: {"sig": yl.sign(seed, yl.receipt_payload(s["receipt"])),
                                       "verifies": bool(yl.check_sig(yl.receipt_payload(s["receipt"]), s["receipt_sig"],
                                                                     s["public_key"])[0])})
+        for v in b.get("publications", []):   # in the vector file from v0.16.2 on, as vectors/check_log_python.py calls it
+            put(v["id"], lambda v=v: [[n, ok] for n, ok, _ in yl.check_publication(v["publication"], v["proof"], v["key"])])
     elif corpus == "yoriai-witness-v1":
         import yoriai_witness as yw
         real = [a["address"].lower() for a in b["real_attestors"]["attestors"]]
@@ -132,6 +134,10 @@ def main(impl, inp, outp):
         for v in b["reports"]:
             att = test if v["attestors"] == "test" else (real if v["attestors"] == "real" else v["attestors"])
             put(v["id"], lambda v=v, att=att: yw.witness_report(v["witnesses"], v["votes"], att, v["endpoints"]))
+    elif corpus == "yoriai-select-v1":
+        import yoriai_select as ys
+        for v in b["vectors"]:
+            put(v["id"], lambda v=v: ys.select(v["input"]))
     else:
         raise SystemExit("unknown corpus %r" % corpus)
     with open(outp, "w", encoding="utf-8") as f:

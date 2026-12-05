@@ -28,7 +28,7 @@ const put = async (name, f) => {
 if (b.corpus === "yoriai-measure-v2") {
   const { measure } = await mod("js/measure.js");
   for (const v of b.vectors) await put(v.id, () => measure(v.input));
-} else if (b.corpus === "yoriai-log-v1") {
+} else if (b.corpus === "yoriai-log-v1" || b.corpus === "yoriai-log-v1-0.16.2") {
   const L = await mod("js/log.js");
   const { sha256 } = await mod("js/measure.js");
   const td = new TextDecoder();
@@ -96,6 +96,11 @@ if (b.corpus === "yoriai-measure-v2") {
     sig: await L.sign(seed, pub, L.receiptPayload(s.receipt)),
     verifies: Boolean((await L.checkSig(L.receiptPayload(s.receipt), s.receipt_sig, s.public_key))[0]),
   }));
+  // in the vector file from v0.16.2 on, as vectors/check_log_js.mjs calls it
+  for (const v of b.publications ?? []) await put(v.id, async () => (await L.checkPublication(v.publication, v.proof, { key: v.key })).map(([n, ok]) => [n, ok]));
+} else if (b.corpus === "yoriai-select-v1") {
+  const { select } = await mod("js/select.js");
+  for (const v of b.vectors) await put(v.id, () => select(v.input));
 } else if (b.corpus === "yoriai-witness-v1") {
   const W = await mod("js/witness.js");
   const real = b.real_attestors.attestors.map((a) => a.address.toLowerCase());
