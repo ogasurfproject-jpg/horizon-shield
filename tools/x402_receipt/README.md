@@ -1,4 +1,4 @@
-# x402-delivered-resource-v0: a receipt, and the copies a checker must refuse
+# x402-delivered-resource-v0 and -v1: a receipt, and the copies a checker must refuse
 
 The receipt is one real purchase from an outside x402 seller on Base, governed by a signed verdict and closed by a signed
 receipt: [babyblueviper1/invinoveritas, `examples/payment-receipt/delivered-resource`](https://github.com/babyblueviper1/invinoveritas/tree/main/examples/payment-receipt/delivered-resource).
@@ -12,11 +12,11 @@ This directory is that reader and those cases.
 |---|---|
 | `reader.py` | HORIZON SHIELD's reader of the receipt, Python standard library only (RFC 8785, NIP-01, BIP-340, Keccak-256, EIP-712 and secp256k1 recovery written here). It shares no code with the author's `check.py`. `python3 -I reader.py source` reads the recorded files: 29 checks, all pass. `--selftest`: known values |
 | `source/` | the five files as recorded and the author's published key, byte for byte, each pinned by sha256 (`source/README.md`) |
-| `build_corpus.py` | builds `tools/tsunagi/expected/x402-delivered-resource-v0.json` from `source/`; `--check` rebuilds it and compares, byte for byte |
+| `build_corpus.py` | builds `tools/tsunagi/expected/x402-delivered-resource-v0.json` and `-v1.json` from `source/`; `--check` rebuilds both and compares, byte for byte |
 
 ## The cases
 
-Twelve: the recorded files, which a checker must accept, and eleven copies changed one way each, which it must refuse. The
+Twelve in v0: the recorded files, which a checker must accept, and eleven copies changed one way each, which it must refuse. The
 answer of each is `reader.py`'s, and the build stops unless the reader refuses each copy for the reason it is aimed at.
 
 | case | what changed | aimed at |
@@ -38,13 +38,20 @@ Where a change touches signed content, the event is signed again under a test ke
 (`TEST_LABEL` in `build_corpus.py`), so a checker that does not pin the author's key still has to find the change itself.
 Each case keeps the reader's full list of failed checks (`reader_failed`), so a refusal can be read.
 
-Two more cases are built by `python3 -I build_corpus.py --proposed DIR` and are not in v0, because the author's `check.py`
-at 358ece05 does not test what they change, and whether it should is the author's call:
+## v1: two more cases
+
+`x402-delivered-resource-v1` is v0, byte for byte, and two more cases, built the same way under the same test key. They
+were proposed on 2026-12-05 and kept out of v0, because the author's `check.py` at 358ece05 did not test what they change
+and whether it should was the author's call. The author chose to test both (`check.py` at cbf7e6ad, 2026-12-05: the
+published key is pinned, and the EIP-3009 signer is recovered offline) and asked for them as v1:
 
 - `signed-end-to-end-under-another-key`: both events signed again under the test key, which the content names wherever it
   names the key. Only a comparison with the key the author publishes for pinning (`keys/governance-pubkey.json`) finds it.
 - `authorization-signature-not-the-payer`: one byte of the EIP-3009 signature changed, so the EIP-712 signature no longer
   recovers the payer. Offline, only a check of that signature finds it (with `--rpc`, the chain's AuthorizationUsed does).
+
+`python3 -I build_corpus.py --proposed DIR` still writes these two, one directory each. v0 stays as it is for a workflow
+pinned to it; to take v1, move the pin and name `x402-delivered-resource-v1`.
 
 ## Running a checker on the cases
 
@@ -59,7 +66,7 @@ In your own CI, with the reusable workflow pinned to a commit of this repository
       vectors:
         uses: ogasurfproject-jpg/horizon-shield/.github/workflows/tsunagi-conformance.yml@<full commit sha>
         with:
-          corpus: x402-delivered-resource-v0
+          corpus: x402-delivered-resource-v1
           command: python3 -I {board}/adapters/receipt_dir_batch.py {in} {out}
           working-directory: examples/payment-receipt/delivered-resource
           sparse-checkout: |
@@ -67,7 +74,7 @@ In your own CI, with the reusable workflow pinned to a commit of this repository
 
 On your machine, from a clone of this repository:
 
-    python3 tools/tsunagi/ci_run.py --corpus x402-delivered-resource-v0 --impl-dir /path/to/your/checkout \
+    python3 tools/tsunagi/ci_run.py --corpus x402-delivered-resource-v1 --impl-dir /path/to/your/checkout \
       --cwd examples/payment-receipt/delivered-resource --command "python3 -I {board}/adapters/receipt_dir_batch.py {in} {out}"
 
 ## What a pass shows, and what it does not

@@ -40,7 +40,7 @@ jobs:
   x402:
     uses: ./.github/workflows/tsunagi-conformance.yml
     with:
-      corpus: x402-delivered-resource-v0
+      corpus: x402-delivered-resource-v1
       command: python3 -I {board}/adapters/receipt_dir_batch.py --checker reader.py {in} {out}
       working-directory: tools/x402_receipt
       sparse-checkout: |
@@ -58,7 +58,7 @@ jobs:
           X_BOARD: ${{ needs.x402.outputs.board-sha256 }}
         run: |
           echo "x402: passed=$X_PASSED $X_REPRODUCED/$X_OF board $X_BOARD"
-          [ "$X_PASSED" = true ] && [ "$X_REPRODUCED" = 12 ] && [ "$X_OF" = 12 ] && [ "${#X_BOARD}" = 64 ]
+          [ "$X_PASSED" = true ] && [ "$X_REPRODUCED" = 14 ] && [ "$X_OF" = 14 ] && [ "${#X_BOARD}" = 64 ]
 
   both-passed:
     needs: [erc8404, nenrin]

@@ -1,7 +1,7 @@
-"""Receipt corpora on the TSUNAGI board (parse "batch_receipt_referee"): x402-delivered-resource-v0.
+"""Receipt corpora on the TSUNAGI board (parse "batch_receipt_referee"): x402-delivered-resource-v0 and -v1.
 
-The board scores these itself. It reads the corpus pinned beside this file (expected/x402-delivered-resource-v0.json,
-sha256 pinned below, built by tools/x402_receipt/build_corpus.py): the delivered-resource x402 payment receipt of
+The board scores these itself. It reads the corpora pinned beside this file (expected/x402-delivered-resource-v0.json and
+-v1.json, sha256 pinned below, built by tools/x402_receipt/build_corpus.py; v1 is v0 and two more cases): the delivered-resource x402 payment receipt of
 babyblueviper1/invinoveritas as recorded, and copies of it changed one way each, every one with the answer of HORIZON
 SHIELD's reader of the receipt (tools/x402_receipt/reader.py), which the receipt's author does not maintain.
 
@@ -19,9 +19,11 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CORPORA = {"x402-delivered-resource-v0": 12}
+CORPORA = {"x402-delivered-resource-v0": 12, "x402-delivered-resource-v1": 14}
 FILES = {"x402-delivered-resource-v0": ("x402-delivered-resource-v0.json",
-                                        "baaa52362cbd19efa884a6a8ed70ca96454183ce8d6fdc29209437593b9301e4")}
+                                        "baaa52362cbd19efa884a6a8ed70ca96454183ce8d6fdc29209437593b9301e4"),
+         "x402-delivered-resource-v1": ("x402-delivered-resource-v1.json",
+                                        "414743034dd68bc152f41c696859189cb4573b5dfb5c37876d05fc53bfb671b4")}
 WHY_KEPT = 5
 
 
