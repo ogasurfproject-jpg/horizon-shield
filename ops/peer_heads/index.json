@@ -25,6 +25,12 @@
      "event_id": "6bf28eff63a4508807b9b5174e437cf1cf5928596c121f11e4fb0642f5e1cf93",
      "head_hash": "3ec2308c90c859548506c5b13c0ffcd4c1d70abb2fb09e4ffe4201cba40f305a",
      "n": 437
+    },
+    "330": {
+     "event_created_at": 1796430437,
+     "event_id": "a8e5ff199f5658928baac4ab69c262e8bef93ef77a748af248a74863ecb4d3f6",
+     "head_hash": "af660f3b25aced37a098d5ed40a58d0da325c26602128f49599472f492ce127f",
+     "n": 446
     }
    }
   }
