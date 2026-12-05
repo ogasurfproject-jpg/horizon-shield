@@ -1,4 +1,4 @@
-"""Offline checks of v4lab_corpus.py and its two adapters: python3 -I tools/tsunagi/v4lab_corpus_test.py [LAB_ZIP]
+"""Offline checks of v4lab_corpus.py, its two adapters and the adapter of this project's own reader: python3 -I tools/tsunagi/v4lab_corpus_test.py [LAB_ZIP]
 
 No network and none of the lab's code: the referee is given the lab's own answers, then answers broken one way at a time;
 the adapters are run on a stand-in model written here. With the lab's zip (ERC8404_V4_LOCAL_20261204.zip) as the
@@ -130,6 +130,30 @@ def main(argv):
         p = subprocess.run(unpack + [evil, epin, "dest2"], cwd=t, capture_output=True, text=True)
         check("zip_unpack: a member that leaves the target stops the setup",
               p.returncode != 0 and not os.path.exists(os.path.join(t, "escape.txt")))
+
+    # this project's own reader, through its adapter: the third row of the board on this corpus
+    with tempfile.TemporaryDirectory() as t:
+        inp, outp = os.path.join(t, "in.json"), os.path.join(t, "out.json")
+        cases, batch = v.load(NAME)
+        with open(inp, "w", encoding="utf-8") as f:
+            f.write(batch)
+        p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "adapters", "hs_v4_reader_batch.py"), inp, outp],
+                           capture_output=True, text=True)
+        got = json.load(open(outp, encoding="utf-8")) if p.returncode == 0 and os.path.exists(outp) else None
+        res = v.score(NAME, cases, got, 109)
+        check("hs_v4_reader, through its adapter, reproduces the lab's 109 rows: report, result and trace",
+              res["reproduced"] == 109 and res["of"] == 109 and "extra_cases" not in res, p.stderr + json.dumps(
+                  [k for k, e in res["per_vector"].items() if not e["ok"]][:5]))
+        broken = json.loads(batch)
+        del broken[0]["receipt"]
+        with open(inp, "w", encoding="utf-8") as f:
+            json.dump(broken[:2] + ["not a row"], f)
+        p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "adapters", "hs_v4_reader_batch.py"), inp, outp],
+                           capture_output=True, text=True)
+        got = json.load(open(outp, encoding="utf-8")) if p.returncode == 0 else {}
+        check("hs_v4_reader's adapter: a row it cannot read is answered or recorded as an error under its own key, the rest still answered",
+              len(got) == 3 and set(got[broken[1]["id"]]) == {"reportHex", "resultHex", "trace"} and "row-2" in got and "error" in got["row-2"],
+              p.stderr + json.dumps(got)[:300])
 
     if argv:
         data = v.build(argv[0])

@@ -1016,6 +1016,30 @@
       ]
     },
     {
+      "id": "hs-erc8404-v4-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's reader of the bounded subject in the ERC-8404 V4 candidate's lab (tools/erc8404/hs_v4_reader.py, version 4, Python standard library only), a third row beside the lab's own two models, on the lab's 109 rows and under the lab's report contract. The board's adapter (tools/tsunagi/adapters/hs_v4_reader_batch.py) calls its evaluate() and decides nothing. A green cell says this reader reproduced the lab's 109 expectations, report, result and trace; it says nothing about ERC-8404 beyond these rows. Known differences in principle from a reading the candidate's author is writing down, none of which these 109 rows show (none of them carries a \"$id\"): until the applicability rules are written, this reader treats every embedded schema resource it finds under a subschema keyword as applicable, referenced or not, where a procedure that leaves unreachable resources out would answer differently; it follows no reference; and it lets two declarations of one resource identifier stand when their dialect and their canonical content are equal.",
+      "written_from": "the text of the ERC-8404 V4 candidate (ERC8404_CANDIDATE_V4.md at pipavlo82/recomputable-verification-receipts 20227d88: the recomputation procedure, steps 1 to 10, and the report paragraph), without the lab's model code",
+      "runs": [
+        {
+          "corpus": "erc8404-v4-lab-v0",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "hs_v4_reader_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_v4lab_referee",
+          "total": 109
+        }
+      ]
+    },
+    {
       "id": "yoriai-python",
       "ours": true,
       "author": "ogasurfproject-jpg",
@@ -1676,6 +1700,20 @@
       "b": "pipavlo82-erc8404-v4-lab-typescript",
       "scored_by": "board",
       "what": "the lab's two reduced models, Python and TypeScript, row by row"
+    },
+    {
+      "corpus": "erc8404-v4-lab-v0",
+      "a": "hs-erc8404-v4-reader",
+      "b": "pipavlo82-erc8404-v4-lab-python",
+      "scored_by": "board",
+      "what": "this project's reader, written from the candidate's text, against the lab's Python model, row by row"
+    },
+    {
+      "corpus": "erc8404-v4-lab-v0",
+      "a": "hs-erc8404-v4-reader",
+      "b": "pipavlo82-erc8404-v4-lab-typescript",
+      "scored_by": "board",
+      "what": "this project's reader, written from the candidate's text, against the lab's TypeScript model, row by row"
     }
   ],
   "differential": {
