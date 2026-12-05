@@ -47,7 +47,9 @@ export const WORKER_JOBS = {
   "yakumo-guardian-00": "yakumo-guardian.yml", "yakumo-guardian-06": "yakumo-guardian.yml",
   "yakumo-guardian-12": "yakumo-guardian.yml", "yakumo-guardian-18": "yakumo-guardian.yml",
   // 0.3.3 (2026-12-03): at :53 on the hourly line
-  "peer-head-anchor": "peer-head-anchor.yml", "pending-mirror": "pending-mirror.yml", "status-probe": "status-probe.yml"
+  "peer-head-anchor": "peer-head-anchor.yml", "pending-mirror": "pending-mirror.yml", "status-probe": "status-probe.yml",
+  // 0.3.4 (2026-12-05): at 18:53 on the hourly line
+  "tsunagi-board": "tsunagi-board.yml"
 };
 export const DISPATCHED_FILES = new Set(Object.values(WORKER_JOBS));
 // The Worker counts a failed slot whose retry is due as waiting until this long after the due time (RETRY_STALE_MS).

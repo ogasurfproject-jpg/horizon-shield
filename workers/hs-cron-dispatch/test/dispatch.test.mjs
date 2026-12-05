@@ -39,8 +39,8 @@ function fakeGitHub(answers) {
   for (const j of JOBS) for (let h = 0; h < 24; h++) if (j.hour === null || j.hour === h) due.add(h * 60 + j.minute);
   t("every job time is a minute some cron fires", [...due].every((m) => fired.has(m)), [...due].filter((m) => !fired.has(m)));
   t("every cron minute has a job (no empty invocations)", [...fired].every((m) => due.has(m)), [...fired].filter((m) => !due.has(m)));
-  t("85 dispatches a day (72 hourly: jidec-stamp at :17, pending-mirror and status-probe at :53; 13 daily)", JOBS.reduce((a, j) => a + (j.hour === null ? 24 : 1), 0) === 85);
-  const want = { "01:37": ["receipt-anchor"], "03:17": ["jidec-stamp", "survive-drill"], "03:23": ["issuer-keys"], "04:05": ["tooshi-daily"], "04:35": ["tooshi-daily-second"], "21:17": ["jidec-stamp", "seki-heartbeat"], "19:10": ["ots-nightly"], "19:17": ["jidec-stamp"], "00:17": ["jidec-stamp", "yakumo-guardian-00"], "12:17": ["jidec-stamp", "yakumo-guardian-12"], "18:17": ["jidec-stamp", "yakumo-guardian-18"], "06:17": ["jidec-stamp", "bot-watch", "yakumo-guardian-06"], "05:17": ["jidec-stamp"], "07:17": ["jidec-stamp"], "04:36": [], "02:17": ["jidec-stamp"], "02:53": ["peer-head-anchor", "pending-mirror", "status-probe"], "03:53": ["pending-mirror", "status-probe"], "11:53": ["pending-mirror", "status-probe"], "23:53": ["pending-mirror", "status-probe"], "02:54": [] };
+  t("86 dispatches a day (72 hourly: jidec-stamp at :17, pending-mirror and status-probe at :53; 14 daily)", JOBS.reduce((a, j) => a + (j.hour === null ? 24 : 1), 0) === 86);
+  const want = { "01:37": ["receipt-anchor"], "03:17": ["jidec-stamp", "survive-drill"], "03:23": ["issuer-keys"], "04:05": ["tooshi-daily"], "04:35": ["tooshi-daily-second"], "21:17": ["jidec-stamp", "seki-heartbeat"], "19:10": ["ots-nightly"], "19:17": ["jidec-stamp"], "00:17": ["jidec-stamp", "yakumo-guardian-00"], "12:17": ["jidec-stamp", "yakumo-guardian-12"], "18:17": ["jidec-stamp", "yakumo-guardian-18"], "06:17": ["jidec-stamp", "bot-watch", "yakumo-guardian-06"], "05:17": ["jidec-stamp"], "07:17": ["jidec-stamp"], "04:36": [], "02:17": ["jidec-stamp"], "02:53": ["peer-head-anchor", "pending-mirror", "status-probe"], "03:53": ["pending-mirror", "status-probe"], "11:53": ["pending-mirror", "status-probe"], "23:53": ["pending-mirror", "status-probe"], "18:53": ["pending-mirror", "status-probe", "tsunagi-board"], "17:53": ["pending-mirror", "status-probe"], "02:54": [] };
   for (const [hm, ids] of Object.entries(want)) t("jobs at " + hm + " UTC: " + (ids.join(", ") || "none"), JSON.stringify(jobsAt(T("2026-11-05T" + hm + ":00Z")).map((j) => j.id)) === JSON.stringify(ids));
   const wr = readFileSync(path.join(ROOT, "wrangler.jsonc"), "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
   const cfg = JSON.parse(wr);
@@ -144,7 +144,7 @@ for (const code of [401, 403, 404, 422]) {
   t("06:17: yakumo-guardian.yml dispatches, ref main, inputs {}", gh.calls[2].url.endsWith("/actions/workflows/yakumo-guardian.yml/dispatches") && gh.calls[2].init.body === '{"ref":"main","inputs":{}}');
   const st = await statusView({ store: s, now: T("2026-11-05T06:30:00Z"), tokenConfigured: true });
   const bw = st.jobs.find((j) => j.job === "bot-watch");
-  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.3", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.3", bw);
+  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.3", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.4", bw);
 }
 
 {
@@ -175,9 +175,9 @@ for (const code of [401, 403, 404, 422]) {
   t("pending-mirror: pending-mirror.yml every hour at :53, inputs {}", JSON.stringify(shape(pick("pending-mirror"))) === JSON.stringify(["pending-mirror", "pending-mirror.yml", null, 53, 1, "{}"]));
   t("status-probe: status-probe.yml every hour at :53, inputs {} (its input commit keeps its default false)", JSON.stringify(shape(pick("status-probe"))) === JSON.stringify(["status-probe", "status-probe.yml", null, 53, 1, "{}"]));
   t("the hourly line fires at :17 and :53 only, 48 minutes a day, and there are still 5 cron lines", CRONS.length === 5 && CRONS[0] === "17,53 * * * *" && cronMinutes(CRONS[0]).length === 48 && cronMinutes(CRONS[0]).every((m) => m % 60 === 17 || m % 60 === 53));
-  t("no job at :53 other than these three; nothing new at :17", JOBS.filter((j) => j.minute === 53).map((j) => j.id).join() === "peer-head-anchor,pending-mirror,status-probe" && JOBS.filter((j) => j.minute === 17).length === 8);
+  t("no job at :53 other than these four (0.3.4 adds tsunagi-board); nothing new at :17", JOBS.filter((j) => j.minute === 53).map((j) => j.id).join() === "peer-head-anchor,pending-mirror,status-probe,tsunagi-board" && JOBS.filter((j) => j.minute === 17).length === 8);
   t(":53 is outside the minutes 24 to 50 in which the deploy script may start, and off :17", JOBS.filter((j) => j.minute === 53).every((j) => j.minute > 50 && j.minute !== 17));
-  for (const [f, crons] of [["peer-head-anchor.yml", ['"53 2 * * *"', '"29 11 * * *"']], ["pending-mirror.yml", ['"23 * * * *"']], ["status-probe.yml", ['"23 * * * *"']]]) {
+  for (const [f, crons] of [["peer-head-anchor.yml", ['"53 2 * * *"', '"29 11 * * *"']], ["pending-mirror.yml", ['"23 * * * *"']], ["status-probe.yml", ['"23 * * * *"']], ["tsunagi-board.yml", ['"41 20 * * *"']]]) {
     const y = readFileSync(path.join(REPO_ROOT, ".github", "workflows", f), "utf8");
     t(f + ": GitHub's own schedule stays as the late fallback (" + crons.join(", ") + ")", crons.every((c) => y.includes("- cron: " + c)));
   }
@@ -197,7 +197,21 @@ for (const code of [401, 403, 404, 422]) {
   t("status: pending-mirror and status-probe every hour at :53, last ok slot 03:53, not late", pm && sp && pm.at_utc === "every hour:53" && sp.at_utc === "every hour:53" && pm.last_ok_slot === "2026-12-04T03:53Z" && sp.last_ok_slot === "2026-12-04T03:53Z" && !pm.late && !sp.late, [pm, sp]);
   const stL = await statusView({ store: s, now: T("2026-12-04T05:54:00Z"), tokenConfigured: true });
   t("status at 05:54 with no call since 03:53: pending-mirror and status-probe late (1 h + 1 h grace), peer-head-anchor not", stL.late_jobs.includes("pending-mirror") && stL.late_jobs.includes("status-probe") && !stL.late_jobs.includes("peer-head-anchor"), stL.late_jobs);
-  t("status: 16 jobs", st.jobs.length === 16 && new Set(JOBS.map((j) => j.id)).size === 16);
+  t("status: 17 jobs (0.3.4 adds tsunagi-board)", st.jobs.length === 17 && new Set(JOBS.map((j) => j.id)).size === 17);
+}
+{
+  // 0.3.4: tsunagi-board.yml at 18:53 UTC on the hourly line (no new cron line). Its workflow makes one board a day: a
+  // scheduled run (now the late fallback at 20:41 UTC) does nothing when board.json on main is younger than 20 h.
+  const pick = (id) => JOBS.find((j) => j.id === id);
+  const shape = (j) => [j.id, j.file, j.hour, j.minute, j.period_h, JSON.stringify(j.inputs(T("2026-12-05T18:53:00Z")))];
+  t("tsunagi-board: tsunagi-board.yml at 18:53 UTC, a day, inputs {}", JSON.stringify(shape(pick("tsunagi-board"))) === JSON.stringify(["tsunagi-board", "tsunagi-board.yml", 18, 53, 24, "{}"]));
+  const s = memoryStore(), gh = fakeGitHub([204, 204, 204]);
+  const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-05T18:53:00Z"), now: T("2026-12-05T18:53:01Z"), doFetch: gh, sleep: noSleep });
+  t("18:53: pending-mirror, status-probe and tsunagi-board dispatched, 3 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["pending-mirror:dispatched","status-probe:dispatched","tsunagi-board:dispatched"]' && gh.calls.length === 3, r);
+  t("18:53: tsunagi-board to its workflow's dispatches, ref main, inputs {}", gh.calls[2].url === "https://api.github.com/repos/" + REPO + "/actions/workflows/tsunagi-board.yml/dispatches" && gh.calls[2].init.body === '{"ref":"main","inputs":{}}');
+  const y = readFileSync(path.join(REPO_ROOT, ".github", "workflows", "tsunagi-board.yml"), "utf8");
+  t("tsunagi-board.yml: a scheduled run does nothing when board.json on main is younger than 20 h, a dispatched run always runs",
+    y.includes('os.environ["EVENT"] == "schedule"') && y.includes('TSUNAGI_FRESH_HOURS: "20"') && y.includes("if: needs.decide.outputs.run == 'true'"));
 }
 {
   // 0.3.3: during the deploy the old hourly line "17 * * * *" can still invoke the new version for a few seconds
@@ -333,7 +347,7 @@ for (const code of [404, 401]) {
     const cron = CRONS.find((c) => cronMinutes(c).includes(m));
     await runCron({ store: s, token: TOKEN, cron, scheduledTime: ms, now: ms, doFetch: gh, sleep: noSleep });
   }
-  t("a whole day: 85 calls", gh.calls.length === 85, gh.calls.length);
+  t("a whole day: 86 calls", gh.calls.length === 86, gh.calls.length);
   const st = await statusView({ store: s, now: T("2026-11-05T23:30:00Z"), tokenConfigured: true });
   t("status after a whole day: nothing late, nothing failed", st.late_jobs.length === 0 && st.failed_in_view === 0 && st.version === VERSION, st.late_jobs);
   const st2 = await statusView({ store: s, now: T("2026-11-06T02:40:00Z"), tokenConfigured: true });
