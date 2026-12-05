@@ -57,6 +57,12 @@ endorsement, and a red one is written down, never hidden.
   its vector file states, the same as measure-v2's. The two changed files are pinned in
   `tools/tsunagi/expected/yoriai-299e481/` with the attestors file, each by sha256; 672 vectors a row. The rows pinned to
   `ee6069c1` and their three corpora are not changed, so a number cited from them stays what it was.
+  A third pair of rows, `yoriai-python-0.16.3` and `yoriai-js-0.16.3`, is pinned to the tag `v0.16.3` (commit `e032452c`).
+  At that commit the four files above are the same bytes as at `299e481e`, and `convert-v1.json` is new,
+  `yoriai-convert-v1` (31, `convert <k>`): the votes read from a promptfoo results file or an Inspect AI eval log. A
+  vector's value is the votes or, for the 8 inputs the conversion refuses, the exact text of the error, compared whole.
+  The file is pinned in `tools/tsunagi/expected/yoriai-e032452/` by sha256; 703 vectors a row. The rows pinned to
+  `ee6069c1` and `299e481e` are not changed.
 - **Refereed by the board, receipts** (`"parse": "batch_receipt_referee"`): `x402-delivered-resource-v0`, the
   delivered-resource x402 payment receipt of babyblueviper1/invinoveritas as recorded, and eleven copies of it changed one
   way each, and `x402-delivered-resource-v1`, the same and two more copies the receipt's author asked for, pinned in

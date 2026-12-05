@@ -138,6 +138,18 @@ def main(impl, inp, outp):
         import yoriai_select as ys
         for v in b["vectors"]:
             put(v["id"], lambda v=v: ys.select(v["input"]))
+    elif corpus == "yoriai-convert-v1":
+        import yoriai_convert as ycv
+        for v in b["vectors"]:
+            def convert(v=v):
+                o = v["options"]
+                try:
+                    if v["format"] == "promptfoo":
+                        return {"result": ycv.from_promptfoo(v["input"], o.get("question_var"))}
+                    return {"result": ycv.from_inspect(v["input"], o.get("scorers"))}
+                except ValueError as e:   # the conversion's own refusal: its text is that vector's answer (vectors/check_convert_python.py)
+                    return {"error": str(e)}
+            put(v["id"], convert)
     else:
         raise SystemExit("unknown corpus %r" % corpus)
     with open(outp, "w", encoding="utf-8") as f:

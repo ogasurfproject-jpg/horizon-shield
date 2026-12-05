@@ -22,7 +22,8 @@ def check(what, cond):
         FAILS.append(what)
 
 
-COMMIT = {"ee6069c": "ee6069c12ca282e74f321222f0f256af1cd2587d", "299e481": "299e481ee94f8237b04d4d362154cbb8c71a8eb0"}
+COMMIT = {"ee6069c": "ee6069c12ca282e74f321222f0f256af1cd2587d", "299e481": "299e481ee94f8237b04d4d362154cbb8c71a8eb0",
+          "e032452": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c"}
 
 
 def perfect(cases):
@@ -159,6 +160,43 @@ def main():
         yc.FILES_0162.update(saved2)
     check("the two files the second pin does not copy are pinned by the first pin's sha256",
           yc.SAME_AT_0162 == {"measure-v2.json": yc.FILES["measure-v2.json"], "witness-v1.json": yc.FILES["witness-v1.json"]})
+
+    # the third pin (v0.16.3): the votes from promptfoo and Inspect AI
+    cases, batch = yc.load("yoriai-convert-v1")
+    check("convert: 31 vectors, 8 of them refusals with their exact text, the rest the votes",
+          len(cases) == 31 and sum(1 for c in cases.values() if set(c) == {"error"}) == 8 and sum(1 for c in cases.values() if set(c) == {"result"}) == 23)
+    check("convert: the batch carries each input, its format and its options, no expected value, no error text and no attestors file",
+          set(batch) == {"vectors", "corpus", "source", "schema"} and len(batch["vectors"]) == 31
+          and all(set(v) == {"id", "format", "options", "input"} and v["format"] in ("promptfoo", "inspect") for v in batch["vectors"]))
+    check("convert: the batch names the tag v0.16.3 and its commit",
+          batch["source"] == {"repo": "ogasurfproject-jpg/yoriai", "commit": COMMIT["e032452"], "tag": "v0.16.3"})
+    check("convert: the pinned answers reproduce all 31", yc.score("yoriai-convert-v1", cases, perfect(cases), 31)["reproduced"] == 31)
+    kerr = [k for k, c in cases.items() if "error" in c][0]
+    kres = [k for k, c in cases.items() if "result" in c][0]
+    ans = perfect(cases)
+    ans[kerr] = {"value": {"error": cases[kerr]["error"] + "."}}
+    res = yc.score("yoriai-convert-v1", cases, ans, 31)
+    check("convert: an error text one character off fails that vector and no other", res["reproduced"] == 30 and not res["per_vector"][kerr]["ok"])
+    ans = perfect(cases)
+    ans[kres] = {"value": {"error": "made-up"}}
+    ans[kerr] = {"value": {"result": cases[kres]["result"]}}
+    res = yc.score("yoriai-convert-v1", cases, ans, 31)
+    check("convert: an error where votes are due, and votes where an error is due, both fail",
+          res["reproduced"] == 29 and not res["per_vector"][kres]["ok"] and not res["per_vector"][kerr]["ok"])
+    saved3 = dict(yc.FILES_0163)
+    try:
+        yc.FILES_0163["convert-v1.json"] = "0" * 64
+        try:
+            yc.load("yoriai-convert-v1")
+            refused = False
+        except Exception as e:
+            refused = "yoriai-e032452/convert-v1.json" in str(e)
+        check("convert: a copy that is not the pinned bytes is refused by name", refused)
+    finally:
+        yc.FILES_0163.clear()
+        yc.FILES_0163.update(saved3)
+    check("the corpora of the first two pins are what they were: 111, 424, 72, 438, 51",
+          [yc.CORPORA[k] for k in ("yoriai-measure-v2", "yoriai-log-v1", "yoriai-witness-v1", "yoriai-log-v1-0.16.2", "yoriai-select-v1")] == [111, 424, 72, 438, 51])
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("YORIAI_CORPUS_SELFTEST ok" if not FAILS else "YORIAI_CORPUS_SELFTEST NG")
