@@ -40,7 +40,7 @@ jobs:
   x402:
     uses: ./.github/workflows/tsunagi-conformance.yml
     with:
-      corpus: x402-delivered-resource-v0
+      corpus: x402-delivered-resource-v1
       command: python3 -I {board}/adapters/receipt_dir_batch.py --checker reader.py {in} {out}
       working-directory: tools/x402_receipt
       sparse-checkout: |

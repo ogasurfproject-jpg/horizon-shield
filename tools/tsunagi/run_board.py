@@ -21,8 +21,8 @@ vector files pinned in expected/yoriai-ee6069c/. The board writes what YORIAI's 
 implementation writes the value it computed for each vector (@out), and the board compares every value with the pinned one
 (yoriai_corpus.py). Vectors are named as YORIAI's checks name a failure.
 
-Receipts (parse "batch_receipt_referee"): x402-delivered-resource-v0, the delivered-resource x402 payment receipt of
-babyblueviper1/invinoveritas as recorded and copies of it changed one way each. The board writes each case's files (@in),
+Receipts (parse "batch_receipt_referee"): x402-delivered-resource-v0 and -v1, the delivered-resource x402 payment receipt
+of babyblueviper1/invinoveritas as recorded and copies of it changed one way each (v1 is v0 and two more). The board writes each case's files (@in),
 the implementation answers accepted or refused (@out), and the board compares every answer with the corpus pinned in
 expected/, whose answers are an outside reader's (tools/x402_receipt), not the receipt author's (receipt_corpus.py).
 

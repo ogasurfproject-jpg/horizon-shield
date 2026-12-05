@@ -51,8 +51,8 @@ endorsement, and a red one is written down, never hidden.
   YORIAI's own `VECTORS_PASS` is YORIAI's check, not the board's cell.
 - **Refereed by the board, receipts** (`"parse": "batch_receipt_referee"`): `x402-delivered-resource-v0`, the
   delivered-resource x402 payment receipt of babyblueviper1/invinoveritas as recorded, and eleven copies of it changed one
-  way each, pinned in `tools/tsunagi/expected/x402-delivered-resource-v0.json` (sha256 pinned in `receipt_corpus.py`) and
-  built by `tools/x402_receipt/build_corpus.py`. The board writes `[{"name", "files": {file name: its text}}]`, your
+  way each, and `x402-delivered-resource-v1`, the same and two more copies the receipt's author asked for, pinned in
+  `tools/tsunagi/expected/` (sha256 pinned in `receipt_corpus.py`) and built by `tools/x402_receipt/build_corpus.py`. The board writes `[{"name", "files": {file name: its text}}]`, your
   command writes `{"<name>": {"accepted": true or false, "why": [...]}}`, and the board compares `accepted` with the
   corpus, whose answers are HORIZON SHIELD's outside reader's (`tools/x402_receipt/reader.py`), not the receipt author's;
   `why` is recorded, not scored. A checker that reads its files from its own directory runs unchanged through

@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Build the TSUNAGI corpus x402-delivered-resource-v0 from the pinned copy of the delivered-resource receipt.
+"""Build the TSUNAGI corpora x402-delivered-resource-v0 and -v1 from the pinned copy of the delivered-resource receipt.
 
-    python3 -I tools/x402_receipt/build_corpus.py             write tools/tsunagi/expected/x402-delivered-resource-v0.json
-    python3 -I tools/x402_receipt/build_corpus.py --check     build it again and compare with that file, byte for byte
+    python3 -I tools/x402_receipt/build_corpus.py             write tools/tsunagi/expected/x402-delivered-resource-v0.json and -v1.json
+    python3 -I tools/x402_receipt/build_corpus.py --check     build both again and compare with those files, byte for byte
     python3 -I tools/x402_receipt/build_corpus.py --proposed DIR
-                                                    write the two cases proposed for a later version, one directory each
+                                                    write the two cases v1 adds to v0, one directory each
+
+v1 is v0 and two more cases, built the same way and under the same test key: the receipt signed end to end under another
+key, and one byte of the EIP-3009 signature changed. They were proposed in the read of 2026-12-05 and kept out of v0
+because the author's check.py did not test what they change; the author chose to test both (check.py at cbf7e6ad,
+2026-12-05) and asked for them as v1. v0 is unchanged, byte for byte, for a workflow still pinned to it.
 
 The corpus is the recorded receipt (source/, byte for byte from babyblueviper1/invinoveritas at 358ece05, Apache-2.0) and
 copies of it changed one way each. Each change is aimed at one thing the author's README says the files show, most of
@@ -29,8 +34,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SOURCE = os.path.join(HERE, "source")
-OUT = os.path.join(ROOT, "tools", "tsunagi", "expected", "x402-delivered-resource-v0.json")
-NAME = "x402-delivered-resource-v0"
+EXPECTED = os.path.join(ROOT, "tools", "tsunagi", "expected")
 FROM = {"repository": "https://github.com/babyblueviper1/invinoveritas", "commit": "358ece051c06356f921b4070185882e9b44da3d2",
         "path": "examples/payment-receipt/delivered-resource", "license": "Apache-2.0"}
 PINNED = {
@@ -293,12 +297,24 @@ def case_authorization_signature(c):
 PROPOSED = [
     ("signed-end-to-end-under-another-key", case_resigned_end_to_end,
      "both events signed again under the test key, which their content names wherever it names the key; everything else as "
-     "recorded", "proposed: the events' key against keys/governance-pubkey.json",
+     "recorded", "v1: the events' key against keys/governance-pubkey.json (proposed 2026-12-05; check.py tests it since cbf7e6ad)",
      "verdict event: signed by the key the author publishes, which the content names, within its window"),
     ("authorization-signature-not-the-payer", case_authorization_signature,
      "trace.json: one byte of the EIP-3009 signature changed, so the EIP-712 signature no longer recovers the payer",
-     "proposed: the authorization's signature, offline", "authorization: the EIP-712 signature recovers the payer"),
+     "v1: the authorization's signature, offline (proposed 2026-12-05; check.py tests it since cbf7e6ad)",
+     "authorization: the EIP-712 signature recovers the payer"),
 ]
+
+# corpus name: (the cases in their order, what the corpus is)
+WHAT_V0 = ("The delivered-resource x402 payment receipt as recorded, and copies of it changed one way each. A checker "
+           "of the receipt must accept the recorded files and refuse every changed copy. The answers are those of "
+           "HORIZON SHIELD's reader (tools/x402_receipt/reader.py), which the author of the receipt does not maintain.")
+VERSIONS = {
+    "x402-delivered-resource-v0": (CASES, WHAT_V0),
+    "x402-delivered-resource-v1": (CASES + PROPOSED, WHAT_V0 + " v1 is v0 and two more cases, which the author asked for on "
+                                   "2026-12-05: the receipt signed end to end under another key, and the EIP-3009 "
+                                   "signature changed (check.py tests both since cbf7e6ad)."),
+}
 
 
 def build_case(texts, name, change, what, origin, must):
@@ -317,17 +333,20 @@ def build_case(texts, name, change, what, origin, must):
             "reader_failed": failed, "files": changed}
 
 
-def build():
+def out_path(name):
+    return os.path.join(EXPECTED, name + ".json")
+
+
+def build(name):
+    specs, what = VERSIONS[name]
     texts = read_source()
-    cases = [build_case(texts, *spec) for spec in CASES]
+    cases = [build_case(texts, *spec) for spec in specs]
     if len({c["name"] for c in cases}) != len(cases):
         raise SystemExit("a case name is used twice")
     corpus = {
         "schema": "hs-tsunagi-receipt-corpus-v0",
-        "corpus": NAME,
-        "what": ("The delivered-resource x402 payment receipt as recorded, and copies of it changed one way each. A checker "
-                 "of the receipt must accept the recorded files and refuse every changed copy. The answers are those of "
-                 "HORIZON SHIELD's reader (tools/x402_receipt/reader.py), which the author of the receipt does not maintain."),
+        "corpus": name,
+        "what": what,
         "source": dict(FROM, files=PINNED),
         "built_by": "tools/x402_receipt/build_corpus.py",
         "test_key": {"label": TEST_LABEL.decode(), "seckey": "sha256 of the label", "pubkey": TEST_PUB,
@@ -355,18 +374,24 @@ def main(argv):
                 open(os.path.join(d, k), "w", encoding="utf-8", newline="").write(v)
             print("%s: the reader refuses it (%s)" % (case["name"], "; ".join(case["reader_failed"])))
         return 0
-    data = build()
-    if argv[:1] == ["--check"]:
-        cur = open(OUT, "rb").read() if os.path.exists(OUT) else b""
-        if cur != data:
-            print("%s is not what build_corpus.py builds from source/" % os.path.relpath(OUT, ROOT))
-            return 1
-        print("%s: %d cases, sha256 %s, as built" % (os.path.relpath(OUT, ROOT), len(json.loads(data)["cases"]), hashlib.sha256(data).hexdigest()))
-        return 0
-    with open(OUT, "wb") as f:
-        f.write(data)
-    print("wrote %s (%d bytes, sha256 %s)" % (os.path.relpath(OUT, ROOT), len(data), hashlib.sha256(data).hexdigest()))
-    return 0
+    if argv[:1] not in ([], ["--check"]):
+        print("usage: build_corpus.py [--check | --proposed DIR]")
+        return 2
+    bad = 0
+    for name in VERSIONS:
+        data, out = build(name), out_path(name)
+        if argv[:1] == ["--check"]:
+            cur = open(out, "rb").read() if os.path.exists(out) else b""
+            if cur != data:
+                print("%s is not what build_corpus.py builds from source/" % os.path.relpath(out, ROOT))
+                bad += 1
+                continue
+            print("%s: %d cases, sha256 %s, as built" % (os.path.relpath(out, ROOT), len(json.loads(data)["cases"]), hashlib.sha256(data).hexdigest()))
+            continue
+        with open(out, "wb") as f:
+            f.write(data)
+        print("wrote %s (%d bytes, sha256 %s)" % (os.path.relpath(out, ROOT), len(data), hashlib.sha256(data).hexdigest()))
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

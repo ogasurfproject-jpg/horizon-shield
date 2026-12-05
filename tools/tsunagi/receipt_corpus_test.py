@@ -111,6 +111,39 @@ def main():
               any("receipt: no denial" in w for w in res["per_vector"]["signed-receipt-with-a-denial-code"].get("why", [])))
         check("the adapter changed nothing in the checker's directory", sorted(os.listdir(X402)) == before, os.listdir(X402))
 
+    # v1: v0 and the two cases the receipt's author asked for on 2026-12-05
+    V1 = "x402-delivered-resource-v1"
+    cases1, batch1 = rc.load(V1)
+    C1 = rc.read_pinned(V1)
+    check("v1: 14 cases, each named once, one of them accepted", len(cases1) == 14 == rc.CORPORA[V1] and sum(cases1.values()) == 1)
+    check("v1: its first 12 cases are v0's, byte for byte, with the same recorded files, source and test key",
+          C1["cases"][:12] == C["cases"] and C1["files"] == C["files"] and C1["source"] == C["source"] and C1["test_key"] == C["test_key"])
+    check("v1: the two added cases are the key signed end to end and the authorization's signature",
+          [c["name"] for c in C1["cases"][12:]] == ["signed-end-to-end-under-another-key", "authorization-signature-not-the-payer"]
+          and not any(cases1[c["name"]] for c in C1["cases"][12:]))
+    agree1 = []
+    for b1 in batch1:
+        f = {k: (v.encode("utf-8") if k == "delivered_body.json" else json.loads(v)) for k, v in b1["files"].items()}
+        failed = reader.failed(f)
+        meta = [c for c in C1["cases"] if c["name"] == b1["name"]][0]
+        agree1.append((not failed) == cases1[b1["name"]] and (not meta["aimed_at"] or meta["aimed_at"] in failed))
+    check("v1: the outside reader gives every case the pinned answer, for the reason it is aimed at", all(agree1))
+    res = rc.score(V1, cases1, {k: {"accepted": v} for k, v in cases1.items()}, 14)
+    check("v1: right answers reproduce 14 of 14", res["reproduced"] == res["of"] == 14)
+    v0_answers = {k: {"accepted": v} for k, v in cases.items()}
+    res = rc.score(V1, cases1, dict(v0_answers, **{"signed-end-to-end-under-another-key": {"accepted": True},
+                                                  "authorization-signature-not-the-payer": {"accepted": True}}), 14)
+    check("v1: a checker that accepts the two added cases reproduces 12 of 14", res["reproduced"] == 12
+          and not res["per_vector"]["authorization-signature-not-the-payer"]["ok"])
+    with tempfile.TemporaryDirectory() as t:
+        inp, out = os.path.join(t, "in.json"), os.path.join(t, "out.json")
+        json.dump(batch1, open(inp, "w", encoding="utf-8"), ensure_ascii=False)
+        p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "adapters", "receipt_dir_batch.py"), "--checker", "reader.py", inp, out],
+                           cwd=X402, capture_output=True, text=True, timeout=600)
+        got = json.load(open(out, encoding="utf-8")) if p.returncode == 0 else None
+        res = rc.score(V1, cases1, got, 14)
+        check("v1: the adapter runs the reader on every case: 14 of 14", p.returncode == 0 and res["reproduced"] == 14, p.stderr)
+
     print("")
     if FAILS:
         print("FAIL %d of %d (receipt corpus)" % (len(FAILS), COUNT[0]))
