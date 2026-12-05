@@ -1,0 +1,211 @@
+{
+ "claims": [
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "法人として登記され、法人番号が指定されている",
+   "how_to_recheck": "法人番号公表サイトで 2180001163009 を引き、商号と所在地を見る",
+   "id": "registered_company",
+   "note": null,
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国税庁 法人番号公表サイト",
+    "url": "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=2180001163009"
+   },
+   "state_now": "verified",
+   "value": {
+    "address": "愛知県長久手市戸田谷1405番地",
+    "kana": "リフォームショクニン",
+    "name": "リフォーム職人株式会社"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "建設業の許可を持つ",
+   "how_to_recheck": "建設業者の検索で、商号又は名称(漢字)に「リフォーム職人」を入れる。別の商号で許可を持つなら、その番号を本人に聞いて照らす",
+   "id": "construction_license",
+   "note": "法の定める軽微な工事(建設業法 3 条 1 項ただし書)だけなら、許可は要らない。見つからない事は違反を意味しない",
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": false
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+    "url": "https://etsuran2.mlit.go.jp/TAKKEN/kensetuKensaku.do?outPutKbn=1"
+   },
+   "state_now": "unverified",
+   "value": {
+    "found": "愛知県の会社は無し(香川県の 1 社と、東京都と石川県に営業所を持つ別の 1 社)",
+    "searched": "商号又は名称(漢字)「リフォーム職人」"
+   },
+   "written": "unverified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "Yakumo の名簿の No.001 と、国税庁の記録は同じ会社を指す",
+   "how_to_recheck": "商号と所在地(長久手市)が 2 つの記録で同じかを見る。同じ商号の別の会社(石川県 8010901047775 ほか)と取り違えない",
+   "id": "same_company",
+   "note": null,
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国税庁 法人番号公表サイト",
+    "url": "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=2180001163009"
+   },
+   "state_now": "verified",
+   "value": {
+    "nta": "愛知県長久手市戸田谷1405番地",
+    "yakumo": "リフォーム職人株式会社、愛知県(長久手市ほか)"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD(The HORIZ音s株式会社、Yakumo の運営者。第三者ではない)",
+   "claim": "Yakumo の KIRA 適正診断を通った(実際の見積 3 本、適正度 88、誠実度 B、赤旗 0)",
+   "how_to_recheck": "yakumo-contractors の get_contractor_profile(No.001)。署名レシートを票に結ぶのは次の版",
+   "id": "yakumo_kira_audit",
+   "note": "HORIZON SHIELD 自身の診断。HS の外の誰かが照らした物ではない",
+   "properties": {
+    "claimed": true,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": false,
+    "source_kind": "none",
+    "substantively_verified": false
+   },
+   "source": null,
+   "state_now": "declared",
+   "value": {
+    "estimates": 3,
+    "fairness_score": 88,
+    "integrity_tier": "B",
+    "recorded_at": "2026-09-18",
+    "red_flags": 0
+   },
+   "written": "declared"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "リフォーム職人株式会社(Yakumo への申告)",
+   "claim": "対応地域は愛知県(長久手市、名古屋市ほか)、工事は外壁、屋根、内装、水回り、外構、リノベーション",
+   "how_to_recheck": "Yakumo の加盟店の頁(/yakumo/no001/)",
+   "id": "areas_and_works",
+   "note": null,
+   "properties": {
+    "claimed": true,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": false,
+    "source_kind": "none",
+    "substantively_verified": false
+   },
+   "source": null,
+   "state_now": "declared",
+   "value": {
+    "areas": [
+     "愛知県",
+     "長久手市",
+     "名古屋市",
+     "日進市",
+     "尾張旭市",
+     "瀬戸市",
+     "みよし市"
+    ],
+    "works": [
+     "外壁塗装",
+     "屋根",
+     "内装",
+     "クロス",
+     "床・フローリング",
+     "浴室",
+     "キッチン",
+     "トイレ",
+     "洗面",
+     "外構",
+     "リノベーション全般"
+    ]
+   },
+   "written": "declared"
+  }
+ ],
+ "computed_on": "2026-12-05",
+ "counts": {
+  "declared": 2,
+  "mismatch": 0,
+  "stale": 0,
+  "unverified": 1,
+  "verified": 2
+ },
+ "disclosure": {
+  "absence": "票が無い事、申告、見つからなかった事は、悪いという意味ではない",
+  "conflict_of_interest": "発行者の The HORIZ音s株式会社 は Yakumo を運営し、この会社は Yakumo の加盟店(No.001)。加盟は主張の状態を替えない。Yakumo の診断は発行者自身の物なので、申告として書いた",
+  "membership_changes_states": false,
+  "paid_placement": "none",
+  "ranking": "none"
+ },
+ "entity_id": "jp-cn:2180001163009",
+ "history": [],
+ "how_to_verify": [
+  "record_url の bytes を取り、sha256 を計る。record_sha256(とファイルの名)と同じなら、出した票のまま",
+  "主張ごとに source.url を開き、value と同じかを見る(how_to_recheck の手順)",
+  "照らした日(checked_at)から 90 日を過ぎた確認済みは、古い(stale)として読む",
+  "発行者は issuer の法人番号を国税庁で引き、issuer.domain のトップの構造化データが同じ番号を名乗るかを見る"
+ ],
+ "ids": [
+  "jp-cn:2180001163009",
+  "yakumo:No.001"
+ ],
+ "issuer": {
+  "domain": "shield.the-horizons-innovation.com",
+  "jp_corporate_number": "7021001075279",
+  "name": "The HORIZ音s株式会社"
+ },
+ "json": "https://shield.the-horizons-innovation.com/evidence/business/c/2180001163009/index.json",
+ "jurisdiction": "JP",
+ "kind": "business",
+ "name": "リフォーム職人株式会社",
+ "not_established": [
+  "工事の質、安全、仕上がり、対応の良さ",
+  "これからの見積もりが適正であること",
+  "記録の中身が事実であること(公の記録と署名は、誰が何をいつ記録したかを示す)",
+  "未確認と申告は、悪いという意味ではない",
+  "推薦でも順位でもない。比べて決めるのは読む人と AI"
+ ],
+ "record_sha256": "7235e8885e332df10af4d6c336b2d826db1dd27bc5732bf82a059ea025482c6c",
+ "record_url": "https://shield.the-horizons-innovation.com/evidence/business/records/7235e8885e332df10af4d6c336b2d826db1dd27bc5732bf82a059ea025482c6c.json",
+ "schema": "hs-evidence-page-v0",
+ "supersedes": null,
+ "updated": "2026-12-02",
+ "url": "https://shield.the-horizons-innovation.com/evidence/business/c/2180001163009/",
+ "version": "0.5.0",
+ "yakumo_member": "No.001"
+}

@@ -99,7 +99,10 @@ GATE_VERSION = "1.5.0"
 # v1.3.1: faq / blog / souba も content。「門の外に名前空間を残さない」が規則。
 #   v1.3.0 で qa/aeo だけ入れたのは、また 1 ケースの直しやった(同日に気づいた)。
 NAMESPACE_KIND = {"yakumo": "member", "care": "member",
-                  "qa": "content", "aeo": "content", "faq": "content", "blog": "content", "souba": "content"}
+                  "qa": "content", "aeo": "content", "faq": "content", "blog": "content", "souba": "content",
+                  # 2026-12-05: 証拠票(evidence/business/)。事業者ごとの票と、地域と工事の一覧。記事の面と同じ扱い
+                  # (加盟店も加盟していない会社も同じ決まりで並べ、金額は載せない)。evidence/claims/ も同じ名前空間。
+                  "evidence": "content"}
 
 # v1.3.1: 移転スタブ。content 名前空間の中で、meta refresh + robots noindex + canonical が移転先、の三つ揃い。
 #   加盟店の面(member)では meta refresh は「表示先を差し替える道具」として今までどおり禁止。

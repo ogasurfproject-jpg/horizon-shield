@@ -1,0 +1,106 @@
+{
+ "computed_on": "2026-12-05",
+ "counts": {
+  "area_pages": 3,
+  "entities": 8
+ },
+ "disclosure": {
+  "conflict_of_interest": "The issuer operates Yakumo, a directory of contractors. Membership is shown per entity and never changes a state.",
+  "membership_changes_states": false,
+  "paid_placement": "none",
+  "ranking": "none"
+ },
+ "endpoints": [
+  {
+   "method": "GET",
+   "returns": "all entities (id, url, record_sha256, state counts) and area pages",
+   "url": "https://shield.the-horizons-innovation.com/evidence/business/index.json"
+  },
+  {
+   "entity": "13-digit JP corporate number, or d-<domain with dots as hyphens>",
+   "method": "GET",
+   "returns": "one entity: claims with state, five properties, source, how to recheck, disclosure, limits",
+   "url": "https://shield.the-horizons-innovation.com/evidence/business/c/{entity}/index.json"
+  },
+  {
+   "method": "GET",
+   "returns": "the record bytes; the file name is the SHA-256 of the bytes",
+   "url": "https://shield.the-horizons-innovation.com/evidence/business/records/{sha256}.json"
+  },
+  {
+   "method": "GET",
+   "returns": "businesses for one area and kind of work; members and non-members by the same rules; unranked",
+   "url": "https://shield.the-horizons-innovation.com/evidence/business/a/{area}/{work}/index.json"
+  },
+  {
+   "method": "GET",
+   "returns": "OpenAPI 3.1 description of these paths",
+   "url": "https://shield.the-horizons-innovation.com/evidence/business/v0/openapi.json"
+  },
+  {
+   "method": "GET",
+   "returns": "map from a replaced record's sha256 to the record that replaced it; old bytes are kept",
+   "url": "https://shield.the-horizons-innovation.com/evidence/business/records/superseded.json"
+  },
+  {
+   "method": "GET",
+   "returns": "independent checker of rules R1 to R10 (Python source, standard library only). Served as .txt because this site does not serve .py files; run it as it is: python3 -I utl_check.py.txt <this directory's URL>",
+   "url": "https://shield.the-horizons-innovation.com/evidence/business/v0/conformance/utl_check.py.txt"
+  },
+  {
+   "method": "GET",
+   "returns": "test vectors for the core rules, for writing your own checker",
+   "url": "https://shield.the-horizons-innovation.com/evidence/business/v0/conformance/vectors.json"
+  }
+ ],
+ "entity_id_forms": [
+  "jp-cn:<13 digits>",
+  "domain:<host without www.>",
+  "yakumo:No.NNN",
+  "jp-license:<authority and number>"
+ ],
+ "how_to_verify": [
+  "record_url の bytes を取り、sha256 を計る。record_sha256(とファイルの名)と同じなら、出した票のまま",
+  "主張ごとに source.url を開き、value と同じかを見る(how_to_recheck の手順)",
+  "照らした日(checked_at)から 90 日を過ぎた確認済みは、古い(stale)として読む",
+  "発行者は issuer の法人番号を国税庁で引き、issuer.domain のトップの構造化データが同じ番号を名乗るかを見る"
+ ],
+ "issuer": {
+  "domain": "shield.the-horizons-innovation.com",
+  "jp_corporate_number": "7021001075279",
+  "name": "The HORIZ音s株式会社",
+  "record": "https://shield.the-horizons-innovation.com/evidence/business/c/7021001075279/index.json"
+ },
+ "lang": "ja",
+ "name": "HORIZON SHIELD evidence records (Universal Trust Layer v0)",
+ "not_established": [
+  "quality, safety or workmanship",
+  "that a future quote is fair",
+  "that a record's content is true",
+  "a ranking or a recommendation"
+ ],
+ "properties": {
+  "claimed": "only someone's word (state declared)",
+  "cryptographically_valid": "not_applicable in v0.4: records are not signed yet; sources are named by URL and, for pages, by SHA-256",
+  "independently_corroborated": "verified against a public registry or a third party, and not stale",
+  "observed": "the source page was fetched on source.fetched_at",
+  "source_kind": "public_registry (NTA, MLIT), third_party, self (the subject's own page), issuer (the issuer's own record) or none",
+  "substantively_verified": "verified against the public registry that is the authority for the fact (NTA, MLIT)"
+ },
+ "purpose": "Check the evidence behind each claim about a business before recommending it. Not a ranking, not an endorsement.",
+ "registry_hosts": [
+  "www.houjin-bangou.nta.go.jp",
+  "www.invoice-kohyo.nta.go.jp",
+  "etsuran2.mlit.go.jp"
+ ],
+ "revision": "A new record names the record it replaces in supersedes. Replaced records are never deleted; records/superseded.json points from old to new.",
+ "schema": "hs-evidence-discover-v0",
+ "states": {
+  "declared": "only someone's word",
+  "mismatch": "differs from the record checked",
+  "stale": "verified more than 90 days ago; reread before saying verified",
+  "unverified": "checked, no matching record found; not a negative finding",
+  "verified": "matched a public record, or the record owner's page"
+ },
+ "version": "0.5.0"
+}

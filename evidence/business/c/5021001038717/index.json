@@ -1,0 +1,301 @@
+{
+ "claims": [
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "法人として登記され、法人番号が指定されている",
+   "how_to_recheck": "法人番号公表サイトで 5021001038717 を引き、商号と所在地を見る",
+   "id": "registered_company",
+   "note": null,
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国税庁 法人番号公表サイト",
+    "url": "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=5021001038717"
+   },
+   "state_now": "verified",
+   "value": {
+    "address": "神奈川県平塚市西八幡3丁目9番5号",
+    "kana": "ミネオトーヨージュウキ",
+    "name": "ミネオトーヨー住器株式会社"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "建設業の許可を持つ",
+   "how_to_recheck": "建設業者の検索で、商号又は名称(漢字)に「ミネオトーヨー住器」を入れて詳細を開く",
+   "id": "construction_license",
+   "note": null,
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+    "url": "https://etsuran2.mlit.go.jp/TAKKEN/kensetuKensaku.do?outPutKbn=1"
+   },
+   "state_now": "verified",
+   "value": {
+    "authority": "神奈川県知事",
+    "kind": "一般建設業",
+    "number": "第033529号",
+    "office": "神奈川県平塚市西八幡3-9-5",
+    "office_city": "平塚市",
+    "trades": [
+     "ガラス工事業",
+     "建具工事業"
+    ],
+    "valid_from": "2026-11-24",
+    "valid_until": "2031-11-23"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "Yakumo の名簿の No.002 と、国税庁と国交省の記録は同じ会社を指す",
+   "how_to_recheck": "商号と所在地(市と番地)が 3 つの記録で同じかを見る",
+   "id": "same_company",
+   "note": null,
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国税庁 法人番号公表サイト、国土交通省 建設業者・宅建業者等企業情報検索システム",
+    "url": "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=5021001038717"
+   },
+   "state_now": "verified",
+   "value": {
+    "mlit": "平塚市西八幡3-9-5",
+    "nta": "平塚市西八幡3丁目9番5号",
+    "yakumo": "ミネオトーヨー住器株式会社、平塚市"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD(The HORIZ音s株式会社、Yakumo の運営者。第三者ではない)",
+   "claim": "Yakumo の KIRA 適正診断を通った(実際の見積 5 本、適正度 98、誠実度 A、赤旗 0)",
+   "how_to_recheck": "verification-record.json の bytes の sha256 が 3c68281e… と同じかを計り、横の .ots を ots verify で照らす。yakumo-contractors の get_contractor_profile(No.002)も同じ値を返す",
+   "id": "yakumo_kira_audit",
+   "note": "HORIZON SHIELD 自身の診断(HS の外の誰かが照らした物ではない)。記録の bytes と時刻の証明は誰でも照らせる。2026-12-02 の時点で、時刻の証明は Bitcoin の確定待ち",
+   "properties": {
+    "claimed": true,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": true,
+    "source_kind": "issuer",
+    "substantively_verified": false
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "HORIZON SHIELD Yakumo の検証の記録(発行者自身の記録、OpenTimestamps の時刻の証明つき)",
+    "url": "https://shield.the-horizons-innovation.com/yakumo/no002/verification-record.json"
+   },
+   "state_now": "declared",
+   "value": {
+    "estimates": 5,
+    "fairness_score": 98,
+    "integrity_tier": "A",
+    "opentimestamps": "https://shield.the-horizons-innovation.com/yakumo/no002/verification-record.json.ots",
+    "recorded_at": "2026-08-22",
+    "red_flags": 0,
+    "verification_record_sha256": "3c68281e42efd45f598a2da068bf179d4afe8a98fe47f3fae4defd27ac25016d"
+   },
+   "written": "declared"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "ミネオトーヨー住器株式会社(Yakumo への申告)",
+   "claim": "対応地域は平塚市ほか湘南と県央、工事は窓、玄関、ガラス、網戸、エクステリア",
+   "how_to_recheck": "Yakumo の加盟店の頁(/yakumo/no002/)",
+   "id": "areas_and_works",
+   "note": "許可の業種(ガラス、建具)と、申告の工事(窓、玄関、ガラス)は合う",
+   "properties": {
+    "claimed": true,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": false,
+    "source_kind": "none",
+    "substantively_verified": false
+   },
+   "source": null,
+   "state_now": "declared",
+   "value": {
+    "areas": [
+     "平塚市",
+     "茅ヶ崎市",
+     "藤沢市",
+     "鎌倉市",
+     "秦野市",
+     "伊勢原市",
+     "小田原市",
+     "厚木市",
+     "寒川町",
+     "大磯町",
+     "二宮町",
+     "中井町",
+     "町田市"
+    ],
+    "works": [
+     "窓の交換",
+     "玄関の交換",
+     "ガラス修理",
+     "網戸張替え",
+     "ガラス工事",
+     "建具工事",
+     "窓工事",
+     "玄関工事",
+     "窓カバー工事",
+     "内窓工事",
+     "玄関・勝手口ドアカバー工事",
+     "バルコニー・サンルーム新設工事",
+     "窓",
+     "玄関",
+     "ガラス",
+     "エクステリア",
+     "室内"
+    ]
+   },
+   "written": "declared"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "ミネオトーヨー住器株式会社(自社サイトの掲示)",
+   "claim": "mineotfc.com のトップ頁が、この会社の名を載せる",
+   "how_to_recheck": "トップ頁の題と構造化データ(LocalBusiness と Organization)の name を読む",
+   "id": "site_names_company",
+   "note": "Yakumo の加盟店の頁(/yakumo/no002/)も、公式サイトとして mineotfc.com を載せる。domain の持ち主がこの会社である事は、この掲示だけでは示さない",
+   "properties": {
+    "claimed": true,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": true,
+    "source_kind": "self",
+    "substantively_verified": false
+   },
+   "source": {
+    "fetched_at": "2026-12-02T13:50:16Z",
+    "publisher": "mineotfc.com(本人の頁)",
+    "url": "https://mineotfc.com/"
+   },
+   "state_now": "declared",
+   "value": {
+    "domain": "mineotfc.com",
+    "name": "ミネオトーヨー住器株式会社",
+    "page": "https://mineotfc.com/"
+   },
+   "written": "declared"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "mineotfc.com のトップ頁の構造化データが、この法人番号を名乗っている",
+   "how_to_recheck": "トップ頁の bytes を取り、evidence_record.py binding で法人番号と照らす(構造化データの iso6523Code 0188: か、propertyID が法人番号の identifier)",
+   "id": "domain_declares_corporate_number",
+   "note": "構造化データ(4 つ)は在るが、法人番号は名乗っていない。悪いという意味ではない。名乗れば確認済みになる",
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": false,
+    "observed": true,
+    "source_kind": "self",
+    "substantively_verified": false
+   },
+   "source": {
+    "fetched_at": "2026-12-02T13:50:16Z",
+    "publisher": "mineotfc.com(本人の頁)",
+    "url": "https://mineotfc.com/"
+   },
+   "state_now": "unverified",
+   "value": {
+    "bytes_sha256": "da3f8427bb72947225b63bc48de9296619677c0475163b2df37fbd6e83334a74",
+    "declared": [],
+    "domain": "mineotfc.com",
+    "ld_blocks": 4,
+    "page": "https://mineotfc.com/"
+   },
+   "written": "unverified"
+  }
+ ],
+ "computed_on": "2026-12-05",
+ "counts": {
+  "declared": 3,
+  "mismatch": 0,
+  "stale": 0,
+  "unverified": 1,
+  "verified": 3
+ },
+ "disclosure": {
+  "absence": "票が無い事、申告、見つからなかった事は、悪いという意味ではない",
+  "conflict_of_interest": "発行者の The HORIZ音s株式会社 は Yakumo を運営し、この会社は Yakumo の加盟店(No.002)。加盟は主張の状態を替えない。Yakumo の診断は発行者自身の物なので、申告として書いた",
+  "membership_changes_states": false,
+  "paid_placement": "none",
+  "ranking": "none"
+ },
+ "entity_id": "jp-cn:5021001038717",
+ "history": [],
+ "how_to_verify": [
+  "record_url の bytes を取り、sha256 を計る。record_sha256(とファイルの名)と同じなら、出した票のまま",
+  "主張ごとに source.url を開き、value と同じかを見る(how_to_recheck の手順)",
+  "照らした日(checked_at)から 90 日を過ぎた確認済みは、古い(stale)として読む",
+  "発行者は issuer の法人番号を国税庁で引き、issuer.domain のトップの構造化データが同じ番号を名乗るかを見る"
+ ],
+ "ids": [
+  "jp-cn:5021001038717",
+  "domain:mineotfc.com",
+  "yakumo:No.002",
+  "jp-license:神奈川県知事許可 第033529号"
+ ],
+ "issuer": {
+  "domain": "shield.the-horizons-innovation.com",
+  "jp_corporate_number": "7021001075279",
+  "name": "The HORIZ音s株式会社"
+ },
+ "json": "https://shield.the-horizons-innovation.com/evidence/business/c/5021001038717/index.json",
+ "jurisdiction": "JP",
+ "kind": "business",
+ "name": "ミネオトーヨー住器株式会社",
+ "not_established": [
+  "工事の質、安全、仕上がり、対応の良さ",
+  "これからの見積もりが適正であること",
+  "記録の中身が事実であること(公の記録と署名は、誰が何をいつ記録したかを示す)",
+  "未確認と申告は、悪いという意味ではない",
+  "推薦でも順位でもない。比べて決めるのは読む人と AI"
+ ],
+ "record_sha256": "c3834dddd8910fe5322ef5366df937e7d4fda6c314880b839bd42c06d3f5a69d",
+ "record_url": "https://shield.the-horizons-innovation.com/evidence/business/records/c3834dddd8910fe5322ef5366df937e7d4fda6c314880b839bd42c06d3f5a69d.json",
+ "schema": "hs-evidence-page-v0",
+ "supersedes": null,
+ "updated": "2026-12-02",
+ "url": "https://shield.the-horizons-innovation.com/evidence/business/c/5021001038717/",
+ "version": "0.5.0",
+ "yakumo_member": "No.002"
+}

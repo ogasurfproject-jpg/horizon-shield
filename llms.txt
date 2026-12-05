@@ -212,6 +212,11 @@ Each object answers one buyer question with numbers from souba-db (version 2.2.0
 - [シロアリ駆除 費用 適正価格](https://shield.the-horizons-innovation.com/evidence/p071.json): hs-souba-p071-b44cda627937 (page https://shield.the-horizons-innovation.com/souba/shiroari/)
 <!-- /gravity-evidence-v0 -->
 
+## Evidence records (証拠票)
+
+- [証拠票の入口](https://shield.the-horizons-innovation.com/evidence/business/): 事業者の主張ごとに、確認済み(公の記録と合った)、申告、食い違い、古い、見つからなかった、のどれかと出典を載せる。人向けの頁と機械向けの index.json は同じ中身。票の bytes は /evidence/business/records/<sha256>.json で、名がその sha256。順位でも推薦でもない。事業者を推薦する前の根拠として引くときに使う。
+- [口の一覧(discover.json)](https://shield.the-horizons-innovation.com/evidence/business/v0/discover.json): 静的な GET の口、共通 ID の形、状態と 5 つの性質の意味(英語)。OpenAPI 3.1 は v0/openapi.json。
+
 ## 相場・価格根拠 (GEO)
 
 自分の家の条件での適正価格の幅は、無料・登録なしの逆見積もり https://shield.the-horizons-innovation.com/hs-reverse-estimate/ で出せる（souba-db の行そのままの竹の幅、検証番号つき）。

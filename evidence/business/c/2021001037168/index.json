@@ -1,0 +1,146 @@
+{
+ "claims": [
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "法人として登記され、法人番号が指定されている",
+   "how_to_recheck": "法人番号公表サイトで 2021001037168 を引き、商号と所在地を見る",
+   "id": "registered_company",
+   "note": null,
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国税庁 法人番号公表サイト",
+    "url": "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=2021001037168"
+   },
+   "state_now": "verified",
+   "value": {
+    "address": "神奈川県平塚市横内4270番地",
+    "kana": "ナカオジュウキ",
+    "name": "株式会社中尾住器"
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "建設業の許可を持つ",
+   "how_to_recheck": "建設業者の検索で、本店、神奈川県、業種 ガ(一般)、営業所キーワード「平塚市」(2026-12-02 は 47 社)",
+   "id": "construction_license",
+   "note": "業種はガラス工事業(一般)で引いて出た事だけを書いた。ほかの業種と有効期間は詳細の頁で照らす(次の版)",
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国土交通省 建設業者・宅建業者等企業情報検索システム",
+    "url": "https://etsuran2.mlit.go.jp/TAKKEN/kensetuKensaku.do?outPutKbn=1"
+   },
+   "state_now": "verified",
+   "value": {
+    "authority": "神奈川県知事",
+    "kind": "一般建設業",
+    "number": "第048174号",
+    "office": "神奈川県平塚市横内4270",
+    "office_city": "平塚市",
+    "trades": [
+     "ガラス工事業"
+    ]
+   },
+   "written": "verified"
+  },
+  {
+   "checked_at": "2026-12-02",
+   "checked_by": "HORIZON SHIELD",
+   "claim": "国税庁と国交省の記録は同じ会社を指す",
+   "how_to_recheck": "商号と所在地を 2 つの記録で見比べる",
+   "id": "same_company",
+   "note": "商号と所在地(平塚市横内4270)が 2 つの記録で同じ。同じ商号の会社は国税庁の検索で 1 社だけ",
+   "properties": {
+    "claimed": false,
+    "cryptographic_note": "v0.4 の票は署名していない。出典の bytes は sha256 で名指すだけ(署名の検査は NENRIN の台帳に積んだ後の版)",
+    "cryptographically_valid": "not_applicable",
+    "independently_corroborated": true,
+    "observed": true,
+    "source_kind": "public_registry",
+    "substantively_verified": true
+   },
+   "source": {
+    "fetched_at": "2026-12-02",
+    "publisher": "国税庁 法人番号公表サイト、国土交通省 建設業者・宅建業者等企業情報検索システム",
+    "url": "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=2021001037168"
+   },
+   "state_now": "verified",
+   "value": {
+    "mlit": "神奈川県平塚市横内4270",
+    "nta": "神奈川県平塚市横内4270番地"
+   },
+   "written": "verified"
+  }
+ ],
+ "computed_on": "2026-12-05",
+ "counts": {
+  "declared": 0,
+  "mismatch": 0,
+  "stale": 0,
+  "unverified": 0,
+  "verified": 3
+ },
+ "disclosure": {
+  "absence": "票が無い事、申告、見つからなかった事は、悪いという意味ではない",
+  "conflict_of_interest": "この会社は Yakumo の加盟店ではない(Yakumo の名簿に無い)。加盟していない会社も同じ決まりで照らした",
+  "membership_changes_states": false,
+  "paid_placement": "none",
+  "ranking": "none"
+ },
+ "entity_id": "jp-cn:2021001037168",
+ "history": [],
+ "how_to_verify": [
+  "record_url の bytes を取り、sha256 を計る。record_sha256(とファイルの名)と同じなら、出した票のまま",
+  "主張ごとに source.url を開き、value と同じかを見る(how_to_recheck の手順)",
+  "照らした日(checked_at)から 90 日を過ぎた確認済みは、古い(stale)として読む",
+  "発行者は issuer の法人番号を国税庁で引き、issuer.domain のトップの構造化データが同じ番号を名乗るかを見る"
+ ],
+ "ids": [
+  "jp-cn:2021001037168",
+  "jp-license:神奈川県知事許可 第048174号"
+ ],
+ "issuer": {
+  "domain": "shield.the-horizons-innovation.com",
+  "jp_corporate_number": "7021001075279",
+  "name": "The HORIZ音s株式会社"
+ },
+ "json": "https://shield.the-horizons-innovation.com/evidence/business/c/2021001037168/index.json",
+ "jurisdiction": "JP",
+ "kind": "business",
+ "name": "株式会社中尾住器",
+ "not_established": [
+  "工事の質、安全、仕上がり、対応の良さ",
+  "これからの見積もりが適正であること",
+  "記録の中身が事実であること(公の記録と署名は、誰が何をいつ記録したかを示す)",
+  "未確認と申告は、悪いという意味ではない",
+  "推薦でも順位でもない。比べて決めるのは読む人と AI"
+ ],
+ "record_sha256": "bb561370fdecef0d12597baa753a9acc1354a1037970366d6d60fc1da9b20370",
+ "record_url": "https://shield.the-horizons-innovation.com/evidence/business/records/bb561370fdecef0d12597baa753a9acc1354a1037970366d6d60fc1da9b20370.json",
+ "schema": "hs-evidence-page-v0",
+ "supersedes": null,
+ "updated": "2026-12-02",
+ "url": "https://shield.the-horizons-innovation.com/evidence/business/c/2021001037168/",
+ "version": "0.5.0",
+ "yakumo_member": null
+}

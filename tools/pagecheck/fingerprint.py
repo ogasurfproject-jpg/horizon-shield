@@ -58,6 +58,15 @@ NS_BOILERPLATE = {
         re.compile(r'<section class="sources">.*?</section>', re.S),
         re.compile(r"<footer>.*?</footer>", re.S),
     ],
+    # 証拠票(evidence/business/、2026-12-05)の頁の枠。どの票の頁にも同じ形で出る部分。
+    # 剥がした後に残るのは、主張ごとの中身(名、番号、所在地、出典、照らし直し方)。
+    "evidence": [
+        re.compile(r"<nav>.*?</nav>", re.S),
+        re.compile(r"<footer>.*?</footer>", re.S),
+        re.compile(r"<thead>.*?</thead>", re.S),
+        re.compile(r"<h2>この(?:票|一覧)が言わない事</h2><ul>.*?</ul>", re.S),
+        re.compile(r'<p><a href="[^"]*#how">照らし方</a>.*?</p>', re.S),
+    ],
 }
 
 # 業種が判らないページは、これまでどおり Yakumo の枠で処理する。

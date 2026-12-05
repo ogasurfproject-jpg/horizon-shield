@@ -1,0 +1,797 @@
+{
+ "schema": "hs-evidence-vectors-v0",
+ "vectors": [
+  {
+   "expect": {
+    "sha256": "93fcee29717e4d9b01181628c5795d97cc53b7a07bec27bcb1315c4039dde1b2"
+   },
+   "id": "canonical-0",
+   "input": {
+    "record": {
+     "claims": [
+      {
+       "checked_at": "2026-12-02",
+       "checked_by": "x",
+       "claim": "registered",
+       "how_to_recheck": "h",
+       "id": "registered_company",
+       "source": {
+        "fetched_at": "2026-12-02",
+        "publisher": "p",
+        "url": "https://www.houjin-bangou.nta.go.jp/x"
+       },
+       "state": "verified"
+      }
+     ],
+     "issuer": {
+      "domain": "issuer.example",
+      "jp_corporate_number": "7021001075279",
+      "name": "Example Issuer"
+     },
+     "made_at": "2026-12-02",
+     "made_by": "x",
+     "max_age_days": 90,
+     "not_established": [
+      "quality"
+     ],
+     "schema": "hs-evidence-record-v0",
+     "subject": {
+      "keys": {
+       "domain": "sash.example",
+       "jp_corporate_number": "4021001036498"
+      },
+      "name": "Example Sash Co."
+     }
+    }
+   },
+   "kind": "canonical"
+  },
+  {
+   "expect": {
+    "sha256": "1ca9543ee8a06e673eb6558471a18a465b426f4a2935602323a695d5f4a2f0cc"
+   },
+   "id": "canonical-1",
+   "input": {
+    "record": {
+     "claims": [
+      {
+       "checked_at": "2026-12-02",
+       "checked_by": "x",
+       "claim": "registered",
+       "how_to_recheck": "h",
+       "id": "registered_company",
+       "source": {
+        "fetched_at": "2026-12-02",
+        "publisher": "p",
+        "url": "https://www.houjin-bangou.nta.go.jp/x"
+       },
+       "state": "verified"
+      }
+     ],
+     "issuer": {
+      "domain": "issuer.example",
+      "jp_corporate_number": "7021001075279",
+      "name": "Example Issuer"
+     },
+     "made_at": "2026-12-02",
+     "made_by": "x",
+     "max_age_days": 90,
+     "not_established": [
+      "quality"
+     ],
+     "schema": "hs-evidence-record-v0",
+     "subject": {
+      "keys": {
+       "domain": "sash.example",
+       "jp_corporate_number": "4021001036498"
+      },
+      "name": "平塚の窓の会社"
+     }
+    }
+   },
+   "kind": "canonical"
+  },
+  {
+   "expect": {
+    "bytes_are_canonical": false,
+    "sha256": "93fcee29717e4d9b01181628c5795d97cc53b7a07bec27bcb1315c4039dde1b2"
+   },
+   "id": "canonical-pretty-bytes",
+   "input": {
+    "bytes": "{\n \"schema\": \"hs-evidence-record-v0\",\n \"subject\": {\n  \"name\": \"Example Sash Co.\",\n  \"keys\": {\n   \"jp_corporate_number\": \"4021001036498\",\n   \"domain\": \"sash.example\"\n  }\n },\n \"claims\": [\n  {\n   \"id\": \"registered_company\",\n   \"claim\": \"registered\",\n   \"state\": \"verified\",\n   \"checked_by\": \"x\",\n   \"checked_at\": \"2026-12-02\",\n   \"how_to_recheck\": \"h\",\n   \"source\": {\n    \"publisher\": \"p\",\n    \"url\": \"https://www.houjin-bangou.nta.go.jp/x\",\n    \"fetched_at\": \"2026-12-02\"\n   }\n  }\n ],\n \"not_established\": [\n  \"quality\"\n ],\n \"made_at\": \"2026-12-02\",\n \"made_by\": \"x\",\n \"max_age_days\": 90,\n \"issuer\": {\n  \"name\": \"Example Issuer\",\n  \"jp_corporate_number\": \"7021001075279\",\n  \"domain\": \"issuer.example\"\n }\n}",
+    "record": {
+     "claims": [
+      {
+       "checked_at": "2026-12-02",
+       "checked_by": "x",
+       "claim": "registered",
+       "how_to_recheck": "h",
+       "id": "registered_company",
+       "source": {
+        "fetched_at": "2026-12-02",
+        "publisher": "p",
+        "url": "https://www.houjin-bangou.nta.go.jp/x"
+       },
+       "state": "verified"
+      }
+     ],
+     "issuer": {
+      "domain": "issuer.example",
+      "jp_corporate_number": "7021001075279",
+      "name": "Example Issuer"
+     },
+     "made_at": "2026-12-02",
+     "made_by": "x",
+     "max_age_days": 90,
+     "not_established": [
+      "quality"
+     ],
+     "schema": "hs-evidence-record-v0",
+     "subject": {
+      "keys": {
+       "domain": "sash.example",
+       "jp_corporate_number": "4021001036498"
+      },
+      "name": "Example Sash Co."
+     }
+    }
+   },
+   "kind": "canonical"
+  },
+  {
+   "expect": {
+    "bytes_are_canonical": true,
+    "sha256": "1ca9543ee8a06e673eb6558471a18a465b426f4a2935602323a695d5f4a2f0cc"
+   },
+   "id": "canonical-exact-bytes",
+   "input": {
+    "bytes": "{\"claims\":[{\"checked_at\":\"2026-12-02\",\"checked_by\":\"x\",\"claim\":\"registered\",\"how_to_recheck\":\"h\",\"id\":\"registered_company\",\"source\":{\"fetched_at\":\"2026-12-02\",\"publisher\":\"p\",\"url\":\"https://www.houjin-bangou.nta.go.jp/x\"},\"state\":\"verified\"}],\"issuer\":{\"domain\":\"issuer.example\",\"jp_corporate_number\":\"7021001075279\",\"name\":\"Example Issuer\"},\"made_at\":\"2026-12-02\",\"made_by\":\"x\",\"max_age_days\":90,\"not_established\":[\"quality\"],\"schema\":\"hs-evidence-record-v0\",\"subject\":{\"keys\":{\"domain\":\"sash.example\",\"jp_corporate_number\":\"4021001036498\"},\"name\":\"\\u5e73\\u585a\\u306e\\u7a93\\u306e\\u4f1a\\u793e\"}}",
+    "record": {
+     "claims": [
+      {
+       "checked_at": "2026-12-02",
+       "checked_by": "x",
+       "claim": "registered",
+       "how_to_recheck": "h",
+       "id": "registered_company",
+       "source": {
+        "fetched_at": "2026-12-02",
+        "publisher": "p",
+        "url": "https://www.houjin-bangou.nta.go.jp/x"
+       },
+       "state": "verified"
+      }
+     ],
+     "issuer": {
+      "domain": "issuer.example",
+      "jp_corporate_number": "7021001075279",
+      "name": "Example Issuer"
+     },
+     "made_at": "2026-12-02",
+     "made_by": "x",
+     "max_age_days": 90,
+     "not_established": [
+      "quality"
+     ],
+     "schema": "hs-evidence-record-v0",
+     "subject": {
+      "keys": {
+       "domain": "sash.example",
+       "jp_corporate_number": "4021001036498"
+      },
+      "name": "平塚の窓の会社"
+     }
+    }
+   },
+   "kind": "canonical"
+  },
+  {
+   "expect": {
+    "state_now": "verified"
+   },
+   "id": "state-verified-90-days",
+   "input": {
+    "claim": {
+     "checked_at": "2026-09-03",
+     "id": "x",
+     "state": "verified"
+    },
+    "max_age_days": 90,
+    "today": "2026-12-02"
+   },
+   "kind": "state"
+  },
+  {
+   "expect": {
+    "state_now": "stale"
+   },
+   "id": "state-verified-91-days",
+   "input": {
+    "claim": {
+     "checked_at": "2026-09-02",
+     "id": "x",
+     "state": "verified"
+    },
+    "max_age_days": 90,
+    "today": "2026-12-02"
+   },
+   "kind": "state"
+  },
+  {
+   "expect": {
+    "state_now": "declared"
+   },
+   "id": "state-declared-never-stale",
+   "input": {
+    "claim": {
+     "checked_at": "2025-01-01",
+     "id": "x",
+     "state": "declared"
+    },
+    "max_age_days": 90,
+    "today": "2026-12-02"
+   },
+   "kind": "state"
+  },
+  {
+   "expect": {
+    "state_now": "unverified"
+   },
+   "id": "state-unverified-never-stale",
+   "input": {
+    "claim": {
+     "checked_at": "2025-01-01",
+     "id": "x",
+     "state": "unverified"
+    },
+    "max_age_days": 90,
+    "today": "2026-12-02"
+   },
+   "kind": "state"
+  },
+  {
+   "expect": {
+    "properties": {
+     "claimed": false,
+     "cryptographically_valid": "not_applicable",
+     "independently_corroborated": true,
+     "observed": true,
+     "source_kind": "public_registry",
+     "substantively_verified": true
+    }
+   },
+   "id": "properties-registry-verified",
+   "input": {
+    "claim": {
+     "id": "x",
+     "source": {
+      "fetched_at": "2026-12-02",
+      "publisher": "p",
+      "url": "https://www.houjin-bangou.nta.go.jp/x"
+     },
+     "state": "verified"
+    },
+    "record": {
+     "issuer": {
+      "domain": "issuer.example"
+     },
+     "subject": {
+      "keys": {
+       "domain": "sash.example"
+      },
+      "name": "n"
+     }
+    },
+    "registry_hosts": [
+     "www.houjin-bangou.nta.go.jp",
+     "www.invoice-kohyo.nta.go.jp",
+     "etsuran2.mlit.go.jp"
+    ],
+    "state_now": "verified"
+   },
+   "kind": "properties"
+  },
+  {
+   "expect": {
+    "properties": {
+     "claimed": false,
+     "cryptographically_valid": "not_applicable",
+     "independently_corroborated": true,
+     "observed": true,
+     "source_kind": "third_party",
+     "substantively_verified": false
+    }
+   },
+   "id": "properties-registry-lookalike",
+   "input": {
+    "claim": {
+     "id": "x",
+     "source": {
+      "fetched_at": "2026-12-02",
+      "publisher": "p",
+      "url": "https://www.houjin-bangou.nta.go.jp.evil.example/x"
+     },
+     "state": "verified"
+    },
+    "record": {
+     "issuer": {
+      "domain": "issuer.example"
+     },
+     "subject": {
+      "keys": {
+       "domain": "sash.example"
+      },
+      "name": "n"
+     }
+    },
+    "registry_hosts": [
+     "www.houjin-bangou.nta.go.jp",
+     "www.invoice-kohyo.nta.go.jp",
+     "etsuran2.mlit.go.jp"
+    ],
+    "state_now": "verified"
+   },
+   "kind": "properties"
+  },
+  {
+   "expect": {
+    "properties": {
+     "claimed": false,
+     "cryptographically_valid": "not_applicable",
+     "independently_corroborated": false,
+     "observed": true,
+     "source_kind": "public_registry",
+     "substantively_verified": false
+    }
+   },
+   "id": "properties-registry-stale",
+   "input": {
+    "claim": {
+     "id": "x",
+     "source": {
+      "fetched_at": "2026-12-02",
+      "publisher": "p",
+      "url": "https://etsuran2.mlit.go.jp/x"
+     },
+     "state": "verified"
+    },
+    "record": {
+     "issuer": {
+      "domain": "issuer.example"
+     },
+     "subject": {
+      "keys": {
+       "domain": "sash.example"
+      },
+      "name": "n"
+     }
+    },
+    "registry_hosts": [
+     "www.houjin-bangou.nta.go.jp",
+     "www.invoice-kohyo.nta.go.jp",
+     "etsuran2.mlit.go.jp"
+    ],
+    "state_now": "stale"
+   },
+   "kind": "properties"
+  },
+  {
+   "expect": {
+    "properties": {
+     "claimed": true,
+     "cryptographically_valid": "not_applicable",
+     "independently_corroborated": false,
+     "observed": true,
+     "source_kind": "self",
+     "substantively_verified": false
+    }
+   },
+   "id": "properties-own-site-www",
+   "input": {
+    "claim": {
+     "id": "x",
+     "source": {
+      "fetched_at": "2026-12-02",
+      "publisher": "p",
+      "url": "https://www.sash.example/about"
+     },
+     "state": "declared"
+    },
+    "record": {
+     "issuer": {
+      "domain": "issuer.example"
+     },
+     "subject": {
+      "keys": {
+       "domain": "sash.example"
+      },
+      "name": "n"
+     }
+    },
+    "registry_hosts": [
+     "www.houjin-bangou.nta.go.jp",
+     "www.invoice-kohyo.nta.go.jp",
+     "etsuran2.mlit.go.jp"
+    ],
+    "state_now": "declared"
+   },
+   "kind": "properties"
+  },
+  {
+   "expect": {
+    "properties": {
+     "claimed": false,
+     "cryptographically_valid": "not_applicable",
+     "independently_corroborated": false,
+     "observed": true,
+     "source_kind": "self",
+     "substantively_verified": false
+    }
+   },
+   "id": "properties-own-site-verified-is-not-independent",
+   "input": {
+    "claim": {
+     "id": "x",
+     "source": {
+      "fetched_at": "2026-12-02",
+      "publisher": "p",
+      "url": "https://sash.example/"
+     },
+     "state": "verified"
+    },
+    "record": {
+     "issuer": {
+      "domain": "issuer.example"
+     },
+     "subject": {
+      "keys": {
+       "domain": "sash.example"
+      },
+      "name": "n"
+     }
+    },
+    "registry_hosts": [
+     "www.houjin-bangou.nta.go.jp",
+     "www.invoice-kohyo.nta.go.jp",
+     "etsuran2.mlit.go.jp"
+    ],
+    "state_now": "verified"
+   },
+   "kind": "properties"
+  },
+  {
+   "expect": {
+    "properties": {
+     "claimed": true,
+     "cryptographically_valid": "not_applicable",
+     "independently_corroborated": false,
+     "observed": true,
+     "source_kind": "issuer",
+     "substantively_verified": false
+    }
+   },
+   "id": "properties-issuer-record",
+   "input": {
+    "claim": {
+     "id": "x",
+     "source": {
+      "fetched_at": "2026-12-02",
+      "publisher": "p",
+      "url": "https://issuer.example/rec.json"
+     },
+     "state": "declared"
+    },
+    "record": {
+     "issuer": {
+      "domain": "issuer.example"
+     },
+     "subject": {
+      "keys": {
+       "domain": "sash.example"
+      },
+      "name": "n"
+     }
+    },
+    "registry_hosts": [
+     "www.houjin-bangou.nta.go.jp",
+     "www.invoice-kohyo.nta.go.jp",
+     "etsuran2.mlit.go.jp"
+    ],
+    "state_now": "declared"
+   },
+   "kind": "properties"
+  },
+  {
+   "expect": {
+    "properties": {
+     "claimed": false,
+     "cryptographically_valid": "not_applicable",
+     "independently_corroborated": true,
+     "observed": true,
+     "source_kind": "third_party",
+     "substantively_verified": false
+    }
+   },
+   "id": "properties-third-party-verified",
+   "input": {
+    "claim": {
+     "id": "x",
+     "source": {
+      "fetched_at": "2026-12-02",
+      "publisher": "p",
+      "url": "https://maker.example/shop/1"
+     },
+     "state": "verified"
+    },
+    "record": {
+     "issuer": {
+      "domain": "issuer.example"
+     },
+     "subject": {
+      "keys": {
+       "domain": "sash.example"
+      },
+      "name": "n"
+     }
+    },
+    "registry_hosts": [
+     "www.houjin-bangou.nta.go.jp",
+     "www.invoice-kohyo.nta.go.jp",
+     "etsuran2.mlit.go.jp"
+    ],
+    "state_now": "verified"
+   },
+   "kind": "properties"
+  },
+  {
+   "expect": {
+    "properties": {
+     "claimed": true,
+     "cryptographically_valid": "not_applicable",
+     "independently_corroborated": false,
+     "observed": false,
+     "source_kind": "none",
+     "substantively_verified": false
+    }
+   },
+   "id": "properties-no-source",
+   "input": {
+    "claim": {
+     "id": "x",
+     "state": "declared"
+    },
+    "record": {
+     "issuer": {
+      "domain": "issuer.example"
+     },
+     "subject": {
+      "keys": {
+       "domain": "sash.example"
+      },
+      "name": "n"
+     }
+    },
+    "registry_hosts": [
+     "www.houjin-bangou.nta.go.jp",
+     "www.invoice-kohyo.nta.go.jp",
+     "etsuran2.mlit.go.jp"
+    ],
+    "state_now": "declared"
+   },
+   "kind": "properties"
+  },
+  {
+   "expect": {
+    "ok": true
+   },
+   "id": "shape-good",
+   "input": {
+    "record": {
+     "claims": [
+      {
+       "checked_at": "2026-12-02",
+       "checked_by": "x",
+       "claim": "registered",
+       "how_to_recheck": "h",
+       "id": "registered_company",
+       "source": {
+        "fetched_at": "2026-12-02",
+        "publisher": "p",
+        "url": "https://www.houjin-bangou.nta.go.jp/x"
+       },
+       "state": "verified"
+      }
+     ],
+     "issuer": {
+      "domain": "issuer.example",
+      "jp_corporate_number": "7021001075279",
+      "name": "Example Issuer"
+     },
+     "made_at": "2026-12-02",
+     "made_by": "x",
+     "max_age_days": 90,
+     "not_established": [
+      "quality"
+     ],
+     "schema": "hs-evidence-record-v0",
+     "subject": {
+      "keys": {
+       "domain": "sash.example",
+       "jp_corporate_number": "4021001036498"
+      },
+      "name": "Example Sash Co."
+     }
+    }
+   },
+   "kind": "shape"
+  },
+  {
+   "expect": {
+    "ok": false
+   },
+   "id": "shape-unknown-top-field",
+   "input": {
+    "record": {
+     "claims": [
+      {
+       "checked_at": "2026-12-02",
+       "checked_by": "x",
+       "claim": "registered",
+       "how_to_recheck": "h",
+       "id": "registered_company",
+       "source": {
+        "fetched_at": "2026-12-02",
+        "publisher": "p",
+        "url": "https://www.houjin-bangou.nta.go.jp/x"
+       },
+       "state": "verified"
+      }
+     ],
+     "issuer": {
+      "domain": "issuer.example",
+      "jp_corporate_number": "7021001075279",
+      "name": "Example Issuer"
+     },
+     "made_at": "2026-12-02",
+     "made_by": "x",
+     "max_age_days": 90,
+     "not_established": [
+      "quality"
+     ],
+     "schema": "hs-evidence-record-v0",
+     "score": 5,
+     "subject": {
+      "keys": {
+       "domain": "sash.example",
+       "jp_corporate_number": "4021001036498"
+      },
+      "name": "Example Sash Co."
+     }
+    }
+   },
+   "kind": "shape"
+  },
+  {
+   "expect": {
+    "ok": false
+   },
+   "id": "shape-issuer-check-digit",
+   "input": {
+    "record": {
+     "claims": [
+      {
+       "checked_at": "2026-12-02",
+       "checked_by": "x",
+       "claim": "registered",
+       "how_to_recheck": "h",
+       "id": "registered_company",
+       "source": {
+        "fetched_at": "2026-12-02",
+        "publisher": "p",
+        "url": "https://www.houjin-bangou.nta.go.jp/x"
+       },
+       "state": "verified"
+      }
+     ],
+     "issuer": {
+      "domain": "issuer.example",
+      "jp_corporate_number": "7021001075278",
+      "name": "Example Issuer"
+     },
+     "made_at": "2026-12-02",
+     "made_by": "x",
+     "max_age_days": 90,
+     "not_established": [
+      "quality"
+     ],
+     "schema": "hs-evidence-record-v0",
+     "subject": {
+      "keys": {
+       "domain": "sash.example",
+       "jp_corporate_number": "4021001036498"
+      },
+      "name": "Example Sash Co."
+     }
+    }
+   },
+   "kind": "shape"
+  },
+  {
+   "expect": {
+    "ok": false
+   },
+   "id": "shape-bad-supersedes",
+   "input": {
+    "record": {
+     "claims": [
+      {
+       "checked_at": "2026-12-02",
+       "checked_by": "x",
+       "claim": "registered",
+       "how_to_recheck": "h",
+       "id": "registered_company",
+       "source": {
+        "fetched_at": "2026-12-02",
+        "publisher": "p",
+        "url": "https://www.houjin-bangou.nta.go.jp/x"
+       },
+       "state": "verified"
+      }
+     ],
+     "issuer": {
+      "domain": "issuer.example",
+      "jp_corporate_number": "7021001075279",
+      "name": "Example Issuer"
+     },
+     "made_at": "2026-12-02",
+     "made_by": "x",
+     "max_age_days": 90,
+     "not_established": [
+      "quality"
+     ],
+     "schema": "hs-evidence-record-v0",
+     "subject": {
+      "keys": {
+       "domain": "sash.example",
+       "jp_corporate_number": "4021001036498"
+      },
+      "name": "Example Sash Co."
+     },
+     "supersedes": "not-a-sha"
+    }
+   },
+   "kind": "shape"
+  },
+  {
+   "expect": {
+    "ok": true
+   },
+   "id": "check-digit-7021001075279",
+   "input": {
+    "number": "7021001075279"
+   },
+   "kind": "check_digit"
+  },
+  {
+   "expect": {
+    "ok": false
+   },
+   "id": "check-digit-7021001075278",
+   "input": {
+    "number": "7021001075278"
+   },
+   "kind": "check_digit"
+  },
+  {
+   "expect": {
+    "ok": true
+   },
+   "id": "check-digit-4021001036498",
+   "input": {
+    "number": "4021001036498"
+   },
+   "kind": "check_digit"
+  }
+ ],
+ "version": "0.5.0"
+}
