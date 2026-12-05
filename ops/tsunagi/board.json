@@ -1,5 +1,5 @@
 {
-  "board_sha256": "baeaab96402622d82e5bf501b7eef21aeca06d42a701c233a86365b4a30241b5",
+  "board_sha256": "5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b",
   "differential": {
     "agree": 40,
     "bundles": 40,
@@ -67,10 +67,20 @@
       "ours": false,
       "repo": "https://github.com/babyblueviper1/preaction-governance-conformance.git"
     },
+    "hs-erc8404-v4-reader": {
+      "author": "ogasurfproject-jpg",
+      "clone_error": null,
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+      "id": "hs-erc8404-v4-reader",
+      "language": "Python",
+      "license": null,
+      "ours": true,
+      "repo": null
+    },
     "hs-ledger-trace-pin": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "id": "hs-ledger-trace-pin",
       "language": "JavaScript",
       "license": null,
@@ -80,7 +90,7 @@
     "hs-nenrin-go": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "id": "hs-nenrin-go",
       "language": "Go",
       "license": null,
@@ -90,7 +100,7 @@
     "hs-nenrin-pypi": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "id": "hs-nenrin-pypi",
       "language": "Python",
       "license": null,
@@ -100,7 +110,7 @@
     "hs-nenrin-reference": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "id": "hs-nenrin-reference",
       "language": "JavaScript",
       "license": null,
@@ -110,7 +120,7 @@
     "hs-rvr-reader": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "id": "hs-rvr-reader",
       "language": "Python",
       "license": null,
@@ -120,7 +130,7 @@
     "hs-settle-v1.10-approval": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "id": "hs-settle-v1.10-approval",
       "language": "Python",
       "license": null,
@@ -130,7 +140,7 @@
     "hs-x402-receipt-reader": {
       "author": "ogasurfproject-jpg",
       "clone_error": null,
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "id": "hs-x402-receipt-reader",
       "language": "Python",
       "license": null,
@@ -365,9 +375,9 @@
       "sha256": "4e844f7464840d169d1c8a1aba507d57b19d377dc561f6e510eb3c1f6e891b81"
     },
     "earlier": {
-      "agree": 7,
+      "agree": 8,
       "disagree": [],
-      "nights": 7
+      "nights": 8
     },
     "export": {
       "bytes": 142929,
@@ -473,7 +483,7 @@
     "ok": true,
     "reason": null,
     "schema": "hs-tsunagi-ledger-vlc-v1",
-    "seconds": 9.5,
+    "seconds": 9.6,
     "stamped_heads": {
       "agree": 10,
       "confirmed": 10,
@@ -493,7 +503,7 @@
     },
     "status": "ran"
   },
-  "measured_at": "2026-12-05T14:40:53Z",
+  "measured_at": "2026-12-05T16:56:33Z",
   "pairs": [
     {
       "a": "babyblueviper1-approval-v2",
@@ -769,12 +779,34 @@
       "same": 109,
       "scored_by": "board",
       "what": "the lab's two reduced models, Python and TypeScript, row by row"
+    },
+    {
+      "a": "hs-erc8404-v4-reader",
+      "agree": true,
+      "b": "pipavlo82-erc8404-v4-lab-python",
+      "corpus": "erc8404-v4-lab-v0",
+      "differ": [],
+      "of": 109,
+      "same": 109,
+      "scored_by": "board",
+      "what": "this project's reader, written from the candidate's text, against the lab's Python model, row by row"
+    },
+    {
+      "a": "hs-erc8404-v4-reader",
+      "agree": true,
+      "b": "pipavlo82-erc8404-v4-lab-typescript",
+      "corpus": "erc8404-v4-lab-v0",
+      "differ": [],
+      "of": 109,
+      "same": 109,
+      "scored_by": "board",
+      "what": "this project's reader, written from the candidate's text, against the lab's TypeScript model, row by row"
     }
   ],
-  "repository_commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+  "repository_commit": "a32468640bbc719bfe833f4f80f2616f31016998",
   "runs": [
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0",
       "exit": 0,
       "expected_total": 5,
@@ -822,7 +854,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.1",
       "exit": 0,
       "expected_total": 13,
@@ -918,7 +950,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.2-edge",
       "exit": 0,
       "expected_total": 36,
@@ -1152,7 +1184,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.2-action-presence",
       "exit": 0,
       "expected_total": 9,
@@ -1224,7 +1256,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.3-survivors",
       "exit": 0,
       "expected_total": 9,
@@ -1296,7 +1328,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.3-own-proto",
       "exit": 0,
       "expected_total": 7,
@@ -1356,7 +1388,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-intake-v0",
       "exit": 0,
       "expected_total": 28,
@@ -1542,7 +1574,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-bind-v0",
       "exit": 0,
       "expected_total": 28,
@@ -1728,7 +1760,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-span-v0",
       "exit": 0,
       "expected_total": 16,
@@ -1842,7 +1874,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0",
       "exit": 0,
       "expected_total": 5,
@@ -1886,11 +1918,11 @@
       "pinned": false,
       "reproduced": 5,
       "scored_by": "board",
-      "seconds": 21.1,
+      "seconds": 18.2,
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.1",
       "exit": 0,
       "expected_total": 13,
@@ -1986,7 +2018,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.2-edge",
       "exit": 0,
       "expected_total": 36,
@@ -2220,7 +2252,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.2-action-presence",
       "exit": 0,
       "expected_total": 9,
@@ -2292,7 +2324,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.3-survivors",
       "exit": 0,
       "expected_total": 9,
@@ -2364,7 +2396,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.3-own-proto",
       "exit": 0,
       "expected_total": 7,
@@ -2424,7 +2456,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-intake-v0",
       "exit": 0,
       "expected_total": 28,
@@ -2610,7 +2642,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-bind-v0",
       "exit": 0,
       "expected_total": 28,
@@ -2796,7 +2828,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-span-v0",
       "exit": 0,
       "expected_total": 16,
@@ -2910,7 +2942,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0",
       "exit": 0,
       "expected_total": 5,
@@ -2958,7 +2990,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.1",
       "exit": 0,
       "expected_total": 13,
@@ -3054,7 +3086,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.2-edge",
       "exit": 0,
       "expected_total": 36,
@@ -3288,7 +3320,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.2-action-presence",
       "exit": 0,
       "expected_total": 9,
@@ -3356,11 +3388,11 @@
       "pinned": false,
       "reproduced": 9,
       "scored_by": "board",
-      "seconds": 0.2,
+      "seconds": 0.1,
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.3-survivors",
       "exit": 0,
       "expected_total": 9,
@@ -3432,7 +3464,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-interop-v0.3-own-proto",
       "exit": 0,
       "expected_total": 7,
@@ -3492,7 +3524,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-intake-v0",
       "exit": 0,
       "expected_total": 28,
@@ -3678,7 +3710,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-bind-v0",
       "exit": 0,
       "expected_total": 28,
@@ -3864,7 +3896,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-span-v0",
       "exit": 0,
       "expected_total": 16,
@@ -3978,7 +4010,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "nenrin-trace-intake-v0",
       "exit": 0,
       "expected_total": 28,
@@ -4160,7 +4192,7 @@
       "pinned": false,
       "reproduced": 28,
       "scored_by": "board",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "status": "ran"
     },
     {
@@ -5060,7 +5092,7 @@
       "pinned": false,
       "reproduced": 36,
       "scored_by": "board",
-      "seconds": 1.2,
+      "seconds": 1.1,
       "status": "ran"
     },
     {
@@ -5132,7 +5164,7 @@
       "pinned": false,
       "reproduced": 9,
       "scored_by": "board",
-      "seconds": 0.2,
+      "seconds": 0.1,
       "status": "ran"
     },
     {
@@ -5192,7 +5224,7 @@
       "pinned": false,
       "reproduced": 7,
       "scored_by": "board",
-      "seconds": 0.2,
+      "seconds": 0.1,
       "status": "ran"
     },
     {
@@ -5359,7 +5391,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "musubi-approval-v2",
       "exit": 0,
       "expected_total": 9,
@@ -5423,7 +5455,7 @@
       "stdout_sha256": "e3f642d81ab22703d58821a9e9502724e00b1e603ccfa70987445465f7d33b59"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "musubi-approval-v2",
       "exit": 0,
       "expected_total": 9,
@@ -5645,9 +5677,9 @@
       "pinned": false,
       "reproduced": 10,
       "scored_by": "implementation",
-      "seconds": 2.0,
+      "seconds": 1.9,
       "status": "ran",
-      "stdout_sha256": "aa3b08c10d6f5981ebf0d46e1ee770eeab66e44245d950bc97237a8e5c384f79"
+      "stdout_sha256": "e173149ae4a7d07bf2a0a59558af27878c827af0bd7e82bda6c485ccd7a63e9f"
     },
     {
       "commit": "0016e8e4bb226788e124c70f2a07796a9f503712",
@@ -5832,7 +5864,7 @@
       "pinned": false,
       "reproduced": 28,
       "scored_by": "board",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "status": "ran"
     },
     {
@@ -5904,7 +5936,7 @@
       "pinned": false,
       "reproduced": 9,
       "scored_by": "board",
-      "seconds": 3.7,
+      "seconds": 3.3,
       "status": "ran"
     },
     {
@@ -6270,10 +6302,10 @@
         }
       },
       "pinned": true,
-      "report_sha256": "51496eb77bb667a120dac6ac94f18c796fd31fefbd0fa7ecdaaa46f91458325c",
+      "report_sha256": "009df34f3525758afe40208edf93790fc328354b286d8b7b9b4df4c78a059b9d",
       "reproduced": 3,
       "scored_by": "board",
-      "seconds": 0.2,
+      "seconds": 0.1,
       "status": "ran"
     },
     {
@@ -6639,14 +6671,14 @@
         }
       },
       "pinned": true,
-      "report_sha256": "01c19ca8813d223999248877cc6cfb0af9f9ffd59ee05359f51d1572b761f2b4",
+      "report_sha256": "381ea6359545ead50f93fe78eedc3f32000300133142dd2cbdceefdb4e6413b5",
       "reproduced": 3,
       "scored_by": "board",
-      "seconds": 5.1,
+      "seconds": 4.2,
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "erc8404-rvr-canonical-json-v0",
       "exit": 0,
       "expected_total": 38,
@@ -7154,7 +7186,7 @@
       "pinned": true,
       "reproduced": 38,
       "scored_by": "board",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "status": "ran"
     },
     {
@@ -8760,6 +8792,679 @@
       "status": "ran"
     },
     {
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+      "corpus": "erc8404-v4-lab-v0",
+      "exit": 0,
+      "expected_total": 109,
+      "implementation": "hs-erc8404-v4-reader",
+      "mode": "rerun",
+      "of": 109,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "absent-and-malformed-schemas-and-withheld-bad-neighbor": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "absent-and-wrong-resolved-payload-byte": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED PAYLOAD_IDENTITY_MISMATCH @candidate-closure",
+          "want": "GATE_REJECTED PAYLOAD_IDENTITY_MISMATCH @candidate-closure"
+        },
+        "absent-bootstrap-plus-dependency-missing": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap",
+          "want": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap"
+        },
+        "absent-invalid-committed-null-diverges": {
+          "ok": true,
+          "reason": null,
+          "result": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison",
+          "want": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison"
+        },
+        "absent-malformed-before-unsupported": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "absent-matching": {
+          "ok": true,
+          "reason": null,
+          "result": "REPRODUCED IDENTICAL @final-identities",
+          "want": "REPRODUCED IDENTICAL @final-identities"
+        },
+        "absent-mismatch-candidate-refuted": {
+          "ok": true,
+          "reason": null,
+          "result": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison",
+          "want": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison"
+        },
+        "absent-mismatch-named": {
+          "ok": true,
+          "reason": null,
+          "result": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison",
+          "want": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison"
+        },
+        "absent-missing-dependency-masks-malformed-and-unsupported": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins"
+        },
+        "absent-missing-payload-masks-malformed-and-projection": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE PRESENT_PAYLOAD_UNAVAILABLE @descriptors",
+          "want": "CANNOT_RECOMPUTE PRESENT_PAYLOAD_UNAVAILABLE @descriptors"
+        },
+        "absent-original-raw-required": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE ORIGINAL_REPRESENTATION_REQUIRED @original",
+          "want": "CANNOT_RECOMPUTE ORIGINAL_REPRESENTATION_REQUIRED @original"
+        },
+        "absent-original-with-independent-delivery-evidence": {
+          "ok": true,
+          "reason": null,
+          "result": "REPRODUCED IDENTICAL @final-identities",
+          "want": "REPRODUCED IDENTICAL @final-identities"
+        },
+        "absent-plus-different-shaped-commitment": {
+          "ok": true,
+          "reason": null,
+          "result": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison",
+          "want": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison"
+        },
+        "absent-result-with-committed-unavailable": {
+          "ok": true,
+          "reason": null,
+          "result": "REPRODUCED IDENTICAL @final-identities",
+          "want": "REPRODUCED IDENTICAL @final-identities"
+        },
+        "absent-unsupported-authenticated": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE UNSUPPORTED_DIALECT @dialect-capabilities",
+          "want": "CANNOT_RECOMPUTE UNSUPPORTED_DIALECT @dialect-capabilities"
+        },
+        "absent-unsupported-before-malformed": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "absent-valid-other-result-diverges": {
+          "ok": true,
+          "reason": null,
+          "result": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison",
+          "want": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison"
+        },
+        "authenticated-bom-with-original-absent": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "authenticated-duplicate-escaped-with-original-absent": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "authenticated-duplicate-key-with-original-absent": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "authenticated-invalid-utf8-with-original-absent": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "authenticated-lone-encoded-surrogate-with-original-absent": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "authenticated-lone-surrogate-with-original-absent": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "authenticated-utf16-bom-with-original-absent": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "authenticated-utf16-with-original-absent": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "bad-independent-bootstrap-plus-malformed-schemas": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap",
+          "want": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap"
+        },
+        "bad-ingress-beats-missing-numeric-capability": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @schema-ingress"
+        },
+        "bootstrap-capability-missing": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap",
+          "want": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap"
+        },
+        "bound-but-unsupported": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE UNSUPPORTED_DIALECT @dialect-capabilities",
+          "want": "CANNOT_RECOMPUTE UNSUPPORTED_DIALECT @dialect-capabilities"
+        },
+        "candidate-evaluation-output-invalid": {
+          "ok": true,
+          "reason": null,
+          "result": "EVALUATION_FAILED CANDIDATE_RESULT_INVALID @candidate-result",
+          "want": "EVALUATION_FAILED CANDIDATE_RESULT_INVALID @candidate-result"
+        },
+        "candidate-unverifiable-only": {
+          "ok": true,
+          "reason": null,
+          "result": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison",
+          "want": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison"
+        },
+        "combined-unsupported-profile-is-before-malformed-schema": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE UNSUPPORTED_PROFILE @profile-capability",
+          "want": "CANNOT_RECOMPUTE UNSUPPORTED_PROFILE @profile-capability"
+        },
+        "dialect-conflict-beats-unsupported-in-other-document": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED SCHEMA_DIALECT_INVALID @dialect-bindings",
+          "want": "GATE_REJECTED SCHEMA_DIALECT_INVALID @dialect-bindings"
+        },
+        "digest-is-syntactically-malformed": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED RECEIPT_INVALID @receipt",
+          "want": "GATE_REJECTED RECEIPT_INVALID @receipt"
+        },
+        "exact-numeric--1": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @constraints",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @constraints"
+        },
+        "exact-numeric-0.5": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @constraints",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @constraints"
+        },
+        "exact-numeric-1": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks"
+        },
+        "exact-numeric-1.0": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks"
+        },
+        "exact-numeric-1000000000000000000000000": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED PROFILE_CONSTRAINTS_INVALID @constraints",
+          "want": "GATE_REJECTED PROFILE_CONSTRAINTS_INVALID @constraints"
+        },
+        "exact-numeric-10e-1": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks"
+        },
+        "exact-numeric-13.0000000000000001": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @constraints",
+          "want": "GATE_REJECTED AUTHENTICATED_SCHEMA_INVALID @constraints"
+        },
+        "invalid-independent-delivery-evidence": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_DELIVERY_EVIDENCE_INVALID @original",
+          "want": "GATE_REJECTED ORIGINAL_DELIVERY_EVIDENCE_INVALID @original"
+        },
+        "invalid-namespace-even-if-original-withheld": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED RECEIPT_PROFILE_INVALID @receipt-profile",
+          "want": "GATE_REJECTED RECEIPT_PROFILE_INVALID @receipt-profile"
+        },
+        "invalid-namespace-masked-by-required-dependency": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins"
+        },
+        "malformed-explicit-dialect-cannot-fall-back": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED SCHEMA_DIALECT_INVALID @dialect-bindings",
+          "want": "GATE_REJECTED SCHEMA_DIALECT_INVALID @dialect-bindings"
+        },
+        "malformed-supplied-original-before-missing-delivery": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original",
+          "want": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original"
+        },
+        "manifest-committed-binding-recovers": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks"
+        },
+        "manifest-unavailable-before-schema": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap",
+          "want": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap"
+        },
+        "matching-digest-cannot-replace-delivery-evidence": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE ORIGINAL_DELIVERY_EVIDENCE_REQUIRED @original",
+          "want": "CANNOT_RECOMPUTE ORIGINAL_DELIVERY_EVIDENCE_REQUIRED @original"
+        },
+        "matching-digest-projection": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks"
+        },
+        "matching-digest-projection-even-if-claim-differs": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks"
+        },
+        "matching-digest-reason-projection": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks"
+        },
+        "matching-result-but-evidence-identity-differs": {
+          "ok": true,
+          "reason": null,
+          "result": "DIVERGED IDENTITY_DIVERGED @final-identities",
+          "want": "DIVERGED IDENTITY_DIVERGED @final-identities"
+        },
+        "mismatch-and-contradictory-projection-is-unvalidated": {
+          "ok": true,
+          "reason": null,
+          "result": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison",
+          "want": "DIVERGED RESULT_DIGEST_DIVERGED_ORIGINAL_UNVALIDATED @result-comparison"
+        },
+        "missing-raw-original-plus-unavailable-dependency": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins"
+        },
+        "omitted-slot-matching": {
+          "ok": true,
+          "reason": null,
+          "result": "REPRODUCED IDENTICAL @final-identities",
+          "want": "REPRODUCED IDENTICAL @final-identities"
+        },
+        "opted-report-cannot-override-earlier-gate": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED SELECTED_PROFILE_DIGEST_MISMATCH @profile-identity",
+          "want": "GATE_REJECTED SELECTED_PROFILE_DIGEST_MISMATCH @profile-identity"
+        },
+        "opted-report-same-stage-missing-and-bad-pin": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE REPORT_DEPENDENCY_PIN @dependency-pins",
+          "want": "CANNOT_RECOMPUTE REPORT_DEPENDENCY_PIN @dependency-pins"
+        },
+        "package-origin-matching-bytes-cannot-bootstrap": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap",
+          "want": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap"
+        },
+        "profile-cannot-drop-generic-dependency": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins"
+        },
+        "profile-report-fallback-missing-and-bad-pin": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins"
+        },
+        "raw-schema-lf-pinned-then-decoded": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks"
+        },
+        "raw-schema-lf-wrong-pin": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "required-local-numeric-capability-missing": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE NUMERIC_CAPABILITY_UNAVAILABLE @dialect-capabilities",
+          "want": "CANNOT_RECOMPUTE NUMERIC_CAPABILITY_UNAVAILABLE @dialect-capabilities"
+        },
+        "restoring-dependency-exposes-profile-specific-constraint": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED PROFILE_CONSTRAINTS_INVALID @constraints",
+          "want": "GATE_REJECTED PROFILE_CONSTRAINTS_INVALID @constraints"
+        },
+        "same-different-shaped-commitment-supplied": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original",
+          "want": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original"
+        },
+        "self-pin-plus-bad-profile-digest": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED SELECTED_PROFILE_DIGEST_MISMATCH @profile-identity",
+          "want": "GATE_REJECTED SELECTED_PROFILE_DIGEST_MISMATCH @profile-identity"
+        },
+        "self-pinned-bootstrap-plus-malformed-schema": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED BOOTSTRAP_PIN_MISMATCH @bootstrap-agreement",
+          "want": "GATE_REJECTED BOOTSTRAP_PIN_MISMATCH @bootstrap-agreement"
+        },
+        "supplied-bom-never-reconstructed": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original",
+          "want": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original"
+        },
+        "supplied-duplicate-never-reconstructed": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original",
+          "want": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original"
+        },
+        "supplied-empty-never-reconstructed": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original",
+          "want": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original"
+        },
+        "supplied-healthy": {
+          "ok": true,
+          "reason": null,
+          "result": "REPRODUCED IDENTICAL @final-identities",
+          "want": "REPRODUCED IDENTICAL @final-identities"
+        },
+        "supplied-malformed-never-reconstructed": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original",
+          "want": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original"
+        },
+        "supplied-matches-canonical-but-wrong-required-raw": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_RAW_DIGEST_MISMATCH @original",
+          "want": "GATE_REJECTED ORIGINAL_RAW_DIGEST_MISMATCH @original"
+        },
+        "supplied-null-never-reconstructed": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original",
+          "want": "GATE_REJECTED ORIGINAL_SCHEMA_INVALID @original"
+        },
+        "supplied-original-projection-precedes-closure": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @original",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @original"
+        },
+        "supplied-original-wrong-digest": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_RESULT_DIGEST_MISMATCH @original",
+          "want": "GATE_REJECTED ORIGINAL_RESULT_DIGEST_MISMATCH @original"
+        },
+        "supplied-transport-lf": {
+          "ok": true,
+          "reason": null,
+          "result": "REPRODUCED IDENTICAL @final-identities",
+          "want": "REPRODUCED IDENTICAL @final-identities"
+        },
+        "supplied-valid-required-raw": {
+          "ok": true,
+          "reason": null,
+          "result": "REPRODUCED IDENTICAL @final-identities",
+          "want": "REPRODUCED IDENTICAL @final-identities"
+        },
+        "trusted-pin-unavailable": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap",
+          "want": "CANNOT_RECOMPUTE BOOTSTRAP_UNAVAILABLE @bootstrap"
+        },
+        "trusted-resolver-equivalence": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks",
+          "want": "GATE_REJECTED ORIGINAL_PROJECTION_MISMATCH @reconstructed-checks"
+        },
+        "unbound-dialect": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED SCHEMA_DIALECT_INVALID @dialect-bindings",
+          "want": "GATE_REJECTED SCHEMA_DIALECT_INVALID @dialect-bindings"
+        },
+        "unpinned-bom-before-parse": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "unpinned-duplicate-escaped-before-parse": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "unpinned-duplicate-key-before-parse": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "unpinned-invalid-utf8-before-parse": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "unpinned-lone-encoded-surrogate-before-parse": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "unpinned-lone-surrogate-before-parse": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "unpinned-utf16-before-parse": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "unpinned-utf16-bom-before-parse": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "untrusted-binding-source": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        },
+        "untrusted-default-cannot-bind": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED SCHEMA_DIALECT_INVALID @dialect-bindings",
+          "want": "GATE_REJECTED SCHEMA_DIALECT_INVALID @dialect-bindings"
+        },
+        "valid-other-original-restored": {
+          "ok": true,
+          "reason": null,
+          "result": "DIVERGED IDENTITY_DIVERGED @final-identities",
+          "want": "DIVERGED IDENTITY_DIVERGED @final-identities"
+        },
+        "withheld-plus-lost-permutation-0": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withheld-plus-lost-permutation-1": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withheld-plus-lost-permutation-2": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withheld-plus-lost-permutation-3": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withheld-plus-lost-permutation-4": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withheld-plus-lost-permutation-5": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withheld-plus-unusable-empty": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withheld-plus-unusable-null": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withheld-plus-unusable-numeric": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withheld-plus-unusable-status": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED CLOSURE_INVALID @candidate-closure",
+          "want": "GATE_REJECTED CLOSURE_INVALID @candidate-closure"
+        },
+        "withholding-masks-profile-specific-constraint-failure": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_UNAVAILABLE @dependency-pins"
+        },
+        "wrong-copy-and-generic-invalid-and-profile-digest": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED PROFILE_SCHEMA_INVALID @manifest",
+          "want": "GATE_REJECTED PROFILE_SCHEMA_INVALID @manifest"
+        },
+        "wrong-copy-and-invalid-manifest-json": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED PROFILE_SCHEMA_INVALID @manifest",
+          "want": "GATE_REJECTED PROFILE_SCHEMA_INVALID @manifest"
+        },
+        "wrong-copy-and-malformed-generic-envelope": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED PROFILE_SCHEMA_INVALID @manifest",
+          "want": "GATE_REJECTED PROFILE_SCHEMA_INVALID @manifest"
+        },
+        "wrong-copy-and-profile-digest": {
+          "ok": true,
+          "reason": null,
+          "result": "GATE_REJECTED SELECTED_PROFILE_DIGEST_MISMATCH @profile-identity",
+          "want": "GATE_REJECTED SELECTED_PROFILE_DIGEST_MISMATCH @profile-identity"
+        },
+        "wrong-copy-plus-absent-and-schema-error": {
+          "ok": true,
+          "reason": null,
+          "result": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins",
+          "want": "CANNOT_RECOMPUTE DEPENDENCY_DIGEST_MISMATCH @dependency-pins"
+        }
+      },
+      "pinned": false,
+      "report_contract": "local illustrative report",
+      "reproduced": 109,
+      "scored_by": "board",
+      "seconds": 0.1,
+      "status": "ran"
+    },
+    {
       "commit": "ee6069c12ca282e74f321222f0f256af1cd2587d",
       "corpus": "yoriai-measure-v2",
       "exit": 0,
@@ -9440,7 +10145,7 @@
       "pinned": true,
       "reproduced": 111,
       "scored_by": "board",
-      "seconds": 36.0,
+      "seconds": 37.7,
       "status": "ran"
     },
     {
@@ -12002,7 +12707,7 @@
       "pinned": true,
       "reproduced": 424,
       "scored_by": "board",
-      "seconds": 2.7,
+      "seconds": 2.9,
       "status": "ran"
     },
     {
@@ -12452,7 +13157,7 @@
       "pinned": true,
       "reproduced": 72,
       "scored_by": "board",
-      "seconds": 1.0,
+      "seconds": 0.9,
       "status": "ran"
     },
     {
@@ -13136,7 +13841,7 @@
       "pinned": true,
       "reproduced": 111,
       "scored_by": "board",
-      "seconds": 3.0,
+      "seconds": 2.8,
       "status": "ran"
     },
     {
@@ -16832,7 +17537,7 @@
       "pinned": true,
       "reproduced": 111,
       "scored_by": "board",
-      "seconds": 36.1,
+      "seconds": 38.1,
       "status": "ran"
     },
     {
@@ -19478,7 +20183,7 @@
       "pinned": true,
       "reproduced": 438,
       "scored_by": "board",
-      "seconds": 2.8,
+      "seconds": 2.9,
       "status": "ran"
     },
     {
@@ -20936,7 +21641,7 @@
       "pinned": true,
       "reproduced": 111,
       "scored_by": "board",
-      "seconds": 3.0,
+      "seconds": 2.8,
       "status": "ran"
     },
     {
@@ -25040,7 +25745,7 @@
       "pinned": true,
       "reproduced": 111,
       "scored_by": "board",
-      "seconds": 35.5,
+      "seconds": 37.9,
       "status": "ran"
     },
     {
@@ -27685,1674 +28390,1674 @@
       },
       "pinned": true,
       "reproduced": 438,
-      "scored_by": "board",
-      "seconds": 2.8,
-      "status": "ran"
-    },
-    {
-      "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
-      "corpus": "yoriai-witness-v1",
-      "exit": 0,
-      "expected_total": 72,
-      "implementation": "yoriai-python-0.16.3",
-      "mode": "rerun",
-      "of": 72,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "case 0": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 1": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 10": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
-          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
-        },
-        "case 11": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
-          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
-        },
-        "case 12": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
-          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
-        },
-        "case 13": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e",
-          "want": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e"
-        },
-        "case 14": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e",
-          "want": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e"
-        },
-        "case 15": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:6443f2361dac185c1a47d9ad9c3550b9ea89de1c9eb4956beef6aac74b8f4295",
-          "want": "sha256:6443f2361dac185c1a47d9ad9c3550b9ea89de1c9eb4956beef6aac74b8f4295"
-        },
-        "case 16": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:8ce7056fa6915e62259342822623aad17ec682426eec32062317cca150353d63",
-          "want": "sha256:8ce7056fa6915e62259342822623aad17ec682426eec32062317cca150353d63"
-        },
-        "case 17": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:8ce7056fa6915e62259342822623aad17ec682426eec32062317cca150353d63",
-          "want": "sha256:8ce7056fa6915e62259342822623aad17ec682426eec32062317cca150353d63"
-        },
-        "case 18": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:1f7e9b15db1bc9461fb34d03eba7c54007b6e70d3316a4c12753f7bfb7fcaabe",
-          "want": "sha256:1f7e9b15db1bc9461fb34d03eba7c54007b6e70d3316a4c12753f7bfb7fcaabe"
-        },
-        "case 19": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:24077f5cc46486a33739561e787c0681ccdd8b929bd8a307a21612b91def8a47",
-          "want": "sha256:24077f5cc46486a33739561e787c0681ccdd8b929bd8a307a21612b91def8a47"
-        },
-        "case 2": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 20": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:24077f5cc46486a33739561e787c0681ccdd8b929bd8a307a21612b91def8a47",
-          "want": "sha256:24077f5cc46486a33739561e787c0681ccdd8b929bd8a307a21612b91def8a47"
-        },
-        "case 21": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:2972bfafe6084af3e6092b903155362576b2d24c5cef8fb36061d559638ece02",
-          "want": "sha256:2972bfafe6084af3e6092b903155362576b2d24c5cef8fb36061d559638ece02"
-        },
-        "case 22": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:1f7e9b15db1bc9461fb34d03eba7c54007b6e70d3316a4c12753f7bfb7fcaabe",
-          "want": "sha256:1f7e9b15db1bc9461fb34d03eba7c54007b6e70d3316a4c12753f7bfb7fcaabe"
-        },
-        "case 23": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:81f21899876d077d550474fcf9956fac083e5576b662d4813ee9eaf36ef94886",
-          "want": "sha256:81f21899876d077d550474fcf9956fac083e5576b662d4813ee9eaf36ef94886"
-        },
-        "case 24": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e82d8c0671f2478d451fb34acfca16bfc23f523cbb6b4568ccc6eb5bfa4b0d8d",
-          "want": "sha256:e82d8c0671f2478d451fb34acfca16bfc23f523cbb6b4568ccc6eb5bfa4b0d8d"
-        },
-        "case 25": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:be68937bad010b08a1b87c13717b327a39bef883110918b8516f3bb688b60740",
-          "want": "sha256:be68937bad010b08a1b87c13717b327a39bef883110918b8516f3bb688b60740"
-        },
-        "case 26": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:be68937bad010b08a1b87c13717b327a39bef883110918b8516f3bb688b60740",
-          "want": "sha256:be68937bad010b08a1b87c13717b327a39bef883110918b8516f3bb688b60740"
-        },
-        "case 27": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e",
-          "want": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e"
-        },
-        "case 28": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 29": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 3": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 30": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 31": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 32": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 33": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 34": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 35": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
-          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
-        },
-        "case 36": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 37": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90",
-          "want": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90"
-        },
-        "case 38": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:1eb6ba4eb1def57e9137b5c14314fdffb8245cfd1de9a58d462e2e43338b7ec5",
-          "want": "sha256:1eb6ba4eb1def57e9137b5c14314fdffb8245cfd1de9a58d462e2e43338b7ec5"
-        },
-        "case 39": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90",
-          "want": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90"
-        },
-        "case 4": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 40": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90",
-          "want": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90"
-        },
-        "case 41": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90",
-          "want": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90"
-        },
-        "case 42": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
-          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
-        },
-        "case 43": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
-          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
-        },
-        "case 44": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
-          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
-        },
-        "case 45": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
-          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
-        },
-        "case 5": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
-          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
-        },
-        "case 6": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:1eb6ba4eb1def57e9137b5c14314fdffb8245cfd1de9a58d462e2e43338b7ec5",
-          "want": "sha256:1eb6ba4eb1def57e9137b5c14314fdffb8245cfd1de9a58d462e2e43338b7ec5"
-        },
-        "case 7": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
-          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
-        },
-        "case 8": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
-          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
-        },
-        "case 9": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
-          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
-        },
-        "jcs 0": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:00fa64e179bead0f72ccea57b87841afdb084cf876d1cbfaaacce548823f4b18",
-          "want": "sha256:00fa64e179bead0f72ccea57b87841afdb084cf876d1cbfaaacce548823f4b18"
-        },
-        "jcs 1": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:6c80c9775706947c91ea8affbc7d0dd22324ba2651a41fc43c47a2a6a069b9a2",
-          "want": "sha256:6c80c9775706947c91ea8affbc7d0dd22324ba2651a41fc43c47a2a6a069b9a2"
-        },
-        "jcs 2": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:427d883ab11436c8020c3272344f7df441bb6326f17ba86be17798870a7763d4",
-          "want": "sha256:427d883ab11436c8020c3272344f7df441bb6326f17ba86be17798870a7763d4"
-        },
-        "jcs 3": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:485282879ed772548750db6ef4e067ebdfc3d6d56fbff903ffc34a102a169179",
-          "want": "sha256:485282879ed772548750db6ef4e067ebdfc3d6d56fbff903ffc34a102a169179"
-        },
-        "jcs 4": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:aa1ac89714ce4756195bfecc4e52cc10f948faf6a1fc2125147e83a1f657c1d4",
-          "want": "sha256:aa1ac89714ce4756195bfecc4e52cc10f948faf6a1fc2125147e83a1f657c1d4"
-        },
-        "keccak 0": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e92227678b5a32f7a52246e0ac2bc5a28bff6e6e4a7fa16c89e4efc5c59d592a",
-          "want": "sha256:e92227678b5a32f7a52246e0ac2bc5a28bff6e6e4a7fa16c89e4efc5c59d592a"
-        },
-        "keccak 1": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:d42f869c2a0e3db56df9c00565fa9e867ed0b4f1d02eab37df88989720db2646",
-          "want": "sha256:d42f869c2a0e3db56df9c00565fa9e867ed0b4f1d02eab37df88989720db2646"
-        },
-        "keccak 2": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:88adbb1e98bf6395f552e0a41b2c66cb649dc16b2922d37c389747d21847e642",
-          "want": "sha256:88adbb1e98bf6395f552e0a41b2c66cb649dc16b2922d37c389747d21847e642"
-        },
-        "keccak 3": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ae133be9a75849203da8f4527c6f07faf537fc1e53d7fb78c30429dbe6476828",
-          "want": "sha256:ae133be9a75849203da8f4527c6f07faf537fc1e53d7fb78c30429dbe6476828"
-        },
-        "keccak 4": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:22d88d6acbec26715d3657e11a7e6b36254d37ee82f88bedeab44f6320020eaf",
-          "want": "sha256:22d88d6acbec26715d3657e11a7e6b36254d37ee82f88bedeab44f6320020eaf"
-        },
-        "keccak 5": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:71c47433761387aa2545efc0ae8c32b03cc63613a13863744a7cce35c535c226",
-          "want": "sha256:71c47433761387aa2545efc0ae8c32b03cc63613a13863744a7cce35c535c226"
-        },
-        "keccak 6": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:d112ee7765c1613fe1422e3f550fe05dce794aa9e5bde398bdce709ff4279665",
-          "want": "sha256:d112ee7765c1613fe1422e3f550fe05dce794aa9e5bde398bdce709ff4279665"
-        },
-        "recover 0": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:8698092b73cde13b29d787c9bbda207ce8d5614a392630888a8a96a90841f2c4",
-          "want": "sha256:8698092b73cde13b29d787c9bbda207ce8d5614a392630888a8a96a90841f2c4"
-        },
-        "recover 1": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:dd31434089228c4d427f784a3b21ce2436f7280d231e2a5319b18337a58f5f76",
-          "want": "sha256:dd31434089228c4d427f784a3b21ce2436f7280d231e2a5319b18337a58f5f76"
-        },
-        "recover 2": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4f4b3427ad4ce5ca7e7577f49789a748afcbd531fe0c3467c5633b5581006362",
-          "want": "sha256:4f4b3427ad4ce5ca7e7577f49789a748afcbd531fe0c3467c5633b5581006362"
-        },
-        "recover 3": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:8e48af51f468d8197fdff377885693552a8b89f81efeece39989f49182de2077",
-          "want": "sha256:8e48af51f468d8197fdff377885693552a8b89f81efeece39989f49182de2077"
-        },
-        "recover 4": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ba5faa86be7919a7772787f627ccf90fe3c12401d3f5b3d1e23197f13877e41f",
-          "want": "sha256:ba5faa86be7919a7772787f627ccf90fe3c12401d3f5b3d1e23197f13877e41f"
-        },
-        "recover 5": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:2b152376e695c7e9c46b183566767a85b6b08e2eb517dded8e4ff9f8a52b880f",
-          "want": "sha256:2b152376e695c7e9c46b183566767a85b6b08e2eb517dded8e4ff9f8a52b880f"
-        },
-        "report 0": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:c602f437c2e716838e8bc0f7d381cbf06b5dfa50991b97b6c5df1000294a924c",
-          "want": "sha256:c602f437c2e716838e8bc0f7d381cbf06b5dfa50991b97b6c5df1000294a924c"
-        },
-        "report 1": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:a9a7cd1952614bb8fe4015cf06ca39f514db21d010525cb14c4f2b6403bead99",
-          "want": "sha256:a9a7cd1952614bb8fe4015cf06ca39f514db21d010525cb14c4f2b6403bead99"
-        },
-        "report 2": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e913caf26d797aa4f2c21df6f9a484d25d7f5a1b96bfe71ca4960604ab9d03ec",
-          "want": "sha256:e913caf26d797aa4f2c21df6f9a484d25d7f5a1b96bfe71ca4960604ab9d03ec"
-        },
-        "report 3": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e6629dfd8b9d1095fda2ea662653a541158bcffd7eb2439a1a5bfb924983c488",
-          "want": "sha256:e6629dfd8b9d1095fda2ea662653a541158bcffd7eb2439a1a5bfb924983c488"
-        },
-        "report 4": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:9ab10fc38e6379a2d84202deee35ac79e3c7841f052d5c4e01496197337f5a6e",
-          "want": "sha256:9ab10fc38e6379a2d84202deee35ac79e3c7841f052d5c4e01496197337f5a6e"
-        },
-        "report 5": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:245fccc10d0323a091649bdfc329accf730400af66ad7b4703ffb6a05b1ee4b3",
-          "want": "sha256:245fccc10d0323a091649bdfc329accf730400af66ad7b4703ffb6a05b1ee4b3"
-        },
-        "report 6": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:23dabce5a44c331feea8b32e9688f58e759dabc626d407bb3cd52ac374116ee9",
-          "want": "sha256:23dabce5a44c331feea8b32e9688f58e759dabc626d407bb3cd52ac374116ee9"
-        },
-        "report 7": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e9e185e0a0529edfa2a80c28776e7e0492f5e47c1812777a3067e02e7ddaa96d",
-          "want": "sha256:e9e185e0a0529edfa2a80c28776e7e0492f5e47c1812777a3067e02e7ddaa96d"
-        }
-      },
-      "pinned": true,
-      "reproduced": 72,
-      "scored_by": "board",
-      "seconds": 1.0,
-      "status": "ran"
-    },
-    {
-      "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
-      "corpus": "yoriai-select-v1",
-      "exit": 0,
-      "expected_total": 51,
-      "implementation": "yoriai-python-0.16.3",
-      "mode": "rerun",
-      "of": 51,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "select 0": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:21a667112cd333eee95e9e8a580b36311ec8ca4d4f1efe239a88e4a875a6e729",
-          "want": "sha256:21a667112cd333eee95e9e8a580b36311ec8ca4d4f1efe239a88e4a875a6e729"
-        },
-        "select 1": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4e078c10f60b03f59ddc702cc0d81541dbf652102c63c5962cb7c33e41b76c01",
-          "want": "sha256:4e078c10f60b03f59ddc702cc0d81541dbf652102c63c5962cb7c33e41b76c01"
-        },
-        "select 10": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:62fdd581f660d3adbdabfa3649a84bd039264e36c7c68ed2c57617e9d61b73ea",
-          "want": "sha256:62fdd581f660d3adbdabfa3649a84bd039264e36c7c68ed2c57617e9d61b73ea"
-        },
-        "select 11": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:c77297db26a41ba5416963ee4c7efa62f4ba560a2bd85779ccdfc8933112481f",
-          "want": "sha256:c77297db26a41ba5416963ee4c7efa62f4ba560a2bd85779ccdfc8933112481f"
-        },
-        "select 12": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:0b10292d362862bf49e69c8e852c73a008f07ec8fb4bd2b991e77123cd68c4da",
-          "want": "sha256:0b10292d362862bf49e69c8e852c73a008f07ec8fb4bd2b991e77123cd68c4da"
-        },
-        "select 13": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:81ddd19973b66b9415048fa1f05e5002a084b3acc72b7b7412ae820c4408868a",
-          "want": "sha256:81ddd19973b66b9415048fa1f05e5002a084b3acc72b7b7412ae820c4408868a"
-        },
-        "select 14": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:a064fdd92391cc19f41c577a01afee14718432d19cc88562478017276fcce259",
-          "want": "sha256:a064fdd92391cc19f41c577a01afee14718432d19cc88562478017276fcce259"
-        },
-        "select 15": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:c9d9fa426a421afec5e092ed64b48571524047873cbeb5360e3f86fa905932ef",
-          "want": "sha256:c9d9fa426a421afec5e092ed64b48571524047873cbeb5360e3f86fa905932ef"
-        },
-        "select 16": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:93fcd64cbcc0c06d2a24fca2da8dd67faf9364cf2050d1611bd2b6628580e64c",
-          "want": "sha256:93fcd64cbcc0c06d2a24fca2da8dd67faf9364cf2050d1611bd2b6628580e64c"
-        },
-        "select 17": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:adf4eeafa08095b7dc9dfb2c991b909fce96356d9cccb47a9583d6540b3f0805",
-          "want": "sha256:adf4eeafa08095b7dc9dfb2c991b909fce96356d9cccb47a9583d6540b3f0805"
-        },
-        "select 18": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7b8e2c423fb0527ac1462bba6ef1d7142eca49c8b0423c9324fa366398f77096",
-          "want": "sha256:7b8e2c423fb0527ac1462bba6ef1d7142eca49c8b0423c9324fa366398f77096"
-        },
-        "select 19": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:f074549d2a959f6b3837392a24554124b1ee0f3b1d3e7a4a22bf15289e79cd57",
-          "want": "sha256:f074549d2a959f6b3837392a24554124b1ee0f3b1d3e7a4a22bf15289e79cd57"
-        },
-        "select 2": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:cc469088f4ae7bbcb032256782474261692acad184da9b5aff4d5638b9159b25",
-          "want": "sha256:cc469088f4ae7bbcb032256782474261692acad184da9b5aff4d5638b9159b25"
-        },
-        "select 20": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:da46a8d246fc90578334a1b65caafbdab2955c50023aa7486316e030a28b430a",
-          "want": "sha256:da46a8d246fc90578334a1b65caafbdab2955c50023aa7486316e030a28b430a"
-        },
-        "select 21": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:c90ac98f46fa496f320184b0b159360dd9f8440c75f35001c994386a44b7312a",
-          "want": "sha256:c90ac98f46fa496f320184b0b159360dd9f8440c75f35001c994386a44b7312a"
-        },
-        "select 22": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:671b5b9ebe9fc3e84044286c5cb47d56198e2f843b8a7e21bc76c28c91f3b57b",
-          "want": "sha256:671b5b9ebe9fc3e84044286c5cb47d56198e2f843b8a7e21bc76c28c91f3b57b"
-        },
-        "select 23": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ac72561156313dc27abc11e93a831ce6b50816fc08d051d99a0f91756b14cae6",
-          "want": "sha256:ac72561156313dc27abc11e93a831ce6b50816fc08d051d99a0f91756b14cae6"
-        },
-        "select 24": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7a8609e0d1a3fc72ffac65b3dd5288264d4e81e00723940588f6753e80a2399b",
-          "want": "sha256:7a8609e0d1a3fc72ffac65b3dd5288264d4e81e00723940588f6753e80a2399b"
-        },
-        "select 25": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5f04fd99aac2d3fc584f0d3787053e153fe71e10a1b5f6655bddae31809eb99a",
-          "want": "sha256:5f04fd99aac2d3fc584f0d3787053e153fe71e10a1b5f6655bddae31809eb99a"
-        },
-        "select 26": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:3bb7c99aad880bfc6803eef558d05c86ae5195b775c67acc3d2e98f1639e9873",
-          "want": "sha256:3bb7c99aad880bfc6803eef558d05c86ae5195b775c67acc3d2e98f1639e9873"
-        },
-        "select 27": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:d1fc2402fb0d337ff5fc85c0a581a7137a1205b6f2552baab38975f7baf0c573",
-          "want": "sha256:d1fc2402fb0d337ff5fc85c0a581a7137a1205b6f2552baab38975f7baf0c573"
-        },
-        "select 28": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:9bc8d05b1ff86c90ef123547719112b6d1ca6ce91d6b2a35fbf179e361838c12",
-          "want": "sha256:9bc8d05b1ff86c90ef123547719112b6d1ca6ce91d6b2a35fbf179e361838c12"
-        },
-        "select 29": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:619929a29597044978cfaf3ad123ee80d0e1fc133bcedf78e04eeb223dfe63d1",
-          "want": "sha256:619929a29597044978cfaf3ad123ee80d0e1fc133bcedf78e04eeb223dfe63d1"
-        },
-        "select 3": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5a0eb5176352e715bb3f4e106911dc26d461da34d25f971576ff939f6cc16b8c",
-          "want": "sha256:5a0eb5176352e715bb3f4e106911dc26d461da34d25f971576ff939f6cc16b8c"
-        },
-        "select 30": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ebd4b076ee0e8898392164c394867bc0e7809fce2fc613b1ab55c482a7eee1e0",
-          "want": "sha256:ebd4b076ee0e8898392164c394867bc0e7809fce2fc613b1ab55c482a7eee1e0"
-        },
-        "select 31": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ae22fddcada59b44c03b3e85568fa6c6e8cce98940002109bea450b91f686339",
-          "want": "sha256:ae22fddcada59b44c03b3e85568fa6c6e8cce98940002109bea450b91f686339"
-        },
-        "select 32": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e57739af8fd42167c822b29d9770938b1587a5b686ee50339b5a437430bbd6be",
-          "want": "sha256:e57739af8fd42167c822b29d9770938b1587a5b686ee50339b5a437430bbd6be"
-        },
-        "select 33": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:b1801fc117d8288dc7ff7b97ea1464f4b0bc2aa0d5b8bd19bf7a64d2f8488e0a",
-          "want": "sha256:b1801fc117d8288dc7ff7b97ea1464f4b0bc2aa0d5b8bd19bf7a64d2f8488e0a"
-        },
-        "select 34": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:08ca1b7911466c99272a8c6e25eda8775671449f6d885347cd76c2781abc20e0",
-          "want": "sha256:08ca1b7911466c99272a8c6e25eda8775671449f6d885347cd76c2781abc20e0"
-        },
-        "select 35": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:84efa6698a631364d0ac5fad4d459095beb979e22887ad50f27618bf4c28fd11",
-          "want": "sha256:84efa6698a631364d0ac5fad4d459095beb979e22887ad50f27618bf4c28fd11"
-        },
-        "select 36": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:6b54ca8d8377abf9bca7f332b3c4dcf39c0431e5ace159b5973a7c92685351c3",
-          "want": "sha256:6b54ca8d8377abf9bca7f332b3c4dcf39c0431e5ace159b5973a7c92685351c3"
-        },
-        "select 37": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:45425af0883287847f575f34e478a20007e9d26449d67768d093c0dadab05d2f",
-          "want": "sha256:45425af0883287847f575f34e478a20007e9d26449d67768d093c0dadab05d2f"
-        },
-        "select 38": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:98fd28a53a8b34c1199e53dfd95320dfb17f8430f6e18a6ead572418eaefd62d",
-          "want": "sha256:98fd28a53a8b34c1199e53dfd95320dfb17f8430f6e18a6ead572418eaefd62d"
-        },
-        "select 39": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:67b30eb06c0a0d1933f601b43b397ce36d40dbc7ba3ea69888334fa60285ebd8",
-          "want": "sha256:67b30eb06c0a0d1933f601b43b397ce36d40dbc7ba3ea69888334fa60285ebd8"
-        },
-        "select 4": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5e4a82754360868965ac97e50349224ed698de29ea0b56cf4f8565a6d90ac0ae",
-          "want": "sha256:5e4a82754360868965ac97e50349224ed698de29ea0b56cf4f8565a6d90ac0ae"
-        },
-        "select 40": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:f8ce56e3397db7584f49449c58b740cde57d4bf6bd0a15292d087ef2c8bfa4de",
-          "want": "sha256:f8ce56e3397db7584f49449c58b740cde57d4bf6bd0a15292d087ef2c8bfa4de"
-        },
-        "select 41": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:14cf4597df995e26847e2b4ab471b3d4e9c73f9c67451676e225b0a8754b4365",
-          "want": "sha256:14cf4597df995e26847e2b4ab471b3d4e9c73f9c67451676e225b0a8754b4365"
-        },
-        "select 42": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5675fafe96168838b9d0bdfffacfb606bc92767309af680d87db156ad5f4976f",
-          "want": "sha256:5675fafe96168838b9d0bdfffacfb606bc92767309af680d87db156ad5f4976f"
-        },
-        "select 43": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e9f83564948f9ab0106284d27807ddf2ff061b30a0d701d5ce7201b038d51700",
-          "want": "sha256:e9f83564948f9ab0106284d27807ddf2ff061b30a0d701d5ce7201b038d51700"
-        },
-        "select 44": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5cfb12845608a0fd93f6fe03d14bd870b1e20e93f9427c9d23a9042d885bb52d",
-          "want": "sha256:5cfb12845608a0fd93f6fe03d14bd870b1e20e93f9427c9d23a9042d885bb52d"
-        },
-        "select 45": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ba935f0442f94ec2f3cc876925d8af714b92a9e64bf5748e39dc3220739caad0",
-          "want": "sha256:ba935f0442f94ec2f3cc876925d8af714b92a9e64bf5748e39dc3220739caad0"
-        },
-        "select 46": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:86b6efd3d6ac07fd4cc3f1b260e0bf534493cac37277ee2e0a1f3d1c084ce88e",
-          "want": "sha256:86b6efd3d6ac07fd4cc3f1b260e0bf534493cac37277ee2e0a1f3d1c084ce88e"
-        },
-        "select 47": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:3976bed54cbe372e7452d131f67700ef33383177d64fee9bd3822c6c4a591e29",
-          "want": "sha256:3976bed54cbe372e7452d131f67700ef33383177d64fee9bd3822c6c4a591e29"
-        },
-        "select 48": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:6d07e312f32d1b573eb839c5f16eca5d6f93f3150a8d14fa69f1e6774d38ad5b",
-          "want": "sha256:6d07e312f32d1b573eb839c5f16eca5d6f93f3150a8d14fa69f1e6774d38ad5b"
-        },
-        "select 49": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:f986d8af89f6a45088d9097d956c22fe07ae29590c4e5e6d99cfed9c43671f4a",
-          "want": "sha256:f986d8af89f6a45088d9097d956c22fe07ae29590c4e5e6d99cfed9c43671f4a"
-        },
-        "select 5": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:abbcbf6f26b91d01b0c3178a20210faa24d4c021f5acf08dc2897960c0bf9a28",
-          "want": "sha256:abbcbf6f26b91d01b0c3178a20210faa24d4c021f5acf08dc2897960c0bf9a28"
-        },
-        "select 50": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:cb8d49c4842723792b79d31309e8e78ab4307ef060a5c54cdaf85a028dc427fb",
-          "want": "sha256:cb8d49c4842723792b79d31309e8e78ab4307ef060a5c54cdaf85a028dc427fb"
-        },
-        "select 6": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:86f38676c21c0e8bb609ee9a08f1b1ad5adcb10af40457be9dd2d26e4cbce7c4",
-          "want": "sha256:86f38676c21c0e8bb609ee9a08f1b1ad5adcb10af40457be9dd2d26e4cbce7c4"
-        },
-        "select 7": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:f06c00274b4f9a4537d1c5f4a49d03d1181db478fbef5feb972c4a816a4ec9c4",
-          "want": "sha256:f06c00274b4f9a4537d1c5f4a49d03d1181db478fbef5feb972c4a816a4ec9c4"
-        },
-        "select 8": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:12d41c626cee5c2508401ec58adefd19a0137fd4364c4d810d216843e42cefec",
-          "want": "sha256:12d41c626cee5c2508401ec58adefd19a0137fd4364c4d810d216843e42cefec"
-        },
-        "select 9": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ee9aa0e19dff1ddca6d0fe792e40826fb088d191aed5d18e6d2c7d43f0b5c0b4",
-          "want": "sha256:ee9aa0e19dff1ddca6d0fe792e40826fb088d191aed5d18e6d2c7d43f0b5c0b4"
-        }
-      },
-      "pinned": true,
-      "reproduced": 51,
-      "scored_by": "board",
-      "seconds": 0.2,
-      "status": "ran"
-    },
-    {
-      "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
-      "corpus": "yoriai-convert-v1",
-      "exit": 0,
-      "expected_total": 31,
-      "implementation": "yoriai-python-0.16.3",
-      "mode": "rerun",
-      "of": 31,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "convert 0": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c",
-          "want": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c"
-        },
-        "convert 1": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:3d25104bed42e8a6567d983c5f0503359c08e75353ca0de54a0de93fc670c5aa",
-          "want": "sha256:3d25104bed42e8a6567d983c5f0503359c08e75353ca0de54a0de93fc670c5aa"
-        },
-        "convert 10": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:6974a5f7e7c6c485eff2cfb0974c4deeab923457adfbffc7e4c24749e83ea1b2",
-          "want": "sha256:6974a5f7e7c6c485eff2cfb0974c4deeab923457adfbffc7e4c24749e83ea1b2"
-        },
-        "convert 11": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4c84dd2a11547d9490c5c13653b29c3e0b035cdb9852f8e4a5f21c4473f0cdb7",
-          "want": "sha256:4c84dd2a11547d9490c5c13653b29c3e0b035cdb9852f8e4a5f21c4473f0cdb7"
-        },
-        "convert 12": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:320b2c2518b2d0baf4e77ecf60fdad4272aa86decc343e81b76d46caf272ef4f",
-          "want": "sha256:320b2c2518b2d0baf4e77ecf60fdad4272aa86decc343e81b76d46caf272ef4f"
-        },
-        "convert 13": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:cb1f05cde04dfc33fb579f63fc8852f0d0cba99ce7d198ef65a6d73c74af17d7",
-          "want": "sha256:cb1f05cde04dfc33fb579f63fc8852f0d0cba99ce7d198ef65a6d73c74af17d7"
-        },
-        "convert 14": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ea61995c9d94348a7f12a48299d5d6849bb34fa9a5debb607253f71aac159393",
-          "want": "sha256:ea61995c9d94348a7f12a48299d5d6849bb34fa9a5debb607253f71aac159393"
-        },
-        "convert 15": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5b4f104c75d448f653d2f1145512b5224a80b6cced12c48c6b364f1fd3ab54f0",
-          "want": "sha256:5b4f104c75d448f653d2f1145512b5224a80b6cced12c48c6b364f1fd3ab54f0"
-        },
-        "convert 16": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:bf5ad7f41cfdd229f052fa1f7774aeddbc90af84cf4bde3dfb51cafc8d0b1a75",
-          "want": "sha256:bf5ad7f41cfdd229f052fa1f7774aeddbc90af84cf4bde3dfb51cafc8d0b1a75"
-        },
-        "convert 17": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321",
-          "want": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321"
-        },
-        "convert 18": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321",
-          "want": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321"
-        },
-        "convert 19": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:895f84be4441e012c68f648fe7a31cf5eb8827cbb7f759b2677b106d8153032d",
-          "want": "sha256:895f84be4441e012c68f648fe7a31cf5eb8827cbb7f759b2677b106d8153032d"
-        },
-        "convert 2": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ea61995c9d94348a7f12a48299d5d6849bb34fa9a5debb607253f71aac159393",
-          "want": "sha256:ea61995c9d94348a7f12a48299d5d6849bb34fa9a5debb607253f71aac159393"
-        },
-        "convert 20": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:895f84be4441e012c68f648fe7a31cf5eb8827cbb7f759b2677b106d8153032d",
-          "want": "sha256:895f84be4441e012c68f648fe7a31cf5eb8827cbb7f759b2677b106d8153032d"
-        },
-        "convert 21": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:062c04a93662de41744d2f946f1988054fb1775838762a49724165a29ce36e1e",
-          "want": "sha256:062c04a93662de41744d2f946f1988054fb1775838762a49724165a29ce36e1e"
-        },
-        "convert 22": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:0af1d65daa3699e7560ac80b9de58c0af2548b3cde79f9d90921e14ca3a3ca28",
-          "want": "sha256:0af1d65daa3699e7560ac80b9de58c0af2548b3cde79f9d90921e14ca3a3ca28"
-        },
-        "convert 23": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5f0d22b97822a5aab86bf4f622641c342d557878c1cdeb38e2c680e9e32831b7",
-          "want": "sha256:5f0d22b97822a5aab86bf4f622641c342d557878c1cdeb38e2c680e9e32831b7"
-        },
-        "convert 24": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:213becc892786b9f06c1597a8febbba9c44429ece5293ac2259749e48a24182e",
-          "want": "sha256:213becc892786b9f06c1597a8febbba9c44429ece5293ac2259749e48a24182e"
-        },
-        "convert 25": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:05344a413f9e310cc51a08921f052e7054f23b6ed9a1eda8096716025bce426b",
-          "want": "sha256:05344a413f9e310cc51a08921f052e7054f23b6ed9a1eda8096716025bce426b"
-        },
-        "convert 26": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:32b881a87c16b32365d90728fa8260d683552f3459215740abcafe196e81be2b",
-          "want": "sha256:32b881a87c16b32365d90728fa8260d683552f3459215740abcafe196e81be2b"
-        },
-        "convert 27": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:9e3a8306db66d925b2b4d2c4682d8f280c9f84cb897042aba715ab5be2ff85f4",
-          "want": "sha256:9e3a8306db66d925b2b4d2c4682d8f280c9f84cb897042aba715ab5be2ff85f4"
-        },
-        "convert 28": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:53d0d70a94ebc0c02d7439fc56bb1f629a16688abd0736d2a2597b4ea9469992",
-          "want": "sha256:53d0d70a94ebc0c02d7439fc56bb1f629a16688abd0736d2a2597b4ea9469992"
-        },
-        "convert 29": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:c882d087f3f4289ee19491d02e1ac6bc713e08ea272d86a933a8e828af200667",
-          "want": "sha256:c882d087f3f4289ee19491d02e1ac6bc713e08ea272d86a933a8e828af200667"
-        },
-        "convert 3": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c",
-          "want": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c"
-        },
-        "convert 30": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321",
-          "want": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321"
-        },
-        "convert 4": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:aacbde6d2d0a0653173b9e2932c30f075bb7d0b1cec4fb13f5e75c0f6d2a2f3c",
-          "want": "sha256:aacbde6d2d0a0653173b9e2932c30f075bb7d0b1cec4fb13f5e75c0f6d2a2f3c"
-        },
-        "convert 5": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:932f9659b43b494d428c3c126fc635b575f9750ce7f1e178dfec43ba9841f447",
-          "want": "sha256:932f9659b43b494d428c3c126fc635b575f9750ce7f1e178dfec43ba9841f447"
-        },
-        "convert 6": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:3b43d11ef6447d923a2f17b1f061ef1c8e7828f79fbd095f8d0aeb25a7f749ca",
-          "want": "sha256:3b43d11ef6447d923a2f17b1f061ef1c8e7828f79fbd095f8d0aeb25a7f749ca"
-        },
-        "convert 7": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:91c338f670d95bfe00ba089b6d01e6e9b85334883cebec163be50f653a1a88df",
-          "want": "sha256:91c338f670d95bfe00ba089b6d01e6e9b85334883cebec163be50f653a1a88df"
-        },
-        "convert 8": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:879a170edfba8793accd4bfa98194c7e8a16db78fee73f7aaf94445c8f1ab95c",
-          "want": "sha256:879a170edfba8793accd4bfa98194c7e8a16db78fee73f7aaf94445c8f1ab95c"
-        },
-        "convert 9": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c",
-          "want": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c"
-        }
-      },
-      "pinned": true,
-      "reproduced": 31,
-      "scored_by": "board",
-      "seconds": 0.0,
-      "status": "ran"
-    },
-    {
-      "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
-      "corpus": "yoriai-measure-v2",
-      "exit": 0,
-      "expected_total": 111,
-      "implementation": "yoriai-js-0.16.3",
-      "mode": "rerun",
-      "of": 111,
-      "ours": true,
-      "passed": true,
-      "per_vector": {
-        "measure 0": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997",
-          "want": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997"
-        },
-        "measure 1": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7a9e2d2d9d4497c6e30c6747c7280a2472db351559c1393a5059fe30bafc3ba8",
-          "want": "sha256:7a9e2d2d9d4497c6e30c6747c7280a2472db351559c1393a5059fe30bafc3ba8"
-        },
-        "measure 10": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:18721672651634be51e6646c338cd38c1f8142d1dada3dffdd91c7818d9e9a18",
-          "want": "sha256:18721672651634be51e6646c338cd38c1f8142d1dada3dffdd91c7818d9e9a18"
-        },
-        "measure 100": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:6749f08b94c00c3cf69241fb38f7632c0511fadd4d20b2fb6c9c3ea061672ab6",
-          "want": "sha256:6749f08b94c00c3cf69241fb38f7632c0511fadd4d20b2fb6c9c3ea061672ab6"
-        },
-        "measure 101": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:254fdb7e59e0a7815b4f232d8986fda8ed90c7fef2a6ec9f8c1135f4a3e1379c",
-          "want": "sha256:254fdb7e59e0a7815b4f232d8986fda8ed90c7fef2a6ec9f8c1135f4a3e1379c"
-        },
-        "measure 102": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:b0e66a848d7aeab81ba6384e9a662fc50c6e645f0a4c92bc0e0d5de2e268c88e",
-          "want": "sha256:b0e66a848d7aeab81ba6384e9a662fc50c6e645f0a4c92bc0e0d5de2e268c88e"
-        },
-        "measure 103": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:2e39d46b5adb67f466743d54caa4a2edb11070dddf61aa85793d915f0246353f",
-          "want": "sha256:2e39d46b5adb67f466743d54caa4a2edb11070dddf61aa85793d915f0246353f"
-        },
-        "measure 104": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:09d4f6402d255e5a180283337c067721da9926a44132bfa813e5f01a9057dc07",
-          "want": "sha256:09d4f6402d255e5a180283337c067721da9926a44132bfa813e5f01a9057dc07"
-        },
-        "measure 105": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:2d27d1b518535fd36b2647c70dad6ecff563b60ccbf5ca3df5d5bd2b4f5c39bd",
-          "want": "sha256:2d27d1b518535fd36b2647c70dad6ecff563b60ccbf5ca3df5d5bd2b4f5c39bd"
-        },
-        "measure 106": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:d926e3c1b910eea0f1ceb38dab1f934affa35e1687e4ebd1fe0e66cdb6f2c7d8",
-          "want": "sha256:d926e3c1b910eea0f1ceb38dab1f934affa35e1687e4ebd1fe0e66cdb6f2c7d8"
-        },
-        "measure 107": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:50c7000634ecfd8180734700b96f1ea9a45e280ac08e39354d5078ec348b296f",
-          "want": "sha256:50c7000634ecfd8180734700b96f1ea9a45e280ac08e39354d5078ec348b296f"
-        },
-        "measure 108": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e6d8434e83abc6fb387f43bf18a2789673761779cab00cbd94a6f4fe83de955b",
-          "want": "sha256:e6d8434e83abc6fb387f43bf18a2789673761779cab00cbd94a6f4fe83de955b"
-        },
-        "measure 109": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:bcac4ab63611f456973b3cf6330f2ce6a220182651a41b443391069f5996366a",
-          "want": "sha256:bcac4ab63611f456973b3cf6330f2ce6a220182651a41b443391069f5996366a"
-        },
-        "measure 11": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5285789c9344311bd2604fe1afd4ad2b54f2b4530536213087b1999669341b6d",
-          "want": "sha256:5285789c9344311bd2604fe1afd4ad2b54f2b4530536213087b1999669341b6d"
-        },
-        "measure 110": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:41d82542b3eb2caf2dd2acdd006f37c0ec3ca45b63ef2c8464423dc4445debf2",
-          "want": "sha256:41d82542b3eb2caf2dd2acdd006f37c0ec3ca45b63ef2c8464423dc4445debf2"
-        },
-        "measure 12": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:0beab2b16ea272472e3c2033070fe5e13ebe781c247665325c3036849942df8d",
-          "want": "sha256:0beab2b16ea272472e3c2033070fe5e13ebe781c247665325c3036849942df8d"
-        },
-        "measure 13": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:c3b495fa7f2a3017a316888a93af2d794d219a451bcb020e5914925ce6dad1c0",
-          "want": "sha256:c3b495fa7f2a3017a316888a93af2d794d219a451bcb020e5914925ce6dad1c0"
-        },
-        "measure 14": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:79569f3b6240e91596447833170cca548886e2bbe56fcaad22d0a3b359963cf4",
-          "want": "sha256:79569f3b6240e91596447833170cca548886e2bbe56fcaad22d0a3b359963cf4"
-        },
-        "measure 15": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7c55ddf54b27857d4f12079c9cc0633b1b980163bb34439e0c7314dbb5498fab",
-          "want": "sha256:7c55ddf54b27857d4f12079c9cc0633b1b980163bb34439e0c7314dbb5498fab"
-        },
-        "measure 16": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:dd66056aeb746a237110ae88d30026495991ed545aa5bb207bd2efc5d2ba1882",
-          "want": "sha256:dd66056aeb746a237110ae88d30026495991ed545aa5bb207bd2efc5d2ba1882"
-        },
-        "measure 17": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7253bc2659b369e855a7bc4596e1b2d8cffcb87d48ff6cf6910e10b8c702accd",
-          "want": "sha256:7253bc2659b369e855a7bc4596e1b2d8cffcb87d48ff6cf6910e10b8c702accd"
-        },
-        "measure 18": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5ce7348240f5e3e76c46487aca75d640308b8f0f3551c1c567202a8fadfafb6a",
-          "want": "sha256:5ce7348240f5e3e76c46487aca75d640308b8f0f3551c1c567202a8fadfafb6a"
-        },
-        "measure 19": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:b981564ea19f81d9258e63a296720a038551d80567a5845b96083fef4e070b36",
-          "want": "sha256:b981564ea19f81d9258e63a296720a038551d80567a5845b96083fef4e070b36"
-        },
-        "measure 2": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:b693dea76f8255ffde38f27567d5ef5701bca345193aadff5163fdf98b9e7d20",
-          "want": "sha256:b693dea76f8255ffde38f27567d5ef5701bca345193aadff5163fdf98b9e7d20"
-        },
-        "measure 20": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:6c20d18e15e7965e0ae782f7d682c933cf71fc75a368a359aa3aeb8a43708144",
-          "want": "sha256:6c20d18e15e7965e0ae782f7d682c933cf71fc75a368a359aa3aeb8a43708144"
-        },
-        "measure 21": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:59a4ae8e38b7f217c6e9af58269afacde8e5c9e0331e2a6d1eeefd7042fe3ed1",
-          "want": "sha256:59a4ae8e38b7f217c6e9af58269afacde8e5c9e0331e2a6d1eeefd7042fe3ed1"
-        },
-        "measure 22": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:f00d7fe45179b7d360c9a1397c55acffa73bd0022348e0a98020397c4d6bff07",
-          "want": "sha256:f00d7fe45179b7d360c9a1397c55acffa73bd0022348e0a98020397c4d6bff07"
-        },
-        "measure 23": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e75caf60070cd8a75850b5cb7918bc6237d2db909de17e0dca16abe16a767195",
-          "want": "sha256:e75caf60070cd8a75850b5cb7918bc6237d2db909de17e0dca16abe16a767195"
-        },
-        "measure 24": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:43389dc8e3e0799d2a267a91b7d0c1e45146f752872cac8babc1b70d85bd5d81",
-          "want": "sha256:43389dc8e3e0799d2a267a91b7d0c1e45146f752872cac8babc1b70d85bd5d81"
-        },
-        "measure 25": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:1ac6b5d5ea4c49dbf6140022423b5a3af77cfdb086e13c85a132bbc055967fc7",
-          "want": "sha256:1ac6b5d5ea4c49dbf6140022423b5a3af77cfdb086e13c85a132bbc055967fc7"
-        },
-        "measure 26": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:9e7fda4a7810b2fd99a3be7bc6fcaa36421a81c8e7a20726cb04df194cfd5924",
-          "want": "sha256:9e7fda4a7810b2fd99a3be7bc6fcaa36421a81c8e7a20726cb04df194cfd5924"
-        },
-        "measure 27": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7e70a8038402b86c93d715790efad175f18e043e10d1d63ef7a9d5f6a2c29180",
-          "want": "sha256:7e70a8038402b86c93d715790efad175f18e043e10d1d63ef7a9d5f6a2c29180"
-        },
-        "measure 28": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997",
-          "want": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997"
-        },
-        "measure 29": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:824f771373ae0c6ae4edef349667338ece01a2357e600b381ae469ffcb950285",
-          "want": "sha256:824f771373ae0c6ae4edef349667338ece01a2357e600b381ae469ffcb950285"
-        },
-        "measure 3": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:8536ef95832d0be031756cba10bf91556d14b58839c1253a5acf680cd613563d",
-          "want": "sha256:8536ef95832d0be031756cba10bf91556d14b58839c1253a5acf680cd613563d"
-        },
-        "measure 30": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4c0e2be22020cb4f3ff21fd33cafff7eaa9647484dce60b208c1389bf4b51112",
-          "want": "sha256:4c0e2be22020cb4f3ff21fd33cafff7eaa9647484dce60b208c1389bf4b51112"
-        },
-        "measure 31": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4d7e0d6e9ec64918032ab0caf855ff61ef913e56e6d37ea733b7ed8ba55e6491",
-          "want": "sha256:4d7e0d6e9ec64918032ab0caf855ff61ef913e56e6d37ea733b7ed8ba55e6491"
-        },
-        "measure 32": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:b79719ebc73a1d90040fd2eadc26f4f74b91929ba36fb5c56238411b46d7bf57",
-          "want": "sha256:b79719ebc73a1d90040fd2eadc26f4f74b91929ba36fb5c56238411b46d7bf57"
-        },
-        "measure 33": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ea117807c22faad668c87fe0a5e863498fe53227f0d73c992f814dd8b7ffe1cd",
-          "want": "sha256:ea117807c22faad668c87fe0a5e863498fe53227f0d73c992f814dd8b7ffe1cd"
-        },
-        "measure 34": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:1b81bac072e8e1d10c070573da95e9f44732f05d1b6cccbaee014e40c3a9a6bc",
-          "want": "sha256:1b81bac072e8e1d10c070573da95e9f44732f05d1b6cccbaee014e40c3a9a6bc"
-        },
-        "measure 35": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:72cd204cda00c12f1aed629a03914c0abfe221dbdc843d94694b359101fc63ab",
-          "want": "sha256:72cd204cda00c12f1aed629a03914c0abfe221dbdc843d94694b359101fc63ab"
-        },
-        "measure 36": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:337e8e6ec99e90a8ad068e9d945f0fe8e61b1e35756668be582e3c072b719cab",
-          "want": "sha256:337e8e6ec99e90a8ad068e9d945f0fe8e61b1e35756668be582e3c072b719cab"
-        },
-        "measure 37": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:435a341fa7baf961da33e088689e697840f438f1bb3f71251731efd7f7c4f320",
-          "want": "sha256:435a341fa7baf961da33e088689e697840f438f1bb3f71251731efd7f7c4f320"
-        },
-        "measure 38": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:6f6ce42400ebc0dbbca26f805b146c967d4c4bb31d515738323370a5d30446b9",
-          "want": "sha256:6f6ce42400ebc0dbbca26f805b146c967d4c4bb31d515738323370a5d30446b9"
-        },
-        "measure 39": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:cd4b25c31fe963e3a8cc1c8cd6e6f44084ff8c238196ffd1fe403804e552377a",
-          "want": "sha256:cd4b25c31fe963e3a8cc1c8cd6e6f44084ff8c238196ffd1fe403804e552377a"
-        },
-        "measure 4": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:527753d4ed998ec159640d07e9e8652d94d4a908a71d42a3bca0ce4da5744983",
-          "want": "sha256:527753d4ed998ec159640d07e9e8652d94d4a908a71d42a3bca0ce4da5744983"
-        },
-        "measure 40": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:9a8af6ebc556d693c853ef52ce275b4352d5ac7b68b1e350860e5eaccc449f98",
-          "want": "sha256:9a8af6ebc556d693c853ef52ce275b4352d5ac7b68b1e350860e5eaccc449f98"
-        },
-        "measure 41": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:804c284511fe75f9fa3bc3daea3d9fa0c77b8b7c414fc70b175c63c5e697aef5",
-          "want": "sha256:804c284511fe75f9fa3bc3daea3d9fa0c77b8b7c414fc70b175c63c5e697aef5"
-        },
-        "measure 42": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:3cd9be00f444bac1838059a565beeb0656b8a22ce24ff6d8e233f1665e6b09c0",
-          "want": "sha256:3cd9be00f444bac1838059a565beeb0656b8a22ce24ff6d8e233f1665e6b09c0"
-        },
-        "measure 43": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:aea9efa2016409be2afdde8361867548e2b611079159bc3109c84fbb9ea4fb69",
-          "want": "sha256:aea9efa2016409be2afdde8361867548e2b611079159bc3109c84fbb9ea4fb69"
-        },
-        "measure 44": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:c4cb835e1c235e9b2d0561abcff7155cf6ab3522cf6e3dca10286cac35006210",
-          "want": "sha256:c4cb835e1c235e9b2d0561abcff7155cf6ab3522cf6e3dca10286cac35006210"
-        },
-        "measure 45": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:fef97e00175534ddb201d4ca80e7ba4fdaa6008054633478086e379522157784",
-          "want": "sha256:fef97e00175534ddb201d4ca80e7ba4fdaa6008054633478086e379522157784"
-        },
-        "measure 46": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:49f411b7a6557dbfc4e0d6a1909daca22a7655be781222d4c64b43208474c942",
-          "want": "sha256:49f411b7a6557dbfc4e0d6a1909daca22a7655be781222d4c64b43208474c942"
-        },
-        "measure 47": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:0669fbd1e36de23140928426a70667093f1ecc2ab93641225ecb91abac48ebd2",
-          "want": "sha256:0669fbd1e36de23140928426a70667093f1ecc2ab93641225ecb91abac48ebd2"
-        },
-        "measure 48": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:8efed63ef4aefd4981ea6a0fc5847582bd9b6fa9c371ae5fe04868d5c6196442",
-          "want": "sha256:8efed63ef4aefd4981ea6a0fc5847582bd9b6fa9c371ae5fe04868d5c6196442"
-        },
-        "measure 49": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:05bf59448d9d1adbea65fe8e9b11a65549ae5d4b240275234fa4a9fb665239db",
-          "want": "sha256:05bf59448d9d1adbea65fe8e9b11a65549ae5d4b240275234fa4a9fb665239db"
-        },
-        "measure 5": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:6b5bb21f9c74649b7c483134611ff57ea6810ff83cec620d79368faa8bc20051",
-          "want": "sha256:6b5bb21f9c74649b7c483134611ff57ea6810ff83cec620d79368faa8bc20051"
-        },
-        "measure 50": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:af0be1f61f262ba15b68c7ed63cf80f6f0c66b25bfb7e0704749b4afaec1ca4c",
-          "want": "sha256:af0be1f61f262ba15b68c7ed63cf80f6f0c66b25bfb7e0704749b4afaec1ca4c"
-        },
-        "measure 51": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:32550b04366363ecb7c61503f5310a19de15bcb2884bf72894499e82501e7a3c",
-          "want": "sha256:32550b04366363ecb7c61503f5310a19de15bcb2884bf72894499e82501e7a3c"
-        },
-        "measure 52": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:bcc0af9369b36b69c3974f1eb36fb451b3fd8dead13ae6c6b49b4d5d169a530a",
-          "want": "sha256:bcc0af9369b36b69c3974f1eb36fb451b3fd8dead13ae6c6b49b4d5d169a530a"
-        },
-        "measure 53": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:2ca69951aa273ba1f4c0a4164e3c4f77b5a835a9e6ee3029cdd1a95a2d9254f3",
-          "want": "sha256:2ca69951aa273ba1f4c0a4164e3c4f77b5a835a9e6ee3029cdd1a95a2d9254f3"
-        },
-        "measure 54": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:272fc56f7b5a8146cce41e2a161b20c2bb459fbff54b3c021d3bcf9e219ec2f9",
-          "want": "sha256:272fc56f7b5a8146cce41e2a161b20c2bb459fbff54b3c021d3bcf9e219ec2f9"
-        },
-        "measure 55": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:981e724ceb67f5e94fedb493b485a39105c83bdf8179bc29761725d258031363",
-          "want": "sha256:981e724ceb67f5e94fedb493b485a39105c83bdf8179bc29761725d258031363"
-        },
-        "measure 56": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997",
-          "want": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997"
-        },
-        "measure 57": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:987b10ce4fd78031bc6a3158c0828d7e1d3f5c6583195f6814ea7eac40148f05",
-          "want": "sha256:987b10ce4fd78031bc6a3158c0828d7e1d3f5c6583195f6814ea7eac40148f05"
-        },
-        "measure 58": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:3cf884d2132af6c105f78add9380824875f4d90c0c6cbb80e0368e00d3cf8255",
-          "want": "sha256:3cf884d2132af6c105f78add9380824875f4d90c0c6cbb80e0368e00d3cf8255"
-        },
-        "measure 59": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:18d26310ba1c6d4d616664d2d91a336d756d6961c0586f7cec10209a8ab4e36a",
-          "want": "sha256:18d26310ba1c6d4d616664d2d91a336d756d6961c0586f7cec10209a8ab4e36a"
-        },
-        "measure 6": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:be866175afc468abd0dcb9f4a28f43f59e55a2ff0444215fbcf8307e95cc0f51",
-          "want": "sha256:be866175afc468abd0dcb9f4a28f43f59e55a2ff0444215fbcf8307e95cc0f51"
-        },
-        "measure 60": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7f2fa4e04347c921cf6831b3af58e51dee23a6b6c84bf3babc0cb67bf266d851",
-          "want": "sha256:7f2fa4e04347c921cf6831b3af58e51dee23a6b6c84bf3babc0cb67bf266d851"
-        },
-        "measure 61": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:084f833d304da87bc1d8625ff0f9857b826828847943de284eb4c968b8db5f2e",
-          "want": "sha256:084f833d304da87bc1d8625ff0f9857b826828847943de284eb4c968b8db5f2e"
-        },
-        "measure 62": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:e9f83564948f9ab0106284d27807ddf2ff061b30a0d701d5ce7201b038d51700",
-          "want": "sha256:e9f83564948f9ab0106284d27807ddf2ff061b30a0d701d5ce7201b038d51700"
-        },
-        "measure 63": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ba935f0442f94ec2f3cc876925d8af714b92a9e64bf5748e39dc3220739caad0",
-          "want": "sha256:ba935f0442f94ec2f3cc876925d8af714b92a9e64bf5748e39dc3220739caad0"
-        },
-        "measure 64": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:98fd28a53a8b34c1199e53dfd95320dfb17f8430f6e18a6ead572418eaefd62d",
-          "want": "sha256:98fd28a53a8b34c1199e53dfd95320dfb17f8430f6e18a6ead572418eaefd62d"
-        },
-        "measure 65": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:389e2f3751c88dcaaa7c095525e049ac9a94224dcdb193ab645479d5519a4304",
-          "want": "sha256:389e2f3751c88dcaaa7c095525e049ac9a94224dcdb193ab645479d5519a4304"
-        },
-        "measure 66": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:18e2fc92e728369d4986054c19382e86153a70902fac4cb51f2fcf0d7d8498b8",
-          "want": "sha256:18e2fc92e728369d4986054c19382e86153a70902fac4cb51f2fcf0d7d8498b8"
-        },
-        "measure 67": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:115ab50efc432d1471e38200b0a921eb19386660324f1bcc3d26c3fb15617abc",
-          "want": "sha256:115ab50efc432d1471e38200b0a921eb19386660324f1bcc3d26c3fb15617abc"
-        },
-        "measure 68": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:01cfe8a628167881ddd3fe15625063b05328d6b8af3ca87b6ddee493667aa585",
-          "want": "sha256:01cfe8a628167881ddd3fe15625063b05328d6b8af3ca87b6ddee493667aa585"
-        },
-        "measure 69": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:71a0ac76292308dad5ed352bfcfc7e0533858ee7a68495e8e75cf76d77679a99",
-          "want": "sha256:71a0ac76292308dad5ed352bfcfc7e0533858ee7a68495e8e75cf76d77679a99"
-        },
-        "measure 7": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ef6752af06c5214e0c1f672d401f0d1af53db66d7b65e4b6b9f383df854a8d33",
-          "want": "sha256:ef6752af06c5214e0c1f672d401f0d1af53db66d7b65e4b6b9f383df854a8d33"
-        },
-        "measure 70": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:7ae3f0e94dd27ee00df19b85f0f4555314a91c50129c92b8b458e044adb8c512",
-          "want": "sha256:7ae3f0e94dd27ee00df19b85f0f4555314a91c50129c92b8b458e044adb8c512"
-        },
-        "measure 71": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4008395a3a7726c64bf1161ad42232b6cf14ec902c36c0821db43dac72fb0124",
-          "want": "sha256:4008395a3a7726c64bf1161ad42232b6cf14ec902c36c0821db43dac72fb0124"
-        },
-        "measure 72": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:852bbe086a8e8c7ef3ed57c0123a369ee31c169a6c2081c349a2854677674f76",
-          "want": "sha256:852bbe086a8e8c7ef3ed57c0123a369ee31c169a6c2081c349a2854677674f76"
-        },
-        "measure 73": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:137b1371c02ccc7df5827b4046ff4b60f0f43d948f7a6e4b3ed35e15f0b339e4",
-          "want": "sha256:137b1371c02ccc7df5827b4046ff4b60f0f43d948f7a6e4b3ed35e15f0b339e4"
-        },
-        "measure 74": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:bf9622fe68c16031e02d8bcc95201b135f429290c2efbd125180da56877bce3e",
-          "want": "sha256:bf9622fe68c16031e02d8bcc95201b135f429290c2efbd125180da56877bce3e"
-        },
-        "measure 75": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:84c21019136153e72ce02eb10833282829c178fac321ce61a187ec2443f4baae",
-          "want": "sha256:84c21019136153e72ce02eb10833282829c178fac321ce61a187ec2443f4baae"
-        },
-        "measure 76": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:cab049de23cf3f83fa382cfaf265575b3d60a7dcaae501a9b0f9166365b1de6d",
-          "want": "sha256:cab049de23cf3f83fa382cfaf265575b3d60a7dcaae501a9b0f9166365b1de6d"
-        },
-        "measure 77": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:27b71d3364c590570e668c15d397be961181f40e48e3dbd9d7c3235567570148",
-          "want": "sha256:27b71d3364c590570e668c15d397be961181f40e48e3dbd9d7c3235567570148"
-        },
-        "measure 78": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:1db8aab049e3a4a52971a7486883f47c719f6195971e6fa426cd72287dd39880",
-          "want": "sha256:1db8aab049e3a4a52971a7486883f47c719f6195971e6fa426cd72287dd39880"
-        },
-        "measure 79": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:1b53f78f90822aaf017bf4c8d238e3f82a0f74d3c340e93445ea4ea7d4055770",
-          "want": "sha256:1b53f78f90822aaf017bf4c8d238e3f82a0f74d3c340e93445ea4ea7d4055770"
-        },
-        "measure 8": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:42840de9f4e9c6fd0640fe13a928e5d46df807d28672ae22a30a6599a3001616",
-          "want": "sha256:42840de9f4e9c6fd0640fe13a928e5d46df807d28672ae22a30a6599a3001616"
-        },
-        "measure 80": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:40c6b9bb30937f5b0c6b41da815de2c0cfe0709ac7bafd199d82e06c404691ed",
-          "want": "sha256:40c6b9bb30937f5b0c6b41da815de2c0cfe0709ac7bafd199d82e06c404691ed"
-        },
-        "measure 81": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:2cf927195ac556a6c42f9398a817fa38fe9e8c3e6d8f2280233e08196901efaf",
-          "want": "sha256:2cf927195ac556a6c42f9398a817fa38fe9e8c3e6d8f2280233e08196901efaf"
-        },
-        "measure 82": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:4cd5347cdffe8b298643034e59fd424a4a1f4a8ea4ce1a6d5620556619cc7b4d",
-          "want": "sha256:4cd5347cdffe8b298643034e59fd424a4a1f4a8ea4ce1a6d5620556619cc7b4d"
-        },
-        "measure 83": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:956d7d8e458e48bfdfa6a558dd2f850970f8a43d64e2f80231b65233b3979821",
-          "want": "sha256:956d7d8e458e48bfdfa6a558dd2f850970f8a43d64e2f80231b65233b3979821"
-        },
-        "measure 84": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:d320acc349eb97af11ce7fb568b07af8d5eb846ebde18c03a543ae76298b597a",
-          "want": "sha256:d320acc349eb97af11ce7fb568b07af8d5eb846ebde18c03a543ae76298b597a"
-        },
-        "measure 85": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:53a4ee8d1b606aa9ee6b8ca2fef94b2f122cf9af6ea25468fbf8b87463baaa68",
-          "want": "sha256:53a4ee8d1b606aa9ee6b8ca2fef94b2f122cf9af6ea25468fbf8b87463baaa68"
-        },
-        "measure 86": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:d849319f4bdb110eb6032f92252e958965ccb87e1024fc2dee94d4204f303556",
-          "want": "sha256:d849319f4bdb110eb6032f92252e958965ccb87e1024fc2dee94d4204f303556"
-        },
-        "measure 87": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:c4638fbc696c73568e5cb213d9867c63d21cbe2fa0a433b3b460a55fd61d602e",
-          "want": "sha256:c4638fbc696c73568e5cb213d9867c63d21cbe2fa0a433b3b460a55fd61d602e"
-        },
-        "measure 88": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:81458505342e49e757c494ca4c75df2e2315a325fb33e4a0850620766852fe3d",
-          "want": "sha256:81458505342e49e757c494ca4c75df2e2315a325fb33e4a0850620766852fe3d"
-        },
-        "measure 89": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ffa68589b9ff7d58b46f3064d391450ae88582dc4b78bfc71032c56bb8d379dc",
-          "want": "sha256:ffa68589b9ff7d58b46f3064d391450ae88582dc4b78bfc71032c56bb8d379dc"
-        },
-        "measure 9": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:0a48b9664ffa85e1cf23379fe5c59955d7f32cfa59cb2662e8dba08def2698b3",
-          "want": "sha256:0a48b9664ffa85e1cf23379fe5c59955d7f32cfa59cb2662e8dba08def2698b3"
-        },
-        "measure 90": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:2f2ab0d8877849b2a650c10ea419f638c7cab8b767e13957a2d21046b3da9f1b",
-          "want": "sha256:2f2ab0d8877849b2a650c10ea419f638c7cab8b767e13957a2d21046b3da9f1b"
-        },
-        "measure 91": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:647731fffc6f6fd744e8976d434a4ffd838fa499649b064ec0d91221be27a45c",
-          "want": "sha256:647731fffc6f6fd744e8976d434a4ffd838fa499649b064ec0d91221be27a45c"
-        },
-        "measure 92": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:bcd6c3c1202dea8b5a93de7e089aebadfc5cd79585a77aef51eafeaed246ca43",
-          "want": "sha256:bcd6c3c1202dea8b5a93de7e089aebadfc5cd79585a77aef51eafeaed246ca43"
-        },
-        "measure 93": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:c859ca36be6f33122f8983d168bd37d4510396700eb519e262d59a44eecd7708",
-          "want": "sha256:c859ca36be6f33122f8983d168bd37d4510396700eb519e262d59a44eecd7708"
-        },
-        "measure 94": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:53278ecc5ad90ec98ac2a152ea963602db386d054a03d55cb228c0162fa040d1",
-          "want": "sha256:53278ecc5ad90ec98ac2a152ea963602db386d054a03d55cb228c0162fa040d1"
-        },
-        "measure 95": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:5607fb0416abea5f8469ce2c8838407c3225a7e1659ff0a0668ee0b214d07169",
-          "want": "sha256:5607fb0416abea5f8469ce2c8838407c3225a7e1659ff0a0668ee0b214d07169"
-        },
-        "measure 96": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:731c366635e544175d010e97b8bc51d9a889da5c16d9b2a411c9212ae670d7bc",
-          "want": "sha256:731c366635e544175d010e97b8bc51d9a889da5c16d9b2a411c9212ae670d7bc"
-        },
-        "measure 97": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:d95008b67567ddba760905cbabc2a19a82e78b19d5a3122bf161f5523e2ea7db",
-          "want": "sha256:d95008b67567ddba760905cbabc2a19a82e78b19d5a3122bf161f5523e2ea7db"
-        },
-        "measure 98": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:ba9fe3f991e6db9dd51291d3778ad1e0a2243abeef44b8e29d87f4ef79d8c8e2",
-          "want": "sha256:ba9fe3f991e6db9dd51291d3778ad1e0a2243abeef44b8e29d87f4ef79d8c8e2"
-        },
-        "measure 99": {
-          "ok": true,
-          "reason": null,
-          "result": "sha256:a4a0e86656638796b082385ad74c2ae298743986500e59ea10dfec41ad78324a",
-          "want": "sha256:a4a0e86656638796b082385ad74c2ae298743986500e59ea10dfec41ad78324a"
-        }
-      },
-      "pinned": true,
-      "reproduced": 111,
       "scored_by": "board",
       "seconds": 2.9,
       "status": "ran"
     },
     {
       "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
+      "corpus": "yoriai-witness-v1",
+      "exit": 0,
+      "expected_total": 72,
+      "implementation": "yoriai-python-0.16.3",
+      "mode": "rerun",
+      "of": 72,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "case 0": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 1": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 10": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
+          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
+        },
+        "case 11": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
+          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
+        },
+        "case 12": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
+          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
+        },
+        "case 13": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e",
+          "want": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e"
+        },
+        "case 14": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e",
+          "want": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e"
+        },
+        "case 15": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:6443f2361dac185c1a47d9ad9c3550b9ea89de1c9eb4956beef6aac74b8f4295",
+          "want": "sha256:6443f2361dac185c1a47d9ad9c3550b9ea89de1c9eb4956beef6aac74b8f4295"
+        },
+        "case 16": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:8ce7056fa6915e62259342822623aad17ec682426eec32062317cca150353d63",
+          "want": "sha256:8ce7056fa6915e62259342822623aad17ec682426eec32062317cca150353d63"
+        },
+        "case 17": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:8ce7056fa6915e62259342822623aad17ec682426eec32062317cca150353d63",
+          "want": "sha256:8ce7056fa6915e62259342822623aad17ec682426eec32062317cca150353d63"
+        },
+        "case 18": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:1f7e9b15db1bc9461fb34d03eba7c54007b6e70d3316a4c12753f7bfb7fcaabe",
+          "want": "sha256:1f7e9b15db1bc9461fb34d03eba7c54007b6e70d3316a4c12753f7bfb7fcaabe"
+        },
+        "case 19": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:24077f5cc46486a33739561e787c0681ccdd8b929bd8a307a21612b91def8a47",
+          "want": "sha256:24077f5cc46486a33739561e787c0681ccdd8b929bd8a307a21612b91def8a47"
+        },
+        "case 2": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 20": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:24077f5cc46486a33739561e787c0681ccdd8b929bd8a307a21612b91def8a47",
+          "want": "sha256:24077f5cc46486a33739561e787c0681ccdd8b929bd8a307a21612b91def8a47"
+        },
+        "case 21": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:2972bfafe6084af3e6092b903155362576b2d24c5cef8fb36061d559638ece02",
+          "want": "sha256:2972bfafe6084af3e6092b903155362576b2d24c5cef8fb36061d559638ece02"
+        },
+        "case 22": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:1f7e9b15db1bc9461fb34d03eba7c54007b6e70d3316a4c12753f7bfb7fcaabe",
+          "want": "sha256:1f7e9b15db1bc9461fb34d03eba7c54007b6e70d3316a4c12753f7bfb7fcaabe"
+        },
+        "case 23": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:81f21899876d077d550474fcf9956fac083e5576b662d4813ee9eaf36ef94886",
+          "want": "sha256:81f21899876d077d550474fcf9956fac083e5576b662d4813ee9eaf36ef94886"
+        },
+        "case 24": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e82d8c0671f2478d451fb34acfca16bfc23f523cbb6b4568ccc6eb5bfa4b0d8d",
+          "want": "sha256:e82d8c0671f2478d451fb34acfca16bfc23f523cbb6b4568ccc6eb5bfa4b0d8d"
+        },
+        "case 25": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:be68937bad010b08a1b87c13717b327a39bef883110918b8516f3bb688b60740",
+          "want": "sha256:be68937bad010b08a1b87c13717b327a39bef883110918b8516f3bb688b60740"
+        },
+        "case 26": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:be68937bad010b08a1b87c13717b327a39bef883110918b8516f3bb688b60740",
+          "want": "sha256:be68937bad010b08a1b87c13717b327a39bef883110918b8516f3bb688b60740"
+        },
+        "case 27": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e",
+          "want": "sha256:7b3e4b2afa3214cccb408fbf4dfcc40b9e54ef9ba1b8f9d5d30c0c8cbc99931e"
+        },
+        "case 28": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 29": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 3": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 30": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 31": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 32": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 33": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 34": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 35": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
+          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
+        },
+        "case 36": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 37": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90",
+          "want": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90"
+        },
+        "case 38": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:1eb6ba4eb1def57e9137b5c14314fdffb8245cfd1de9a58d462e2e43338b7ec5",
+          "want": "sha256:1eb6ba4eb1def57e9137b5c14314fdffb8245cfd1de9a58d462e2e43338b7ec5"
+        },
+        "case 39": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90",
+          "want": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90"
+        },
+        "case 4": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 40": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90",
+          "want": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90"
+        },
+        "case 41": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90",
+          "want": "sha256:160afce26d385754cc9579c0ed1297a9ab1f54659ab50b84bd0f8735ee3e7e90"
+        },
+        "case 42": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
+          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
+        },
+        "case 43": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
+          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
+        },
+        "case 44": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
+          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
+        },
+        "case 45": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0",
+          "want": "sha256:851759ffaa3baa083518ce5d287760d7cee4f998674f7ec97daeee45d75a7df0"
+        },
+        "case 5": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb",
+          "want": "sha256:77bb4ca87774427b7f0f0e9511f4bf35b1e287aa696b75c249c780a588ab5bbb"
+        },
+        "case 6": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:1eb6ba4eb1def57e9137b5c14314fdffb8245cfd1de9a58d462e2e43338b7ec5",
+          "want": "sha256:1eb6ba4eb1def57e9137b5c14314fdffb8245cfd1de9a58d462e2e43338b7ec5"
+        },
+        "case 7": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
+          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
+        },
+        "case 8": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
+          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
+        },
+        "case 9": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f",
+          "want": "sha256:7800c9ad258c0b7d737467bcd67fac99a109d71a21b8fd3211ce793c82bb101f"
+        },
+        "jcs 0": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:00fa64e179bead0f72ccea57b87841afdb084cf876d1cbfaaacce548823f4b18",
+          "want": "sha256:00fa64e179bead0f72ccea57b87841afdb084cf876d1cbfaaacce548823f4b18"
+        },
+        "jcs 1": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:6c80c9775706947c91ea8affbc7d0dd22324ba2651a41fc43c47a2a6a069b9a2",
+          "want": "sha256:6c80c9775706947c91ea8affbc7d0dd22324ba2651a41fc43c47a2a6a069b9a2"
+        },
+        "jcs 2": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:427d883ab11436c8020c3272344f7df441bb6326f17ba86be17798870a7763d4",
+          "want": "sha256:427d883ab11436c8020c3272344f7df441bb6326f17ba86be17798870a7763d4"
+        },
+        "jcs 3": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:485282879ed772548750db6ef4e067ebdfc3d6d56fbff903ffc34a102a169179",
+          "want": "sha256:485282879ed772548750db6ef4e067ebdfc3d6d56fbff903ffc34a102a169179"
+        },
+        "jcs 4": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:aa1ac89714ce4756195bfecc4e52cc10f948faf6a1fc2125147e83a1f657c1d4",
+          "want": "sha256:aa1ac89714ce4756195bfecc4e52cc10f948faf6a1fc2125147e83a1f657c1d4"
+        },
+        "keccak 0": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e92227678b5a32f7a52246e0ac2bc5a28bff6e6e4a7fa16c89e4efc5c59d592a",
+          "want": "sha256:e92227678b5a32f7a52246e0ac2bc5a28bff6e6e4a7fa16c89e4efc5c59d592a"
+        },
+        "keccak 1": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:d42f869c2a0e3db56df9c00565fa9e867ed0b4f1d02eab37df88989720db2646",
+          "want": "sha256:d42f869c2a0e3db56df9c00565fa9e867ed0b4f1d02eab37df88989720db2646"
+        },
+        "keccak 2": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:88adbb1e98bf6395f552e0a41b2c66cb649dc16b2922d37c389747d21847e642",
+          "want": "sha256:88adbb1e98bf6395f552e0a41b2c66cb649dc16b2922d37c389747d21847e642"
+        },
+        "keccak 3": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ae133be9a75849203da8f4527c6f07faf537fc1e53d7fb78c30429dbe6476828",
+          "want": "sha256:ae133be9a75849203da8f4527c6f07faf537fc1e53d7fb78c30429dbe6476828"
+        },
+        "keccak 4": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:22d88d6acbec26715d3657e11a7e6b36254d37ee82f88bedeab44f6320020eaf",
+          "want": "sha256:22d88d6acbec26715d3657e11a7e6b36254d37ee82f88bedeab44f6320020eaf"
+        },
+        "keccak 5": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:71c47433761387aa2545efc0ae8c32b03cc63613a13863744a7cce35c535c226",
+          "want": "sha256:71c47433761387aa2545efc0ae8c32b03cc63613a13863744a7cce35c535c226"
+        },
+        "keccak 6": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:d112ee7765c1613fe1422e3f550fe05dce794aa9e5bde398bdce709ff4279665",
+          "want": "sha256:d112ee7765c1613fe1422e3f550fe05dce794aa9e5bde398bdce709ff4279665"
+        },
+        "recover 0": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:8698092b73cde13b29d787c9bbda207ce8d5614a392630888a8a96a90841f2c4",
+          "want": "sha256:8698092b73cde13b29d787c9bbda207ce8d5614a392630888a8a96a90841f2c4"
+        },
+        "recover 1": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:dd31434089228c4d427f784a3b21ce2436f7280d231e2a5319b18337a58f5f76",
+          "want": "sha256:dd31434089228c4d427f784a3b21ce2436f7280d231e2a5319b18337a58f5f76"
+        },
+        "recover 2": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4f4b3427ad4ce5ca7e7577f49789a748afcbd531fe0c3467c5633b5581006362",
+          "want": "sha256:4f4b3427ad4ce5ca7e7577f49789a748afcbd531fe0c3467c5633b5581006362"
+        },
+        "recover 3": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:8e48af51f468d8197fdff377885693552a8b89f81efeece39989f49182de2077",
+          "want": "sha256:8e48af51f468d8197fdff377885693552a8b89f81efeece39989f49182de2077"
+        },
+        "recover 4": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ba5faa86be7919a7772787f627ccf90fe3c12401d3f5b3d1e23197f13877e41f",
+          "want": "sha256:ba5faa86be7919a7772787f627ccf90fe3c12401d3f5b3d1e23197f13877e41f"
+        },
+        "recover 5": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:2b152376e695c7e9c46b183566767a85b6b08e2eb517dded8e4ff9f8a52b880f",
+          "want": "sha256:2b152376e695c7e9c46b183566767a85b6b08e2eb517dded8e4ff9f8a52b880f"
+        },
+        "report 0": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:c602f437c2e716838e8bc0f7d381cbf06b5dfa50991b97b6c5df1000294a924c",
+          "want": "sha256:c602f437c2e716838e8bc0f7d381cbf06b5dfa50991b97b6c5df1000294a924c"
+        },
+        "report 1": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:a9a7cd1952614bb8fe4015cf06ca39f514db21d010525cb14c4f2b6403bead99",
+          "want": "sha256:a9a7cd1952614bb8fe4015cf06ca39f514db21d010525cb14c4f2b6403bead99"
+        },
+        "report 2": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e913caf26d797aa4f2c21df6f9a484d25d7f5a1b96bfe71ca4960604ab9d03ec",
+          "want": "sha256:e913caf26d797aa4f2c21df6f9a484d25d7f5a1b96bfe71ca4960604ab9d03ec"
+        },
+        "report 3": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e6629dfd8b9d1095fda2ea662653a541158bcffd7eb2439a1a5bfb924983c488",
+          "want": "sha256:e6629dfd8b9d1095fda2ea662653a541158bcffd7eb2439a1a5bfb924983c488"
+        },
+        "report 4": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:9ab10fc38e6379a2d84202deee35ac79e3c7841f052d5c4e01496197337f5a6e",
+          "want": "sha256:9ab10fc38e6379a2d84202deee35ac79e3c7841f052d5c4e01496197337f5a6e"
+        },
+        "report 5": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:245fccc10d0323a091649bdfc329accf730400af66ad7b4703ffb6a05b1ee4b3",
+          "want": "sha256:245fccc10d0323a091649bdfc329accf730400af66ad7b4703ffb6a05b1ee4b3"
+        },
+        "report 6": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:23dabce5a44c331feea8b32e9688f58e759dabc626d407bb3cd52ac374116ee9",
+          "want": "sha256:23dabce5a44c331feea8b32e9688f58e759dabc626d407bb3cd52ac374116ee9"
+        },
+        "report 7": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e9e185e0a0529edfa2a80c28776e7e0492f5e47c1812777a3067e02e7ddaa96d",
+          "want": "sha256:e9e185e0a0529edfa2a80c28776e7e0492f5e47c1812777a3067e02e7ddaa96d"
+        }
+      },
+      "pinned": true,
+      "reproduced": 72,
+      "scored_by": "board",
+      "seconds": 0.9,
+      "status": "ran"
+    },
+    {
+      "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
+      "corpus": "yoriai-select-v1",
+      "exit": 0,
+      "expected_total": 51,
+      "implementation": "yoriai-python-0.16.3",
+      "mode": "rerun",
+      "of": 51,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "select 0": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:21a667112cd333eee95e9e8a580b36311ec8ca4d4f1efe239a88e4a875a6e729",
+          "want": "sha256:21a667112cd333eee95e9e8a580b36311ec8ca4d4f1efe239a88e4a875a6e729"
+        },
+        "select 1": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4e078c10f60b03f59ddc702cc0d81541dbf652102c63c5962cb7c33e41b76c01",
+          "want": "sha256:4e078c10f60b03f59ddc702cc0d81541dbf652102c63c5962cb7c33e41b76c01"
+        },
+        "select 10": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:62fdd581f660d3adbdabfa3649a84bd039264e36c7c68ed2c57617e9d61b73ea",
+          "want": "sha256:62fdd581f660d3adbdabfa3649a84bd039264e36c7c68ed2c57617e9d61b73ea"
+        },
+        "select 11": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:c77297db26a41ba5416963ee4c7efa62f4ba560a2bd85779ccdfc8933112481f",
+          "want": "sha256:c77297db26a41ba5416963ee4c7efa62f4ba560a2bd85779ccdfc8933112481f"
+        },
+        "select 12": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:0b10292d362862bf49e69c8e852c73a008f07ec8fb4bd2b991e77123cd68c4da",
+          "want": "sha256:0b10292d362862bf49e69c8e852c73a008f07ec8fb4bd2b991e77123cd68c4da"
+        },
+        "select 13": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:81ddd19973b66b9415048fa1f05e5002a084b3acc72b7b7412ae820c4408868a",
+          "want": "sha256:81ddd19973b66b9415048fa1f05e5002a084b3acc72b7b7412ae820c4408868a"
+        },
+        "select 14": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:a064fdd92391cc19f41c577a01afee14718432d19cc88562478017276fcce259",
+          "want": "sha256:a064fdd92391cc19f41c577a01afee14718432d19cc88562478017276fcce259"
+        },
+        "select 15": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:c9d9fa426a421afec5e092ed64b48571524047873cbeb5360e3f86fa905932ef",
+          "want": "sha256:c9d9fa426a421afec5e092ed64b48571524047873cbeb5360e3f86fa905932ef"
+        },
+        "select 16": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:93fcd64cbcc0c06d2a24fca2da8dd67faf9364cf2050d1611bd2b6628580e64c",
+          "want": "sha256:93fcd64cbcc0c06d2a24fca2da8dd67faf9364cf2050d1611bd2b6628580e64c"
+        },
+        "select 17": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:adf4eeafa08095b7dc9dfb2c991b909fce96356d9cccb47a9583d6540b3f0805",
+          "want": "sha256:adf4eeafa08095b7dc9dfb2c991b909fce96356d9cccb47a9583d6540b3f0805"
+        },
+        "select 18": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7b8e2c423fb0527ac1462bba6ef1d7142eca49c8b0423c9324fa366398f77096",
+          "want": "sha256:7b8e2c423fb0527ac1462bba6ef1d7142eca49c8b0423c9324fa366398f77096"
+        },
+        "select 19": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:f074549d2a959f6b3837392a24554124b1ee0f3b1d3e7a4a22bf15289e79cd57",
+          "want": "sha256:f074549d2a959f6b3837392a24554124b1ee0f3b1d3e7a4a22bf15289e79cd57"
+        },
+        "select 2": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:cc469088f4ae7bbcb032256782474261692acad184da9b5aff4d5638b9159b25",
+          "want": "sha256:cc469088f4ae7bbcb032256782474261692acad184da9b5aff4d5638b9159b25"
+        },
+        "select 20": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:da46a8d246fc90578334a1b65caafbdab2955c50023aa7486316e030a28b430a",
+          "want": "sha256:da46a8d246fc90578334a1b65caafbdab2955c50023aa7486316e030a28b430a"
+        },
+        "select 21": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:c90ac98f46fa496f320184b0b159360dd9f8440c75f35001c994386a44b7312a",
+          "want": "sha256:c90ac98f46fa496f320184b0b159360dd9f8440c75f35001c994386a44b7312a"
+        },
+        "select 22": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:671b5b9ebe9fc3e84044286c5cb47d56198e2f843b8a7e21bc76c28c91f3b57b",
+          "want": "sha256:671b5b9ebe9fc3e84044286c5cb47d56198e2f843b8a7e21bc76c28c91f3b57b"
+        },
+        "select 23": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ac72561156313dc27abc11e93a831ce6b50816fc08d051d99a0f91756b14cae6",
+          "want": "sha256:ac72561156313dc27abc11e93a831ce6b50816fc08d051d99a0f91756b14cae6"
+        },
+        "select 24": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7a8609e0d1a3fc72ffac65b3dd5288264d4e81e00723940588f6753e80a2399b",
+          "want": "sha256:7a8609e0d1a3fc72ffac65b3dd5288264d4e81e00723940588f6753e80a2399b"
+        },
+        "select 25": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5f04fd99aac2d3fc584f0d3787053e153fe71e10a1b5f6655bddae31809eb99a",
+          "want": "sha256:5f04fd99aac2d3fc584f0d3787053e153fe71e10a1b5f6655bddae31809eb99a"
+        },
+        "select 26": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:3bb7c99aad880bfc6803eef558d05c86ae5195b775c67acc3d2e98f1639e9873",
+          "want": "sha256:3bb7c99aad880bfc6803eef558d05c86ae5195b775c67acc3d2e98f1639e9873"
+        },
+        "select 27": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:d1fc2402fb0d337ff5fc85c0a581a7137a1205b6f2552baab38975f7baf0c573",
+          "want": "sha256:d1fc2402fb0d337ff5fc85c0a581a7137a1205b6f2552baab38975f7baf0c573"
+        },
+        "select 28": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:9bc8d05b1ff86c90ef123547719112b6d1ca6ce91d6b2a35fbf179e361838c12",
+          "want": "sha256:9bc8d05b1ff86c90ef123547719112b6d1ca6ce91d6b2a35fbf179e361838c12"
+        },
+        "select 29": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:619929a29597044978cfaf3ad123ee80d0e1fc133bcedf78e04eeb223dfe63d1",
+          "want": "sha256:619929a29597044978cfaf3ad123ee80d0e1fc133bcedf78e04eeb223dfe63d1"
+        },
+        "select 3": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5a0eb5176352e715bb3f4e106911dc26d461da34d25f971576ff939f6cc16b8c",
+          "want": "sha256:5a0eb5176352e715bb3f4e106911dc26d461da34d25f971576ff939f6cc16b8c"
+        },
+        "select 30": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ebd4b076ee0e8898392164c394867bc0e7809fce2fc613b1ab55c482a7eee1e0",
+          "want": "sha256:ebd4b076ee0e8898392164c394867bc0e7809fce2fc613b1ab55c482a7eee1e0"
+        },
+        "select 31": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ae22fddcada59b44c03b3e85568fa6c6e8cce98940002109bea450b91f686339",
+          "want": "sha256:ae22fddcada59b44c03b3e85568fa6c6e8cce98940002109bea450b91f686339"
+        },
+        "select 32": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e57739af8fd42167c822b29d9770938b1587a5b686ee50339b5a437430bbd6be",
+          "want": "sha256:e57739af8fd42167c822b29d9770938b1587a5b686ee50339b5a437430bbd6be"
+        },
+        "select 33": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:b1801fc117d8288dc7ff7b97ea1464f4b0bc2aa0d5b8bd19bf7a64d2f8488e0a",
+          "want": "sha256:b1801fc117d8288dc7ff7b97ea1464f4b0bc2aa0d5b8bd19bf7a64d2f8488e0a"
+        },
+        "select 34": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:08ca1b7911466c99272a8c6e25eda8775671449f6d885347cd76c2781abc20e0",
+          "want": "sha256:08ca1b7911466c99272a8c6e25eda8775671449f6d885347cd76c2781abc20e0"
+        },
+        "select 35": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:84efa6698a631364d0ac5fad4d459095beb979e22887ad50f27618bf4c28fd11",
+          "want": "sha256:84efa6698a631364d0ac5fad4d459095beb979e22887ad50f27618bf4c28fd11"
+        },
+        "select 36": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:6b54ca8d8377abf9bca7f332b3c4dcf39c0431e5ace159b5973a7c92685351c3",
+          "want": "sha256:6b54ca8d8377abf9bca7f332b3c4dcf39c0431e5ace159b5973a7c92685351c3"
+        },
+        "select 37": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:45425af0883287847f575f34e478a20007e9d26449d67768d093c0dadab05d2f",
+          "want": "sha256:45425af0883287847f575f34e478a20007e9d26449d67768d093c0dadab05d2f"
+        },
+        "select 38": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:98fd28a53a8b34c1199e53dfd95320dfb17f8430f6e18a6ead572418eaefd62d",
+          "want": "sha256:98fd28a53a8b34c1199e53dfd95320dfb17f8430f6e18a6ead572418eaefd62d"
+        },
+        "select 39": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:67b30eb06c0a0d1933f601b43b397ce36d40dbc7ba3ea69888334fa60285ebd8",
+          "want": "sha256:67b30eb06c0a0d1933f601b43b397ce36d40dbc7ba3ea69888334fa60285ebd8"
+        },
+        "select 4": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5e4a82754360868965ac97e50349224ed698de29ea0b56cf4f8565a6d90ac0ae",
+          "want": "sha256:5e4a82754360868965ac97e50349224ed698de29ea0b56cf4f8565a6d90ac0ae"
+        },
+        "select 40": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:f8ce56e3397db7584f49449c58b740cde57d4bf6bd0a15292d087ef2c8bfa4de",
+          "want": "sha256:f8ce56e3397db7584f49449c58b740cde57d4bf6bd0a15292d087ef2c8bfa4de"
+        },
+        "select 41": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:14cf4597df995e26847e2b4ab471b3d4e9c73f9c67451676e225b0a8754b4365",
+          "want": "sha256:14cf4597df995e26847e2b4ab471b3d4e9c73f9c67451676e225b0a8754b4365"
+        },
+        "select 42": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5675fafe96168838b9d0bdfffacfb606bc92767309af680d87db156ad5f4976f",
+          "want": "sha256:5675fafe96168838b9d0bdfffacfb606bc92767309af680d87db156ad5f4976f"
+        },
+        "select 43": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e9f83564948f9ab0106284d27807ddf2ff061b30a0d701d5ce7201b038d51700",
+          "want": "sha256:e9f83564948f9ab0106284d27807ddf2ff061b30a0d701d5ce7201b038d51700"
+        },
+        "select 44": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5cfb12845608a0fd93f6fe03d14bd870b1e20e93f9427c9d23a9042d885bb52d",
+          "want": "sha256:5cfb12845608a0fd93f6fe03d14bd870b1e20e93f9427c9d23a9042d885bb52d"
+        },
+        "select 45": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ba935f0442f94ec2f3cc876925d8af714b92a9e64bf5748e39dc3220739caad0",
+          "want": "sha256:ba935f0442f94ec2f3cc876925d8af714b92a9e64bf5748e39dc3220739caad0"
+        },
+        "select 46": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:86b6efd3d6ac07fd4cc3f1b260e0bf534493cac37277ee2e0a1f3d1c084ce88e",
+          "want": "sha256:86b6efd3d6ac07fd4cc3f1b260e0bf534493cac37277ee2e0a1f3d1c084ce88e"
+        },
+        "select 47": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:3976bed54cbe372e7452d131f67700ef33383177d64fee9bd3822c6c4a591e29",
+          "want": "sha256:3976bed54cbe372e7452d131f67700ef33383177d64fee9bd3822c6c4a591e29"
+        },
+        "select 48": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:6d07e312f32d1b573eb839c5f16eca5d6f93f3150a8d14fa69f1e6774d38ad5b",
+          "want": "sha256:6d07e312f32d1b573eb839c5f16eca5d6f93f3150a8d14fa69f1e6774d38ad5b"
+        },
+        "select 49": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:f986d8af89f6a45088d9097d956c22fe07ae29590c4e5e6d99cfed9c43671f4a",
+          "want": "sha256:f986d8af89f6a45088d9097d956c22fe07ae29590c4e5e6d99cfed9c43671f4a"
+        },
+        "select 5": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:abbcbf6f26b91d01b0c3178a20210faa24d4c021f5acf08dc2897960c0bf9a28",
+          "want": "sha256:abbcbf6f26b91d01b0c3178a20210faa24d4c021f5acf08dc2897960c0bf9a28"
+        },
+        "select 50": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:cb8d49c4842723792b79d31309e8e78ab4307ef060a5c54cdaf85a028dc427fb",
+          "want": "sha256:cb8d49c4842723792b79d31309e8e78ab4307ef060a5c54cdaf85a028dc427fb"
+        },
+        "select 6": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:86f38676c21c0e8bb609ee9a08f1b1ad5adcb10af40457be9dd2d26e4cbce7c4",
+          "want": "sha256:86f38676c21c0e8bb609ee9a08f1b1ad5adcb10af40457be9dd2d26e4cbce7c4"
+        },
+        "select 7": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:f06c00274b4f9a4537d1c5f4a49d03d1181db478fbef5feb972c4a816a4ec9c4",
+          "want": "sha256:f06c00274b4f9a4537d1c5f4a49d03d1181db478fbef5feb972c4a816a4ec9c4"
+        },
+        "select 8": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:12d41c626cee5c2508401ec58adefd19a0137fd4364c4d810d216843e42cefec",
+          "want": "sha256:12d41c626cee5c2508401ec58adefd19a0137fd4364c4d810d216843e42cefec"
+        },
+        "select 9": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ee9aa0e19dff1ddca6d0fe792e40826fb088d191aed5d18e6d2c7d43f0b5c0b4",
+          "want": "sha256:ee9aa0e19dff1ddca6d0fe792e40826fb088d191aed5d18e6d2c7d43f0b5c0b4"
+        }
+      },
+      "pinned": true,
+      "reproduced": 51,
+      "scored_by": "board",
+      "seconds": 0.2,
+      "status": "ran"
+    },
+    {
+      "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
+      "corpus": "yoriai-convert-v1",
+      "exit": 0,
+      "expected_total": 31,
+      "implementation": "yoriai-python-0.16.3",
+      "mode": "rerun",
+      "of": 31,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "convert 0": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c",
+          "want": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c"
+        },
+        "convert 1": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:3d25104bed42e8a6567d983c5f0503359c08e75353ca0de54a0de93fc670c5aa",
+          "want": "sha256:3d25104bed42e8a6567d983c5f0503359c08e75353ca0de54a0de93fc670c5aa"
+        },
+        "convert 10": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:6974a5f7e7c6c485eff2cfb0974c4deeab923457adfbffc7e4c24749e83ea1b2",
+          "want": "sha256:6974a5f7e7c6c485eff2cfb0974c4deeab923457adfbffc7e4c24749e83ea1b2"
+        },
+        "convert 11": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4c84dd2a11547d9490c5c13653b29c3e0b035cdb9852f8e4a5f21c4473f0cdb7",
+          "want": "sha256:4c84dd2a11547d9490c5c13653b29c3e0b035cdb9852f8e4a5f21c4473f0cdb7"
+        },
+        "convert 12": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:320b2c2518b2d0baf4e77ecf60fdad4272aa86decc343e81b76d46caf272ef4f",
+          "want": "sha256:320b2c2518b2d0baf4e77ecf60fdad4272aa86decc343e81b76d46caf272ef4f"
+        },
+        "convert 13": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:cb1f05cde04dfc33fb579f63fc8852f0d0cba99ce7d198ef65a6d73c74af17d7",
+          "want": "sha256:cb1f05cde04dfc33fb579f63fc8852f0d0cba99ce7d198ef65a6d73c74af17d7"
+        },
+        "convert 14": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ea61995c9d94348a7f12a48299d5d6849bb34fa9a5debb607253f71aac159393",
+          "want": "sha256:ea61995c9d94348a7f12a48299d5d6849bb34fa9a5debb607253f71aac159393"
+        },
+        "convert 15": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5b4f104c75d448f653d2f1145512b5224a80b6cced12c48c6b364f1fd3ab54f0",
+          "want": "sha256:5b4f104c75d448f653d2f1145512b5224a80b6cced12c48c6b364f1fd3ab54f0"
+        },
+        "convert 16": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:bf5ad7f41cfdd229f052fa1f7774aeddbc90af84cf4bde3dfb51cafc8d0b1a75",
+          "want": "sha256:bf5ad7f41cfdd229f052fa1f7774aeddbc90af84cf4bde3dfb51cafc8d0b1a75"
+        },
+        "convert 17": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321",
+          "want": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321"
+        },
+        "convert 18": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321",
+          "want": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321"
+        },
+        "convert 19": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:895f84be4441e012c68f648fe7a31cf5eb8827cbb7f759b2677b106d8153032d",
+          "want": "sha256:895f84be4441e012c68f648fe7a31cf5eb8827cbb7f759b2677b106d8153032d"
+        },
+        "convert 2": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ea61995c9d94348a7f12a48299d5d6849bb34fa9a5debb607253f71aac159393",
+          "want": "sha256:ea61995c9d94348a7f12a48299d5d6849bb34fa9a5debb607253f71aac159393"
+        },
+        "convert 20": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:895f84be4441e012c68f648fe7a31cf5eb8827cbb7f759b2677b106d8153032d",
+          "want": "sha256:895f84be4441e012c68f648fe7a31cf5eb8827cbb7f759b2677b106d8153032d"
+        },
+        "convert 21": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:062c04a93662de41744d2f946f1988054fb1775838762a49724165a29ce36e1e",
+          "want": "sha256:062c04a93662de41744d2f946f1988054fb1775838762a49724165a29ce36e1e"
+        },
+        "convert 22": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:0af1d65daa3699e7560ac80b9de58c0af2548b3cde79f9d90921e14ca3a3ca28",
+          "want": "sha256:0af1d65daa3699e7560ac80b9de58c0af2548b3cde79f9d90921e14ca3a3ca28"
+        },
+        "convert 23": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5f0d22b97822a5aab86bf4f622641c342d557878c1cdeb38e2c680e9e32831b7",
+          "want": "sha256:5f0d22b97822a5aab86bf4f622641c342d557878c1cdeb38e2c680e9e32831b7"
+        },
+        "convert 24": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:213becc892786b9f06c1597a8febbba9c44429ece5293ac2259749e48a24182e",
+          "want": "sha256:213becc892786b9f06c1597a8febbba9c44429ece5293ac2259749e48a24182e"
+        },
+        "convert 25": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:05344a413f9e310cc51a08921f052e7054f23b6ed9a1eda8096716025bce426b",
+          "want": "sha256:05344a413f9e310cc51a08921f052e7054f23b6ed9a1eda8096716025bce426b"
+        },
+        "convert 26": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:32b881a87c16b32365d90728fa8260d683552f3459215740abcafe196e81be2b",
+          "want": "sha256:32b881a87c16b32365d90728fa8260d683552f3459215740abcafe196e81be2b"
+        },
+        "convert 27": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:9e3a8306db66d925b2b4d2c4682d8f280c9f84cb897042aba715ab5be2ff85f4",
+          "want": "sha256:9e3a8306db66d925b2b4d2c4682d8f280c9f84cb897042aba715ab5be2ff85f4"
+        },
+        "convert 28": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:53d0d70a94ebc0c02d7439fc56bb1f629a16688abd0736d2a2597b4ea9469992",
+          "want": "sha256:53d0d70a94ebc0c02d7439fc56bb1f629a16688abd0736d2a2597b4ea9469992"
+        },
+        "convert 29": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:c882d087f3f4289ee19491d02e1ac6bc713e08ea272d86a933a8e828af200667",
+          "want": "sha256:c882d087f3f4289ee19491d02e1ac6bc713e08ea272d86a933a8e828af200667"
+        },
+        "convert 3": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c",
+          "want": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c"
+        },
+        "convert 30": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321",
+          "want": "sha256:4c2caf0041ce34c648e1302f2309d8508a10498678957bd42d8e9ac298363321"
+        },
+        "convert 4": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:aacbde6d2d0a0653173b9e2932c30f075bb7d0b1cec4fb13f5e75c0f6d2a2f3c",
+          "want": "sha256:aacbde6d2d0a0653173b9e2932c30f075bb7d0b1cec4fb13f5e75c0f6d2a2f3c"
+        },
+        "convert 5": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:932f9659b43b494d428c3c126fc635b575f9750ce7f1e178dfec43ba9841f447",
+          "want": "sha256:932f9659b43b494d428c3c126fc635b575f9750ce7f1e178dfec43ba9841f447"
+        },
+        "convert 6": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:3b43d11ef6447d923a2f17b1f061ef1c8e7828f79fbd095f8d0aeb25a7f749ca",
+          "want": "sha256:3b43d11ef6447d923a2f17b1f061ef1c8e7828f79fbd095f8d0aeb25a7f749ca"
+        },
+        "convert 7": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:91c338f670d95bfe00ba089b6d01e6e9b85334883cebec163be50f653a1a88df",
+          "want": "sha256:91c338f670d95bfe00ba089b6d01e6e9b85334883cebec163be50f653a1a88df"
+        },
+        "convert 8": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:879a170edfba8793accd4bfa98194c7e8a16db78fee73f7aaf94445c8f1ab95c",
+          "want": "sha256:879a170edfba8793accd4bfa98194c7e8a16db78fee73f7aaf94445c8f1ab95c"
+        },
+        "convert 9": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c",
+          "want": "sha256:7c3ca02f9eea51710c58a63694b9995ebd0a88fded470f66b5c150d84826e61c"
+        }
+      },
+      "pinned": true,
+      "reproduced": 31,
+      "scored_by": "board",
+      "seconds": 0.0,
+      "status": "ran"
+    },
+    {
+      "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
+      "corpus": "yoriai-measure-v2",
+      "exit": 0,
+      "expected_total": 111,
+      "implementation": "yoriai-js-0.16.3",
+      "mode": "rerun",
+      "of": 111,
+      "ours": true,
+      "passed": true,
+      "per_vector": {
+        "measure 0": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997",
+          "want": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997"
+        },
+        "measure 1": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7a9e2d2d9d4497c6e30c6747c7280a2472db351559c1393a5059fe30bafc3ba8",
+          "want": "sha256:7a9e2d2d9d4497c6e30c6747c7280a2472db351559c1393a5059fe30bafc3ba8"
+        },
+        "measure 10": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:18721672651634be51e6646c338cd38c1f8142d1dada3dffdd91c7818d9e9a18",
+          "want": "sha256:18721672651634be51e6646c338cd38c1f8142d1dada3dffdd91c7818d9e9a18"
+        },
+        "measure 100": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:6749f08b94c00c3cf69241fb38f7632c0511fadd4d20b2fb6c9c3ea061672ab6",
+          "want": "sha256:6749f08b94c00c3cf69241fb38f7632c0511fadd4d20b2fb6c9c3ea061672ab6"
+        },
+        "measure 101": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:254fdb7e59e0a7815b4f232d8986fda8ed90c7fef2a6ec9f8c1135f4a3e1379c",
+          "want": "sha256:254fdb7e59e0a7815b4f232d8986fda8ed90c7fef2a6ec9f8c1135f4a3e1379c"
+        },
+        "measure 102": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:b0e66a848d7aeab81ba6384e9a662fc50c6e645f0a4c92bc0e0d5de2e268c88e",
+          "want": "sha256:b0e66a848d7aeab81ba6384e9a662fc50c6e645f0a4c92bc0e0d5de2e268c88e"
+        },
+        "measure 103": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:2e39d46b5adb67f466743d54caa4a2edb11070dddf61aa85793d915f0246353f",
+          "want": "sha256:2e39d46b5adb67f466743d54caa4a2edb11070dddf61aa85793d915f0246353f"
+        },
+        "measure 104": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:09d4f6402d255e5a180283337c067721da9926a44132bfa813e5f01a9057dc07",
+          "want": "sha256:09d4f6402d255e5a180283337c067721da9926a44132bfa813e5f01a9057dc07"
+        },
+        "measure 105": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:2d27d1b518535fd36b2647c70dad6ecff563b60ccbf5ca3df5d5bd2b4f5c39bd",
+          "want": "sha256:2d27d1b518535fd36b2647c70dad6ecff563b60ccbf5ca3df5d5bd2b4f5c39bd"
+        },
+        "measure 106": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:d926e3c1b910eea0f1ceb38dab1f934affa35e1687e4ebd1fe0e66cdb6f2c7d8",
+          "want": "sha256:d926e3c1b910eea0f1ceb38dab1f934affa35e1687e4ebd1fe0e66cdb6f2c7d8"
+        },
+        "measure 107": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:50c7000634ecfd8180734700b96f1ea9a45e280ac08e39354d5078ec348b296f",
+          "want": "sha256:50c7000634ecfd8180734700b96f1ea9a45e280ac08e39354d5078ec348b296f"
+        },
+        "measure 108": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e6d8434e83abc6fb387f43bf18a2789673761779cab00cbd94a6f4fe83de955b",
+          "want": "sha256:e6d8434e83abc6fb387f43bf18a2789673761779cab00cbd94a6f4fe83de955b"
+        },
+        "measure 109": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:bcac4ab63611f456973b3cf6330f2ce6a220182651a41b443391069f5996366a",
+          "want": "sha256:bcac4ab63611f456973b3cf6330f2ce6a220182651a41b443391069f5996366a"
+        },
+        "measure 11": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5285789c9344311bd2604fe1afd4ad2b54f2b4530536213087b1999669341b6d",
+          "want": "sha256:5285789c9344311bd2604fe1afd4ad2b54f2b4530536213087b1999669341b6d"
+        },
+        "measure 110": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:41d82542b3eb2caf2dd2acdd006f37c0ec3ca45b63ef2c8464423dc4445debf2",
+          "want": "sha256:41d82542b3eb2caf2dd2acdd006f37c0ec3ca45b63ef2c8464423dc4445debf2"
+        },
+        "measure 12": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:0beab2b16ea272472e3c2033070fe5e13ebe781c247665325c3036849942df8d",
+          "want": "sha256:0beab2b16ea272472e3c2033070fe5e13ebe781c247665325c3036849942df8d"
+        },
+        "measure 13": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:c3b495fa7f2a3017a316888a93af2d794d219a451bcb020e5914925ce6dad1c0",
+          "want": "sha256:c3b495fa7f2a3017a316888a93af2d794d219a451bcb020e5914925ce6dad1c0"
+        },
+        "measure 14": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:79569f3b6240e91596447833170cca548886e2bbe56fcaad22d0a3b359963cf4",
+          "want": "sha256:79569f3b6240e91596447833170cca548886e2bbe56fcaad22d0a3b359963cf4"
+        },
+        "measure 15": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7c55ddf54b27857d4f12079c9cc0633b1b980163bb34439e0c7314dbb5498fab",
+          "want": "sha256:7c55ddf54b27857d4f12079c9cc0633b1b980163bb34439e0c7314dbb5498fab"
+        },
+        "measure 16": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:dd66056aeb746a237110ae88d30026495991ed545aa5bb207bd2efc5d2ba1882",
+          "want": "sha256:dd66056aeb746a237110ae88d30026495991ed545aa5bb207bd2efc5d2ba1882"
+        },
+        "measure 17": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7253bc2659b369e855a7bc4596e1b2d8cffcb87d48ff6cf6910e10b8c702accd",
+          "want": "sha256:7253bc2659b369e855a7bc4596e1b2d8cffcb87d48ff6cf6910e10b8c702accd"
+        },
+        "measure 18": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5ce7348240f5e3e76c46487aca75d640308b8f0f3551c1c567202a8fadfafb6a",
+          "want": "sha256:5ce7348240f5e3e76c46487aca75d640308b8f0f3551c1c567202a8fadfafb6a"
+        },
+        "measure 19": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:b981564ea19f81d9258e63a296720a038551d80567a5845b96083fef4e070b36",
+          "want": "sha256:b981564ea19f81d9258e63a296720a038551d80567a5845b96083fef4e070b36"
+        },
+        "measure 2": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:b693dea76f8255ffde38f27567d5ef5701bca345193aadff5163fdf98b9e7d20",
+          "want": "sha256:b693dea76f8255ffde38f27567d5ef5701bca345193aadff5163fdf98b9e7d20"
+        },
+        "measure 20": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:6c20d18e15e7965e0ae782f7d682c933cf71fc75a368a359aa3aeb8a43708144",
+          "want": "sha256:6c20d18e15e7965e0ae782f7d682c933cf71fc75a368a359aa3aeb8a43708144"
+        },
+        "measure 21": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:59a4ae8e38b7f217c6e9af58269afacde8e5c9e0331e2a6d1eeefd7042fe3ed1",
+          "want": "sha256:59a4ae8e38b7f217c6e9af58269afacde8e5c9e0331e2a6d1eeefd7042fe3ed1"
+        },
+        "measure 22": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:f00d7fe45179b7d360c9a1397c55acffa73bd0022348e0a98020397c4d6bff07",
+          "want": "sha256:f00d7fe45179b7d360c9a1397c55acffa73bd0022348e0a98020397c4d6bff07"
+        },
+        "measure 23": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e75caf60070cd8a75850b5cb7918bc6237d2db909de17e0dca16abe16a767195",
+          "want": "sha256:e75caf60070cd8a75850b5cb7918bc6237d2db909de17e0dca16abe16a767195"
+        },
+        "measure 24": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:43389dc8e3e0799d2a267a91b7d0c1e45146f752872cac8babc1b70d85bd5d81",
+          "want": "sha256:43389dc8e3e0799d2a267a91b7d0c1e45146f752872cac8babc1b70d85bd5d81"
+        },
+        "measure 25": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:1ac6b5d5ea4c49dbf6140022423b5a3af77cfdb086e13c85a132bbc055967fc7",
+          "want": "sha256:1ac6b5d5ea4c49dbf6140022423b5a3af77cfdb086e13c85a132bbc055967fc7"
+        },
+        "measure 26": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:9e7fda4a7810b2fd99a3be7bc6fcaa36421a81c8e7a20726cb04df194cfd5924",
+          "want": "sha256:9e7fda4a7810b2fd99a3be7bc6fcaa36421a81c8e7a20726cb04df194cfd5924"
+        },
+        "measure 27": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7e70a8038402b86c93d715790efad175f18e043e10d1d63ef7a9d5f6a2c29180",
+          "want": "sha256:7e70a8038402b86c93d715790efad175f18e043e10d1d63ef7a9d5f6a2c29180"
+        },
+        "measure 28": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997",
+          "want": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997"
+        },
+        "measure 29": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:824f771373ae0c6ae4edef349667338ece01a2357e600b381ae469ffcb950285",
+          "want": "sha256:824f771373ae0c6ae4edef349667338ece01a2357e600b381ae469ffcb950285"
+        },
+        "measure 3": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:8536ef95832d0be031756cba10bf91556d14b58839c1253a5acf680cd613563d",
+          "want": "sha256:8536ef95832d0be031756cba10bf91556d14b58839c1253a5acf680cd613563d"
+        },
+        "measure 30": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4c0e2be22020cb4f3ff21fd33cafff7eaa9647484dce60b208c1389bf4b51112",
+          "want": "sha256:4c0e2be22020cb4f3ff21fd33cafff7eaa9647484dce60b208c1389bf4b51112"
+        },
+        "measure 31": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4d7e0d6e9ec64918032ab0caf855ff61ef913e56e6d37ea733b7ed8ba55e6491",
+          "want": "sha256:4d7e0d6e9ec64918032ab0caf855ff61ef913e56e6d37ea733b7ed8ba55e6491"
+        },
+        "measure 32": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:b79719ebc73a1d90040fd2eadc26f4f74b91929ba36fb5c56238411b46d7bf57",
+          "want": "sha256:b79719ebc73a1d90040fd2eadc26f4f74b91929ba36fb5c56238411b46d7bf57"
+        },
+        "measure 33": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ea117807c22faad668c87fe0a5e863498fe53227f0d73c992f814dd8b7ffe1cd",
+          "want": "sha256:ea117807c22faad668c87fe0a5e863498fe53227f0d73c992f814dd8b7ffe1cd"
+        },
+        "measure 34": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:1b81bac072e8e1d10c070573da95e9f44732f05d1b6cccbaee014e40c3a9a6bc",
+          "want": "sha256:1b81bac072e8e1d10c070573da95e9f44732f05d1b6cccbaee014e40c3a9a6bc"
+        },
+        "measure 35": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:72cd204cda00c12f1aed629a03914c0abfe221dbdc843d94694b359101fc63ab",
+          "want": "sha256:72cd204cda00c12f1aed629a03914c0abfe221dbdc843d94694b359101fc63ab"
+        },
+        "measure 36": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:337e8e6ec99e90a8ad068e9d945f0fe8e61b1e35756668be582e3c072b719cab",
+          "want": "sha256:337e8e6ec99e90a8ad068e9d945f0fe8e61b1e35756668be582e3c072b719cab"
+        },
+        "measure 37": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:435a341fa7baf961da33e088689e697840f438f1bb3f71251731efd7f7c4f320",
+          "want": "sha256:435a341fa7baf961da33e088689e697840f438f1bb3f71251731efd7f7c4f320"
+        },
+        "measure 38": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:6f6ce42400ebc0dbbca26f805b146c967d4c4bb31d515738323370a5d30446b9",
+          "want": "sha256:6f6ce42400ebc0dbbca26f805b146c967d4c4bb31d515738323370a5d30446b9"
+        },
+        "measure 39": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:cd4b25c31fe963e3a8cc1c8cd6e6f44084ff8c238196ffd1fe403804e552377a",
+          "want": "sha256:cd4b25c31fe963e3a8cc1c8cd6e6f44084ff8c238196ffd1fe403804e552377a"
+        },
+        "measure 4": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:527753d4ed998ec159640d07e9e8652d94d4a908a71d42a3bca0ce4da5744983",
+          "want": "sha256:527753d4ed998ec159640d07e9e8652d94d4a908a71d42a3bca0ce4da5744983"
+        },
+        "measure 40": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:9a8af6ebc556d693c853ef52ce275b4352d5ac7b68b1e350860e5eaccc449f98",
+          "want": "sha256:9a8af6ebc556d693c853ef52ce275b4352d5ac7b68b1e350860e5eaccc449f98"
+        },
+        "measure 41": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:804c284511fe75f9fa3bc3daea3d9fa0c77b8b7c414fc70b175c63c5e697aef5",
+          "want": "sha256:804c284511fe75f9fa3bc3daea3d9fa0c77b8b7c414fc70b175c63c5e697aef5"
+        },
+        "measure 42": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:3cd9be00f444bac1838059a565beeb0656b8a22ce24ff6d8e233f1665e6b09c0",
+          "want": "sha256:3cd9be00f444bac1838059a565beeb0656b8a22ce24ff6d8e233f1665e6b09c0"
+        },
+        "measure 43": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:aea9efa2016409be2afdde8361867548e2b611079159bc3109c84fbb9ea4fb69",
+          "want": "sha256:aea9efa2016409be2afdde8361867548e2b611079159bc3109c84fbb9ea4fb69"
+        },
+        "measure 44": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:c4cb835e1c235e9b2d0561abcff7155cf6ab3522cf6e3dca10286cac35006210",
+          "want": "sha256:c4cb835e1c235e9b2d0561abcff7155cf6ab3522cf6e3dca10286cac35006210"
+        },
+        "measure 45": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:fef97e00175534ddb201d4ca80e7ba4fdaa6008054633478086e379522157784",
+          "want": "sha256:fef97e00175534ddb201d4ca80e7ba4fdaa6008054633478086e379522157784"
+        },
+        "measure 46": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:49f411b7a6557dbfc4e0d6a1909daca22a7655be781222d4c64b43208474c942",
+          "want": "sha256:49f411b7a6557dbfc4e0d6a1909daca22a7655be781222d4c64b43208474c942"
+        },
+        "measure 47": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:0669fbd1e36de23140928426a70667093f1ecc2ab93641225ecb91abac48ebd2",
+          "want": "sha256:0669fbd1e36de23140928426a70667093f1ecc2ab93641225ecb91abac48ebd2"
+        },
+        "measure 48": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:8efed63ef4aefd4981ea6a0fc5847582bd9b6fa9c371ae5fe04868d5c6196442",
+          "want": "sha256:8efed63ef4aefd4981ea6a0fc5847582bd9b6fa9c371ae5fe04868d5c6196442"
+        },
+        "measure 49": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:05bf59448d9d1adbea65fe8e9b11a65549ae5d4b240275234fa4a9fb665239db",
+          "want": "sha256:05bf59448d9d1adbea65fe8e9b11a65549ae5d4b240275234fa4a9fb665239db"
+        },
+        "measure 5": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:6b5bb21f9c74649b7c483134611ff57ea6810ff83cec620d79368faa8bc20051",
+          "want": "sha256:6b5bb21f9c74649b7c483134611ff57ea6810ff83cec620d79368faa8bc20051"
+        },
+        "measure 50": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:af0be1f61f262ba15b68c7ed63cf80f6f0c66b25bfb7e0704749b4afaec1ca4c",
+          "want": "sha256:af0be1f61f262ba15b68c7ed63cf80f6f0c66b25bfb7e0704749b4afaec1ca4c"
+        },
+        "measure 51": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:32550b04366363ecb7c61503f5310a19de15bcb2884bf72894499e82501e7a3c",
+          "want": "sha256:32550b04366363ecb7c61503f5310a19de15bcb2884bf72894499e82501e7a3c"
+        },
+        "measure 52": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:bcc0af9369b36b69c3974f1eb36fb451b3fd8dead13ae6c6b49b4d5d169a530a",
+          "want": "sha256:bcc0af9369b36b69c3974f1eb36fb451b3fd8dead13ae6c6b49b4d5d169a530a"
+        },
+        "measure 53": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:2ca69951aa273ba1f4c0a4164e3c4f77b5a835a9e6ee3029cdd1a95a2d9254f3",
+          "want": "sha256:2ca69951aa273ba1f4c0a4164e3c4f77b5a835a9e6ee3029cdd1a95a2d9254f3"
+        },
+        "measure 54": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:272fc56f7b5a8146cce41e2a161b20c2bb459fbff54b3c021d3bcf9e219ec2f9",
+          "want": "sha256:272fc56f7b5a8146cce41e2a161b20c2bb459fbff54b3c021d3bcf9e219ec2f9"
+        },
+        "measure 55": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:981e724ceb67f5e94fedb493b485a39105c83bdf8179bc29761725d258031363",
+          "want": "sha256:981e724ceb67f5e94fedb493b485a39105c83bdf8179bc29761725d258031363"
+        },
+        "measure 56": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997",
+          "want": "sha256:08cc680c794b79a4f8667a740e37c546e1ae2d289605c08d3e0633a955ef1997"
+        },
+        "measure 57": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:987b10ce4fd78031bc6a3158c0828d7e1d3f5c6583195f6814ea7eac40148f05",
+          "want": "sha256:987b10ce4fd78031bc6a3158c0828d7e1d3f5c6583195f6814ea7eac40148f05"
+        },
+        "measure 58": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:3cf884d2132af6c105f78add9380824875f4d90c0c6cbb80e0368e00d3cf8255",
+          "want": "sha256:3cf884d2132af6c105f78add9380824875f4d90c0c6cbb80e0368e00d3cf8255"
+        },
+        "measure 59": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:18d26310ba1c6d4d616664d2d91a336d756d6961c0586f7cec10209a8ab4e36a",
+          "want": "sha256:18d26310ba1c6d4d616664d2d91a336d756d6961c0586f7cec10209a8ab4e36a"
+        },
+        "measure 6": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:be866175afc468abd0dcb9f4a28f43f59e55a2ff0444215fbcf8307e95cc0f51",
+          "want": "sha256:be866175afc468abd0dcb9f4a28f43f59e55a2ff0444215fbcf8307e95cc0f51"
+        },
+        "measure 60": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7f2fa4e04347c921cf6831b3af58e51dee23a6b6c84bf3babc0cb67bf266d851",
+          "want": "sha256:7f2fa4e04347c921cf6831b3af58e51dee23a6b6c84bf3babc0cb67bf266d851"
+        },
+        "measure 61": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:084f833d304da87bc1d8625ff0f9857b826828847943de284eb4c968b8db5f2e",
+          "want": "sha256:084f833d304da87bc1d8625ff0f9857b826828847943de284eb4c968b8db5f2e"
+        },
+        "measure 62": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:e9f83564948f9ab0106284d27807ddf2ff061b30a0d701d5ce7201b038d51700",
+          "want": "sha256:e9f83564948f9ab0106284d27807ddf2ff061b30a0d701d5ce7201b038d51700"
+        },
+        "measure 63": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ba935f0442f94ec2f3cc876925d8af714b92a9e64bf5748e39dc3220739caad0",
+          "want": "sha256:ba935f0442f94ec2f3cc876925d8af714b92a9e64bf5748e39dc3220739caad0"
+        },
+        "measure 64": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:98fd28a53a8b34c1199e53dfd95320dfb17f8430f6e18a6ead572418eaefd62d",
+          "want": "sha256:98fd28a53a8b34c1199e53dfd95320dfb17f8430f6e18a6ead572418eaefd62d"
+        },
+        "measure 65": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:389e2f3751c88dcaaa7c095525e049ac9a94224dcdb193ab645479d5519a4304",
+          "want": "sha256:389e2f3751c88dcaaa7c095525e049ac9a94224dcdb193ab645479d5519a4304"
+        },
+        "measure 66": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:18e2fc92e728369d4986054c19382e86153a70902fac4cb51f2fcf0d7d8498b8",
+          "want": "sha256:18e2fc92e728369d4986054c19382e86153a70902fac4cb51f2fcf0d7d8498b8"
+        },
+        "measure 67": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:115ab50efc432d1471e38200b0a921eb19386660324f1bcc3d26c3fb15617abc",
+          "want": "sha256:115ab50efc432d1471e38200b0a921eb19386660324f1bcc3d26c3fb15617abc"
+        },
+        "measure 68": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:01cfe8a628167881ddd3fe15625063b05328d6b8af3ca87b6ddee493667aa585",
+          "want": "sha256:01cfe8a628167881ddd3fe15625063b05328d6b8af3ca87b6ddee493667aa585"
+        },
+        "measure 69": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:71a0ac76292308dad5ed352bfcfc7e0533858ee7a68495e8e75cf76d77679a99",
+          "want": "sha256:71a0ac76292308dad5ed352bfcfc7e0533858ee7a68495e8e75cf76d77679a99"
+        },
+        "measure 7": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ef6752af06c5214e0c1f672d401f0d1af53db66d7b65e4b6b9f383df854a8d33",
+          "want": "sha256:ef6752af06c5214e0c1f672d401f0d1af53db66d7b65e4b6b9f383df854a8d33"
+        },
+        "measure 70": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:7ae3f0e94dd27ee00df19b85f0f4555314a91c50129c92b8b458e044adb8c512",
+          "want": "sha256:7ae3f0e94dd27ee00df19b85f0f4555314a91c50129c92b8b458e044adb8c512"
+        },
+        "measure 71": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4008395a3a7726c64bf1161ad42232b6cf14ec902c36c0821db43dac72fb0124",
+          "want": "sha256:4008395a3a7726c64bf1161ad42232b6cf14ec902c36c0821db43dac72fb0124"
+        },
+        "measure 72": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:852bbe086a8e8c7ef3ed57c0123a369ee31c169a6c2081c349a2854677674f76",
+          "want": "sha256:852bbe086a8e8c7ef3ed57c0123a369ee31c169a6c2081c349a2854677674f76"
+        },
+        "measure 73": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:137b1371c02ccc7df5827b4046ff4b60f0f43d948f7a6e4b3ed35e15f0b339e4",
+          "want": "sha256:137b1371c02ccc7df5827b4046ff4b60f0f43d948f7a6e4b3ed35e15f0b339e4"
+        },
+        "measure 74": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:bf9622fe68c16031e02d8bcc95201b135f429290c2efbd125180da56877bce3e",
+          "want": "sha256:bf9622fe68c16031e02d8bcc95201b135f429290c2efbd125180da56877bce3e"
+        },
+        "measure 75": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:84c21019136153e72ce02eb10833282829c178fac321ce61a187ec2443f4baae",
+          "want": "sha256:84c21019136153e72ce02eb10833282829c178fac321ce61a187ec2443f4baae"
+        },
+        "measure 76": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:cab049de23cf3f83fa382cfaf265575b3d60a7dcaae501a9b0f9166365b1de6d",
+          "want": "sha256:cab049de23cf3f83fa382cfaf265575b3d60a7dcaae501a9b0f9166365b1de6d"
+        },
+        "measure 77": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:27b71d3364c590570e668c15d397be961181f40e48e3dbd9d7c3235567570148",
+          "want": "sha256:27b71d3364c590570e668c15d397be961181f40e48e3dbd9d7c3235567570148"
+        },
+        "measure 78": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:1db8aab049e3a4a52971a7486883f47c719f6195971e6fa426cd72287dd39880",
+          "want": "sha256:1db8aab049e3a4a52971a7486883f47c719f6195971e6fa426cd72287dd39880"
+        },
+        "measure 79": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:1b53f78f90822aaf017bf4c8d238e3f82a0f74d3c340e93445ea4ea7d4055770",
+          "want": "sha256:1b53f78f90822aaf017bf4c8d238e3f82a0f74d3c340e93445ea4ea7d4055770"
+        },
+        "measure 8": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:42840de9f4e9c6fd0640fe13a928e5d46df807d28672ae22a30a6599a3001616",
+          "want": "sha256:42840de9f4e9c6fd0640fe13a928e5d46df807d28672ae22a30a6599a3001616"
+        },
+        "measure 80": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:40c6b9bb30937f5b0c6b41da815de2c0cfe0709ac7bafd199d82e06c404691ed",
+          "want": "sha256:40c6b9bb30937f5b0c6b41da815de2c0cfe0709ac7bafd199d82e06c404691ed"
+        },
+        "measure 81": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:2cf927195ac556a6c42f9398a817fa38fe9e8c3e6d8f2280233e08196901efaf",
+          "want": "sha256:2cf927195ac556a6c42f9398a817fa38fe9e8c3e6d8f2280233e08196901efaf"
+        },
+        "measure 82": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:4cd5347cdffe8b298643034e59fd424a4a1f4a8ea4ce1a6d5620556619cc7b4d",
+          "want": "sha256:4cd5347cdffe8b298643034e59fd424a4a1f4a8ea4ce1a6d5620556619cc7b4d"
+        },
+        "measure 83": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:956d7d8e458e48bfdfa6a558dd2f850970f8a43d64e2f80231b65233b3979821",
+          "want": "sha256:956d7d8e458e48bfdfa6a558dd2f850970f8a43d64e2f80231b65233b3979821"
+        },
+        "measure 84": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:d320acc349eb97af11ce7fb568b07af8d5eb846ebde18c03a543ae76298b597a",
+          "want": "sha256:d320acc349eb97af11ce7fb568b07af8d5eb846ebde18c03a543ae76298b597a"
+        },
+        "measure 85": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:53a4ee8d1b606aa9ee6b8ca2fef94b2f122cf9af6ea25468fbf8b87463baaa68",
+          "want": "sha256:53a4ee8d1b606aa9ee6b8ca2fef94b2f122cf9af6ea25468fbf8b87463baaa68"
+        },
+        "measure 86": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:d849319f4bdb110eb6032f92252e958965ccb87e1024fc2dee94d4204f303556",
+          "want": "sha256:d849319f4bdb110eb6032f92252e958965ccb87e1024fc2dee94d4204f303556"
+        },
+        "measure 87": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:c4638fbc696c73568e5cb213d9867c63d21cbe2fa0a433b3b460a55fd61d602e",
+          "want": "sha256:c4638fbc696c73568e5cb213d9867c63d21cbe2fa0a433b3b460a55fd61d602e"
+        },
+        "measure 88": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:81458505342e49e757c494ca4c75df2e2315a325fb33e4a0850620766852fe3d",
+          "want": "sha256:81458505342e49e757c494ca4c75df2e2315a325fb33e4a0850620766852fe3d"
+        },
+        "measure 89": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ffa68589b9ff7d58b46f3064d391450ae88582dc4b78bfc71032c56bb8d379dc",
+          "want": "sha256:ffa68589b9ff7d58b46f3064d391450ae88582dc4b78bfc71032c56bb8d379dc"
+        },
+        "measure 9": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:0a48b9664ffa85e1cf23379fe5c59955d7f32cfa59cb2662e8dba08def2698b3",
+          "want": "sha256:0a48b9664ffa85e1cf23379fe5c59955d7f32cfa59cb2662e8dba08def2698b3"
+        },
+        "measure 90": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:2f2ab0d8877849b2a650c10ea419f638c7cab8b767e13957a2d21046b3da9f1b",
+          "want": "sha256:2f2ab0d8877849b2a650c10ea419f638c7cab8b767e13957a2d21046b3da9f1b"
+        },
+        "measure 91": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:647731fffc6f6fd744e8976d434a4ffd838fa499649b064ec0d91221be27a45c",
+          "want": "sha256:647731fffc6f6fd744e8976d434a4ffd838fa499649b064ec0d91221be27a45c"
+        },
+        "measure 92": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:bcd6c3c1202dea8b5a93de7e089aebadfc5cd79585a77aef51eafeaed246ca43",
+          "want": "sha256:bcd6c3c1202dea8b5a93de7e089aebadfc5cd79585a77aef51eafeaed246ca43"
+        },
+        "measure 93": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:c859ca36be6f33122f8983d168bd37d4510396700eb519e262d59a44eecd7708",
+          "want": "sha256:c859ca36be6f33122f8983d168bd37d4510396700eb519e262d59a44eecd7708"
+        },
+        "measure 94": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:53278ecc5ad90ec98ac2a152ea963602db386d054a03d55cb228c0162fa040d1",
+          "want": "sha256:53278ecc5ad90ec98ac2a152ea963602db386d054a03d55cb228c0162fa040d1"
+        },
+        "measure 95": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:5607fb0416abea5f8469ce2c8838407c3225a7e1659ff0a0668ee0b214d07169",
+          "want": "sha256:5607fb0416abea5f8469ce2c8838407c3225a7e1659ff0a0668ee0b214d07169"
+        },
+        "measure 96": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:731c366635e544175d010e97b8bc51d9a889da5c16d9b2a411c9212ae670d7bc",
+          "want": "sha256:731c366635e544175d010e97b8bc51d9a889da5c16d9b2a411c9212ae670d7bc"
+        },
+        "measure 97": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:d95008b67567ddba760905cbabc2a19a82e78b19d5a3122bf161f5523e2ea7db",
+          "want": "sha256:d95008b67567ddba760905cbabc2a19a82e78b19d5a3122bf161f5523e2ea7db"
+        },
+        "measure 98": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:ba9fe3f991e6db9dd51291d3778ad1e0a2243abeef44b8e29d87f4ef79d8c8e2",
+          "want": "sha256:ba9fe3f991e6db9dd51291d3778ad1e0a2243abeef44b8e29d87f4ef79d8c8e2"
+        },
+        "measure 99": {
+          "ok": true,
+          "reason": null,
+          "result": "sha256:a4a0e86656638796b082385ad74c2ae298743986500e59ea10dfec41ad78324a",
+          "want": "sha256:a4a0e86656638796b082385ad74c2ae298743986500e59ea10dfec41ad78324a"
+        }
+      },
+      "pinned": true,
+      "reproduced": 111,
+      "scored_by": "board",
+      "seconds": 2.8,
+      "status": "ran"
+    },
+    {
+      "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
       "corpus": "yoriai-log-v1-0.16.2",
       "exit": 0,
       "expected_total": 438,
@@ -32976,7 +33681,7 @@
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "x402-delivered-resource-v0",
       "exit": 0,
       "expected_total": 12,
@@ -33119,11 +33824,11 @@
       "pinned": false,
       "reproduced": 12,
       "scored_by": "board",
-      "seconds": 1.2,
+      "seconds": 1.1,
       "status": "ran"
     },
     {
-      "commit": "42cd59b35d71669e5fc2e62d0edb5b8006873736",
+      "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
       "corpus": "x402-delivered-resource-v1",
       "exit": 0,
       "expected_total": 14,
@@ -33285,7 +33990,7 @@
       "pinned": false,
       "reproduced": 14,
       "scored_by": "board",
-      "seconds": 1.4,
+      "seconds": 1.2,
       "status": "ran"
     },
     {
@@ -33420,7 +34125,7 @@
       "pinned": false,
       "reproduced": 12,
       "scored_by": "board",
-      "seconds": 4.4,
+      "seconds": 4.0,
       "status": "ran"
     },
     {
@@ -33574,7 +34279,7 @@
       "pinned": false,
       "reproduced": 14,
       "scored_by": "board",
-      "seconds": 5.1,
+      "seconds": 4.7,
       "status": "ran"
     }
   ],
@@ -33591,8 +34296,8 @@
       "pipavlo82"
     ],
     "outside_passed": 28,
-    "passed": 85,
-    "refereed_passed": 76,
-    "runs": 85
+    "passed": 86,
+    "refereed_passed": 77,
+    "runs": 86
   }
 }
