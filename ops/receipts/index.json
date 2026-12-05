@@ -35,6 +35,11 @@
    "ledger_entry": 417,
    "claim_sha256": "9c5764c5d32d5c8afacb883c10995cdeb7a17fa9c236227e8a030da9a991912d",
    "count": 1
+  },
+  "2026-12-04": {
+   "ledger_entry": 445,
+   "claim_sha256": "be92dc28c1f701b59a643d67e8ac4808ecf55c6528f644e74c4ed17c951c5c8c",
+   "count": 1
   }
  }
 }
