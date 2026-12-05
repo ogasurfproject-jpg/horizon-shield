@@ -1260,6 +1260,170 @@
       ]
     },
     {
+      "id": "yoriai-python-0.16.3",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+      "pin": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "Reference implementations by YORIAI (Yakumo Co., Ltd.), whose representative director also runs this board; not independent implementations. This row is the Python one (python/) at the tag v0.16.3, commit e032452cc3d3. It runs the five vector files of that commit: the four of v0.16.2, which are the same bytes (measure-v2.json and witness-v1.json pinned in tools/tsunagi/expected/yoriai-ee6069c/, log-v1.json (438) and select-v1.json (51) in tools/tsunagi/expected/yoriai-299e481/), and convert-v1.json (31: the votes read from a promptfoo results file or an Inspect AI eval log, 8 of them inputs the conversion refuses with a stated error), pinned in tools/tsunagi/expected/yoriai-e032452/; 703 vectors in all. The rows pinned to ee6069c12ca2 and 299e481ee94f are not changed. The board's adapter (tools/tsunagi/adapters/yoriai_batch.py) calls YORIAI's own functions the way its vectors/check_*.py do; it decides nothing, and the board compares every value with the pinned vectors itself (tools/tsunagi/yoriai_corpus.py). YORIAI's own check prints VECTORS_PASS; that is YORIAI's check, not this cell.",
+      "runs": [
+        {
+          "corpus": "yoriai-measure-v2",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 111
+        },
+        {
+          "corpus": "yoriai-log-v1-0.16.2",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 438
+        },
+        {
+          "corpus": "yoriai-witness-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 72
+        },
+        {
+          "corpus": "yoriai-select-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 51
+        },
+        {
+          "corpus": "yoriai-convert-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 31
+        }
+      ]
+    },
+    {
+      "id": "yoriai-js-0.16.3",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+      "pin": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
+      "language": "JavaScript (Node 20 or later)",
+      "license": "Apache-2.0",
+      "note": "Reference implementations by YORIAI (Yakumo Co., Ltd.), whose representative director also runs this board; not independent implementations. This row is the JavaScript one (js/) at the tag v0.16.3, commit e032452cc3d3. It runs the five vector files of that commit: the four of v0.16.2, which are the same bytes (measure-v2.json and witness-v1.json pinned in tools/tsunagi/expected/yoriai-ee6069c/, log-v1.json (438) and select-v1.json (51) in tools/tsunagi/expected/yoriai-299e481/), and convert-v1.json (31: the votes read from a promptfoo results file or an Inspect AI eval log, 8 of them inputs the conversion refuses with a stated error), pinned in tools/tsunagi/expected/yoriai-e032452/; 703 vectors in all. The rows pinned to ee6069c12ca2 and 299e481ee94f are not changed. The board's adapter (tools/tsunagi/adapters/yoriai_batch.mjs) calls YORIAI's own functions the way its vectors/check_*.mjs do; it decides nothing, and the board compares every value with the pinned vectors itself (tools/tsunagi/yoriai_corpus.py). YORIAI's own check prints VECTORS_PASS; that is YORIAI's check, not this cell.",
+      "runs": [
+        {
+          "corpus": "yoriai-measure-v2",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 111
+        },
+        {
+          "corpus": "yoriai-log-v1-0.16.2",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 438
+        },
+        {
+          "corpus": "yoriai-witness-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 72
+        },
+        {
+          "corpus": "yoriai-select-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 51
+        },
+        {
+          "corpus": "yoriai-convert-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 31
+        }
+      ]
+    },
+    {
       "id": "hs-x402-receipt-reader",
       "ours": true,
       "author": "ogasurfproject-jpg",
@@ -1456,6 +1620,41 @@
       "b": "yoriai-js-0.16.2",
       "scored_by": "board",
       "what": "YORIAI's two reference implementations at the tag v0.16.2, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
+    },
+    {
+      "corpus": "yoriai-measure-v2",
+      "a": "yoriai-python-0.16.3",
+      "b": "yoriai-js-0.16.3",
+      "scored_by": "board",
+      "what": "YORIAI's two reference implementations at the tag v0.16.3, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
+    },
+    {
+      "corpus": "yoriai-log-v1-0.16.2",
+      "a": "yoriai-python-0.16.3",
+      "b": "yoriai-js-0.16.3",
+      "scored_by": "board",
+      "what": "YORIAI's two reference implementations at the tag v0.16.3, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
+    },
+    {
+      "corpus": "yoriai-witness-v1",
+      "a": "yoriai-python-0.16.3",
+      "b": "yoriai-js-0.16.3",
+      "scored_by": "board",
+      "what": "YORIAI's two reference implementations at the tag v0.16.3, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
+    },
+    {
+      "corpus": "yoriai-select-v1",
+      "a": "yoriai-python-0.16.3",
+      "b": "yoriai-js-0.16.3",
+      "scored_by": "board",
+      "what": "YORIAI's two reference implementations at the tag v0.16.3, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
+    },
+    {
+      "corpus": "yoriai-convert-v1",
+      "a": "yoriai-python-0.16.3",
+      "b": "yoriai-js-0.16.3",
+      "scored_by": "board",
+      "what": "YORIAI's two reference implementations at the tag v0.16.3, Python and JavaScript, compared by the board vector by vector against this repository's pinned copy; not two independent implementations"
     },
     {
       "corpus": "x402-delivered-resource-v0",

@@ -101,6 +101,17 @@ if (b.corpus === "yoriai-measure-v2") {
 } else if (b.corpus === "yoriai-select-v1") {
   const { select } = await mod("js/select.js");
   for (const v of b.vectors) await put(v.id, () => select(v.input));
+} else if (b.corpus === "yoriai-convert-v1") {
+  const { fromPromptfoo, fromInspect } = await mod("js/convert.js");
+  for (const v of b.vectors) await put(v.id, () => {
+    const o = v.options ?? {};
+    try {
+      return { result: v.format === "promptfoo" ? fromPromptfoo(v.input, { questionVar: o.question_var ?? null }) : fromInspect(v.input, { scorers: o.scorers ?? null }) };
+    } catch (e) { // the conversion's own refusal: its text is that vector's answer (vectors/check_convert_js.mjs)
+      if (e instanceof Error) return { error: e.message };
+      throw e;
+    }
+  });
 } else if (b.corpus === "yoriai-witness-v1") {
   const W = await mod("js/witness.js");
   const real = b.real_attestors.attestors.map((a) => a.address.toLowerCase());
