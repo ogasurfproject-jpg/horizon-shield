@@ -78,17 +78,24 @@ the ledger's pool first, or not at all.
 ## A day whose run was not as expected (since 2026-12-05)
 
 Until 2026-12-05 `settle` skipped such a day as a whole. On 2026-12-02 the report was admitted, ran and spent its 20
-tickets, the audit was refused, and compare was answered 402 insufficient_tickets by the gateway and never reached the
-door. The day was NOT as expected because of compare alone, so the paid report was settled by no file; only TOOSHI 17
-(paid_call_chain) saw it. Now such a day is settled from the door's records it holds. Only a call the gateway answered
-before the door may be left out: HTTP 402, no decision, no record of the door, no execution record. The rest is settled
-as on any day, and `SETTLED.json` then also says `run_result`, `calls_settled` and `calls_not_in_settlement`; the index
-adds "(the run was not as expected)". Any other call without the door's record (no answer, or an answer whose record
-`RUN.json` does not hold) may have been admitted and paid, so it is an error, and so is a call that spent tickets but
-lacks the door's record or an execution record, an execution record on a call without the door's record, or an
-execution record of another call than the report: settle cannot read that day, the run is red, and the index says "a
-person has to look" until a person does. A day where no call ran is still skipped, since nothing was spent. (The rule
-that only a 402 answered before the door may be left out came from the Team's review of the change, 2026-12-05.)
+tickets, the audit was refused, and compare was answered HTTP 402 by the gateway with 40 tickets left, under its price
+of 50, so it never reached the door. The day was NOT as expected because of compare alone, so the paid report was
+settled by no file; only TOOSHI 17 (paid_call_chain) saw it. Now such a day is settled from the door's records it holds.
+Only a call the gateway answered before asking the door may be left out: HTTP 402, no decision, no record of the door,
+no execution record, and a balance before the call under its price. The gateway also answers 402 after the door admitted
+a call, when spending the tickets fails, with no decision or record either, so the balance is what tells the two apart:
+`balance_before` in `RUN.json` less the `tickets_spent` of the calls before it (2026-12-02: 60 less 20, so 40, under
+compare's 50). The rest is settled as on any day, and `SETTLED.json` then also says `run_result`, `calls_settled` and
+`calls_not_in_settlement` (with those numbers); the index adds "(the run was not as expected)". Any other call without
+the door's record (no answer, an answer whose record `RUN.json` does not hold, or a 402 whose price the balance covered
+or whose balance or price `RUN.json` does not give) may have been admitted and paid, so it is an error, and so is a call
+that spent tickets but lacks the door's record or an execution record, an execution record on a call without the door's
+record, or an execution record of another call than the report: settle cannot read that day, the run is red, the error
+names the answer each such call got, and the index says "a person has to look" until a person does. A day where no call
+ran is still skipped, since nothing was spent. One case would go the other way: a ticket top-up in the middle of a run
+(only the operator can make one) makes the balance worked out from `RUN.json` too low, so a 402 after an admission could
+then be left out; a top-up should wait until the day's run is over. (The rules that only a 402 answered before the door
+may be left out, and that the balance shows it, came from the Team's two reviews of the change, 2026-12-05.)
 
 A day whose records can never all reach a ledger batch is closed by a person with `UNSETTLED.json` in the day's folder
 (schema `seki-heartbeat-unsettled-v0`: `why`, what was spent, what was checked and when, and how to reopen it). `settle`
