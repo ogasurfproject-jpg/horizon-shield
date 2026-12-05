@@ -310,6 +310,16 @@
       "settlement_sha256": null,
       "status": null,
       "verdict": null
+    },
+    "2026-12-05": {
+      "admission_sha256": "019b461bc1fe389c14a11d3883737a17b98f4224716d9db064bdccab87d5ee9c",
+      "execution_sha256": "843a3af44e179deaffae4f2b5acff0b2821b93367a83833b8b92f3cbe337a3e7",
+      "record_sha256": "3de642e6d749ddf32cb461042684fee7a063c20064022f593e6b48e70063e745",
+      "settle": null,
+      "settled": false,
+      "settlement_sha256": null,
+      "status": null,
+      "verdict": null
     }
   },
   "first_day": "2026-11-03",
