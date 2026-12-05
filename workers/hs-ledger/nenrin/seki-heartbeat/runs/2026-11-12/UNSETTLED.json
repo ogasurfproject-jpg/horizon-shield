@@ -1,0 +1,21 @@
+{
+  "schema": "seki-heartbeat-unsettled-v0",
+  "day": "2026-11-12",
+  "short": "the execution record was refused at the agreement intake and is in no ledger batch",
+  "why": "The run of 2026-11-12 (ran_at 2026-11-12T21:19:23Z) was the first under the contract seki_demo_v2 (contract_sha256 d9599ee00f4aacbd7a8325c91a9123d3ac7d72ba0e9d9961082cfeee2569af44). As contract_on_file in heartbeat.py records, the agreement intake's checker did not know two grant keys of the new contract and refused it (422 grant_key_unknown); the calls were made anyway, so the report was admitted and executed, and its execution record was then refused (409 contract_not_filed). RUN.json records the two failed checks (the contract is on file at the agreement intake; report: the execution record naming the admission is filed). The report's admission and the refusals of audit and compare are on the ledger, but without the execution record in a ledger batch the day cannot be settled from the ledger: settle would wait for it for ever.",
+  "spent": "the report was admitted and spent its 20 tickets (pilot tickets carry no monetary value)",
+  "checked": {
+    "at": "2026-12-04T16:48Z",
+    "execution_record": {
+      "sha256": "57b2fb8d6b542109af62f0ccf6653c2a7ab85a79bcfc40c653661269de9e3740",
+      "agreement_intake": "GET https://agreement.horizonshield.dev/execution/<sha256> answered HTTP 404 {\"error\":\"not_found\",\"sha\":\"<sha256>\"}"
+    },
+    "report_admission": {
+      "sha256": "c21fd8c763febea8eb0dfa4ef0c709ebc205fc1c48a86fec00fbb5946f94cdeb",
+      "ledger": "GET https://ledger.horizonshield.dev/admission/<sha256> answered the record"
+    },
+    "rechecked": "the Team, independently, 2026-12-04T16:44Z: the same two answers"
+  },
+  "closed_by": "a person, with the change that made settle read days not run as expected (2026-12-05)",
+  "reopen": "The execution record was not filed late here: a record of 2026-11-12 filed in December would be settled as if it had been filed on time. If it is ever filed and batched, delete this file; the next settle run then settles the day from its records."
+}
