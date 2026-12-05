@@ -1,0 +1,21 @@
+{
+  "status": "pending",
+  "sha": "6a6772705b2e481ff58c9df882065261d58a031485c6eebb5338143fa677d2ae",
+  "record_canonical": "{\"answer\":{\"day\":\"2026-12-04\",\"day_sha256\":\"0354c121b71b4fe8b27c619c3c40fc08064a803b4e503e50babc782992cdcd9e\",\"kind\":\"furui-day\",\"leaf_index\":[0,1,2,3,4,5],\"limits\":[\"prior collaboration: invinoveritas.dev and HORIZON SHIELD have exchanged verification work since 2026-09, including this domain witnessing its ledger and its ledger keeping an outside copy of our slot log.\",\"We recomputed the listed nenrin-verify steps for every leaf of this day record; we did not check that the day's log is complete or that its contents are true.\",\"bitcoin_anchor is listed only if it was ok for every leaf at observed_at.\"],\"n\":6,\"observed_at\":\"2026-12-05T01:12:07Z\",\"recomputed\":[\"envelope_shape\",\"leaf_sha256\",\"audit_path\",\"signature\",\"runner_key\"],\"root\":\"cd9b7556f98e85ff0f3f28f94c2b0a1e6b96829d193a3454864044b9e3eb95fa\",\"schema\":\"witness-answer-v0\",\"signature\":{\"alg\":\"ed25519\",\"key_id\":\"ed25519:40082b94a5e7476d\",\"sig\":\"sgicWdhw8LyU8p6nsUEOwbIk3Yny4DYxVZv+lze9GvyPAXBux+UOSoEkPYrvJnkORpHOKClrldJW+3svHJRkAQ==\"},\"tool\":\"nenrin-verify 0.8.1 furui-day\",\"witness\":{\"key_id\":\"ed25519:40082b94a5e7476d\",\"key_url\":\"https://invinoveritas.dev/.well-known/nenrin-witness-key.json\",\"name\":\"invinoveritas.dev\"}},\"base\":\"https://ledger.horizonshield.dev/furui-check-day/0354c121b71b4fe8b27c619c3c40fc08064a803b4e503e50babc782992cdcd9e\",\"commitment\":\"0354c121b71b4fe8b27c619c3c40fc08064a803b4e503e50babc782992cdcd9e\",\"does_not_establish\":[\"prior collaboration: invinoveritas.dev and HORIZON SHIELD have exchanged verification work since 2026-09, including this domain witnessing its ledger and its ledger keeping an outside copy of our slot log.\",\"We recomputed the listed nenrin-verify steps for every leaf of this day record; we did not check that the day's log is complete or that its contents are true.\",\"bitcoin_anchor is listed only if it was ok for every leaf at observed_at.\"],\"establishes\":[\"the witness recomputed: envelope_shape, leaf_sha256, audit_path, signature, runner_key\",\"the signed witness-answer-v0 in answer carries the same day_sha256 under key ed25519:40082b94a5e7476d\"],\"mode\":\"commitment\",\"purpose\":\"furui-day-v0: 2026-12-04\",\"schema\":\"jidec-path-v1\",\"walked_at\":\"2026-12-05T01:12:07Z\",\"witness\":{\"key_url\":\"https://invinoveritas.dev/.well-known/nenrin-witness-key.json\",\"name\":\"invinoveritas.dev\",\"vantage\":\"invinoveritas.dev server (Hetzner, Linux); automated run of the published reader and helper; prior collaboration with HORIZON SHIELD disclosed\"}}",
+  "signed": true,
+  "public_key_ed25519_b64": "NBKmkqsxwj00+TFnw5Lz8OhTkDCHyTmzYf9MbNqbVcs=",
+  "signature_ed25519_b64": "IhobgXOK25/UaujOKqg2tLOpC6RgoW7D/ocO3f/4ezxYwuNgut3bFsGW5cp8UUdJz4fTmAIiso4kcyblISUZCw==",
+  "signed_domain": "invinoveritas.dev",
+  "key_url": "https://invinoveritas.dev/.well-known/nenrin-witness-key.json",
+  "mode": "commitment",
+  "v11": true,
+  "disclaimer_present": true,
+  "endpoint": "https://ledger.horizonshield.dev/furui-check-day/0354c121b71b4fe8b27c619c3c40fc08064a803b4e503e50babc782992cdcd9e",
+  "counted": true,
+  "count_reason": null,
+  "purpose": "furui-day-v0: 2026-12-04",
+  "witness_name": "invinoveritas.dev",
+  "vantage": "invinoveritas.dev server (Hetzner, Linux); automated run of the published reader and helper; prior collaboration with HORIZON SHIELD disclosed",
+  "submitted_at": "2026-12-05T01:12:09.734Z",
+  "responses": []
+}
