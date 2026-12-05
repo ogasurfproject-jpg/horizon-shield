@@ -5,7 +5,7 @@ One case uses a real proof: fixtures/ledger66.ots is the OpenTimestamps proof of
 (claim 0c3bebf7...), and the two merkle roots below are the ones blockstream.info and mempool.space both
 served for blocks 969240 and 969244 on 2026-09-30. The rest are synthetic ledgers that break one thing each.
 """
-import io, json, os, shutil, subprocess, sys, tempfile
+import io, json, os, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -604,6 +604,44 @@ try:
     ok("an empty copy is still red", rc == 1, L)
     ok("the verdict subcommand returns the same code", S.main(["verdict", "--drills", os.path.join(tmp, "v-blind2")]) == 1
        and S.main(["verdict", "--drills", os.path.join(tmp, "v-1204")]) == 0)
+
+    print("22. an entry made in the last six hours with no proof in the copy yet is pending, not a finding (2026-12-05)")
+    import calendar
+    ts = lambda s_: calendar.timegm(time.strptime(s_, "%Y-%m-%dT%H:%M:%SZ"))   # noqa: E731
+    d = os.path.join(tmp, "fresh"); ent, roots, _ = build_ledger(d, pending_n=())
+    os.remove(os.path.join(d, "ledger", "5.ots"))     # entry 5 was made at 2026-09-05T00:00:00Z
+    a = S.check_anchors(d, ent, Explorer(roots), now=ts("2026-09-05T00:30:00Z"))
+    ok("made 30 minutes before: pending and listed as not yet kept, no failure", a["failed"] == [] and a["pending"] == [5]
+       and a["not_yet_kept"] == [5] and a["confirmed"] == 4, a)
+    a = S.check_anchors(d, ent, Explorer(roots), now=ts("2026-09-05T05:59:59Z"))
+    ok("made 5 h 59 min 59 s before: still pending", a["failed"] == [] and a["not_yet_kept"] == [5], a)
+    a = S.check_anchors(d, ent, Explorer(roots), now=ts("2026-09-05T06:00:00Z"))
+    ok("made 6 hours before: a finding (ots_missing)", a["failed"] == [{"n": 5, "why": "ots_missing"}] and a["not_yet_kept"] == [], a)
+    a = S.check_anchors(d, ent, Explorer(roots), now=ts("2026-09-04T23:00:00Z"))
+    ok("made after the drill's clock: a finding, not pending", a["failed"] == [{"n": 5, "why": "ots_missing"}], a)
+    ent2 = dict(ent); ent2[5] = {k: v for k, v in ent[5].items() if k != "created_at"}
+    a = S.check_anchors(d, ent2, Explorer(roots), now=ts("2026-09-05T00:30:00Z"))
+    ok("no created_at: a finding", a["failed"] == [{"n": 5, "why": "ots_missing"}], a)
+    ent3 = dict(ent); ent3[5] = dict(ent[5], created_at="2026-09-05 00:00:00")
+    a = S.check_anchors(d, ent3, Explorer(roots), now=ts("2026-09-05T00:30:00Z"))
+    ok("a created_at that is not a UTC time with Z: a finding", a["failed"] == [{"n": 5, "why": "ots_missing"}], a)
+    os.remove(os.path.join(d, "ledger", "2.ots"))     # entry 2 was made on 2026-09-02, days before
+    a = S.check_anchors(d, ent, Explorer(roots), now=ts("2026-09-05T00:30:00Z"))
+    ok("an old entry with no proof is still a finding while the new one is pending", a["failed"] == [{"n": 2, "why": "ots_missing"}]
+       and a["not_yet_kept"] == [5], a)
+    d = os.path.join(tmp, "fresh2"); ent, roots, _ = build_ledger(d, pending_n=())
+    os.remove(os.path.join(d, "ledger", "5.ots"))
+    saved_wall = S._wall
+    try:
+        S._wall = lambda: ts("2026-09-05T00:30:00Z")
+        r = run(d, Explorer(roots))
+        ok("the drill on that copy: rebuilt, and it says what it does not establish about entry 5", r["outcome"] == "rebuilt"
+           and r["anchors"]["not_yet_kept"] == [5] and any("made less than 6 hours before" in x for x in r["does_not_establish"]), r.get("outcome"))
+        S._wall = lambda: ts("2026-09-05T07:00:00Z")
+        r = run(d, Explorer(roots))
+        ok("the same copy seven hours later: findings", r["outcome"] == "findings" and r["anchors"]["failed"][0]["why"] == "ots_missing", r.get("outcome"))
+    finally:
+        S._wall = saved_wall
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
