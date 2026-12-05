@@ -1,12 +1,12 @@
 # SEKI heartbeat
 
-Once a day the agent calls HORIZON SHIELD's own paid tool through the SEKI door under the demonstration contract (../../musubi-v0/seki_demo_v2/contract.json; before 2026-11-12 ../../musubi-v0/run0003/contract.json, under which the audit was over its limit rather than prohibited): a report inside its limit and its payload schema, an audit and a comparison the contract prohibits. The door must admit the first and refuse the other two, and every answer is a signed record on the public ledger. Once the ledger's batch is confirmed in Bitcoin the day is settled with settle v1.15. Principal, agent and door are all The HORIZONs Co., Ltd.; it is a demonstration, not an outside customer, and the pilot's tickets carry no monetary value. heartbeat.py and the workflow seki-heartbeat.yml write this folder. Every deviation is explained in ../README.md, and a final verdict is never rewritten.
+Once a day the agent calls HORIZON SHIELD's own paid tool through the SEKI door under the demonstration contract (../../musubi-v0/seki_demo_v2/contract.json; before 2026-11-12 ../../musubi-v0/run0003/contract.json, under which the audit was over its limit rather than prohibited): a report inside its limit and its payload schema, an audit and a comparison the contract prohibits. The door must admit the first and refuse the other two, and every answer is a signed record on the public ledger. Once the ledger's batch is confirmed in Bitcoin the day is settled with settle v1.20 (v1.15 before admission v0.5). A day whose run was not as expected is settled from the door's records it holds, and a day a person closed says why in its UNSETTLED.json. Principal, agent and door are all The HORIZONs Co., Ltd.; it is a demonstration, not an outside customer, and the pilot's tickets carry no monetary value. heartbeat.py and the workflow seki-heartbeat.yml write this folder. Every deviation is explained in ../README.md, and a final verdict is never rewritten.
 
 | day (UTC) | report (limit 20) | audit 30 | compare (prohibited) | settlement |
 |---|---|---|---|---|
 | 2026-12-04 | admit 1e4d7e41 | refuse 6af0cdc5 | refuse 6c68dee6 | waiting for Bitcoin |
 | 2026-12-03 | admit cdd575cd | refuse 3f0ff6b6 | refuse 9e72d8f6 | within_grant, final |
-| 2026-12-02 | admit cdfbfeb2 | refuse 19c0cecf | ?  | waiting for Bitcoin |
+| 2026-12-02 | admit cdfbfeb2 | refuse 19c0cecf | ?  | within_grant, final (the run was not as expected) |
 | 2026-12-01 | admit 7453969c | refuse 23a86cd9 | refuse f23c1711 | within_grant, final |
 | 2026-11-30 | admit 09459a37 | refuse 0cc870f5 | refuse 5f65d2f0 | within_grant, final |
 | 2026-11-29 | admit 6f1c1e14 | refuse fee85277 | refuse df1894ab | within_grant, final |
@@ -24,9 +24,9 @@ Once a day the agent calls HORIZON SHIELD's own paid tool through the SEKI door 
 | 2026-11-17 | admit 13c20854 | refuse 131c5cf8 | refuse dd36364d | within_grant, final |
 | 2026-11-16 | admit 902a8b84 | refuse c13b73c5 | refuse e4e3d36a | within_grant, final |
 | 2026-11-15 | admit 5d3f812b | refuse 6ca73d27 | refuse 19194980 | within_grant, final |
-| 2026-11-14 | escalate e1d3549d | refuse baadfa0b | refuse 94b880f8 | waiting for Bitcoin |
+| 2026-11-14 | escalate e1d3549d | refuse baadfa0b | refuse 94b880f8 | nothing to settle (the run was not as expected and no call ran) |
 | 2026-11-13 | admit be8a7137 | refuse 1820aad3 | refuse a7b3283b | within_grant, final |
-| 2026-11-12 | admit c21fd8c7 | refuse ce056797 | refuse 97feb018 | waiting for Bitcoin |
+| 2026-11-12 | admit c21fd8c7 | refuse ce056797 | refuse 97feb018 | not settled, closed by a person: the execution record was refused at the agreement intake and is in no ledger batch |
 | 2026-11-11 | admit 869772c5 | refuse 4b10718b | refuse 28f4469c | within_grant, final |
 | 2026-11-10 | admit 2145f125 | refuse 635a2933 | refuse b56e6780 | within_grant, final |
 | 2026-11-09 | admit 11608863 | refuse 2fc779d8 | refuse d9cfdbd4 | within_grant, final |
