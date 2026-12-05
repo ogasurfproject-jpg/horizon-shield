@@ -22,6 +22,9 @@ def check(what, cond):
         FAILS.append(what)
 
 
+COMMIT = {"ee6069c": "ee6069c12ca282e74f321222f0f256af1cd2587d", "299e481": "299e481ee94f8237b04d4d362154cbb8c71a8eb0"}
+
+
 def perfect(cases):
     return {k: {"value": copy.deepcopy(v)} for k, v in cases.items()}
 
@@ -33,7 +36,7 @@ def main():
         loaded[name] = (cases, batch)
         check("%s: %d vectors, each named once" % (name, total), len(cases) == total)
         check("%s: the batch names its corpus and the commit the vectors were taken from" % name,
-              batch["corpus"] == name and batch["source"]["commit"] == "ee6069c12ca282e74f321222f0f256af1cd2587d")
+              batch["corpus"] == name and batch["source"]["commit"] == COMMIT[yc.PIN_OF[name]])
         res = yc.score(name, cases, perfect(cases), total)
         check("%s: the pinned values themselves reproduce every vector" % name,
               res["reproduced"] == res["of"] == total and all(e["ok"] for e in res["per_vector"].values()))
@@ -112,6 +115,50 @@ def main():
     finally:
         yc.FILES.clear()
         yc.FILES.update(saved)
+
+    # the second pin (v0.16.2): the log with the published answers, and select
+    old, _ = loaded["yoriai-log-v1"]
+    cases, batch = loaded["yoriai-log-v1-0.16.2"]
+    pubs = [k for k in cases if k.startswith("publication: ")]
+    check("log 0.16.2: the 424 vectors of the first pin, the same names and the same values, and 14 published answers more",
+          len(pubs) == 14 and set(cases) - set(pubs) == set(old) and all(yc.canonical(cases[k]) == yc.canonical(old[k]) for k in old))
+    check("log 0.16.2: the batch hands over each publication, its proof and the key, and no expected checks",
+          [v["id"] for v in batch["publications"]] == pubs and all(set(v) == {"id", "publication", "proof", "key"} for v in batch["publications"]))
+    check("log: the first pin's batch has no publications", "publications" not in loaded["yoriai-log-v1"][1])
+    ans = perfect(cases)
+    ans[pubs[0]]["value"] = [[n, not ok] for n, ok in cases[pubs[0]]]
+    res = yc.score("yoriai-log-v1-0.16.2", cases, ans, 438)
+    check("log 0.16.2: one publication whose checks are turned over fails that vector and no other",
+          [k for k, e in res["per_vector"].items() if not e["ok"]] == [pubs[0]] and res["reproduced"] == 437)
+    cases, batch = loaded["yoriai-select-v1"]
+    check("select: the batch carries each input and no expected value, and no attestors file",
+          all(set(v) == {"id", "input"} for v in batch["vectors"]) and "real_attestors" not in batch)
+    check("select: the pinned expected values have no top-level reading", all("reading" not in c for c in cases.values() if isinstance(c, dict)))
+    k1 = "select 0"
+    ans = perfect(cases)
+    ans[k1]["value"] = dict(ans[k1]["value"], tool={"name": "x"}, reading="words")
+    check("select: tool and reading are not compared, as select-v1.json says",
+          yc.score("yoriai-select-v1", cases, ans, 51)["reproduced"] == 51)
+    ans = perfect(cases)
+    ans[k1]["value"] = dict(ans[k1]["value"], voters=ans[k1]["value"]["voters"] + 1)
+    res = yc.score("yoriai-select-v1", cases, ans, 51)
+    check("select: one changed key of expected fails that vector and no other",
+          [k for k, e in res["per_vector"].items() if not e["ok"]] == [k1])
+    saved2 = dict(yc.FILES_0162)
+    try:
+        yc.FILES_0162["select-v1.json"] = "0" * 64
+        try:
+            yc.load("yoriai-select-v1")
+            refused = False
+        except ValueError as e:
+            refused = "yoriai-299e481/select-v1.json" in str(e)
+        check("a vector file of the second pin that is not the pinned bytes is refused, and the first pin still loads",
+              refused and len(yc.load("yoriai-log-v1")[0]) == 424)
+    finally:
+        yc.FILES_0162.clear()
+        yc.FILES_0162.update(saved2)
+    check("the two files the second pin does not copy are pinned by the first pin's sha256",
+          yc.SAME_AT_0162 == {"measure-v2.json": yc.FILES["measure-v2.json"], "witness-v1.json": yc.FILES["witness-v1.json"]})
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("YORIAI_CORPUS_SELFTEST ok" if not FAILS else "YORIAI_CORPUS_SELFTEST NG")

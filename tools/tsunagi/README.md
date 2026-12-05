@@ -49,6 +49,14 @@ endorsement, and a red one is written down, never hidden.
   implementations by YORIAI (Yakumo Co., Ltd.), whose representative director also runs this board, in Python and
   JavaScript; they are not independent implementations. They run through `adapters/yoriai_batch.py` and `.mjs`, and
   YORIAI's own `VECTORS_PASS` is YORIAI's check, not the board's cell.
+  A second pair of rows, `yoriai-python-0.16.2` and `yoriai-js-0.16.2`, is pinned to the tag `v0.16.2` (commit `299e481e`,
+  the tree of the packages yoriai 0.16.2 on PyPI and npm). At that commit `measure-v2.json` and `witness-v1.json` are the
+  same bytes as at `ee6069c1`, so those rows run `yoriai-measure-v2` (111) and `yoriai-witness-v1` (72) as they are;
+  `log-v1.json` has 14 more vectors, the checks of a published answer (`publication: <name>`), which is
+  `yoriai-log-v1-0.16.2` (438); and `select-v1.json` is new, `yoriai-select-v1` (51, `select <k>`), compared by the rule
+  its vector file states, the same as measure-v2's. The two changed files are pinned in
+  `tools/tsunagi/expected/yoriai-299e481/` with the attestors file, each by sha256; 672 vectors a row. The rows pinned to
+  `ee6069c1` and their three corpora are not changed, so a number cited from them stays what it was.
 - **Refereed by the board, receipts** (`"parse": "batch_receipt_referee"`): `x402-delivered-resource-v0`, the
   delivered-resource x402 payment receipt of babyblueviper1/invinoveritas as recorded, and eleven copies of it changed one
   way each, and `x402-delivered-resource-v1`, the same and two more copies the receipt's author asked for, pinned in
