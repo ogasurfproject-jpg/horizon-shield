@@ -937,6 +937,85 @@
       ]
     },
     {
+      "id": "pipavlo82-erc8404-v4-lab-python",
+      "ours": false,
+      "author": "pipavlo82",
+      "repo": "https://github.com/pipavlo82/recomputable-verification-receipts.git",
+      "pin": "20227d884145cae1547898bcf2c10de6406bec4f",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "The ERC-8404 V4 lab's own reduced model, from ERC8404_V4_LOCAL_20261204.zip as the lab's author publishes it (pinned to 20227d884145, zip sha256 5cab5ffa293e5437, checked before anything is unpacked by tools/tsunagi/adapters/zip_unpack.py). The board feeds it the lab's 109 rows on standard input exactly as the lab's replay does (tools/tsunagi/adapters/stdin_rows_batch.py, which decides nothing) and compares each report, result and trace with the lab's matrix itself. The model runs only inside the board's GitHub Actions run. A green cell says this model, at this commit, reproduced the lab's 109 expectations; the lab calls its reasons and trace names illustrative, so it says nothing about ERC-8404 beyond these rows. This row is model.py, run as the lab's replay runs it (python -B model.py; the lab documents Python 3.12.10, the board runs 3.11).",
+      "runs": [
+        {
+          "corpus": "erc8404-v4-lab-v0",
+          "cwd": "@impl",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/zip_unpack.py",
+            "post-disclosure/consolidated-v4/ERC8404_V4_LOCAL_20261204.zip",
+            "5cab5ffa293e54374af05751755875156ac93b6b6bf8059b05c1197fb30f8538",
+            ".tsunagi-v4lab"
+          ],
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/stdin_rows_batch.py",
+            "--cwd",
+            ".tsunagi-v4lab",
+            "@in",
+            "@out",
+            "--",
+            "python3",
+            "-B",
+            "model.py"
+          ],
+          "parse": "batch_v4lab_referee",
+          "total": 109
+        }
+      ]
+    },
+    {
+      "id": "pipavlo82-erc8404-v4-lab-typescript",
+      "ours": false,
+      "author": "pipavlo82",
+      "repo": "https://github.com/pipavlo82/recomputable-verification-receipts.git",
+      "pin": "20227d884145cae1547898bcf2c10de6406bec4f",
+      "language": "TypeScript (Bun 1.3.14)",
+      "license": "Apache-2.0",
+      "note": "The ERC-8404 V4 lab's own reduced model, from ERC8404_V4_LOCAL_20261204.zip as the lab's author publishes it (pinned to 20227d884145, zip sha256 5cab5ffa293e5437, checked before anything is unpacked by tools/tsunagi/adapters/zip_unpack.py). The board feeds it the lab's 109 rows on standard input exactly as the lab's replay does (tools/tsunagi/adapters/stdin_rows_batch.py, which decides nothing) and compares each report, result and trace with the lab's matrix itself. The model runs only inside the board's GitHub Actions run. A green cell says this model, at this commit, reproduced the lab's 109 expectations; the lab calls its reasons and trace names illustrative, so it says nothing about ERC-8404 beyond these rows. This row is model.ts, run with Bun 1.3.14 (the version the lab documents), installed by tools/tsunagi/adapters/bun_setup.py and checked by the sha256 of its binary.",
+      "runs": [
+        {
+          "corpus": "erc8404-v4-lab-v0",
+          "cwd": "@impl",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import subprocess, sys\nsubprocess.run([sys.executable, '-I', '-B', '@board/adapters/zip_unpack.py', 'post-disclosure/consolidated-v4/ERC8404_V4_LOCAL_20261204.zip', '5cab5ffa293e54374af05751755875156ac93b6b6bf8059b05c1197fb30f8538', '.tsunagi-v4lab'], check=True)\nsubprocess.run([sys.executable, '-I', '-B', '@board/adapters/bun_setup.py', '.tsunagi-bun'], check=True)\n"
+          ],
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/stdin_rows_batch.py",
+            "--cwd",
+            ".tsunagi-v4lab",
+            "@in",
+            "@out",
+            "--",
+            "../.tsunagi-bun/node_modules/@oven/bun-linux-x64/bin/bun",
+            "model.ts"
+          ],
+          "parse": "batch_v4lab_referee",
+          "total": 109
+        }
+      ]
+    },
+    {
       "id": "yoriai-python",
       "ours": true,
       "author": "ogasurfproject-jpg",
@@ -1227,6 +1306,13 @@
       "b": "babyblueviper1-invinoveritas-receipt-check",
       "scored_by": "board",
       "what": "the outside reader whose answers the corpus pins, and the receipt author's own checker, case by case"
+    },
+    {
+      "corpus": "erc8404-v4-lab-v0",
+      "a": "pipavlo82-erc8404-v4-lab-python",
+      "b": "pipavlo82-erc8404-v4-lab-typescript",
+      "scored_by": "board",
+      "what": "the lab's two reduced models, Python and TypeScript, row by row"
     }
   ],
   "differential": {

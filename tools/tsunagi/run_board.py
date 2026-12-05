@@ -26,6 +26,12 @@ of babyblueviper1/invinoveritas as recorded and copies of it changed one way eac
 the implementation answers accepted or refused (@out), and the board compares every answer with the corpus pinned in
 expected/, whose answers are an outside reader's (tools/x402_receipt), not the receipt author's (receipt_corpus.py).
 
+The ERC-8404 V4 lab (parse "batch_v4lab_referee"): erc8404-v4-lab-v0, the lab's own 109 controls and the report bytes,
+result bytes and stage trace its matrix expects for each, copied from the zip the lab's author publishes (pinned by its
+sha256) into expected/. The board writes the rows as the lab's replay hands them to its models (@in), the implementation
+writes one {reportHex, resultHex, trace} per row id (@out), and the board compares all three with the lab's (v4lab_corpus.py).
+The lab's models read the rows on standard input and run through adapters/stdin_rows_batch.py, inside the board's run only.
+
 Nightly differential: the adversary in conformance-v0 signs a fresh set of edge bundles every run (new keys, no
 frozen answer), every implementation that can take a batch reads them, and the board lists each bundle on which two
 of them disagree. A disagreement is a finding about the spec, the reference or the other implementation; a person
@@ -374,6 +380,18 @@ def _receipt():
 RECEIPT = _receipt()
 
 
+def _v4lab():
+    """v4lab_corpus.py beside this file: the ERC-8404 V4 lab's controls, pinned here and refereed by the board (parse
+    "batch_v4lab_referee"). Loaded by path like the referee, before any outside code runs."""
+    spec = importlib.util.spec_from_file_location("tsunagi_v4lab_corpus", os.path.join(HERE, "v4lab_corpus.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+V4LAB = _v4lab()
+
+
 def canonical(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -527,6 +545,7 @@ def run_board(spec, ext_dir, local=None):
     canon = {n: load_canonical_corpus(n) for n in CANONICAL_CORPORA}
     yoriai = {n: YORIAI.load(n) for n in YORIAI.CORPORA}
     receipt = {n: RECEIPT.load(n) for n in RECEIPT.CORPORA}
+    v4lab = {n: V4LAB.load(n) for n in V4LAB.CORPORA}
     snap = snapshot()
     for impl in spec["implementations"]:
         impl_dir = None
@@ -596,7 +615,7 @@ def run_board(spec, ext_dir, local=None):
                 rows.append(row)
                 continue
             if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee",
-                                "batch_receipt_referee"):
+                                "batch_receipt_referee", "batch_v4lab_referee"):
                 if run["parse"] == "batch_referee":
                     cases, _ = corpora[run["corpus"]]
                     code, result, secs, tail = run_batch(batch_texts[run["corpus"]], run["cmd"], cwd, env, impl_dir, vectors)
@@ -611,6 +630,9 @@ def run_board(spec, ext_dir, local=None):
                     elif run["parse"] == "batch_receipt_referee":
                         cases, batch = receipt[run["corpus"]]
                         score = lambda c, r, t, name=run["corpus"]: RECEIPT.score(name, c, r, t)  # noqa: E731
+                    elif run["parse"] == "batch_v4lab_referee":
+                        cases, batch = v4lab[run["corpus"]]
+                        score = lambda c, r, t, name=run["corpus"]: V4LAB.score(name, c, r, t)  # noqa: E731
                     else:
                         cases, batch = canon[run["corpus"]]
                         score = score_canonical
@@ -719,7 +741,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
 
 
 BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee",
-                "batch_receipt_referee")
+                "batch_receipt_referee", "batch_v4lab_referee")
 
 
 def cell_key(r):

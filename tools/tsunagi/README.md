@@ -57,6 +57,17 @@ endorsement, and a red one is written down, never hidden.
   corpus, whose answers are HORIZON SHIELD's outside reader's (`tools/x402_receipt/reader.py`), not the receipt author's;
   `why` is recorded, not scored. A checker that reads its files from its own directory runs unchanged through
   `adapters/receipt_dir_batch.py` (exit 0 accepted, 1 refused). `tools/x402_receipt/README.md` has the cases.
+- **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
+  109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
+  copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it
+  (pipavlo82/recomputable-verification-receipts 20227d88, Apache-2.0, zip sha256 `5cab5ffa…`) into
+  `tools/tsunagi/expected/` (sha256 pinned in `v4lab_corpus.py`, which rebuilds it from the zip). The board writes the rows
+  as the lab's replay hands them to its models, your command writes `{"<row id>": {"reportHex", "resultHex", "trace"}}`,
+  and the board compares all three with the lab's: the report and result byte for byte, under the lab's report contract
+  ("local illustrative report"). A model that reads the rows on standard input and prints one answer per row runs
+  through `adapters/stdin_rows_batch.py`; the lab's own Python and TypeScript models do, inside the board's run only,
+  after `adapters/zip_unpack.py` has checked the zip's sha256. The lab calls its reasons and trace names illustrative;
+  a pass is agreement with the lab on these rows, not conformance to ERC-8404.
 - **Self-reported** (`count_line`, `all_pass`, `approval_lines`, `json_results`, `pytest`). The board reads the count
   your command prints. Kept for implementations that registered that way; the board says so in the "scored by" column.
 - **Tonight's fresh bundles.** The adversary in `workers/hs-ledger/nenrin/conformance-v0` signs a new set of edge

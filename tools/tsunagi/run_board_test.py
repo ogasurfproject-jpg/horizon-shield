@@ -272,6 +272,16 @@ t("integrity: tools/x402_receipt (the receipt's copy, the corpus builder, the re
   os.path.join(rb.ROOT, "tools", "x402_receipt", "source", "receipt.json") in rb.snapshot())
 t("receipt rows run through the board's adapter, which runs the checker offline in a copy of its directory",
   all(r["cmd"][:3] == ["python3", "-I", "@board/adapters/receipt_dir_batch.py"] for r in rcpt_runs))
+v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
+v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
+t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",
+  v4_runs and all(r["corpus"] in rb.V4LAB.CORPORA and r["total"] == len(rb.V4LAB.load(r["corpus"])[0]) for r in v4_runs))
+t("the V4 lab's rows are pinned to a commit and unpack only the zip the lab publishes, checked by its sha256",
+  all(i.get("pin") for i in v4_impls) and all(rb.V4LAB.SOURCE["zip_sha256"] in " ".join(r["setup"]) and "zip_unpack.py" in " ".join(r["setup"])
+                                              for r in v4_runs))
+t("the V4 lab's models run through the board's stdin adapter, which decides nothing",
+  all(r["cmd"][:4] == ["python3", "-I", "-B", "@board/adapters/stdin_rows_batch.py"] for r in v4_runs))
+t("the V4 lab's referee is one the board scores itself", "batch_v4lab_referee" in rb.BOARD_SCORED)
 code, result, secs, tail = rb.run_batch(cbatch, ["python3", "-I", "rvr_reader_batch.py", "@in", "@out"], os.path.join(rb.HERE, "adapters"), {}, None, {})
 r = rb.score_canonical(ccases, result, 38)
 t("canonical: this project's reader, run through its adapter as the board runs it, reproduces 38/38", code == 0 and r["reproduced"] == 38)
