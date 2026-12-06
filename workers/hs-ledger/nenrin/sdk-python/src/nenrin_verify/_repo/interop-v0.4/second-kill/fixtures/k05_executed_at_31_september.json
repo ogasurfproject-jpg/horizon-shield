@@ -1,0 +1,42 @@
+{
+  "task_id": "task_adequacy_second_kill",
+  "grant": {
+    "schema": "task-execution-bind-v0/grant",
+    "task_id": "task_adequacy_second_kill",
+    "action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "sha_args_ok"
+    },
+    "caller_id": "did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk",
+    "provider_id": "did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3",
+    "nonce": "n1",
+    "not_before": "2026-10-01T00:00:00Z",
+    "not_after": "2026-10-01T01:00:00Z",
+    "grant_ref": "8bbe4ae3a28ff0e06c6d8e2c2ec95abdf9b001d47b106f1944e749bc26088cdc",
+    "caller_sig": "dhMuz/jR5GxlxqX0VSEs8zyuQKSoCiqOd0Ub1GHQHUZBi4k7xQWTIBL+yUMCNK6FEKyZiCyaDmBbMESvE1ceCw=="
+  },
+  "receipt": {
+    "schema": "task-execution-bind-v0/receipt",
+    "task_id": "task_adequacy_second_kill",
+    "grant_ref": "8bbe4ae3a28ff0e06c6d8e2c2ec95abdf9b001d47b106f1944e749bc26088cdc",
+    "executed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "sha_args_ok"
+    },
+    "outcome": {
+      "status": "completed",
+      "result_sha256": "sha_res_1",
+      "evidence": {
+        "kind": "ledger_record",
+        "ref": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "system": "ledger.horizonshield.dev"
+      }
+    },
+    "provider_id": "did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3",
+    "executed_at": "2026-09-31T00:30:00Z",
+    "receipt_id": "ceed7684b1a1fe352d9c0bab7cff545b0231514b3861907710919f238f8ad597",
+    "provider_sig": "bHGa1F/FJcjF3D5EZoWShITq5qn4x2njXPR73/o64vfXtMJ70H/YigBwg/d819/Q9MZX1ZGprM6C1S5USmwiAw=="
+  }
+}

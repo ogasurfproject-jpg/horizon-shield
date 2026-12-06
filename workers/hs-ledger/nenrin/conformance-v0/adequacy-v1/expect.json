@@ -1,8 +1,27 @@
 {
   "schema": "nenrin-adequacy-expect-v1",
-  "about": "What run_adequacy_v1.py --expect holds each night: the faults of ../adequacy-v0/mutations.json that the frozen corpora killed when this file was last changed. A fault listed as killed that is no longer killed, or a run whose controls do not hold, turns the run red. A fault listed as survived that is killed is reported as news; this file is then updated by hand, in a commit of its own. 2026-12-06: conformance-v0/pinned joined the board set, so the board set kills F9 as well; the six-corpus set of that day's first measurement is kept as board-before-pinned.",
+  "about": "What run_adequacy_v1.py --expect holds each night: the faults of ../adequacy-v0/mutations.json that the frozen corpora killed when this file was last changed. A fault listed as killed that is no longer killed, or a run whose controls do not hold, turns the run red. A fault listed as survived that is killed is reported as news; this file is then updated by hand, in a commit of its own. 2026-12-06: conformance-v0/pinned joined the board set, so the board set kills F9 as well; the six-corpus set of that day's first measurement is kept as board-before-pinned. Later on 2026-12-06: interop-v0.4/second-kill joined the board set, which now kills every fault with at least two fixtures; min_killing_fixtures holds that floor (a fault killed by fewer fails the run). The seven-corpus set before it is kept as board-before-second-kill.",
   "sets": {
     "board": {
+      "killed": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F4b",
+        "F5",
+        "F6a",
+        "F6b",
+        "F6c",
+        "F7",
+        "F8",
+        "F9",
+        "F10"
+      ],
+      "survived": [],
+      "min_killing_fixtures": 2
+    },
+    "board-before-second-kill": {
       "killed": [
         "F1",
         "F2",

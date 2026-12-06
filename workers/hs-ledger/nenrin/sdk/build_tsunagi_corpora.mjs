@@ -24,6 +24,7 @@ export const SOURCES = {
   "nenrin-trace-bind-v0": "trace-bind-v0",
   "nenrin-trace-span-v0": "trace-span-v0",
   "nenrin-conformance-v0-pinned": "conformance-v0/pinned",
+  "nenrin-interop-v0.4-second-kill": "interop-v0.4/second-kill",
 };
 const sha = (s) => createHash("sha256").update(s, "utf8").digest("hex");
 

@@ -574,6 +574,56 @@
     "source_sha256": "b76952bf3dded1f286a773d64b54e0c43ea2edaba118a33058b8ee9fe1c8a104",
     "vendored_sha256": "b76952bf3dded1f286a773d64b54e0c43ea2edaba118a33058b8ee9fe1c8a104"
   },
+  "_repo/interop-v0.4/second-kill/expected.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/expected.json",
+    "source_sha256": "3f76779a27436989dc82d6251ca1519b9300a0e8b2bed01fc91e89beddd8c48d",
+    "vendored_sha256": "3f76779a27436989dc82d6251ca1519b9300a0e8b2bed01fc91e89beddd8c48d"
+  },
+  "_repo/interop-v0.4/second-kill/fixtures/k00_base.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/fixtures/k00_base.json",
+    "source_sha256": "b18b36cdd30db77dfc6e03066ea5ef651854439bd97ffce5ebd17b5c99992915",
+    "vendored_sha256": "b18b36cdd30db77dfc6e03066ea5ef651854439bd97ffce5ebd17b5c99992915"
+  },
+  "_repo/interop-v0.4/second-kill/fixtures/k00b_base_with_intent.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/fixtures/k00b_base_with_intent.json",
+    "source_sha256": "0060786bc2b833ac08d3f53972cd8dc6b9b675efee92da6116406be3c3927abf",
+    "vendored_sha256": "0060786bc2b833ac08d3f53972cd8dc6b9b675efee92da6116406be3c3927abf"
+  },
+  "_repo/interop-v0.4/second-kill/fixtures/k01_forged_second_receipt_set_aside.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/fixtures/k01_forged_second_receipt_set_aside.json",
+    "source_sha256": "25ed103a8b5b738ad0a3b50c6e63b4cfa2bcd18bfef973f406eaccd580c67c2b",
+    "vendored_sha256": "25ed103a8b5b738ad0a3b50c6e63b4cfa2bcd18bfef973f406eaccd580c67c2b"
+  },
+  "_repo/interop-v0.4/second-kill/fixtures/k02_intent_declared_after_not_after.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/fixtures/k02_intent_declared_after_not_after.json",
+    "source_sha256": "f0f03948d455da9300a183a21777b9352f6fcbe96ebbe741ab12b0990060b4e8",
+    "vendored_sha256": "f0f03948d455da9300a183a21777b9352f6fcbe96ebbe741ab12b0990060b4e8"
+  },
+  "_repo/interop-v0.4/second-kill/fixtures/k03_grant_ref_absent.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/fixtures/k03_grant_ref_absent.json",
+    "source_sha256": "1a790c01f63cf259f00829e73bcc5359165e489945daa0849a84f39f2daa6d42",
+    "vendored_sha256": "1a790c01f63cf259f00829e73bcc5359165e489945daa0849a84f39f2daa6d42"
+  },
+  "_repo/interop-v0.4/second-kill/fixtures/k04_receipt_grant_ref_upper_case.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/fixtures/k04_receipt_grant_ref_upper_case.json",
+    "source_sha256": "f08bf5d4fd68a846d2f7dcb90d8c4b0222361d47b2807fcb3de2320ae2a05bb5",
+    "vendored_sha256": "f08bf5d4fd68a846d2f7dcb90d8c4b0222361d47b2807fcb3de2320ae2a05bb5"
+  },
+  "_repo/interop-v0.4/second-kill/fixtures/k05_executed_at_31_september.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/fixtures/k05_executed_at_31_september.json",
+    "source_sha256": "a7f55515b439f4e9b3ad69acb54572cba43536ebfac4baf71fbcf15a8ca6b5df",
+    "vendored_sha256": "a7f55515b439f4e9b3ad69acb54572cba43536ebfac4baf71fbcf15a8ca6b5df"
+  },
+  "_repo/interop-v0.4/second-kill/fixtures/k06_not_before_31_september.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/fixtures/k06_not_before_31_september.json",
+    "source_sha256": "b3101337e4564f432d03c3e5e56f4f37ef4363bf63c517b8e0afb31522bef856",
+    "vendored_sha256": "b3101337e4564f432d03c3e5e56f4f37ef4363bf63c517b8e0afb31522bef856"
+  },
+  "_repo/interop-v0.4/second-kill/fixtures/k07_intent_from_unauthorized_provider.json": {
+    "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill/fixtures/k07_intent_from_unauthorized_provider.json",
+    "source_sha256": "4681cc6c26a40edf2bbf022bbdfc1b19c3e7ec7ccb18e4997f4f75eac1bf463a",
+    "vendored_sha256": "4681cc6c26a40edf2bbf022bbdfc1b19c3e7ec7ccb18e4997f4f75eac1bf463a"
+  },
   "_repo/interop-v0/expected.json": {
     "source": "workers/hs-ledger/nenrin/interop-v0/expected.json",
     "source_sha256": "0bf1c44dfaad81eaf0084014dabf10a89bc134c832cec2d2bafb0c2041d9d0c1",
