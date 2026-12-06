@@ -280,6 +280,15 @@ t("integrity: tools/x402_check_payment (the cases' copy, the corpus builder, the
 t("payment rows run through the board's adapter, which runs the checker offline on the recorded answers",
   all(r["cmd"][:3] == ["python3", "-I", "@board/adapters/check_payment_batch.py"] for r in pay_runs))
 t("the payment referee is one the board scores itself", "batch_payment_referee" in rb.BOARD_SCORED)
+_pay = {i["id"]: i for i in impls if any(r["parse"] == "batch_payment_referee" for r in i["runs"])}
+t("check-payment: the author's checker at the head of its default branch runs v1, and the v0 result stays with the row pinned to d860b8dc",
+  [r["corpus"] for r in _pay["babyblueviper1-invinoveritas-check-payment"]["runs"]] == ["check-payment-v1"]
+  and "pin" not in _pay["babyblueviper1-invinoveritas-check-payment"]
+  and _pay["babyblueviper1-invinoveritas-check-payment-d860b8d"]["pin"] == "d860b8dc0e539dc7c9a888e2600196a94804ad4c"
+  and [r["corpus"] for r in _pay["babyblueviper1-invinoveritas-check-payment-d860b8d"]["runs"]] == ["check-payment-v0"])
+t("check-payment: this project's reader runs v0 under --rules=v0 and v1 under its default rules",
+  {r["corpus"]: r["cmd"][3:-2] for r in _pay["hs-x402-check-payment-reader"]["runs"]}
+  == {"check-payment-v0": ["--checker", "reader.py", "--checker-arg", "--rules=v0"], "check-payment-v1": ["--checker", "reader.py"]})
 v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",

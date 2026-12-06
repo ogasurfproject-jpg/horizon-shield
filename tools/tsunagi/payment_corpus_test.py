@@ -1,9 +1,9 @@
 """Offline checks of payment_corpus.py, its adapter and the outside reader: python3 -I tools/tsunagi/payment_corpus_test.py
 
-No network and no checkout of the cases' author: the corpus is rebuilt from the pinned copy, the outside reader is run on
-every case through the adapter, the referee is given right answers and then answers broken one way at a time, the adapter
-is given a stand-in checker that prints each kind of line, and a copy of the reader with its trusted-key check removed
-must fail the untrusted-key case.
+No network and no checkout of the cases' author: both corpora (check-payment-v0 and -v1) are rebuilt from the pinned copy,
+the outside reader is run on every case through the adapter (v0 under --rules=v0, v1 under its default rules), the referee
+is given right answers and then answers broken one way at a time, the adapter is given each kind of line, and a copy of the
+reader with its trusted-key check removed must fail the untrusted-key case.
 """
 import copy
 import importlib.util
@@ -64,9 +64,9 @@ def main():
     theirs = {n: json.load(open(os.path.join(CP, "source", n, "expected.json"), encoding="utf-8")) for n in cases}
     check("the corpus's answers are the author's expected answers", all(cases[n] == (theirs[n]["settled"], theirs[n]["reviewed"]) for n in cases))
 
-    code, out, err = run_adapter(CP, batch, ["--checker", "reader.py"])
+    code, out, err = run_adapter(CP, batch, ["--checker", "reader.py", "--checker-arg", "--rules=v0"])
     s = pc.score(NAME, cases, out, 7)
-    check("the outside reader, through the adapter, reproduces 7 of 7", code == 0 and s["reproduced"] == 7, (code, err, s))
+    check("the outside reader, through the adapter, under --rules=v0, reproduces 7 of 7", code == 0 and s["reproduced"] == 7, (code, err, s))
 
     right = {k: {"settled": v[0], "reviewed": v[1]} for k, v in cases.items()}
     check("right answers score 7 of 7", pc.score(NAME, cases, right, 7)["reproduced"] == 7)
@@ -108,13 +108,56 @@ def main():
         check("the reader has the trusted-key check this test removes", txt.count(cut) == 1)
         open(os.path.join(t, "reader.py"), "w", encoding="utf-8").write(txt.replace(cut, "if False:"))
         shutil.copyfile(os.path.join(ROOT, "tools", "x402_receipt", "reader.py"), os.path.join(t, "x402_receipt_reader.py"))
-        code, out, err = run_adapter(t, batch, ["--checker", "reader.py"])
+        code, out, err = run_adapter(t, batch, ["--checker", "reader.py", "--checker-arg", "--rules=v0"])
         s = pc.score(NAME, cases, out, 7)
         bad = [k for k, v in s["per_vector"].items() if not v["ok"]]
         check("a reader without the trusted-key check fails exactly the untrusted-key case (negative control)",
               bad == ["refuse-untrusted-key"], (code, err, bad))
         code, out, err = run_adapter(t, batch, ["--checker", "reader.py", "--trusted-key", "814e8623ddd2da4f" + "0" * 48])
         check("the adapter passes --trusted-key through to the checker", code == 0 and isinstance(out, dict), err)
+
+    # ---- check-payment-v1: the same cases at b2f7257, where a verdict checked without bound args is UNSCOPED ----
+    V1 = "check-payment-v1"
+    c1, b1 = pc.load(V1)
+    diff = sorted(k for k in c1 if c1[k] != cases[k])
+    check("v1 holds the same seven cases with the same inputs, and only accept-variable-price-reviewed changes answer",
+          b1 == batch and diff == ["accept-variable-price-reviewed"] and c1[diff[0]] == ("VERIFIED", "UNSCOPED")
+          and cases[diff[0]] == ("VERIFIED", "VERIFIED"))
+    theirs1 = {n: json.load(open(os.path.join(CP, "source-b2f7257" if n == diff[0] else "source", n, "expected.json"), encoding="utf-8"))
+               for n in c1}
+    check("v1's answers are the author's expected answers at b2f7257", all(c1[n] == (theirs1[n]["settled"], theirs1[n]["reviewed"]) for n in c1))
+    C1 = pc.read_pinned(V1)
+    check("v1 names b2f7257 and pins every file it was built from, the two that changed included",
+          C1["source"]["commit"] == "b2f72579c396d9018ac7a8bc73105637df90a78c"
+          and C1["source"]["files"]["accept-variable-price-reviewed/expected.json"].startswith("579e5129")
+          and C1["source"]["files"]["cases.json"].startswith("f635c899") and len(C1["source"]["files"]) == len(C["source"]["files"]))
+    code, out, err = run_adapter(CP, b1, ["--checker", "reader.py"])
+    s = pc.score(V1, c1, out, 7)
+    check("the outside reader, through the adapter, under its default rules, reproduces v1 7 of 7",
+          code == 0 and s["reproduced"] == 7 and out[diff[0]]["reviewed"] == "UNSCOPED", (code, err, s))
+    code, out, err = run_adapter(CP, b1, ["--checker", "reader.py", "--checker-arg", "--rules=v0"])
+    s = pc.score(V1, c1, out, 7)
+    check("the same reader under --rules=v0 fails v1 on exactly the case the rule is about (the adapter passes the argument through)",
+          [k for k, v in s["per_vector"].items() if not v["ok"]] == [diff[0]], s)
+    code, out, err = run_adapter(CP, batch, ["--checker", "reader.py"])
+    s = pc.score(NAME, cases, out, 7)
+    check("and under its default rules it fails v0 on that case only, which v0 cannot even name (UNSCOPED is not a v0 word)",
+          [k for k, v in s["per_vector"].items() if not v["ok"]] == [diff[0]] and "outside" in s["per_vector"][diff[0]].get("problem", ""), s)
+    right1 = {k: {"settled": v[0], "reviewed": v[1]} for k, v in c1.items()}
+    check("right v1 answers score 7 of 7", pc.score(V1, c1, right1, 7)["reproduced"] == 7)
+    w = copy.deepcopy(right1)
+    w[diff[0]]["reviewed"] = "VERIFIED"
+    check("calling the unscoped verdict VERIFIED scores 6 on v1", pc.score(V1, c1, w, 7)["reproduced"] == 6)
+    check("the adapter reads UNSCOPED with exit 3", ad.answer(3, "SETTLED      VERIFIED\nREVIEWED     UNSCOPED\n   no bound args\n", "")
+          == {"settled": "VERIFIED", "reviewed": "UNSCOPED", "why": ["no bound args"]})
+    check("UNSCOPED with exit 0 is an error", "error" in ad.answer(0, "SETTLED      VERIFIED\nREVIEWED     UNSCOPED\n", ""))
+    case = os.path.join(CP, "source", diff[0])
+    p = subprocess.run([sys.executable, "-I", os.path.join(CP, "reader.py"), "--tx", open(os.path.join(case, "tx.txt")).read().strip(),
+                        "--replay", os.path.join(case, "rpc.json"), "--verdict", os.path.join(case, "verdict.json"), "--offline"],
+                       capture_output=True, text=True)
+    q = subprocess.run(p.args + ["--rules", "v0"], capture_output=True, text=True)
+    check("the reader exits 3 on an unscoped verdict, and 0 on the same verdict under --rules v0",
+          p.returncode == 3 and "REVIEWED     UNSCOPED" in p.stdout and q.returncode == 0 and "REVIEWED     VERIFIED" in q.stdout, (p.stdout, q.stdout))
 
     print("payment_corpus_test: %d of %d checks pass" % (COUNT[0] - len(FAILS), COUNT[0]))
     return 1 if FAILS else 0

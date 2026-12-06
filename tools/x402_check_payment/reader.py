@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""HORIZON SHIELD's reader of an EIP-3009 payment and the verdict that reviewed it (TSUNAGI corpus check-payment-v0).
+"""HORIZON SHIELD's reader of an EIP-3009 payment and the verdict that reviewed it (TSUNAGI corpora check-payment-v1, v0).
 
-    python3 -I reader.py --tx 0x... --replay rpc.json [--verdict verdict.json] [--args args.json] [--trusted-key HEX]... [--offline]
+    python3 -I reader.py --tx 0x... --replay rpc.json [--verdict verdict.json] [--args args.json] [--trusted-key HEX]...
+                         [--offline] [--rules v1|v0]
     python3 -I reader.py --selftest
 
 It answers the two questions of babyblueviper1/invinoveritas's examples/payment-receipt/check_payment.py, from the same
@@ -20,9 +21,13 @@ reading below was written from the case files, the README of the cases and the d
             not reject, the settlement block is not earlier than the verdict, the signer is the published invinoveritas
             verdict key or a --trusted-key, and, with --args, the bound args hash to the signed action_binding_args_hash
             and their payer, payee, amount, token, chain and validity window agree with the chain. INVALID otherwise.
+            Under the rules of v1 (the default; check_payment.py since 7d7acd8, b2f7257), a verdict that holds all of that
+            but is checked without --args is UNSCOPED: it came first, but nothing shows it was for these terms. Under
+            --rules v0 (the corpus check-payment-v0, taken at d860b8dc) the same verdict is VERIFIED.
 
-Exit: 0 settled and reviewed, 2 settled and not reviewed, 1 anything else, as check_payment.py. --offline is accepted and
-changes nothing: this reader never looks a verdict up, and with --replay it reads no network at all.
+Exit: 0 settled and reviewed, 3 settled and reviewed UNSCOPED, 2 settled and not reviewed, 1 anything else, as
+check_payment.py. --offline is accepted and changes nothing: this reader never looks a verdict up, and with --replay it
+reads no network at all.
 """
 import argparse
 import hashlib
@@ -36,7 +41,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 # The published invinoveritas verdict key, as pinned for the delivered-resource receipt (tools/x402_receipt/reader.py,
 # from keys/governance-pubkey.json of babyblueviper1/invinoveritas) and named by check_payment.py's docstring.
 PUBLISHED_KEY = "6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7"
-OUTCOMES = ("VERIFIED", "INVALID", "NOT REVIEWED", "UNVERIFIABLE")
+OUTCOMES = ("VERIFIED", "UNSCOPED", "INVALID", "NOT REVIEWED", "UNVERIFIABLE")
+RULES = ("v1", "v0")
 
 
 def _crypto():
@@ -130,8 +136,10 @@ def _event(d):
     return d
 
 
-def reviewed(p, verdict, args, trusted):
-    """(outcome, why). verdict: the parsed verdict file or None; args: the parsed bound args or None."""
+def reviewed(p, verdict, args, trusted, rules="v1"):
+    """(outcome, why). verdict: the parsed verdict file or None; args: the parsed bound args or None; rules: "v1" or "v0"."""
+    if rules not in RULES:
+        raise ValueError("rules must be one of %s" % ", ".join(RULES))
     if verdict is None:
         return "NOT REVIEWED", ["no verdict was presented for this payment's nonce"]
     ev = _event(verdict)
@@ -172,17 +180,21 @@ def reviewed(p, verdict, args, trusted):
             why.append("bound payer, payee, amount, token, chain and validity window agree with the chain and the signed args hash")
         if ev["pubkey"] != PUBLISHED_KEY and ev["pubkey"] not in trusted:
             return "INVALID", why + ["signed by %s..., which is not a trusted verdict key" % ev["pubkey"][:16]]
-        return "VERIFIED", why + ["signer %s..." % ev["pubkey"][:16]]
+        why.append("signer %s..." % ev["pubkey"][:16])
+        if args is None and rules == "v1":
+            return "UNSCOPED", why + ["no bound args: the verdict came first, but nothing here shows it was for this payment's "
+                                      "payer, payee and amount (it commits only to their hash)"]
+        return "VERIFIED", why
     except (KeyError, TypeError, ValueError, AttributeError) as e:
         return "INVALID", ["the verdict does not read: %s" % e]
 
 
-def read_case(replay, tx, verdict=None, args=None, trusted=()):
+def read_case(replay, tx, verdict=None, args=None, trusted=(), rules="v1"):
     """{"settled", "reviewed" (None when not settled), "why"}."""
     s, p, why = settled(replay, tx)
     if s != "VERIFIED":
         return {"settled": s, "reviewed": None, "why": why}
-    r, why2 = reviewed(p, verdict, args, set(trusted))
+    r, why2 = reviewed(p, verdict, args, set(trusted), rules)
     return {"settled": s, "reviewed": r, "why": why + why2}
 
 
@@ -205,6 +217,8 @@ def main(argv):
     ap.add_argument("--args")
     ap.add_argument("--trusted-key", action="append", default=[])
     ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--rules", choices=RULES, default="v1",
+                    help="v1 (default): a verdict checked without --args is UNSCOPED; v0: it is VERIFIED (check-payment-v0)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
@@ -214,7 +228,7 @@ def main(argv):
     replay = json.load(open(a.replay, encoding="utf-8"))
     verdict = json.load(open(a.verdict, encoding="utf-8")) if a.verdict else None
     args = json.load(open(a.args, encoding="utf-8")) if a.args else None
-    r = read_case(replay, a.tx, verdict, args, a.trusted_key)
+    r = read_case(replay, a.tx, verdict, args, a.trusted_key, a.rules)
     print("SETTLED      %s" % r["settled"])
     if r["reviewed"] is not None:
         print("REVIEWED     %s" % r["reviewed"])
@@ -222,6 +236,8 @@ def main(argv):
         print("             " + ln)
     if r["settled"] == "VERIFIED" and r["reviewed"] == "VERIFIED":
         return 0
+    if r["settled"] == "VERIFIED" and r["reviewed"] == "UNSCOPED":
+        return 3
     if r["settled"] == "VERIFIED" and r["reviewed"] == "NOT REVIEWED":
         return 2
     return 1
