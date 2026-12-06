@@ -43,6 +43,7 @@ CORPORA = {
     "nenrin-interop-v0.2-action-presence": "interop-v0.2/action-presence",
     "nenrin-interop-v0.3-survivors": "interop-v0.3/survivors",
     "nenrin-interop-v0.3-own-proto": "interop-v0.3/own-proto",
+    "nenrin-conformance-v0-pinned": "conformance-v0/pinned",
 }
 
 
