@@ -428,6 +428,8 @@ t("a2a card: the .NET SDK's own interop tests run beside the board's run, filter
   _dn_own.get("corpus") == S0 and _dn_own.get("total") == 11 and "--filter" in _dn_own.get("cmd", [])
   and _dn_own["cmd"][_dn_own["cmd"].index("-f") + 1] == "net10.0" and "--no-build" in _dn_own["cmd"]
   and _dn_own.get("setup", [])[:2] == ["dotnet", "build"])
+t("a2a card: both .NET builds keep warnings as warnings, so an analyzer rule a newer SDK adds cannot stop the measurement",
+  "-p:TreatWarningsAsErrors=false" in _dn_own.get("setup", []) and "-p:TreatWarningsAsErrors=false" in _dn_board.get("setup", []))
 t("a2a card: the .NET adapter is built from the board against the SDK's checkout, its output written into the checkout",
   _dn_board.get("setup", [])[:3] == ["dotnet", "build", "@board/adapters/a2a_dotnet_card/A2aDotnetCard.csproj"]
   and "-p:ImplDir=@impl" in _dn_board["setup"] and _dn_board["setup"][_dn_board["setup"].index("-o") + 1].startswith("@impl/")
