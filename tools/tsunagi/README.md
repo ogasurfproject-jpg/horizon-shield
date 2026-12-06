@@ -102,6 +102,22 @@ endorsement, and a red one is written down, never hidden.
   where it differs in principle from the reading the candidate's author is writing down (it treats every embedded
   resource as applicable, follows no reference, and lets two equal declarations of one identifier stand); none of the
   109 rows shows those differences.
+- **Refereed by the board, A2A Agent Card signatures** (`"parse": "a2a_card_readings"`, the groups of
+  `a2a-card-sign-v01` in `workers/a2a-card-sign/interop-matrix/vectors`). Your command reads every signed card of one
+  group and prints one JSON report, `{"results": [{"id": "<case>", "admitted": true}]}` for a run that declares one
+  reading, or `{"id": "<case>", "readings": {"<reading>": {"admitted": false}}}` for a run that declares several (the
+  row's `"readings"`: the readings of section 8.4.1 the group names, or `"*"` for a group whose verdicts do not depend on
+  the reading, s0-control). The board compares every verdict with this repository's copy of the group (each case's
+  `accept_under` and `reject_under`, the group pinned by sha256 in `run_board.py`), not with your copy or your own
+  comparison; your report's `passed` is kept as `implementation_says` and is not the result. Where the row names
+  `"upstream"`, the frozen copy of the vectors your run reads, each case file there and `testkey_jwks.json` must be
+  byte for byte this repository's. An admitted card's `canonical_sha256`, if you give one, must be one of the canonical
+  forms the case names. A case missing, answered twice or not in the group, and a verdict that is not `true` or
+  `false`, count against the run; an `error` is kept and is not a verdict. The first runs (2026-12-06) are the three
+  cells that were scored only by their implementations: Probity's s3 (unknown-retain) and s4 (both dual-name readings)
+  readers, whose output already had this shape, and the official A2A Python SDK on s0, through
+  `adapters/a2a_sdk_card.py` in the SDK's own environment on this repository's copy of the group. The self-reported runs
+  stay beside them.
 - **Self-reported** (`count_line`, `all_pass`, `approval_lines`, `json_results`, `pytest`). The board reads the count
   your command prints. Kept for implementations that registered that way; the board says so in the "scored by" column.
 - **Tonight's fresh bundles.** The adversary in `workers/hs-ledger/nenrin/conformance-v0` signs a new set of edge
