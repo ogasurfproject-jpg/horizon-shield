@@ -48,7 +48,8 @@ implementation prints one report with a verdict per case under each reading its 
 verdict with this repository's pinned copy of the group, checks the frozen copy the run reads (if the row names one)
 byte for byte, and checks an admitted card's canonical digest against the forms the case names. The official A2A Python
 SDK runs through adapters/a2a_sdk_card.py in its own environment; the official .NET SDK through adapters/a2a_dotnet_card,
-built inside the board's run against the SDK's checkout.
+built inside the board's run against the SDK's checkout; the JS SDK through adapters/a2a_js_card.mjs on the SDK's own
+build; the Go SDK through adapters/a2a_go_card, copied into the SDK's module and built there.
 
 Nightly differential: the adversary in conformance-v0 signs a fresh set of edge bundles every run (new keys, no
 frozen answer), every implementation that can take a batch reads them, and the board lists each bundle on which two
