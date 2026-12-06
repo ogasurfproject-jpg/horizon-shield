@@ -4,9 +4,11 @@ of a2a-card-sign-v01.
 
 The board runs it inside a checkout of a2aproject/a2a-python, in the environment `uv sync --all-extras` makes there:
 
-    uv run -q python -I <board>/adapters/a2a_sdk_card.py <group directory> <testkey_jwks.json>
+    uv run -q python -I <board>/adapters/a2a_sdk_card.py <group directory> <testkey_jwks.json> [resolver]
 
-For each case it reads the served card as the SDK's own interop test does (json_format.ParseDict into AgentCard), asks
+For each case it reads the served card as the SDK's own interop test does (json_format.ParseDict into AgentCard), or,
+with the word resolver, as the SDK's client reads a card it has fetched (a2a.client.card_resolver.parse_agent_card,
+which ignores fields AgentCard does not define and maps the 0.3 connection fields, on a copy of the card), asks
 the verifier that signing.create_signature_verifier makes (ES256, the key found by kid in the test key set, no jku
 fetched) for a verdict, and records the sha256 of the SDK's canonical form of the card. It prints one JSON report and
 decides nothing: admitted is true when the verifier returns, false when it raises a SignatureVerificationError (the
@@ -21,9 +23,9 @@ import os
 import sys
 
 
-def report(group, keys, parse, new_card, signing, jwk):
-    """The report for one group: parse is json_format.ParseDict, new_card AgentCard, signing the SDK's a2a.utils.signing
-    and jwk PyJWK."""
+def report(group, keys, parse, new_card, signing, jwk, parse_name="ParseDict"):
+    """The report for one group: parse is json_format.ParseDict (or the resolver's reader, under parse_name), new_card
+    AgentCard, signing the SDK's a2a.utils.signing and jwk PyJWK."""
 
     def provide(kid, jku):   # the test key set only; a jku is never fetched
         for k in keys:
@@ -42,7 +44,7 @@ def report(group, keys, parse, new_card, signing, jwk):
         try:
             card = parse(v["served_card"], new_card())
         except Exception as e:   # the SDK does not read the card at all: no verdict
-            r["error"] = "ParseDict: %s: %s" % (type(e).__name__, str(e)[:200])
+            r["error"] = "%s: %s: %s" % (parse_name, type(e).__name__, str(e)[:200])
             results.append(r)
             continue
         try:
@@ -59,11 +61,23 @@ def report(group, keys, parse, new_card, signing, jwk):
         except Exception as e:
             r["error"] = "verify: %s: %s" % (type(e).__name__, str(e)[:200])
         results.append(r)
-    return {"implementation": "a2a-sdk (a2aproject/a2a-python)", "group": os.path.basename(os.path.normpath(group)),
-            "results": results}
+    out = {"implementation": "a2a-sdk (a2aproject/a2a-python)", "group": os.path.basename(os.path.normpath(group)),
+           "results": results}
+    if parse_name != "ParseDict":
+        out["parse"] = parse_name
+    return out
 
 
-def main(group, jwks_path):
+def resolver_parse(parse_agent_card):
+    """The card reader for the word resolver: the SDK's own parse_agent_card on a deep copy, since it changes the dict it
+    is given (it pops the 0.3 fields it maps)."""
+    return lambda d, _card: parse_agent_card(json.loads(json.dumps(d)))
+
+
+def main(group, jwks_path, mode=None):
+    if mode not in (None, "resolver"):
+        sys.stderr.write("the third argument is the word resolver or nothing, not %r\n" % (mode,))
+        return 2
     from a2a.types import AgentCard
     from a2a.utils import signing
     from google.protobuf import json_format
@@ -71,9 +85,14 @@ def main(group, jwks_path):
 
     with open(jwks_path, encoding="utf-8") as fh:
         keys = json.load(fh)["keys"]
-    print(json.dumps(report(group, keys, json_format.ParseDict, AgentCard, signing, PyJWK), indent=1, sort_keys=True))
+    if mode == "resolver":
+        from a2a.client.card_resolver import parse_agent_card
+        rep = report(group, keys, resolver_parse(parse_agent_card), AgentCard, signing, PyJWK, "parse_agent_card")
+    else:
+        rep = report(group, keys, json_format.ParseDict, AgentCard, signing, PyJWK)
+    print(json.dumps(rep, indent=1, sort_keys=True))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1], sys.argv[2]))
+    sys.exit(main(*sys.argv[1:4]))

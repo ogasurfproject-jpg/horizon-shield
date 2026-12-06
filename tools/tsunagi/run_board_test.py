@@ -326,8 +326,11 @@ cf.run(t, ccases, cbatch, rb.score_canonical)
 # ---- A2A Agent Card signatures refereed by the board (2026-12-06: Probity's s3 and s4 readers, the official Python SDK on s0) ----
 import copy, types
 S0, S3, S4 = "a2a-card-sign-v01/s0-control", "a2a-card-sign-v01/s3-unknown-fields (unknown-retain)", "a2a-card-sign-v01/s4-dual-name"
+S3N = "a2a-card-sign-v01/s3-unknown-fields"   # the same group under a name that holds no reading (2026-12-07, the official SDKs)
 c0, k0 = rb.load_a2a_card_corpus(S0)
 c3, k3 = rb.load_a2a_card_corpus(S3)
+t("a2a card: the s3 group's name without a reading is the same directory and the same pin",
+  rb.A2A_CARD_CORPORA[S3N] == rb.A2A_CARD_CORPORA[S3] and rb.load_a2a_card_corpus(S3N) == (c3, k3))
 c4, k4 = rb.load_a2a_card_corpus(S4)
 t("a2a card: the three groups load from this repository's pinned copy (5, 13 and 5 cases) with the one test key",
   (len(c0), len(c3), len(c4)) == (5, 13, 5) and k0 == k3 == k4)
@@ -418,9 +421,12 @@ bad = a2a_right(c0, R0); bad["results"][4] = {"id": "S0-REJECT-005", "error": "v
 r = rb.score_a2a_card(c0, k0, bad, R0, None, 5)
 t("a2a card: an error is kept and is not a refusal", r["reproduced"] == 4 and r["per_vector"]["S0-REJECT-005"]["problem"].startswith("error: verify"))
 a2a_runs = [(i, r) for i in impls for r in i["runs"] if r["parse"] == "a2a_card_readings"]
-t("a2a card: the runs the board scores itself are the four official SDKs that verify signatures on s0, and Probity on s3 and s4",
+t("a2a card: the runs the board scores itself are the four official SDKs that verify signatures on s0, three of them on s3"
+  " (JS stays on s0), and Probity on s3 and s4",
   sorted((i["id"], r["corpus"]) for i, r in a2a_runs) == sorted([("a2aproject-a2a-python", S0), ("a2aproject-a2a-dotnet", S0),
                                                                   ("a2aproject-a2a-js", S0), ("a2aproject-a2a-go", S0),
+                                                                  ("a2aproject-a2a-python", S3N), ("a2aproject-a2a-dotnet", S3N),
+                                                                  ("a2aproject-a2a-go", S3N),
                                                                   ("probity-a2a-card-readers", S3), ("probity-a2a-card-readers", S4)]))
 _G = "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/"
 _js = [r for i in impls if i["id"] == "a2aproject-a2a-js" for r in i["runs"]]
@@ -429,17 +435,29 @@ t("a2a card: the JS SDK is built in its own checkout and its verifier runs throu
   len(_js) == 1 and _js[0]["parse"] == "a2a_card_readings" and _js[0]["readings"] == ["*"] and _js[0]["total"] == 5
   and _js[0]["cmd"] == ["node", "@board/adapters/a2a_js_card.mjs", "@impl", _G + "s0-control", _G + "testkey_jwks.json"]
   and "['npm', 'ci', '--no-audit', '--no-fund'], ['npm', 'run', 'build']" in _js[0]["setup"][4])
+_go0 = [r for r in _go if r["corpus"] == S0]
+_go3 = [r for r in _go if r["corpus"] == S3N]
 t("a2a card: the Go SDK's verifier is built from the board's adapter inside the SDK's own module and runs on this repository's copy of s0",
-  len(_go) == 1 and _go[0]["parse"] == "a2a_card_readings" and _go[0]["readings"] == ["*"] and _go[0]["total"] == 5
-  and _go[0]["cmd"] == ["@impl/.tsunagi/a2a_go_card", _G + "s0-control", _G + "testkey_jwks.json"]
-  and _go[0]["setup"][-1] == "@board/adapters/a2a_go_card/main.go" and "'go', 'build'" in _go[0]["setup"][4])
+  len(_go) == 2 and len(_go0) == 1 and _go0[0]["parse"] == "a2a_card_readings" and _go0[0]["readings"] == ["*"] and _go0[0]["total"] == 5
+  and _go0[0]["cmd"] == ["@impl/.tsunagi/a2a_go_card", _G + "s0-control", _G + "testkey_jwks.json"]
+  and _go0[0]["setup"][-1] == "@board/adapters/a2a_go_card/main.go" and "'go', 'build'" in _go0[0]["setup"][4])
+t("a2a card: the same Go build runs on s3 as served, so a field AgentCard does not define stays in what is checked: unknown-retain",
+  len(_go3) == 1 and _go3[0]["parse"] == "a2a_card_readings" and _go3[0]["readings"] == ["unknown-retain"] and _go3[0]["total"] == 13
+  and _go3[0]["cmd"] == ["@impl/.tsunagi/a2a_go_card", _G + "s3-unknown-fields", _G + "testkey_jwks.json"]
+  and _go3[0]["setup"] == _go0[0]["setup"])
 _gosrc = open(os.path.join(rb.HERE, "adapters", "a2a_go_card", "main.go"), encoding="utf-8").read()
 t("a2a go adapter: Verify once per signature on the bytes as served, the test key set only, no network, errors kept apart from verdicts",
   "verifier.Verify(context.Background(), v.ServedCard, &card.Signatures[i])" in _gosrc and "a2acrypto.KeyResolverFunc" in _gosrc
   and "net/http" not in _gosrc and 'r.Error = "signatures: "' in _gosrc and "r.Admitted = &admitted" in _gosrc)
 _dn = [i for i in impls if i["id"] == "a2aproject-a2a-dotnet"]
-_dn_runs = {r["parse"]: r for r in (_dn[0]["runs"] if _dn else [])}
-_dn_board, _dn_own = _dn_runs.get("a2a_card_readings", {}), _dn_runs.get("dotnet_test", {})
+_dn_runs = {(r["parse"], r["corpus"]): r for r in (_dn[0]["runs"] if _dn else [])}
+_dn_board, _dn_own = _dn_runs.get(("a2a_card_readings", S0), {}), _dn_runs.get(("dotnet_test", S0), {})
+_dn_s3 = _dn_runs.get(("a2a_card_readings", S3N), {})
+t("a2a card: the .NET rows are the SDK's own tests and the board's adapter on s0, and the same adapter on s3 as served: unknown-retain",
+  sorted(_dn_runs) == sorted([("dotnet_test", S0), ("a2a_card_readings", S0), ("a2a_card_readings", S3N)])
+  and _dn_s3.get("setup") == _dn_board.get("setup") and _dn_s3.get("cmd", [])[:2] == _dn_board.get("cmd", [])[:2]
+  and _dn_s3.get("cmd", [])[2:] == [_G + "s3-unknown-fields", _G + "testkey_jwks.json"]
+  and _dn_s3.get("readings") == ["unknown-retain"] and _dn_s3.get("total") == 13)
 t("a2a card: the .NET SDK's own interop tests run beside the board's run, filtered to them, on one framework, 11 of 11",
   _dn_own.get("corpus") == S0 and _dn_own.get("total") == 11 and "--filter" in _dn_own.get("cmd", [])
   and _dn_own["cmd"][_dn_own["cmd"].index("-f") + 1] == "net10.0" and "--no-build" in _dn_own["cmd"]
@@ -470,10 +488,14 @@ t("a2a card: every such run names a pinned group, counts all of its cases, and d
   all(r["corpus"] in rb.A2A_CARD_CORPORA and r["total"] == len(rb.load_a2a_card_corpus(r["corpus"])[0])
       and r["readings"] and all(rb.a2a_card_want(c, rd) for c in rb.load_a2a_card_corpus(r["corpus"])[0].values() for rd in r["readings"])
       for i, r in a2a_runs))
-t("a2a card: the SDK runs through the board's adapter in its own environment, on this repository's copy of s0",
-  [r["cmd"][:6] for i, r in a2a_runs if i["id"] == "a2aproject-a2a-python"] == [["uv", "run", "-q", "python", "-I", "@board/adapters/a2a_sdk_card.py"]]
-  and all(x.startswith("@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/") for i, r in a2a_runs
-          if i["id"] == "a2aproject-a2a-python" for x in r["cmd"][6:]))
+_py = {r["corpus"]: r for i, r in a2a_runs if i["id"] == "a2aproject-a2a-python"}
+t("a2a card: the Python SDK runs through the board's adapter in its own environment, on this repository's copy of s0, and on s3"
+  " read the way its client reads a card it has fetched: unknown-exclude",
+  sorted(_py) == sorted([S0, S3N])
+  and all(r["cmd"][:6] == ["uv", "run", "-q", "python", "-I", "@board/adapters/a2a_sdk_card.py"] for r in _py.values())
+  and _py[S0]["cmd"][6:] == [_G + "s0-control", _G + "testkey_jwks.json"] and _py[S0]["readings"] == ["*"]
+  and _py[S3N]["cmd"][6:] == [_G + "s3-unknown-fields", _G + "testkey_jwks.json", "resolver"]
+  and _py[S3N]["readings"] == ["unknown-exclude"] and _py[S3N]["total"] == 13 and _py[S3N]["setup"] == _py[S0]["setup"])
 t("a2a card: Probity's runs name the frozen copy the board checks byte for byte",
   all(r.get("upstream", "").startswith(r["cwd"] + "/") for i, r in a2a_runs if i["id"] == "probity-a2a-card-readers"))
 t("a2a card: the referee is one the board scores itself", "a2a_card_readings" in rb.BOARD_SCORED)
@@ -531,7 +553,25 @@ def _bad_parse(d, card):
 rep = ad.report(os.path.join(rb.A2A_CARD_DIR, "s0-control"), _keys, _bad_parse, dict, _signing, lambda k: k)
 t("a2a sdk adapter: a card the SDK cannot read is an error, not a verdict",
   all("admitted" not in x and x["error"].startswith("ParseDict: ValueError") for x in rep["results"])
-  and rb.score_a2a_card(c0, k0, rep, R0, None, 5)["reproduced"] == 0)
+  and rb.score_a2a_card(c0, k0, rep, R0, None, 5)["reproduced"] == 0 and "parse" not in rep)
+_handed = []
+def _fake_parse_agent_card(d):   # like the SDK's reader, it changes the dict it is given
+    _handed.append(d)
+    d.pop("description", None)
+    return d
+_src = json.loads(c3["S3-001"]["raw"])["served_card"]
+_before = json.dumps(_src, sort_keys=True)
+_out = ad.resolver_parse(_fake_parse_agent_card)(_src, None)
+t("a2a sdk adapter: the word resolver reads each card with the SDK's parse_agent_card on a copy, so the case is not changed",
+  json.dumps(_src, sort_keys=True) == _before and _handed and _handed[0] is not _src and _out is _handed[0])
+def _bad_resolve(d, card):
+    raise ValueError("not a card")
+rep = ad.report(os.path.join(rb.A2A_CARD_DIR, "s3-unknown-fields"), _keys, _bad_resolve, dict, _signing, lambda k: k, "parse_agent_card")
+t("a2a sdk adapter: under the resolver a card it cannot read is an error named by that reader, and the report names the reader",
+  len(rep["results"]) == 13 and all("admitted" not in x and x["error"].startswith("parse_agent_card: ValueError") for x in rep["results"])
+  and rep.get("parse") == "parse_agent_card")
+t("a2a sdk adapter: a third argument other than the word resolver stops before the SDK is imported",
+  ad.main("no-group", "no-key", "served") == 2)
 t("a2a sdk adapter: the SDK is imported only when the board runs it", "a2a" not in sys.modules)
 
 # The JS SDK's adapter, run with Node on a stand-in SDK written here (none of the SDK's code runs). The stand-in logs
