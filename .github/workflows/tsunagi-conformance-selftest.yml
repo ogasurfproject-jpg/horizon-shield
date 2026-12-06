@@ -1,6 +1,6 @@
 # The reusable workflow tsunagi-conformance.yml, called the way another repository would call it, on this repository's
-# own readers: the ERC-8404 canonical JSON reader, the NENRIN reference verifier in JavaScript and the x402 receipt
-# reader (through the board's adapter). All must pass. The
+# own readers: the ERC-8404 canonical JSON reader, the NENRIN reference verifier in JavaScript, the x402 receipt
+# reader and the EIP-3009 payment reader (both through the board's adapters). All must pass. The
 # offline checks of ci_run.py (tools/tsunagi/ci_run_test.py, run by tsunagi-preview) cover the runs that must fail.
 name: tsunagi-conformance-selftest
 
@@ -59,6 +59,33 @@ jobs:
         run: |
           echo "x402: passed=$X_PASSED $X_REPRODUCED/$X_OF board $X_BOARD"
           [ "$X_PASSED" = true ] && [ "$X_REPRODUCED" = 14 ] && [ "$X_OF" = 14 ] && [ "${#X_BOARD}" = 64 ]
+
+  # A payment checker with check_payment.py's command line, through the board's adapter named with {board}: this
+  # repository's outside reader of an EIP-3009 payment and its verdict, the way babyblueviper1/invinoveritas would run
+  # check_payment.py, offline on the recorded RPC answers of each case.
+  payment:
+    uses: ./.github/workflows/tsunagi-conformance.yml
+    with:
+      corpus: check-payment-v0
+      command: python3 -I {board}/adapters/check_payment_batch.py --checker reader.py {in} {out}
+      working-directory: tools/x402_check_payment
+      sparse-checkout: |
+        /tools/x402_check_payment/
+        /tools/x402_receipt/reader.py
+
+  payment-passed:
+    needs: [payment]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The outputs say what the job did
+        env:
+          P_PASSED: ${{ needs.payment.outputs.passed }}
+          P_REPRODUCED: ${{ needs.payment.outputs.reproduced }}
+          P_OF: ${{ needs.payment.outputs.of }}
+          P_BOARD: ${{ needs.payment.outputs.board-sha256 }}
+        run: |
+          echo "payment: passed=$P_PASSED $P_REPRODUCED/$P_OF board $P_BOARD"
+          [ "$P_PASSED" = true ] && [ "$P_REPRODUCED" = 7 ] && [ "$P_OF" = 7 ] && [ "${#P_BOARD}" = 64 ]
 
   both-passed:
     needs: [erc8404, nenrin]

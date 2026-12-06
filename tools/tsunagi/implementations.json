@@ -1524,6 +1524,56 @@
           "total": 14
         }
       ]
+    },
+    {
+      "id": "hs-x402-check-payment-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's outside reader of an EIP-3009 payment and the verdict that reviewed it (tools/x402_check_payment/reader.py, Python standard library only; the hashes, RFC 8785, NIP-01 and BIP-340 are tools/x402_receipt/reader.py's, the two event topics are computed from their signatures). Its answers are the corpus's, and the build checks them against the cases' author's own expected answers, so this row checks the reader and the adapter against the pinned corpus; it is not an independent implementation of the corpus.",
+      "written_from": "the seven cases, their README and the docstring of check_payment.py (babyblueviper1/invinoveritas d860b8dc); it shares no code with the author's check_payment.py",
+      "runs": [
+        {
+          "corpus": "check-payment-v0",
+          "cwd": "@hs/tools/x402_check_payment",
+          "cmd": [
+            "python3",
+            "-I",
+            "@board/adapters/check_payment_batch.py",
+            "--checker",
+            "reader.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_payment_referee",
+          "total": 7
+        }
+      ]
+    },
+    {
+      "id": "babyblueviper1-invinoveritas-check-payment",
+      "ours": false,
+      "author": "babyblueviper1",
+      "repo": "https://github.com/babyblueviper1/invinoveritas.git",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "The author's checker of any EIP-3009 payment (examples/payment-receipt/check_payment.py, standard library and bip340.py), run offline on the recorded RPC answers of each case (--replay, --offline), never against a live node. The board's adapter (tools/tsunagi/adapters/check_payment_batch.py) puts the case's inputs in a temporary directory and runs check_payment.py from where it is: its SETTLED and REVIEWED lines are the answer. The answers are those of an outside reader the author does not maintain (tools/x402_check_payment/reader.py), and agree with the author's expected.json for each case. A live-RPC reading, if scored, is a separate row, so a node outage never reads as a disagreement. A green cell says this code, at this commit, gave both answers on every case; not that it reached them for the same reason.",
+      "runs": [
+        {
+          "corpus": "check-payment-v0",
+          "cwd": "@impl/examples/payment-receipt",
+          "cmd": [
+            "python3",
+            "-I",
+            "@board/adapters/check_payment_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_payment_referee",
+          "total": 7
+        }
+      ]
     }
   ],
   "pairs": [
@@ -1693,6 +1743,13 @@
       "b": "babyblueviper1-invinoveritas-receipt-check",
       "scored_by": "board",
       "what": "the outside reader whose answers the corpus pins, and the receipt author's own checker, case by case"
+    },
+    {
+      "corpus": "check-payment-v0",
+      "a": "hs-x402-check-payment-reader",
+      "b": "babyblueviper1-invinoveritas-check-payment",
+      "scored_by": "board",
+      "what": "the outside reader whose answers the corpus pins, and the cases' author's own checker, case by case"
     },
     {
       "corpus": "erc8404-v4-lab-v0",

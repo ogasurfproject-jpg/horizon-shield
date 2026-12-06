@@ -28,6 +28,13 @@ of babyblueviper1/invinoveritas as recorded and copies of it changed one way eac
 the implementation answers accepted or refused (@out), and the board compares every answer with the corpus pinned in
 expected/, whose answers are an outside reader's (tools/x402_receipt), not the receipt author's (receipt_corpus.py).
 
+Payments (parse "batch_payment_referee"): check-payment-v0, seven EIP-3009 payments on Base from babyblueviper1/invinoveritas,
+each with every RPC answer a checker reads for it as recorded and, where the case has them, the verdict that reviewed it
+and the buyer's bound args. The board writes each case's inputs (@in), the implementation answers settled and reviewed
+(@out), and the board compares both with the corpus pinned in expected/, whose answers are an outside reader's
+(tools/x402_check_payment) and agree with the cases' author's own (payment_corpus.py). A checker with check_payment.py's
+command line runs through adapters/check_payment_batch.py, offline, on the recorded answers only.
+
 The ERC-8404 V4 lab (parse "batch_v4lab_referee"): erc8404-v4-lab-v0, the lab's own 109 controls and the report bytes,
 result bytes and stage trace its matrix expects for each, copied from the zip the lab's author publishes (pinned by its
 sha256) into expected/. The board writes the rows as the lab's replay hands them to its models (@in), the implementation
@@ -72,7 +79,8 @@ KEEP_REPORTS = None   # --keep-reports DIR: write each crosswalk comparison repo
 GUARDED = [os.path.join(NENRIN, d) for d in ("interop-v0", "interop-v0.1", "interop-v0.2", "interop-v0.3", "conformance-v0", "sdk", "sdk-python/src",
                                              "musubi-v0", "trace-intake-v0", "trace-bind-v0", "trace-span-v0", "trace-pin-v0",
                                              "vate-s3-v0")] + [HERE, os.path.join(ROOT, "tools", "erc8404"),
-                                                               os.path.join(ROOT, "tools", "x402_receipt")]
+                                                               os.path.join(ROOT, "tools", "x402_receipt"),
+                                                               os.path.join(ROOT, "tools", "x402_check_payment")]
 
 # The a2a-approval-v2 vectors (babyblueviper1, settle v1.10's approver), refereed by the board from this repository's pinned copy,
 # not from the author's repository: an implementation cannot change the answers it is scored against (2026-10-09, #34).
@@ -382,6 +390,18 @@ def _receipt():
 RECEIPT = _receipt()
 
 
+def _payment():
+    """payment_corpus.py beside this file: payment corpora, pinned here and refereed by the board (parse
+    "batch_payment_referee"). Loaded by path like the referee, before any outside code runs."""
+    spec = importlib.util.spec_from_file_location("tsunagi_payment_corpus", os.path.join(HERE, "payment_corpus.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+PAYMENT = _payment()
+
+
 def _v4lab():
     """v4lab_corpus.py beside this file: the ERC-8404 V4 lab's controls, pinned here and refereed by the board (parse
     "batch_v4lab_referee"). Loaded by path like the referee, before any outside code runs."""
@@ -547,6 +567,7 @@ def run_board(spec, ext_dir, local=None):
     canon = {n: load_canonical_corpus(n) for n in CANONICAL_CORPORA}
     yoriai = {n: YORIAI.load(n) for n in YORIAI.CORPORA}
     receipt = {n: RECEIPT.load(n) for n in RECEIPT.CORPORA}
+    payment = {n: PAYMENT.load(n) for n in PAYMENT.CORPORA}
     v4lab = {n: V4LAB.load(n) for n in V4LAB.CORPORA}
     snap = snapshot()
     for impl in spec["implementations"]:
@@ -617,7 +638,7 @@ def run_board(spec, ext_dir, local=None):
                 rows.append(row)
                 continue
             if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee",
-                                "batch_receipt_referee", "batch_v4lab_referee"):
+                                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee"):
                 if run["parse"] == "batch_referee":
                     cases, _ = corpora[run["corpus"]]
                     code, result, secs, tail = run_batch(batch_texts[run["corpus"]], run["cmd"], cwd, env, impl_dir, vectors)
@@ -632,6 +653,9 @@ def run_board(spec, ext_dir, local=None):
                     elif run["parse"] == "batch_receipt_referee":
                         cases, batch = receipt[run["corpus"]]
                         score = lambda c, r, t, name=run["corpus"]: RECEIPT.score(name, c, r, t)  # noqa: E731
+                    elif run["parse"] == "batch_payment_referee":
+                        cases, batch = payment[run["corpus"]]
+                        score = lambda c, r, t, name=run["corpus"]: PAYMENT.score(name, c, r, t)  # noqa: E731
                     elif run["parse"] == "batch_v4lab_referee":
                         cases, batch = v4lab[run["corpus"]]
                         score = lambda c, r, t, name=run["corpus"]: V4LAB.score(name, c, r, t)  # noqa: E731
@@ -743,7 +767,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
 
 
 BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee",
-                "batch_receipt_referee", "batch_v4lab_referee")
+                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee")
 
 
 def cell_key(r):

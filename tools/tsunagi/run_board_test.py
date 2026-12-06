@@ -272,6 +272,14 @@ t("integrity: tools/x402_receipt (the receipt's copy, the corpus builder, the re
   os.path.join(rb.ROOT, "tools", "x402_receipt", "source", "receipt.json") in rb.snapshot())
 t("receipt rows run through the board's adapter, which runs the checker offline in a copy of its directory",
   all(r["cmd"][:3] == ["python3", "-I", "@board/adapters/receipt_dir_batch.py"] for r in rcpt_runs))
+pay_runs = [r for i in impls for r in i["runs"] if r["parse"] == "batch_payment_referee"]
+t("every payment-refereed run names a pinned corpus and counts all of its cases",
+  pay_runs and all(r["corpus"] in rb.PAYMENT.CORPORA and r["total"] == len(rb.PAYMENT.load(r["corpus"])[0]) for r in pay_runs))
+t("integrity: tools/x402_check_payment (the cases' copy, the corpus builder, the reader) is guarded like the corpora",
+  os.path.join(rb.ROOT, "tools", "x402_check_payment", "source", "cases.json") in rb.snapshot())
+t("payment rows run through the board's adapter, which runs the checker offline on the recorded answers",
+  all(r["cmd"][:3] == ["python3", "-I", "@board/adapters/check_payment_batch.py"] for r in pay_runs))
+t("the payment referee is one the board scores itself", "batch_payment_referee" in rb.BOARD_SCORED)
 v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",
