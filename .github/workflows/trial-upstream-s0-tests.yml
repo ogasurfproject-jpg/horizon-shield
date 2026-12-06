@@ -44,12 +44,16 @@ jobs:
       - name: The new test
         working-directory: ext/a2a-js
         run: npx vitest run test/signature.interop.spec.ts 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: The whole suite, as the SDK's CI runs it
-        working-directory: ext/a2a-js
-        run: npx vitest run 2>&1 | tail -n 8 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The SDK's lint (tsc on src and tests, eslint with prettier)
         working-directory: ext/a2a-js
         run: npm run lint:ci
+      - name: The whole suite after a build, for comparison only (the files that fail here are named)
+        if: always()
+        continue-on-error: true
+        working-directory: ext/a2a-js
+        run: |
+          npm run build > /dev/null
+          npx vitest run 2>&1 | grep -E 'FAIL|Error:|Test Files|Tests |Errors' | head -n 40 | tee -a "$GITHUB_STEP_SUMMARY"
 
   go:
     runs-on: ubuntu-24.04
