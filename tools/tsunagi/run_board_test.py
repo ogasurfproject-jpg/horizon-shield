@@ -301,6 +301,171 @@ r = rb.score_canonical(ccases, result, 38)
 t("canonical: this project's reader, run through its adapter as the board runs it, reproduces 38/38", code == 0 and r["reproduced"] == 38)
 cf.run(t, ccases, cbatch, rb.score_canonical)
 
+# ---- A2A Agent Card signatures refereed by the board (2026-12-06: Probity's s3 and s4 readers, the official Python SDK on s0) ----
+import copy, types
+S0, S3, S4 = "a2a-card-sign-v01/s0-control", "a2a-card-sign-v01/s3-unknown-fields (unknown-retain)", "a2a-card-sign-v01/s4-dual-name"
+c0, k0 = rb.load_a2a_card_corpus(S0)
+c3, k3 = rb.load_a2a_card_corpus(S3)
+c4, k4 = rb.load_a2a_card_corpus(S4)
+t("a2a card: the three groups load from this repository's pinned copy (5, 13 and 5 cases) with the one test key",
+  (len(c0), len(c3), len(c4)) == (5, 13, 5) and k0 == k3 == k4)
+saved = rb.A2A_CARD_CORPORA[S3]
+rb.A2A_CARD_CORPORA[S3] = (saved[0], "0" * 64)
+try:
+    rb.load_a2a_card_corpus(S3); t("a2a card: a changed pin is refused", False)
+except ValueError:
+    t("a2a card: a changed pin is refused", True)
+rb.A2A_CARD_CORPORA[S3] = saved
+def a2a_right(cases, readings):
+    """A report as a reader that gets every case right would print it: Probity's shapes, and the SDK adapter's for "*"."""
+    res = []
+    for cid, c in sorted(cases.items()):
+        vs = {rd: rb.a2a_card_want(c, rd) == "admitted" for rd in readings}
+        r = {"id": cid, "canonical_sha256": c["forms"][0], "matches": True}
+        if len(readings) == 1:
+            r["admitted"] = vs[readings[0]]
+        else:
+            r["readings"] = {rd: {"admitted": a, "refusal": None} for rd, a in vs.items()}
+        res.append(r)
+    return {"passed": True, "results": res}
+R3, R4, R0 = ["unknown-retain"], ["dual-name-tolerate", "dual-name-refuse"], ["*"]
+with tempfile.TemporaryDirectory(prefix="tsunagi-a2a-test-") as td:
+    up = os.path.join(td, "upstream"); os.makedirs(up)
+    for c in c3.values():
+        open(os.path.join(up, c["file"]), "wb").write(c["raw"])
+    open(os.path.join(up, rb.A2A_CARD_KEY), "wb").write(k3)
+    r = rb.score_a2a_card(c3, k3, a2a_right(c3, R3), R3, up, 13)
+    t("a2a card: every s3 verdict right under unknown-retain, the copy byte for byte ours, is 13/13 scored by the board",
+      r["passed"] and r["reproduced"] == 13 and r["scored_by"] == "board" and r["per_vector"]["S3-002"]["result"] == "refused")
+    bad = a2a_right(c3, R3); bad["results"][1]["admitted"] = not bad["results"][1]["admitted"]
+    r = rb.score_a2a_card(c3, k3, bad, R3, up, 13)
+    t("a2a card: one verdict turned over fails that case and the cell", not r["passed"] and r["reproduced"] == 12)
+    bad = a2a_right(c3, R3)
+    for x in bad["results"]:
+        x["matches"] = False
+    bad["passed"] = False
+    r = rb.score_a2a_card(c3, k3, bad, R3, up, 13)
+    t("a2a card: the reader's own comparison and pass are not read, only kept", r["passed"] and r["implementation_says"] is False)
+    open(os.path.join(up, "S3-005.json"), "wb").write(c3["S3-005"]["raw"] + b"\n")
+    r = rb.score_a2a_card(c3, k3, a2a_right(c3, R3), R3, up, 13)
+    t("a2a card: a frozen copy that is not byte for byte ours fails that case",
+      not r["passed"] and r["per_vector"]["S3-005"]["findings"]["bytes"]["result"] == "different bytes" and r["reproduced"] == 12)
+    open(os.path.join(up, "S3-005.json"), "wb").write(c3["S3-005"]["raw"])
+    open(os.path.join(up, rb.A2A_CARD_KEY), "wb").write(k3 + b" ")
+    r = rb.score_a2a_card(c3, k3, a2a_right(c3, R3), R3, up, 13)
+    t("a2a card: another test key in the copy is not a pass", not r["passed"] and "test key" in r["problem"])
+    open(os.path.join(up, rb.A2A_CARD_KEY), "wb").write(k3)
+    bad = a2a_right(c3, R3); bad["results"].append({"id": "S3-999", "admitted": True})
+    t("a2a card: a case not in our copy is not a pass", not rb.score_a2a_card(c3, k3, bad, R3, up, 13)["passed"])
+    bad = a2a_right(c3, R3); bad["results"].append(dict(bad["results"][0]))
+    t("a2a card: a case answered twice is not a pass", "twice" in rb.score_a2a_card(c3, k3, bad, R3, up, 13)["problem"])
+    bad = a2a_right(c3, R3); del bad["results"][0]
+    r = rb.score_a2a_card(c3, k3, bad, R3, up, 13)
+    t("a2a card: a case missing from the report is not reproduced", r["reproduced"] == 12 and r["per_vector"]["S3-001"]["result"] == "not in the report")
+    bad = a2a_right(c3, R3); bad["results"][0]["canonical_sha256"] = "0" * 64
+    r = rb.score_a2a_card(c3, k3, bad, R3, up, 13)
+    t("a2a card: an admitted card whose canonical digest is none of the case's forms fails",
+      r["reproduced"] == 12 and r["per_vector"]["S3-001"]["findings"]["canonical"]["ok"] is False)
+    bad = a2a_right(c3, R3); bad["results"][1]["canonical_sha256"] = "0" * 64
+    t("a2a card: a refused card's digest is not checked (the reading's form is not a form the case names)",
+      rb.score_a2a_card(c3, k3, bad, R3, up, 13)["passed"])
+    bad = a2a_right(c3, R3); bad["results"][0]["admitted"] = "yes"
+    t("a2a card: a verdict that is not true or false is no verdict", rb.score_a2a_card(c3, k3, bad, R3, up, 13)["reproduced"] == 12)
+    t("a2a card: no report is 0 and says so",
+      rb.score_a2a_card(c3, k3, None, R3, up, 13)["reproduced"] == 0 and "no readable" in rb.score_a2a_card(c3, k3, None, R3, up, 13)["problem"])
+    t("a2a card: the S3-D-012 card with two signatures is admitted under retain on either signature's form",
+      len(c3["S3-D-012"]["forms"]) >= 2 and rb.a2a_card_want(c3["S3-D-012"], "unknown-retain") == "admitted")
+r = rb.score_a2a_card(c4, k4, a2a_right(c4, R4), R4, None, 5)
+t("a2a card: s4 under both readings is 5/5, each case's two verdicts in one result",
+  r["passed"] and r["per_vector"]["S4-001"]["result"] == "dual-name-tolerate:admitted dual-name-refuse:refused"
+  and r["per_vector"]["S4-004"]["want"] == "dual-name-tolerate:admitted dual-name-refuse:admitted")
+bad = a2a_right(c4, R4); bad["results"][0]["readings"]["dual-name-refuse"]["admitted"] = True
+t("a2a card: one of the two readings wrong fails the case", rb.score_a2a_card(c4, k4, bad, R4, None, 5)["reproduced"] == 4)
+bad = a2a_right(c4, R4); del bad["results"][0]["readings"]["dual-name-refuse"]
+t("a2a card: a reading the run declares and the report leaves out is no verdict", rb.score_a2a_card(c4, k4, bad, R4, None, 5)["reproduced"] == 4)
+bad = a2a_right(c4, R4)
+for x in bad["results"]:
+    x["admitted"] = x.pop("readings")["dual-name-tolerate"]["admitted"]
+t("a2a card: with two readings declared, one top-level verdict is not read as both", rb.score_a2a_card(c4, k4, bad, R4, None, 5)["reproduced"] == 0)
+r = rb.score_a2a_card(c0, k0, a2a_right(c0, R0), R0, None, 5)
+t("a2a card: s0 needs no reading, every case lists readings on one side only, and is 5/5",
+  r["passed"] and r["per_vector"]["S0-REJECT-005"]["want"] == "refused" and r["per_vector"]["S0-001"]["want"] == "admitted")
+t("a2a card: \"*\" is refused for a group whose verdict depends on the reading",
+  not rb.score_a2a_card(c3, k3, a2a_right(c3, R3), R0, None, 13)["passed"])
+bad = a2a_right(c0, R0); bad["results"][4] = {"id": "S0-REJECT-005", "error": "verify: KeyError: 'x'"}
+r = rb.score_a2a_card(c0, k0, bad, R0, None, 5)
+t("a2a card: an error is kept and is not a refusal", r["reproduced"] == 4 and r["per_vector"]["S0-REJECT-005"]["problem"].startswith("error: verify"))
+a2a_runs = [(i, r) for i in impls for r in i["runs"] if r["parse"] == "a2a_card_readings"]
+t("a2a card: the three cells scored only by their implementations each have a run the board scores",
+  sorted((i["id"], r["corpus"]) for i, r in a2a_runs) == sorted([("a2aproject-a2a-python", S0), ("probity-a2a-card-readers", S3), ("probity-a2a-card-readers", S4)]))
+t("a2a card: every such run names a pinned group, counts all of its cases, and declares readings every case answers",
+  all(r["corpus"] in rb.A2A_CARD_CORPORA and r["total"] == len(rb.load_a2a_card_corpus(r["corpus"])[0])
+      and r["readings"] and all(rb.a2a_card_want(c, rd) for c in rb.load_a2a_card_corpus(r["corpus"])[0].values() for rd in r["readings"])
+      for i, r in a2a_runs))
+t("a2a card: the SDK runs through the board's adapter in its own environment, on this repository's copy of s0",
+  [r["cmd"][:6] for i, r in a2a_runs if i["id"] == "a2aproject-a2a-python"] == [["uv", "run", "-q", "python", "-I", "@board/adapters/a2a_sdk_card.py"]]
+  and all(x.startswith("@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/") for i, r in a2a_runs
+          if i["id"] == "a2aproject-a2a-python" for x in r["cmd"][6:]))
+t("a2a card: Probity's runs name the frozen copy the board checks byte for byte",
+  all(r.get("upstream", "").startswith(r["cwd"] + "/") for i, r in a2a_runs if i["id"] == "probity-a2a-card-readers"))
+t("a2a card: the referee is one the board scores itself", "a2a_card_readings" in rb.BOARD_SCORED)
+saved = rb.A2A_CARD_DIR
+rb.A2A_CARD_DIR = os.path.join(rb.ROOT, "no-such-directory-for-this-test")
+try:
+    with tempfile.TemporaryDirectory(prefix="tsunagi-a2a-none-") as td:
+        rows, _, _, _ = rb.run_board({"implementations": [], "pairs": []}, td)
+    t("a2a card: a run with no A2A row does not read the vectors (someone else's CI checks out the board without them)", rows == [])
+except OSError:
+    t("a2a card: a run with no A2A row does not read the vectors (someone else's CI checks out the board without them)", False)
+finally:
+    rb.A2A_CARD_DIR = saved
+t("integrity: the a2a-card-sign vectors are guarded like the corpora",
+  os.path.join(rb.A2A_CARD_DIR, "s3-unknown-fields", "S3-001.json") in rb.snapshot())
+
+# The SDK adapter's report(), with stand-ins for the SDK's parser, card type, verifier and key class (none of the SDK's
+# code runs here): it decides nothing. The stand-ins pick their behaviour by the whole served card (S0-001 and
+# S0-REJECT-005 carry the same deterministic signature; the second card was edited after signing).
+class _SigErr(Exception): pass
+class _NoSig(_SigErr): pass
+class _Invalid(_SigErr): pass
+def _card_key(card):
+    return json.dumps(card, sort_keys=True)
+_key_of = {cid: _card_key(json.loads(c["raw"])["served_card"]) for cid, c in c0.items()}
+_act = {_key_of["S0-002"]: _NoSig("no signatures"), _key_of["S0-003"]: KeyError("boom"),
+        _key_of["S0-REJECT-005"]: _Invalid("No valid signature found")}
+_seen = []
+def _make_verifier(provide, algs):
+    def v(card):
+        e = _act.get(_card_key(card))
+        if e is not None:
+            raise e
+        _seen.append((provide("hs-interop-test-v1", None)["kid"], algs))
+    return v
+_canon_of = {_key_of[cid]: bytes.fromhex(json.loads(c["raw"])["canonical_utf8_hex"]).decode("utf-8") for cid, c in c0.items()}
+_signing = types.SimpleNamespace(SignatureVerificationError=_SigErr, create_signature_verifier=_make_verifier,
+                                 _canonicalize_agent_card=lambda card: _canon_of[_card_key(card)])
+ad = _by_path("a2a_sdk_card", "tools/tsunagi/adapters/a2a_sdk_card.py")
+_keys = json.loads(k0)["keys"]
+rep = ad.report(os.path.join(rb.A2A_CARD_DIR, "s0-control"), _keys, lambda d, card: copy.deepcopy(d), dict, _signing, lambda k: k)
+got = {x["id"]: x for x in rep["results"]}
+t("a2a sdk adapter: returns is admitted, a SignatureVerificationError is a refusal with its class, anything else an error",
+  got["S0-001"].get("admitted") is True and got["S0-004"].get("admitted") is True
+  and got["S0-002"].get("admitted") is False and got["S0-002"]["refusal"] == "_NoSig"
+  and got["S0-REJECT-005"].get("admitted") is False and got["S0-REJECT-005"]["refusal"] == "_Invalid"
+  and "admitted" not in got["S0-003"] and got["S0-003"]["error"].startswith("verify: KeyError"))
+t("a2a sdk adapter: it asks for ES256 and finds the key by kid in the test key set only",
+  _seen and all(s == ("hs-interop-test-v1", ["ES256"]) for s in _seen))
+t("a2a sdk adapter: it reads every case of the group, records the canonical digest, and the board scores what it printed",
+  sorted(got) == sorted(c0) and all(len(x.get("canonical_sha256", "")) == 64 for x in got.values())
+  and rb.score_a2a_card(c0, k0, rep, R0, None, 5)["reproduced"] == 3)
+def _bad_parse(d, card):
+    raise ValueError("unknown field")
+rep = ad.report(os.path.join(rb.A2A_CARD_DIR, "s0-control"), _keys, _bad_parse, dict, _signing, lambda k: k)
+t("a2a sdk adapter: a card the SDK cannot read is an error, not a verdict",
+  all("admitted" not in x and x["error"].startswith("ParseDict: ValueError") for x in rep["results"])
+  and rb.score_a2a_card(c0, k0, rep, R0, None, 5)["reproduced"] == 0)
+t("a2a sdk adapter: the SDK is imported only when the board runs it", "a2a" not in sys.modules)
+
 # ---- the ledger's nightly VLC-1 grade (ledger_vlc.py; offline: a made-up ledger, proofs, headers, a stand-in checker) ----
 import ledger_vlc_test
 ledger_vlc_test.run(t)

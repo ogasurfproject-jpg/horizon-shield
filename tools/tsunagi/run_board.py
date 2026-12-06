@@ -42,6 +42,12 @@ sha256) into expected/. The board writes the rows as the lab's replay hands them
 writes one {reportHex, resultHex, trace} per row id (@out), and the board compares all three with the lab's (v4lab_corpus.py).
 The lab's models read the rows on standard input and run through adapters/stdin_rows_batch.py, inside the board's run only.
 
+A2A Agent Card signatures (parse "a2a_card_readings"): the groups of a2a-card-sign-v01 in workers/a2a-card-sign. The
+implementation prints one report with a verdict per case under each reading its run declares; the board compares every
+verdict with this repository's pinned copy of the group, checks the frozen copy the run reads (if the row names one)
+byte for byte, and checks an admitted card's canonical digest against the forms the case names. The official A2A Python
+SDK runs through adapters/a2a_sdk_card.py in its own environment.
+
 Nightly differential: the adversary in conformance-v0 signs a fresh set of edge bundles every run (new keys, no
 frozen answer), every implementation that can take a batch reads them, and the board lists each bundle on which two
 of them disagree. A disagreement is a finding about the spec, the reference or the other implementation; a person
@@ -81,7 +87,8 @@ GUARDED = [os.path.join(NENRIN, d) for d in ("interop-v0", "interop-v0.1", "inte
                                              "musubi-v0", "trace-intake-v0", "trace-bind-v0", "trace-span-v0", "trace-pin-v0",
                                              "vate-s3-v0")] + [HERE, os.path.join(ROOT, "tools", "erc8404"),
                                                                os.path.join(ROOT, "tools", "x402_receipt"),
-                                                               os.path.join(ROOT, "tools", "x402_check_payment")]
+                                                               os.path.join(ROOT, "tools", "x402_check_payment"),
+                                                               os.path.join(ROOT, "workers", "a2a-card-sign", "interop-matrix", "vectors")]
 
 # The a2a-approval-v2 vectors (babyblueviper1, settle v1.10's approver), refereed by the board from this repository's pinned copy,
 # not from the author's repository: an implementation cannot change the answers it is scored against (2026-10-09, #34).
@@ -311,6 +318,146 @@ def score_canonical(cases, result, total):
         out["problem"] = "the implementation wrote no readable output file"
     elif not ok_out:
         out["problem"] = "the output file is not a JSON object keyed by case name"
+    return out
+
+
+# A2A Agent Card signatures (a2a-card-sign-v01, the vectors in workers/a2a-card-sign/interop-matrix/vectors): an
+# implementation reads every signed card of one group and says whether it admits it, under the readings of the
+# specification's section 8.4.1 that its run declares. Its own expected values, comparison and pass are not read. The
+# board compares every verdict with this repository's copy of the group (each case's accept_under and reject_under),
+# pinned here; where the run reads a frozen copy of the vectors in its own repository (the run's "upstream"), it checks
+# that copy is byte for byte this repository's; and an admitted card's canonical digest, where the report gives one, must
+# be one of the forms the case names. (2026-12-06: the last three cells scored only by the implementations themselves,
+# Probity's s3 and s4 readers and the official A2A Python SDK on s0.)
+A2A_CARD_DIR = os.path.join(ROOT, "workers", "a2a-card-sign", "interop-matrix", "vectors", "a2a-card-sign-v01")
+A2A_CARD_KEY = "testkey_jwks.json"
+A2A_CARD_CORPORA = {
+    "a2a-card-sign-v01/s0-control": ("s0-control", "6e7ba79f9334786497ef8ffffd100ee30727f1aabf0f133f51104d95ee662708"),
+    "a2a-card-sign-v01/s3-unknown-fields (unknown-retain)":
+        ("s3-unknown-fields", "638cc27537cc514f58600d3377e2f7d2afdb18ea23af4b2f888decb6e0dc53b6"),
+    "a2a-card-sign-v01/s4-dual-name": ("s4-dual-name", "3ad5cb96ec4f3e51cf9a6d3566fb7ae1bcf00b41b6def11ea86620e0fccc9dc2"),
+}
+
+
+def a2a_card_digest(files):
+    """The pin of one group: sha256 of the lines "<sha256 of the file>  <file name>", sorted by name, the test key included."""
+    lines = "".join("%s  %s\n" % (hashlib.sha256(b).hexdigest(), n) for n, b in sorted(files.items()))
+    return hashlib.sha256(lines.encode("utf-8")).hexdigest()
+
+
+def load_a2a_card_corpus(name):
+    """This repository's copy of one group, read before any outside code runs and checked against its pin. Returns
+    ({case id: {"accept_under", "reject_under", "forms", "file", "raw"}}, the test key's bytes); forms holds the sha256 of
+    each canonical form the case names (canonical_utf8_hex, and one per signature where a card carries several)."""
+    sub, pin = A2A_CARD_CORPORA[name]
+    d = os.path.join(A2A_CARD_DIR, sub)
+    files = {f: open(os.path.join(d, f), "rb").read() for f in sorted(os.listdir(d)) if f.endswith(".json")}
+    key = open(os.path.join(A2A_CARD_DIR, A2A_CARD_KEY), "rb").read()
+    if a2a_card_digest(dict(files, **{A2A_CARD_KEY: key})) != pin:
+        raise ValueError("a2a-card-sign-v01/%s does not match its pinned sha256" % sub)
+    cases = {}
+    for f, raw in files.items():
+        v = json.loads(raw.decode("utf-8"))
+        if str(v.get("id")) + ".json" != f:
+            raise ValueError("a2a-card-sign-v01/%s/%s does not carry the id of its file name" % (sub, f))
+        forms = [v["canonical_utf8_hex"]] + list(v.get("canonical_utf8_hex_per_signature") or [])
+        cases[v["id"]] = {"accept_under": list(v["accept_under"]), "reject_under": list(v["reject_under"]),
+                          "forms": sorted({hashlib.sha256(bytes.fromhex(h)).hexdigest() for h in forms}),
+                          "file": f, "raw": raw}
+    return cases, key
+
+
+def a2a_card_want(case, reading):
+    """What this repository's copy says a verifier does with the case under one reading: "admitted", "refused", or None
+    when the case does not say. The reading "*" is for a group whose verdicts do not depend on the reading (s0-control):
+    the case must list readings on one side only."""
+    acc, rej = case["accept_under"], case["reject_under"]
+    if reading == "*":
+        return "admitted" if acc and not rej else ("refused" if rej and not acc else None)
+    return "admitted" if reading in acc else ("refused" if reading in rej else None)
+
+
+def _a2a_card_got(res, reading, single):
+    """The implementation's verdict on one case under one reading, True or False, or None when it gave none: from
+    {"readings": {reading: {"admitted": bool}}}, or, for a run that declares one reading, {"admitted": bool}."""
+    rd = res.get("readings")
+    if isinstance(rd, dict):
+        x = rd.get(reading)
+        a = x.get("admitted") if isinstance(x, dict) else None
+    else:
+        a = res.get("admitted") if single else None
+    return a if isinstance(a, bool) else None
+
+
+def score_a2a_card(cases, key, report, readings, upstream, total):
+    """Score one run's report case by case. A case counts when the report gives a verdict under every reading the run
+    declares and each is the one this repository's copy states, when the copy the run read (if the row names one) holds
+    the case byte for byte as this repository does, and when an admitted card's canonical digest, if the report gives
+    one, is one of the forms the case names. A case missing from the report, answered twice, or not in this
+    repository's copy counts against the run. The report's own pass is kept as implementation_says, not scored."""
+    per, problems = {}, []
+    results = report.get("results") if isinstance(report, dict) else None
+    if not isinstance(results, list):
+        problems.append("the run printed no readable report" if report is None else "the report has no list of results")
+        results = []
+    by = {}
+    for r in results:
+        if isinstance(r, dict) and isinstance(r.get("id"), str):
+            if r["id"] in by:
+                problems.append("%s is answered twice" % r["id"])
+            by[r["id"]] = r
+    extra = sorted(set(by) - set(cases))
+    if extra:
+        problems.append("cases not in this repository's copy: " + ", ".join(extra[:10]))
+    if upstream:
+        try:
+            theirs = open(os.path.join(upstream, A2A_CARD_KEY), "rb").read()
+        except OSError:
+            theirs = None
+        if theirs != key:
+            problems.append("the test key in the copy the run read is " + ("missing" if theirs is None else "not byte for byte this repository's"))
+    single = len(readings) == 1
+    for cid in sorted(cases):
+        c, got = cases[cid], by.get(cid)
+        f = {}
+        if upstream:
+            try:
+                theirs = open(os.path.join(upstream, c["file"]), "rb").read()
+            except OSError:
+                theirs = None
+            st = "identical" if theirs == c["raw"] else ("missing" if theirs is None else "different bytes")
+            f["bytes"] = {"ok": st == "identical", "result": st, "want": "identical"}
+        admitted = False
+        for rd in readings:
+            w = a2a_card_want(c, rd)
+            a = _a2a_card_got(got or {}, rd, single)
+            admitted = admitted or a is True
+            f["reading " + rd] = {"ok": w is not None and a is not None and ("admitted" if a else "refused") == w,
+                                  "result": None if a is None else ("admitted" if a else "refused"), "want": w}
+            if w is None:
+                problems.append("this repository's copy does not say what %s gives under %s" % (cid, rd))
+        dig = (got or {}).get("canonical_sha256")
+        if admitted and dig is not None:
+            f["canonical"] = {"ok": dig in c["forms"], "result": dig, "want": "one of the forms the case names"}
+        got_v = [f["reading " + rd]["result"] for rd in readings]
+        want_v = [f["reading " + rd]["want"] for rd in readings]
+        e = {"ok": got is not None and all(v["ok"] for v in f.values()),
+             "result": ("not in the report" if got is None else
+                        got_v[0] if single else " ".join("%s:%s" % (rd, v) for rd, v in zip(readings, got_v))),
+             "reason": None,
+             "want": want_v[0] if single else " ".join("%s:%s" % (rd, v) for rd, v in zip(readings, want_v)),
+             "findings": f}
+        if got is not None and got.get("error") is not None:
+            e["problem"] = "error: " + str(got["error"])[:200]
+        per[cid] = e
+    n = sum(1 for v in per.values() if v["ok"])
+    out = {"reproduced": n, "of": len(per), "expected_total": total, "per_vector": per, "scored_by": "board",
+           "passed": n == len(per) == total and not problems}
+    if isinstance(report, dict) and isinstance(report.get("passed"), bool):
+        out["implementation_says"] = report["passed"]
+    if problems:
+        out["problems"] = problems[:20]
+        out["problem"] = problems[0]
     return out
 
 
@@ -570,6 +717,10 @@ def run_board(spec, ext_dir, local=None):
     receipt = {n: RECEIPT.load(n) for n in RECEIPT.CORPORA}
     payment = {n: PAYMENT.load(n) for n in PAYMENT.CORPORA}
     v4lab = {n: V4LAB.load(n) for n in V4LAB.CORPORA}
+    # only the groups a row here uses: a run for one row in someone else's CI (ci_run.py, the reusable conformance
+    # workflow) checks out the board without workers/a2a-card-sign
+    a2a_card = {n: load_a2a_card_corpus(n) for n in A2A_CARD_CORPORA
+                if any(r["parse"] == "a2a_card_readings" and r["corpus"] == n for i in spec["implementations"] for r in i["runs"])}
     snap = snapshot()
     for impl in spec["implementations"]:
         impl_dir = None
@@ -611,6 +762,25 @@ def run_board(spec, ext_dir, local=None):
                 if code != 0:
                     row.update({"status": "not_run", "reason": "setup failed (exit %d): %s" % (code, (err or out).strip()[-300:])})
                     rows.append(row); continue
+            if run["parse"] == "a2a_card_readings":
+                cases, key = a2a_card[run["corpus"]]
+                code, out, err, secs = sh([expand(x, impl_dir, HERE, vectors) for x in run["cmd"]], cwd=cwd, env=env)
+                try:
+                    report = json.loads(out[out.index("{"):])
+                except ValueError:   # nothing that starts a JSON object, or not JSON from there on
+                    report = None
+                upstream = expand(run["upstream"], impl_dir, HERE, vectors) if run.get("upstream") else None
+                res = score_a2a_card(cases, key, report, run["readings"], upstream, run["total"])
+                row.update({"status": "ran", "exit": code, "seconds": secs, "readings": run["readings"],
+                            "stdout_sha256": hashlib.sha256(out.encode()).hexdigest(), **res})
+                if report is None or code != 0:
+                    row["stderr_tail"] = (err or out).strip()[-300:]
+                tampered = restore_if_changed(snap)
+                if tampered:
+                    row.update({"passed": False, "tampered_with": tampered[:20],
+                                "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
+                rows.append(row)
+                continue
             if run["parse"] == "crosswalk_findings":
                 E, ours = crosswalk[run["corpus"]]
                 with tempfile.TemporaryDirectory(prefix="tsunagi-io-") as t:
@@ -768,7 +938,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
 
 
 BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee",
-                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee")
+                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "a2a_card_readings")
 
 
 def cell_key(r):

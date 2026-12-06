@@ -768,7 +768,7 @@
       "repo": "https://github.com/probityai/agent-evidence-vectors.git",
       "language": "Python",
       "license": "Apache-2.0",
-      "note": "Probity's readers run against their own frozen copy of our s3 and s4 vectors (source-lock.json in each directory names the commit)",
+      "note": "Probity's readers run against their own frozen copy of our s3 and s4 vectors (source-lock.json in each directory names the commit). Since 2026-12-06 the board also scores the same two runs itself (\"parse\": \"a2a_card_readings\"): every verdict (under unknown-retain for s3; under dual-name-tolerate and dual-name-refuse for s4) against this repository's copy of the vectors rather than against the readers' own comparison, the frozen copy in upstream/ byte for byte against this repository's, and each admitted card's canonical digest against the forms the case names. The self-reported runs stay beside them.",
       "runs": [
         {
           "corpus": "a2a-card-sign-v01/s3-unknown-fields (unknown-retain)",
@@ -789,6 +789,35 @@
           ],
           "parse": "json_results",
           "total": 5
+        },
+        {
+          "corpus": "a2a-card-sign-v01/s3-unknown-fields (unknown-retain)",
+          "cwd": "@impl/interop/a2a-s3-retain-2026-10-01",
+          "cmd": [
+            "python3",
+            "run_regression.py"
+          ],
+          "parse": "a2a_card_readings",
+          "readings": [
+            "unknown-retain"
+          ],
+          "upstream": "@impl/interop/a2a-s3-retain-2026-10-01/upstream",
+          "total": 13
+        },
+        {
+          "corpus": "a2a-card-sign-v01/s4-dual-name",
+          "cwd": "@impl/interop/a2a-s4-dual-name-2026-10-02",
+          "cmd": [
+            "python3",
+            "run_dual_name.py"
+          ],
+          "parse": "a2a_card_readings",
+          "readings": [
+            "dual-name-tolerate",
+            "dual-name-refuse"
+          ],
+          "upstream": "@impl/interop/a2a-s4-dual-name-2026-10-02/upstream",
+          "total": 5
         }
       ]
     },
@@ -799,7 +828,7 @@
       "repo": "https://github.com/a2aproject/a2a-python.git",
       "language": "Python",
       "license": "Apache-2.0",
-      "note": "The SDK's own copy of our five s0-control vectors, merged in a2aproject/a2a-python#1286",
+      "note": "The SDK's own copy of our five s0-control vectors, merged in a2aproject/a2a-python#1286. Since 2026-12-06 a second run the board scores itself: the board's adapter (adapters/a2a_sdk_card.py) runs the SDK's verifier (signing.create_signature_verifier, ES256) in the SDK's own environment on this repository's copy of s0-control, not the SDK's copy, and the board compares each verdict with the group's accept_under and reject_under. s0 is the group whose verdicts do not depend on how a2aproject/A2A#2122 is settled, so the run declares no reading.",
       "runs": [
         {
           "corpus": "a2a-card-sign-v01/s0-control",
@@ -820,6 +849,31 @@
           ],
           "parse": "pytest",
           "total": 10
+        },
+        {
+          "corpus": "a2a-card-sign-v01/s0-control",
+          "cwd": "@impl",
+          "setup": [
+            "uv",
+            "sync",
+            "-q",
+            "--all-extras"
+          ],
+          "cmd": [
+            "uv",
+            "run",
+            "-q",
+            "python",
+            "-I",
+            "@board/adapters/a2a_sdk_card.py",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/s0-control",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/testkey_jwks.json"
+          ],
+          "parse": "a2a_card_readings",
+          "readings": [
+            "*"
+          ],
+          "total": 5
         }
       ]
     },
