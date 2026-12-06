@@ -960,6 +960,73 @@
       ]
     },
     {
+      "id": "a2aproject-a2a-js",
+      "ours": false,
+      "author": "a2aproject (the official A2A JS SDK, @a2a-js/sdk)",
+      "repo": "https://github.com/a2aproject/a2a-js.git",
+      "language": "TypeScript",
+      "license": "Apache-2.0",
+      "note": "The SDK verifies Agent Card signatures (verifyAgentCardSignature) but does not run these vectors in its own tests. From 2026-12-06 a run the board scores itself: the SDK is built from its default branch in its own checkout (npm ci, npm run build), the board's adapter (adapters/a2a_js_card.mjs) hands each card of this repository's copy of s0-control to the SDK's verifier, and the board compares each verdict with the group's accept_under and reject_under. S0-003 in the group was signed by @a2a-js/sdk 1.3.0. s0 is the group whose verdicts do not depend on how a2aproject/A2A#2122 is settled, so the run declares no reading.",
+      "runs": [
+        {
+          "corpus": "a2a-card-sign-v01/s0-control",
+          "cwd": "@impl",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import subprocess, sys\nfor c in (['npm', 'ci', '--no-audit', '--no-fund'], ['npm', 'run', 'build']):\n    r = subprocess.run(c)\n    if r.returncode:\n        sys.exit(r.returncode)\n"
+          ],
+          "cmd": [
+            "node",
+            "@board/adapters/a2a_js_card.mjs",
+            "@impl",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/s0-control",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/testkey_jwks.json"
+          ],
+          "parse": "a2a_card_readings",
+          "readings": [
+            "*"
+          ],
+          "total": 5
+        }
+      ]
+    },
+    {
+      "id": "a2aproject-a2a-go",
+      "ours": false,
+      "author": "a2aproject (the official A2A Go SDK)",
+      "repo": "https://github.com/a2aproject/a2a-go.git",
+      "language": "Go",
+      "license": "Apache-2.0",
+      "note": "The SDK verifies Agent Card signatures (a2acrypto.Verifier) but does not run these vectors in its own tests. From 2026-12-06 a run the board scores itself: the board's adapter (adapters/a2a_go_card) is copied into the SDK's checkout and built there with the SDK's own go.mod, so the result is the default branch's code; it verifies each card of this repository's copy of s0-control as served, once per signature, the way the SDK's card resolver does, and the board compares each verdict with the group's accept_under and reject_under. S0-004 in the group was signed by a2a-go at 534a60fc. s0 is the group whose verdicts do not depend on how a2aproject/A2A#2122 is settled, so the run declares no reading.",
+      "runs": [
+        {
+          "corpus": "a2a-card-sign-v01/s0-control",
+          "cwd": "@impl",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import os, shutil, subprocess, sys\nos.makedirs('tsunagi_a2a_go_card', exist_ok=True)\nos.makedirs('.tsunagi', exist_ok=True)\nshutil.copyfile(sys.argv[1], os.path.join('tsunagi_a2a_go_card', 'main.go'))\nsys.exit(subprocess.run(['go', 'build', '-o', os.path.join('.tsunagi', 'a2a_go_card'), './tsunagi_a2a_go_card']).returncode)\n",
+            "@board/adapters/a2a_go_card/main.go"
+          ],
+          "cmd": [
+            "@impl/.tsunagi/a2a_go_card",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/s0-control",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/testkey_jwks.json"
+          ],
+          "parse": "a2a_card_readings",
+          "readings": [
+            "*"
+          ],
+          "total": 5
+        }
+      ]
+    },
+    {
       "id": "luiksksk-nenrin-trace-intake-cleanroom",
       "ours": false,
       "author": "luiksksk",
@@ -2324,6 +2391,20 @@
       "b": "a2aproject-a2a-dotnet",
       "scored_by": "board",
       "what": "the official Python and .NET SDKs, each verdict on this repository's copy of s0-control compared by the board, case by case"
+    },
+    {
+      "corpus": "a2a-card-sign-v01/s0-control",
+      "a": "a2aproject-a2a-python",
+      "b": "a2aproject-a2a-js",
+      "scored_by": "board",
+      "what": "the official Python and JS SDKs, each verdict on this repository's copy of s0-control compared by the board, case by case"
+    },
+    {
+      "corpus": "a2a-card-sign-v01/s0-control",
+      "a": "a2aproject-a2a-python",
+      "b": "a2aproject-a2a-go",
+      "scored_by": "board",
+      "what": "the official Python and Go SDKs, each verdict on this repository's copy of s0-control compared by the board, case by case"
     }
   ],
   "differential": {

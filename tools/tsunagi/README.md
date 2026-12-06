@@ -123,7 +123,11 @@ endorsement, and a red one is written down, never hidden.
   stay beside them. The official .NET SDK, which took the s0 vectors into its own tests by itself, has the same two
   runs: its own interop tests, and `adapters/a2a_dotnet_card` built inside the board's run against the SDK's checkout
   (nothing of the build is written into `tools/tsunagi`), on this repository's copy of s0. The two SDKs are a pair the
-  board compares case by case.
+  board compares case by case. The official JS and Go SDKs verify signatures but do not run these vectors in their own
+  tests, so they have only the run the board scores: the JS SDK built in its own checkout (`npm ci`, `npm run build`)
+  and read through `adapters/a2a_js_card.mjs`, and `adapters/a2a_go_card/main.go` copied into the Go SDK's checkout and
+  built there with the SDK's own `go.mod`. Both read this repository's copy of s0 and are paired with the Python SDK.
+  The official Java SDK carries the signature type but no signer or verifier yet, so it has no row.
 - **Self-reported** (`count_line`, `all_pass`, `approval_lines`, `json_results`, `pytest`, `dotnet_test`). The board
   reads the count your command prints (`dotnet_test`: the summary line of `dotnet test`, summed over every test
   assembly and framework, so run one framework). Kept for implementations that registered that way; the board says so

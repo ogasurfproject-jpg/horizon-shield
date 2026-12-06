@@ -418,9 +418,25 @@ bad = a2a_right(c0, R0); bad["results"][4] = {"id": "S0-REJECT-005", "error": "v
 r = rb.score_a2a_card(c0, k0, bad, R0, None, 5)
 t("a2a card: an error is kept and is not a refusal", r["reproduced"] == 4 and r["per_vector"]["S0-REJECT-005"]["problem"].startswith("error: verify"))
 a2a_runs = [(i, r) for i in impls for r in i["runs"] if r["parse"] == "a2a_card_readings"]
-t("a2a card: every A2A cell the implementations score themselves has a run the board scores (Python and .NET SDKs, Probity)",
+t("a2a card: the runs the board scores itself are the four official SDKs that verify signatures on s0, and Probity on s3 and s4",
   sorted((i["id"], r["corpus"]) for i, r in a2a_runs) == sorted([("a2aproject-a2a-python", S0), ("a2aproject-a2a-dotnet", S0),
+                                                                  ("a2aproject-a2a-js", S0), ("a2aproject-a2a-go", S0),
                                                                   ("probity-a2a-card-readers", S3), ("probity-a2a-card-readers", S4)]))
+_G = "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/"
+_js = [r for i in impls if i["id"] == "a2aproject-a2a-js" for r in i["runs"]]
+_go = [r for i in impls if i["id"] == "a2aproject-a2a-go" for r in i["runs"]]
+t("a2a card: the JS SDK is built in its own checkout and its verifier runs through the board's adapter on this repository's copy of s0",
+  len(_js) == 1 and _js[0]["parse"] == "a2a_card_readings" and _js[0]["readings"] == ["*"] and _js[0]["total"] == 5
+  and _js[0]["cmd"] == ["node", "@board/adapters/a2a_js_card.mjs", "@impl", _G + "s0-control", _G + "testkey_jwks.json"]
+  and "['npm', 'ci', '--no-audit', '--no-fund'], ['npm', 'run', 'build']" in _js[0]["setup"][4])
+t("a2a card: the Go SDK's verifier is built from the board's adapter inside the SDK's own module and runs on this repository's copy of s0",
+  len(_go) == 1 and _go[0]["parse"] == "a2a_card_readings" and _go[0]["readings"] == ["*"] and _go[0]["total"] == 5
+  and _go[0]["cmd"] == ["@impl/.tsunagi/a2a_go_card", _G + "s0-control", _G + "testkey_jwks.json"]
+  and _go[0]["setup"][-1] == "@board/adapters/a2a_go_card/main.go" and "'go', 'build'" in _go[0]["setup"][4])
+_gosrc = open(os.path.join(rb.HERE, "adapters", "a2a_go_card", "main.go"), encoding="utf-8").read()
+t("a2a go adapter: Verify once per signature on the bytes as served, the test key set only, no network, errors kept apart from verdicts",
+  "verifier.Verify(context.Background(), v.ServedCard, &card.Signatures[i])" in _gosrc and "a2acrypto.KeyResolverFunc" in _gosrc
+  and "net/http" not in _gosrc and 'r.Error = "signatures: "' in _gosrc and "r.Admitted = &admitted" in _gosrc)
 _dn = [i for i in impls if i["id"] == "a2aproject-a2a-dotnet"]
 _dn_runs = {r["parse"]: r for r in (_dn[0]["runs"] if _dn else [])}
 _dn_board, _dn_own = _dn_runs.get("a2a_card_readings", {}), _dn_runs.get("dotnet_test", {})
@@ -517,6 +533,49 @@ t("a2a sdk adapter: a card the SDK cannot read is an error, not a verdict",
   all("admitted" not in x and x["error"].startswith("ParseDict: ValueError") for x in rep["results"])
   and rb.score_a2a_card(c0, k0, rep, R0, None, 5)["reproduced"] == 0)
 t("a2a sdk adapter: the SDK is imported only when the board runs it", "a2a" not in sys.modules)
+
+# The JS SDK's adapter, run with Node on a stand-in SDK written here (none of the SDK's code runs). The stand-in logs
+# with console.debug as the SDK does, refuses S0-002 with the SDK's own message, throws a TypeError on S0-003, and
+# refuses a card whose description is not S0-001's (S0-REJECT-005 carries S0-001's signature over an edited card).
+import shutil, subprocess
+_node = shutil.which("node")
+if _node:
+    _fake = """export function verifyAgentCardSignature(retrieve) {
+  return async (card) => {
+    console.debug('Signature verification on entry was not successful: {"noise": true}');
+    const key = await retrieve('hs-interop-test-v1', 'https://example.com/jwks.json');
+    if (!key || key.kid !== 'hs-interop-test-v1') throw new Error('wrong key');
+    const sig = card.signatures[0].signature.slice(0, 12);
+    if (sig === %s) throw new Error('No valid signatures found on agent card.');
+    if (sig === %s) throw new TypeError('boom');
+    if (card.description !== %s) throw new Error('No valid signatures found on agent card.');
+  };
+}
+""" % tuple(json.dumps(x) for x in (json.loads(c0["S0-002"]["raw"])["served_card"]["signatures"][0]["signature"][:12],
+                                     json.loads(c0["S0-003"]["raw"])["served_card"]["signatures"][0]["signature"][:12],
+                                     json.loads(c0["S0-001"]["raw"])["served_card"]["description"]))
+    with tempfile.TemporaryDirectory(prefix="tsunagi-js-sdk-") as td:
+        os.makedirs(os.path.join(td, "dist"))
+        open(os.path.join(td, "package.json"), "w").write('{"type": "module"}\n')
+        open(os.path.join(td, "dist", "index.js"), "w").write(_fake)
+        p = subprocess.run([_node, os.path.join(rb.HERE, "adapters", "a2a_js_card.mjs"), td, os.path.join(rb.A2A_CARD_DIR, "s0-control"),
+                            os.path.join(rb.A2A_CARD_DIR, rb.A2A_CARD_KEY)], capture_output=True, text=True, timeout=120)
+    try:
+        rep = json.loads(p.stdout)
+    except ValueError:
+        rep = None
+    t("a2a js adapter: what the SDK logs with console.debug stays off standard output, so the report is the whole of it",
+      p.returncode == 0 and rep is not None)
+    got = {x["id"]: x for x in (rep or {}).get("results", [])}
+    t("a2a js adapter: returning is admitted, the SDK's own refusals are false with its message, anything else an error",
+      got.get("S0-001", {}).get("admitted") is True and got.get("S0-004", {}).get("admitted") is True
+      and got.get("S0-002", {}).get("admitted") is False and got["S0-002"]["refusal"] == "No valid signatures found on agent card."
+      and got.get("S0-REJECT-005", {}).get("admitted") is False
+      and "admitted" not in got.get("S0-003", {"admitted": 1}) and got["S0-003"]["error"] == "verify: TypeError: boom")
+    t("a2a js adapter: it reads every case of the group and the board scores what it printed",
+      sorted(got) == sorted(c0) and rb.score_a2a_card(c0, k0, rep, R0, None, 5)["reproduced"] == 3)
+else:
+    print("skip the JS adapter's offline run (node is not installed)")
 
 # ---- the ledger's nightly VLC-1 grade (ledger_vlc.py; offline: a made-up ledger, proofs, headers, a stand-in checker) ----
 import ledger_vlc_test
