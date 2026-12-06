@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Build the TSUNAGI corpus check-payment-v0 from the pinned copy of the author's seven cases.
+"""Build the TSUNAGI corpora check-payment-v0 and check-payment-v1 from the pinned copy of the author's seven cases.
 
-    python3 -I tools/x402_check_payment/build_corpus.py           write tools/tsunagi/expected/check-payment-v0.json
-    python3 -I tools/x402_check_payment/build_corpus.py --check   build it again and compare with that file, byte for byte
+    python3 -I tools/x402_check_payment/build_corpus.py           write tools/tsunagi/expected/check-payment-v0.json and -v1.json
+    python3 -I tools/x402_check_payment/build_corpus.py --check   build both again and compare with those files, byte for byte
 
 The cases are babyblueviper1/invinoveritas's examples/payment-receipt/check-payment-cases at d860b8dc (2026-12-06,
-Apache-2.0), copied byte for byte into source/ and pinned below by sha256. Each case is one EIP-3009 payment on Base: the
+Apache-2.0), copied byte for byte into source/ and pinned below by sha256. check-payment-v1 is the same cases at b2f7257
+(2026-12-06), where two files changed (source-b2f7257/: cases.json and accept-variable-price-reviewed/expected.json, now
+reviewed UNSCOPED, the author's rule since 7d7acd8 for a verdict checked without bound args); every other file is the same
+bytes and is pinned for both. Each case is one EIP-3009 payment on Base: the
 transaction hash, every RPC answer check_payment.py reads for it as recorded on 2026-12-06 (rpc.json), and where the case
 has them the verdict that reviewed it and the buyer's bound args. A checker answers two things for each: settled
-(VERIFIED, INVALID or UNVERIFIABLE) and reviewed (VERIFIED, NOT REVIEWED or INVALID).
+(VERIFIED, INVALID or UNVERIFIABLE) and reviewed (VERIFIED, NOT REVIEWED or INVALID, and in v1 also UNSCOPED).
 
-The answers in the corpus are this project's reader's (reader.py), which shares no code with check_payment.py. The build
+The answers in the corpus are this project's reader's (reader.py, with --rules v0 for v0 and v1 for v1), which shares no
+code with check_payment.py. The build
 stops unless the reader's answer for every case is the one the author wrote in the case's expected.json, and unless each
 case the author built to be refused is refused for the reason it is aimed at; a disagreement is the author's to see
 before anything is pinned. expected.json itself is not given to checkers: the batch carries only the case's inputs.
@@ -24,7 +28,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SOURCE = os.path.join(HERE, "source")
+SOURCE_V1 = os.path.join(HERE, "source-b2f7257")
 OUT = os.path.join(ROOT, "tools", "tsunagi", "expected", "check-payment-v0.json")
+OUT_V1 = os.path.join(ROOT, "tools", "tsunagi", "expected", "check-payment-v1.json")
 FROM = {"repository": "https://github.com/babyblueviper1/invinoveritas", "commit": "d860b8dc0e539dc7c9a888e2600196a94804ad4c",
         "path": "examples/payment-receipt/check-payment-cases", "license": "Apache-2.0", "recorded": "2026-12-06, base-rpc.publicnode.com"}
 PINNED = {
@@ -60,6 +66,12 @@ PINNED = {
     "refuse-verdict-of-another-payment/tx.txt": "509d03f199ef86b9d13272e673a6479647a1f774a015c31c727bccfe2260a0fd",
     "refuse-verdict-of-another-payment/verdict.json": "31c12183f988d23204e86643ede99cd2644abee101fea100262153de6063b634",
 }
+# The files of the cases that changed between d860b8dc and b2f7257, in source-b2f7257/; the rest are PINNED's bytes.
+CHANGED_V1 = {
+    "cases.json": "f635c899d0909cfcab895daaa8102476bb43090804b571d6c65a5423438b0785",
+    "accept-variable-price-reviewed/expected.json": "579e5129c78df2b917056d14f6914f4d8e7245dff0f8ff2bc6fb70797674e4c0",
+}
+FROM_V1 = dict(FROM, commit="b2f72579c396d9018ac7a8bc73105637df90a78c")
 # What each case the author built to be refused is aimed at, as the reason this reader gives must name it.
 AIMED = {
     "refuse-verdict-of-another-payment": "not this payment's nonce",
@@ -80,25 +92,47 @@ def _reader():
 R = _reader()
 
 
-def raw(rel):
-    return open(os.path.join(SOURCE, rel), "rb").read()
+WHAT = {
+    "check-payment-v0": "Seven EIP-3009 payments on Base, each with every RPC answer a checker reads for it as recorded, and where the "
+                        "case has them the verdict that reviewed it and the buyer's bound args. A checker answers settled and reviewed "
+                        "for each, offline. The answers are those of HORIZON SHIELD's reader (tools/x402_check_payment/reader.py), "
+                        "which shares no code with the author's check_payment.py; they agree with the author's expected.json.",
+    "check-payment-v1": "The seven payments of check-payment-v0, as the author published them at b2f7257, with the author's rule since "
+                        "7d7acd8: a verdict that holds but is checked without the buyer's bound args is reviewed UNSCOPED (it came "
+                        "first, but nothing shows it was for these terms). Only accept-variable-price-reviewed changes answer "
+                        "(VERIFIED in v0). The answers are those of HORIZON SHIELD's reader (tools/x402_check_payment/reader.py, "
+                        "rules v1), which shares no code with the author's check_payment.py; they agree with the author's expected.json.",
+}
+REVIEWED_WORDS = {"check-payment-v0": ["VERIFIED", "NOT REVIEWED", "INVALID", None],
+                  "check-payment-v1": ["VERIFIED", "UNSCOPED", "NOT REVIEWED", "INVALID", None]}
 
 
-def build():
-    bad = [rel for rel, pin in PINNED.items() if not os.path.isfile(os.path.join(SOURCE, rel)) or hashlib.sha256(raw(rel)).hexdigest() != pin]
+def pins(corpus):
+    return PINNED if corpus == "check-payment-v0" else dict(PINNED, **CHANGED_V1)
+
+
+def raw(rel, corpus="check-payment-v0"):
+    d = SOURCE_V1 if corpus == "check-payment-v1" and rel in CHANGED_V1 else SOURCE
+    return open(os.path.join(d, rel), "rb").read()
+
+
+def build(corpus="check-payment-v0"):
+    pinned = pins(corpus)
+    bad = [rel for rel, pin in pinned.items() if hashlib.sha256(raw(rel, corpus)).hexdigest() != pin]
     if bad:
-        raise SystemExit("source/ does not match its pins: %s" % ", ".join(bad))
-    listed = json.loads(raw("cases.json").decode("utf-8"))
+        raise SystemExit("the copy of the cases does not match its pins for %s: %s" % (corpus, ", ".join(bad)))
+    listed = json.loads(raw("cases.json", corpus).decode("utf-8"))
     names = [c["name"] if isinstance(c, dict) else c for c in listed["cases"]]
-    if listed.get("corpus") != "check-payment-v0" or sorted(names) != sorted({k.split("/")[0] for k in PINNED if "/" in k}):
+    if listed.get("corpus") != corpus or sorted(names) != sorted({k.split("/")[0] for k in pinned if "/" in k}):
         raise SystemExit("cases.json does not list the seven pinned cases")
+    rules = "v0" if corpus == "check-payment-v0" else "v1"
     cases, problems = [], []
     for name in names:
-        files = {fn: raw(name + "/" + fn).decode("utf-8") for fn in INPUTS if os.path.isfile(os.path.join(SOURCE, name, fn))}
-        theirs = json.loads(raw(name + "/expected.json").decode("utf-8"))
+        files = {fn: raw(name + "/" + fn, corpus).decode("utf-8") for fn in INPUTS if os.path.isfile(os.path.join(SOURCE, name, fn))}
+        theirs = json.loads(raw(name + "/expected.json", corpus).decode("utf-8"))
         r = R.read_case(json.loads(files["rpc.json"]), files["tx.txt"],
                         json.loads(files["verdict.json"]) if "verdict.json" in files else None,
-                        json.loads(files["args.json"]) if "args.json" in files else None)
+                        json.loads(files["args.json"]) if "args.json" in files else None, rules=rules)
         if (r["settled"], r["reviewed"]) != (theirs["settled"], theirs["reviewed"]):
             problems.append("%s: the reader answers settled %s reviewed %s, expected.json says %s %s"
                             % (name, r["settled"], r["reviewed"], theirs["settled"], theirs["reviewed"]))
@@ -109,38 +143,38 @@ def build():
                       "reader_why": r["why"], "files": files})
     if problems:
         raise SystemExit("not built:\n  " + "\n  ".join(problems))
-    corpus = {
+    corpus_doc = {
         "schema": "hs-tsunagi-payment-corpus-v0",
-        "corpus": "check-payment-v0",
-        "what": "Seven EIP-3009 payments on Base, each with every RPC answer a checker reads for it as recorded, and where the "
-                "case has them the verdict that reviewed it and the buyer's bound args. A checker answers settled and reviewed "
-                "for each, offline. The answers are those of HORIZON SHIELD's reader (tools/x402_check_payment/reader.py), "
-                "which shares no code with the author's check_payment.py; they agree with the author's expected.json.",
-        "source": dict(FROM, files=PINNED),
+        "corpus": corpus,
+        "what": WHAT[corpus],
+        "source": dict(FROM if corpus == "check-payment-v0" else FROM_V1, files=pinned),
         "built_by": "tools/x402_check_payment/build_corpus.py",
         "contract": {
             "in": "a JSON array [{name, files}], files being the case's tx.txt, rpc.json and, where the case has them, verdict.json and args.json, in full",
             "out": "one JSON object keyed by case name: {settled, reviewed, why?} (reviewed null when not settled) or {error}",
-            "outcomes": {"settled": ["VERIFIED", "INVALID", "UNVERIFIABLE"], "reviewed": ["VERIFIED", "NOT REVIEWED", "INVALID", None]},
+            "outcomes": {"settled": ["VERIFIED", "INVALID", "UNVERIFIABLE"], "reviewed": REVIEWED_WORDS[corpus]},
         },
         "cases": cases,
     }
-    return (json.dumps(corpus, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+    return (json.dumps(corpus_doc, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def main(argv):
-    data = build()
-    if argv[:1] == ["--check"]:
-        have = open(OUT, "rb").read() if os.path.isfile(OUT) else b""
-        if have != data:
-            print("tools/tsunagi/expected/check-payment-v0.json is not what build_corpus.py builds")
-            return 1
-        print("check-payment-v0: rebuilt, byte for byte (sha256 %s)" % hashlib.sha256(data).hexdigest())
-        return 0
-    with open(OUT, "wb") as f:
-        f.write(data)
-    print("wrote %s (%d bytes, sha256 %s)" % (os.path.relpath(OUT, ROOT), len(data), hashlib.sha256(data).hexdigest()))
-    return 0
+    rc = 0
+    for corpus, out in (("check-payment-v0", OUT), ("check-payment-v1", OUT_V1)):
+        data = build(corpus)
+        if argv[:1] == ["--check"]:
+            have = open(out, "rb").read() if os.path.isfile(out) else b""
+            if have != data:
+                print("tools/tsunagi/expected/%s.json is not what build_corpus.py builds" % corpus)
+                rc = 1
+                continue
+            print("%s: rebuilt, byte for byte (sha256 %s)" % (corpus, hashlib.sha256(data).hexdigest()))
+            continue
+        with open(out, "wb") as f:
+            f.write(data)
+        print("wrote %s (%d bytes, sha256 %s)" % (os.path.relpath(out, ROOT), len(data), hashlib.sha256(data).hexdigest()))
+    return rc
 
 
 if __name__ == "__main__":

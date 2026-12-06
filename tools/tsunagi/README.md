@@ -77,15 +77,18 @@ endorsement, and a red one is written down, never hidden.
   corpus, whose answers are HORIZON SHIELD's outside reader's (`tools/x402_receipt/reader.py`), not the receipt author's;
   `why` is recorded, not scored. A checker that reads its files from its own directory runs unchanged through
   `adapters/receipt_dir_batch.py` (exit 0 accepted, 1 refused). `tools/x402_receipt/README.md` has the cases.
-- **Refereed by the board, payments** (`"parse": "batch_payment_referee"`): `check-payment-v0`, seven EIP-3009 payments on
-  Base from babyblueviper1/invinoveritas (d860b8dc), each with every RPC answer a checker reads for it as recorded and, where
+- **Refereed by the board, payments** (`"parse": "batch_payment_referee"`): `check-payment-v1` and `check-payment-v0`, seven
+  EIP-3009 payments on Base from babyblueviper1/invinoveritas (v1 at b2f7257, v0 at d860b8dc; in v1 a verdict checked
+  without the buyer's bound args is reviewed `UNSCOPED`, exit 3, the author's rule since 7d7acd8), each with every RPC
+  answer a checker reads for it as recorded and, where
   the case has them, the verdict that reviewed it and the buyer's bound args, pinned in `tools/tsunagi/expected/` (sha256
   pinned in `payment_corpus.py`) and built by `tools/x402_check_payment/build_corpus.py`. The board writes
   `[{"name", "files": {file name: its text}}]`, your command writes `{"<name>": {"settled": ..., "reviewed": ..., "why": [...]}}`,
   and the board compares both answers with the corpus, whose answers are HORIZON SHIELD's outside reader's
   (`tools/x402_check_payment/reader.py`) and agree with the author's own expected answers; `why` is recorded, not scored. A
   checker with check_payment.py's command line runs unchanged through `adapters/check_payment_batch.py`, offline, on the
-  recorded answers only (`--replay`, `--offline`). `tools/x402_check_payment/README.md` has the cases.
+  recorded answers only (`--replay`, `--offline`); `--checker-arg` passes an argument through to the checker (this
+  project's reader reads v0 with `--rules=v0`). `tools/x402_check_payment/README.md` has the cases.
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it

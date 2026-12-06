@@ -1,17 +1,19 @@
-"""Payment corpora on the TSUNAGI board (parse "batch_payment_referee"): check-payment-v0.
+"""Payment corpora on the TSUNAGI board (parse "batch_payment_referee"): check-payment-v0 and check-payment-v1.
 
-The board scores these itself. It reads the corpus pinned beside this file (expected/check-payment-v0.json, sha256 pinned
-below, built by tools/x402_check_payment/build_corpus.py): seven EIP-3009 payments on Base from babyblueviper1/invinoveritas
-at d860b8dc, each with every RPC answer a checker reads for it as recorded, and where the case has them the verdict that
-reviewed it and the buyer's bound args. Every case carries the answer of HORIZON SHIELD's reader of the payment
+The board scores these itself. It reads the corpus pinned beside this file (expected/check-payment-v0.json and -v1.json,
+sha256 pinned below, built by tools/x402_check_payment/build_corpus.py): seven EIP-3009 payments on Base from
+babyblueviper1/invinoveritas, each with every RPC answer a checker reads for it as recorded, and where the case has them
+the verdict that reviewed it and the buyer's bound args. v0 is the cases at d860b8dc; v1 is the same cases at b2f7257,
+where the author's checker calls a verdict checked without bound args UNSCOPED (the verdict came first, but nothing shows
+it was for these terms), so accept-variable-price-reviewed is reviewed UNSCOPED rather than VERIFIED. Every case carries the answer of HORIZON SHIELD's reader of the payment
 (tools/x402_check_payment/reader.py), which the author of the cases does not maintain; the build checks it against the
 author's own expected answers.
 
 The batch (@in) is a JSON array [{"name", "files": {file name: its text}}]: tx.txt, rpc.json and, where the case has them,
 verdict.json and args.json, and nothing about the answer. The answer file (@out) is one JSON object keyed by case name;
 each value is {"settled": ..., "reviewed": ...} with an optional "why" (a list of strings, recorded and not scored), or
-{"error": "<why>"}. settled is VERIFIED, INVALID or UNVERIFIABLE; reviewed is VERIFIED, NOT REVIEWED, INVALID, or null when
-the payment did not settle. A checker with check_payment.py's command line runs through adapters/check_payment_batch.py.
+{"error": "<why>"}. settled is VERIFIED, INVALID or UNVERIFIABLE; reviewed is VERIFIED, NOT REVIEWED, INVALID (and in v1
+also UNSCOPED), or null when the payment did not settle. A checker with check_payment.py's command line runs through adapters/check_payment_batch.py.
 The board compares both answers with the corpus exactly: a missing case, an error, an answer of another shape and an
 extra case count against the implementation.
 
@@ -23,10 +25,12 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CORPORA = {"check-payment-v0": 7}
-FILES = {"check-payment-v0": ("check-payment-v0.json", "288e0280a9d5234e185073cfc2356a95951d4f404a6eeb5f7eb46e59b4698015")}
+CORPORA = {"check-payment-v0": 7, "check-payment-v1": 7}
+FILES = {"check-payment-v0": ("check-payment-v0.json", "288e0280a9d5234e185073cfc2356a95951d4f404a6eeb5f7eb46e59b4698015"),
+         "check-payment-v1": ("check-payment-v1.json", "838e990402d87ee0463a5c169a66473f321fad66a16b9dd4b089ba23218bd146")}
 SETTLED = ("VERIFIED", "INVALID", "UNVERIFIABLE")
 REVIEWED = ("VERIFIED", "NOT REVIEWED", "INVALID", None)
+REVIEWED_IN = {"check-payment-v0": REVIEWED, "check-payment-v1": ("VERIFIED", "UNSCOPED", "NOT REVIEWED", "INVALID", None)}
 INPUTS = ("tx.txt", "rpc.json", "verdict.json", "args.json")
 WHY_KEPT = 5
 
@@ -48,7 +52,7 @@ def load(name):
     for c in C["cases"]:
         if c["name"] in cases:
             raise ValueError("%s names a case twice" % name)
-        if c["settled"] not in SETTLED or c["reviewed"] not in REVIEWED or set(c["files"]) - set(INPUTS) \
+        if c["settled"] not in SETTLED or c["reviewed"] not in REVIEWED_IN[name] or set(c["files"]) - set(INPUTS) \
                 or not {"tx.txt", "rpc.json"} <= set(c["files"]):
             raise ValueError("%s: case %s is malformed" % (name, c["name"]))
         cases[c["name"]] = (c["settled"], c["reviewed"])
@@ -58,15 +62,16 @@ def load(name):
     return cases, batch
 
 
-def _answer(a):
-    """((settled, reviewed), why) for a well-formed answer, otherwise (None, what is wrong with it)."""
+def _answer(a, reviewed=REVIEWED):
+    """((settled, reviewed), why) for a well-formed answer, otherwise (None, what is wrong with it). reviewed: the corpus's
+    words for the second answer."""
     if not isinstance(a, dict):
         return None, ("missing" if a is None else "not an answer object")
     if "error" in a:
         return None, "error: " + str(a["error"])[:160]
     if not {"settled", "reviewed"} <= set(a) or set(a) - {"settled", "reviewed", "why"}:
         return None, "neither {settled, reviewed} nor {settled, reviewed, why}"
-    if a["settled"] not in SETTLED or a["reviewed"] not in REVIEWED:
+    if a["settled"] not in SETTLED or a["reviewed"] not in reviewed:
         return None, "an outcome outside the corpus's words"
     why = a.get("why", [])
     if not isinstance(why, list) or not all(isinstance(w, str) for w in why):
@@ -82,7 +87,7 @@ def score(name, cases, result, total):
     per, n = {}, 0
     ok_out = isinstance(result, dict)
     for k, want in cases.items():
-        got, why = _answer(result.get(k) if ok_out else None)
+        got, why = _answer(result.get(k) if ok_out else None, REVIEWED_IN[name])
         good = got is not None and got == want
         n += good
         e = {"ok": good, "result": None if got is None else _word(got), "reason": None, "want": _word(want)}
