@@ -23,7 +23,7 @@ def check(what, cond):
 
 
 COMMIT = {"ee6069c": "ee6069c12ca282e74f321222f0f256af1cd2587d", "299e481": "299e481ee94f8237b04d4d362154cbb8c71a8eb0",
-          "e032452": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c"}
+          "e032452": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c", "c06aafa": "c06aafac43e2a2026f89dac6d1aba92b009a502e"}
 
 
 def perfect(cases):
@@ -197,6 +197,44 @@ def main():
         yc.FILES_0163.update(saved3)
     check("the corpora of the first two pins are what they were: 111, 424, 72, 438, 51",
           [yc.CORPORA[k] for k in ("yoriai-measure-v2", "yoriai-log-v1", "yoriai-witness-v1", "yoriai-log-v1-0.16.2", "yoriai-select-v1")] == [111, 424, 72, 438, 51])
+
+    # the fourth pin (v0.16.4): the votes from promptfoo, Inspect AI and DeepEval
+    c3, _ = yc.load("yoriai-convert-v1")
+    cases, batch = yc.load("yoriai-convert-v1-0.16.4")
+    check("convert 0.16.4: 45 vectors, 12 of them refusals with their exact text, the rest the votes",
+          len(cases) == 45 and sum(1 for c in cases.values() if set(c) == {"error"}) == 12 and sum(1 for c in cases.values() if set(c) == {"result"}) == 33)
+    check("convert 0.16.4: its first 31 vectors are those of v0.16.3, the same names and the same values",
+          all(cases["convert %d" % k] == c3["convert %d" % k] for k in range(31)))
+    check("convert 0.16.4: the 14 added are DeepEval runs, 4 of them refusals",
+          [v["format"] for v in batch["vectors"][31:]] == ["deepeval"] * 14
+          and sum(1 for k in range(31, 45) if "error" in cases["convert %d" % k]) == 4)
+    check("convert 0.16.4: the batch carries each input, its format and its options, no expected value, no error text and no attestors file",
+          set(batch) == {"vectors", "corpus", "source", "schema"} and len(batch["vectors"]) == 45
+          and all(set(v) == {"id", "format", "options", "input"} and v["format"] in ("promptfoo", "inspect", "deepeval") for v in batch["vectors"]))
+    check("convert 0.16.4: the batch names the tag v0.16.4 and its commit",
+          batch["source"] == {"repo": "ogasurfproject-jpg/yoriai", "commit": COMMIT["c06aafa"], "tag": "v0.16.4"})
+    check("convert 0.16.4: the pinned answers reproduce all 45", yc.score("yoriai-convert-v1-0.16.4", cases, perfect(cases), 45)["reproduced"] == 45)
+    kde = [k for k in ("convert %d" % i for i in range(31, 45)) if "result" in cases[k]][0]
+    ans = perfect(cases)
+    ans[kde] = {"value": {"result": cases["convert 0"]["result"] if "result" in cases["convert 0"] else []}}
+    res = yc.score("yoriai-convert-v1-0.16.4", cases, ans, 45)
+    check("convert 0.16.4: another run's votes for a DeepEval vector fail that vector and no other",
+          res["reproduced"] == 44 and not res["per_vector"][kde]["ok"])
+    saved4 = dict(yc.FILES_0164)
+    try:
+        yc.FILES_0164["convert-v1.json"] = "0" * 64
+        try:
+            yc.load("yoriai-convert-v1-0.16.4")
+            refused = False
+        except Exception as e:
+            refused = "yoriai-c06aafa/convert-v1.json" in str(e)
+        check("convert 0.16.4: a copy that is not the pinned bytes is refused by name", refused)
+    finally:
+        yc.FILES_0164.clear()
+        yc.FILES_0164.update(saved4)
+    check("the corpora of the first three pins are what they were: 111, 424, 72, 438, 51, 31",
+          [yc.CORPORA[k] for k in ("yoriai-measure-v2", "yoriai-log-v1", "yoriai-witness-v1", "yoriai-log-v1-0.16.2", "yoriai-select-v1",
+                                   "yoriai-convert-v1")] == [111, 424, 72, 438, 51, 31])
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("YORIAI_CORPUS_SELFTEST ok" if not FAILS else "YORIAI_CORPUS_SELFTEST NG")

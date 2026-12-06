@@ -101,12 +101,13 @@ if (b.corpus === "yoriai-measure-v2") {
 } else if (b.corpus === "yoriai-select-v1") {
   const { select } = await mod("js/select.js");
   for (const v of b.vectors) await put(v.id, () => select(v.input));
-} else if (b.corpus === "yoriai-convert-v1") {
-  const { fromPromptfoo, fromInspect } = await mod("js/convert.js");
+} else if (b.corpus === "yoriai-convert-v1" || b.corpus === "yoriai-convert-v1-0.16.4") {
+  const { fromPromptfoo, fromInspect, fromDeepeval } = await mod("js/convert.js"); // fromDeepeval from v0.16.4
   for (const v of b.vectors) await put(v.id, () => {
     const o = v.options ?? {};
     try {
-      return { result: v.format === "promptfoo" ? fromPromptfoo(v.input, { questionVar: o.question_var ?? null }) : fromInspect(v.input, { scorers: o.scorers ?? null }) };
+      return { result: v.format === "promptfoo" ? fromPromptfoo(v.input, { questionVar: o.question_var ?? null })
+        : v.format === "deepeval" ? fromDeepeval(v.input) : fromInspect(v.input, { scorers: o.scorers ?? null }) };
     } catch (e) { // the conversion's own refusal: its text is that vector's answer (vectors/check_convert_js.mjs)
       if (e instanceof Error) return { error: e.message };
       throw e;

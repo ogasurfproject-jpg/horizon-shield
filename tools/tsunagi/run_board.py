@@ -18,7 +18,8 @@ is rvr-canonical-json-v0 of ERC-8404, from the ERC's text (tools/erc8404).
 
 YORIAI's vectors (parse "batch_yoriai_referee"): yoriai-measure-v2, yoriai-log-v1 and yoriai-witness-v1, from YORIAI's own
 vector files pinned in expected/yoriai-ee6069c/, and yoriai-log-v1-0.16.2 and yoriai-select-v1, from those of its tag v0.16.2
-pinned in expected/yoriai-299e481/, and yoriai-convert-v1, from that of its tag v0.16.3 pinned in expected/yoriai-e032452/.
+pinned in expected/yoriai-299e481/, yoriai-convert-v1, from that of its tag v0.16.3 pinned in expected/yoriai-e032452/, and
+yoriai-convert-v1-0.16.4, from that of its tag v0.16.4 pinned in expected/yoriai-c06aafa/.
 The board writes what YORIAI's checks hand an implementation (@in), the
 implementation writes the value it computed for each vector (@out), and the board compares every value with the pinned one
 (yoriai_corpus.py). Vectors are named as YORIAI's checks name a failure.
