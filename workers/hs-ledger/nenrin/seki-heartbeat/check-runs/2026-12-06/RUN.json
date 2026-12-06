@@ -1,0 +1,14 @@
+{
+  "schema": "seki-check-loop-run-v0",
+  "date": "2026-12-06",
+  "contract_sha256": "d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580",
+  "check_call_at": "2026-12-06T03:47:09.422Z",
+  "admission_sha256": "d23d466065f92e669aea5b1f19cb3f045b581e9ec5cecdb3f7c82df2533ab633",
+  "record_sha256": "57c22adfbf30b5ac1135617ad65a70f10848914d5b48e88135fb1ebbfa450a24",
+  "execution_sha256": "660b606faf647fa714c1ecc6136596729ffcccb08cb9f77a4c6c652e0b090e1a",
+  "nenrin_ref": "9509498b4876a90918461e3382a813306cd8a694ffb9a89c962f316c29b14ff4",
+  "contract_url": "https://agreement.horizonshield.dev/contract/d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580",
+  "execution_url": "https://agreement.horizonshield.dev/execution/660b606faf647fa714c1ecc6136596729ffcccb08cb9f77a4c6c652e0b090e1a",
+  "ledger_url": "https://ledger.horizonshield.dev/admission/57c22adfbf30b5ac1135617ad65a70f10848914d5b48e88135fb1ebbfa450a24",
+  "result": "filed"
+}
