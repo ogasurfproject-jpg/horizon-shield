@@ -63,6 +63,12 @@ endorsement, and a red one is written down, never hidden.
   vector's value is the votes or, for the 8 inputs the conversion refuses, the exact text of the error, compared whole.
   The file is pinned in `tools/tsunagi/expected/yoriai-e032452/` by sha256; 703 vectors a row. The rows pinned to
   `ee6069c1` and `299e481e` are not changed.
+  A fourth pair of rows, `yoriai-python-0.16.4` and `yoriai-js-0.16.4`, is pinned to the tag `v0.16.4` (commit `c06aafac`,
+  the tree of the packages `yoriai` 0.16.4 on PyPI and npm). At that commit the four files of `v0.16.2` are the same bytes,
+  and `convert-v1.json` keeps the 31 vectors of `v0.16.3` as its first 31 and adds 14, the votes read from a DeepEval test
+  run, 4 of them inputs the conversion refuses: `yoriai-convert-v1-0.16.4` (45), compared as above. The file is pinned in
+  `tools/tsunagi/expected/yoriai-c06aafa/` by sha256; 717 vectors a row. The rows pinned to `ee6069c1`, `299e481e` and
+  `e032452c` are not changed.
 - **Refereed by the board, receipts** (`"parse": "batch_receipt_referee"`): `x402-delivered-resource-v0`, the
   delivered-resource x402 payment receipt of babyblueviper1/invinoveritas as recorded, and eleven copies of it changed one
   way each, and `x402-delivered-resource-v1`, the same and two more copies the receipt's author asked for, pinned in
