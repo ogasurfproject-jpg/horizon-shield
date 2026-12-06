@@ -170,3 +170,7 @@ e79c84825e7ae53139352fe436670f14b6180549:tools/publish_guard_test.py:private-key
 2f5a0e30592a085ef40e2d735b01b513c4ac7563:workers/hs-mcp-observatory/src/data.js:generic-api-key:11815
 2f5a0e30592a085ef40e2d735b01b513c4ac7563:workers/hs-mcp-observatory/src/data.js:generic-api-key:12280
 2f5a0e30592a085ef40e2d735b01b513c4ac7563:workers/hs-mcp-observatory/src/data.js:generic-api-key:12404
+# 2026-12-06: PR #141 の最初の commit の tools/x402_check_payment/reader.py の自己試験。EIP-3009 の公開の event
+# AuthorizationUsed(address,bytes32) の topic(その文字列の Keccak-256、64 桁の 16 進、誰でも計算できる定数)を、名前に AUTH を
+# 含む変数と == で比べた行を generic-api-key が鍵と読んだ。鍵でも秘密でもない。次の commit で、名前の付かない組で比べる形に直した。
+224160866ae9ce84fc490c956b1627f50047db82:tools/x402_check_payment/reader.py:generic-api-key:192

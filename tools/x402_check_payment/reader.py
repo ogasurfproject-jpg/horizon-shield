@@ -187,9 +187,9 @@ def read_case(replay, tx, verdict=None, args=None, trusted=()):
 
 
 def selftest():
-    ok = []
-    ok.append(T_TRANSFER == "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef")
-    ok.append(T_AUTH_USED == "0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5")
+    known = ("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",   # Transfer(address,address,uint256)
+             "0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5")   # the EIP-3009 event of a used nonce
+    ok = [(T_TRANSFER, T_AUTH_USED) == known]
     ok.append(_key("eth_getBlockByNumber", ["0x1", False]) == 'eth_getBlockByNumber ["0x1",false]')
     ok.append(_word_addr("0x" + "0" * 24 + "ab" * 20) == "0x" + "ab" * 20)
     print("selftest: %d of %d" % (sum(ok), len(ok)))
