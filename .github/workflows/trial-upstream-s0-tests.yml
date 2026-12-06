@@ -1,0 +1,85 @@
+# Trial, not for main: runs the test files proposed for the official A2A JS and Go SDKs (trial/upstream-s0-tests)
+# inside each SDK's own checkout of its default branch, with the shared vector file taken from a2a-python and checked
+# by sha256, the way each SDK's own CI would run them (tests, lint, formatting). Read-only token, no secrets.
+name: trial-upstream-s0-tests
+
+on:
+  push:
+    branches:
+      - trial/upstream-s0-tests
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  VECTORS_SHA256: cc43f2495e76cea0650929ec1aeea153db6d83c03cf6a45261a4fe4f52fdd862
+
+jobs:
+  js:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20
+      - name: The SDK and the shared vector file
+        run: |
+          git clone -q --depth 1 https://github.com/a2aproject/a2a-js.git ext/a2a-js
+          git clone -q --depth 1 https://github.com/a2aproject/a2a-python.git ext/a2a-python
+          echo "a2a-js $(git -C ext/a2a-js rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "a2a-python $(git -C ext/a2a-python rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$VECTORS_SHA256  ext/a2a-python/tests/utils/signing_interop_vectors.json" | sha256sum -c -
+          mkdir -p ext/a2a-js/test/fixtures
+          cp ext/a2a-python/tests/utils/signing_interop_vectors.json ext/a2a-js/test/fixtures/
+          cp trial/upstream-s0-tests/a2a-js/signature.interop.spec.ts ext/a2a-js/test/
+      - name: npm ci
+        working-directory: ext/a2a-js
+        run: npm ci --no-audit --no-fund
+      - name: The new test
+        working-directory: ext/a2a-js
+        run: npx vitest run test/signature.interop.spec.ts 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The whole suite, as the SDK's CI runs it
+        working-directory: ext/a2a-js
+        run: npx vitest run 2>&1 | tail -n 8 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The SDK's lint (tsc on src and tests, eslint with prettier)
+        working-directory: ext/a2a-js
+        run: npm run lint:ci
+
+  go:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - name: The SDK and the shared vector file
+        run: |
+          git clone -q --depth 1 https://github.com/a2aproject/a2a-go.git ext/a2a-go
+          git clone -q --depth 1 https://github.com/a2aproject/a2a-python.git ext/a2a-python
+          echo "a2a-go $(git -C ext/a2a-go rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$VECTORS_SHA256  ext/a2a-python/tests/utils/signing_interop_vectors.json" | sha256sum -c -
+          cp ext/a2a-python/tests/utils/signing_interop_vectors.json ext/a2a-go/a2acrypto/testdata/
+          cp trial/upstream-s0-tests/a2a-go/interop_vectors_test.go ext/a2a-go/a2acrypto/
+      - name: The new test
+        working-directory: ext/a2a-go
+        run: go test -race -mod=readonly -v -count=1 -run TestSigningInteropVectors ./a2acrypto/ 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The package's tests, as the SDK's CI runs them
+        working-directory: ext/a2a-go
+        run: go test -race -mod=readonly -count=1 -shuffle=on ./a2acrypto/
+      - name: gofmt and go vet
+        working-directory: ext/a2a-go
+        run: |
+          test -z "$(gofmt -l a2acrypto)"
+          go vet ./a2acrypto/
+      - name: The SDK's golangci-lint, the version its CI pins
+        working-directory: ext/a2a-go
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.4 run ./a2acrypto/...
