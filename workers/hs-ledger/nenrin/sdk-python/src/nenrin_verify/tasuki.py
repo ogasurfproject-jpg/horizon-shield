@@ -47,8 +47,12 @@ AGREEMENT = "https://agreement.horizonshield.dev"
 RAW = "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/"
 RAW_RUNS = RAW + "workers/hs-ledger/nenrin/seki-heartbeat/runs/"
 RAW_CHUNKS = RAW + "workers/hs-ledger/nenrin/seki-heartbeat/view-chunks/"
-# where a store's settlement inputs live: its contract (the sha must be the one RUN.json names)
-CONTRACTS = {"hs-seki-demo": RAW + "workers/hs-ledger/nenrin/musubi-v0/run0003/contract.json"}
+# where a store's settlement inputs live: its contracts, by the contract_sha256 a day's RUN.json names (only that one is
+# fetched, and its bytes must give that sha). hs-seki-demo runs under seki_demo_v2 since 2026-11-12 and under run0003
+# before (seki-heartbeat/heartbeat.py CONTRACT_PATHS); with run0003 alone every day from 2026-11-12 on was missing here.
+CONTRACTS = {"hs-seki-demo": {
+    "d9599ee00f4aacbd7a8325c91a9123d3ac7d72ba0e9d9961082cfeee2569af44": RAW + "workers/hs-ledger/nenrin/musubi-v0/seki_demo_v2/contract.json",
+    "e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8": RAW + "workers/hs-ledger/nenrin/musubi-v0/run0003/contract.json"}}
 HOSTS = ("ledger.horizonshield.dev", "furui.horizonshield.dev", "agreement.horizonshield.dev", "raw.githubusercontent.com")
 SCHEMA = "nenrin-tasuki-walk-v0"
 LINKS = ["adm->check", "check->day", "day->entry", "adm->entry", "adm->exec", "exec->result", "exec->entry", "exec->settle",
@@ -535,7 +539,7 @@ def _recompute(W, d, r, S, tb, anc, rp, pub):
     if mod is None or mod not in musubi.modules():
         W.put("settle->recompute", "missing", "SETTLED.json names a settle version this package does not carry (%s)" % S.get("settle"), dg)
         return
-    url = CONTRACTS.get(r.get("store"))
+    url = (CONTRACTS.get(r.get("store")) or {}).get(r.get("contract_sha256"))
     cs, cb = W.get(url) if url else (None, b"")
     try:
         contract = C.parse_strict(cb.decode("utf-8")) if cs == 200 else None
