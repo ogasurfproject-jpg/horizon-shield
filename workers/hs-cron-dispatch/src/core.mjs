@@ -27,6 +27,11 @@
 // pending-mirror commits only a new record, status-probe commits at most every 6 h, peer-head-anchor appends nothing
 // when no pinned head moved, and each queues in its concurrency group. :53 keeps them off the :17 minute and outside
 // the minutes 24 to 50 in which the deploy script may start.
+// 0.3.4 (2026-12-05): tsunagi-board.yml at 18:53 UTC on the hourly line (no new cron line; its own schedule names 18:41).
+// GitHub ran that schedule at 15:17 UTC on 12-02 and 19:57 UTC on 12-03, and had not started the run of 12-04 four hours
+// after its time (that night was dispatched by hand at 22:25 UTC). The board is not safe to run twice in a day (each run
+// is a board.json and a step of every streak), so its workflow does nothing on a scheduled run when ops/tsunagi/board.json
+// on main was measured less than 20 hours before; a run by workflow_dispatch (this Worker, or a person) always runs.
 //
 // Rules this file keeps:
 //   - One POST /repos/{repo}/actions/workflows/{file}/dispatches per job and cron slot. A slot is claimed in the log
@@ -47,7 +52,7 @@
 //     failed_in_view counts slots that never got an ok dispatch (a slot ok on a retry is not a failure), and a slot
 //     whose retry is still waiting is counted in retrying_in_view instead, until RETRY_STALE_MS after its due time.
 
-export const VERSION = "0.3.3";
+export const VERSION = "0.3.4";
 export const REPO = "ogasurfproject-jpg/horizon-shield";
 export const REF = "main";
 export const USER_AGENT = "hs-cron-dispatch/" + VERSION + " (+https://github.com/" + REPO + "/tree/main/workers/hs-cron-dispatch)";
@@ -87,7 +92,8 @@ export const JOBS = [
   { id: "yakumo-guardian-18", file: "yakumo-guardian.yml", hour: 18, minute: 17, period_h: 24, inputs: () => ({}) },
   { id: "peer-head-anchor", file: "peer-head-anchor.yml", hour: 2, minute: 53, period_h: 24, inputs: () => ({}) },
   { id: "pending-mirror", file: "pending-mirror.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) },
-  { id: "status-probe", file: "status-probe.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) }
+  { id: "status-probe", file: "status-probe.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) },
+  { id: "tsunagi-board", file: "tsunagi-board.yml", hour: 18, minute: 53, period_h: 24, inputs: () => ({}) }
 ];
 // /status calls a job late when its last ok dispatch is older than period_h plus this.
 export const GRACE_H = 1;
