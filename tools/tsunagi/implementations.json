@@ -2048,6 +2048,90 @@
       "b": "pipavlo82-erc8404-v4-lab-typescript",
       "scored_by": "board",
       "what": "this project's reader, written from the candidate's text, against the lab's TypeScript model, row by row"
+    },
+    {
+      "corpus": "nenrin-interop-v0",
+      "a": "hs-nenrin-reference",
+      "b": "babyblueviper1-nenrin-cleanroom",
+      "scored_by": "board",
+      "what": "each verdict signature, as returned by each implementation and compared by the board, case by case; written by different people"
+    },
+    {
+      "corpus": "nenrin-interop-v0.1",
+      "a": "hs-nenrin-reference",
+      "b": "babyblueviper1-nenrin-cleanroom",
+      "scored_by": "board",
+      "what": "each verdict signature, as returned by each implementation and compared by the board, case by case; written by different people"
+    },
+    {
+      "corpus": "nenrin-interop-v0.2-edge",
+      "a": "hs-nenrin-reference",
+      "b": "babyblueviper1-nenrin-cleanroom",
+      "scored_by": "board",
+      "what": "each verdict signature, as returned by each implementation and compared by the board, case by case; written by different people"
+    },
+    {
+      "corpus": "nenrin-interop-v0.3-survivors",
+      "a": "hs-nenrin-reference",
+      "b": "babyblueviper1-nenrin-cleanroom",
+      "scored_by": "board",
+      "what": "each verdict signature, as returned by each implementation and compared by the board, case by case; written by different people"
+    },
+    {
+      "corpus": "nenrin-interop-v0.3-own-proto",
+      "a": "hs-nenrin-reference",
+      "b": "babyblueviper1-nenrin-cleanroom",
+      "scored_by": "board",
+      "what": "each verdict signature, as returned by each implementation and compared by the board, case by case; written by different people"
+    },
+    {
+      "corpus": "nenrin-interop-v0",
+      "a": "kuangmi-bit-nenrin-independent-verifiers",
+      "b": "babyblueviper1-nenrin-cleanroom",
+      "scored_by": "board",
+      "what": "the interop-v0 vectors, read by two outside implementations written by different people, compared case by case"
+    },
+    {
+      "corpus": "nenrin-interop-v0.1",
+      "a": "kuangmi-bit-nenrin-independent-verifiers",
+      "b": "babyblueviper1-nenrin-cleanroom",
+      "scored_by": "board",
+      "what": "the interop-v0.1 vectors, read by two outside implementations written by different people, compared case by case"
+    },
+    {
+      "corpus": "nenrin-interop-v0.2-edge",
+      "a": "kuangmi-bit-nenrin-independent-verifiers",
+      "b": "babyblueviper1-nenrin-cleanroom",
+      "scored_by": "board",
+      "what": "the edge vectors, read by two outside implementations written by different people, compared case by case"
+    },
+    {
+      "corpus": "nenrin-trace-intake-v0",
+      "a": "hs-nenrin-reference",
+      "b": "luiksksk-nenrin-trace-intake-cleanroom",
+      "scored_by": "board",
+      "what": "each Trust Record's intake answer, as returned by each implementation and compared by the board, case by case; written by different people (the second from SPEC.md alone)"
+    },
+    {
+      "corpus": "erc8404-rvr-canonical-json-v0",
+      "a": "hs-rvr-reader",
+      "b": "pipavlo82-rvr-v0-python",
+      "scored_by": "board",
+      "what": "this project's reader against the author's Python implementation, each canonical digest compared by the board, case by case"
+    },
+    {
+      "corpus": "erc8404-rvr-canonical-json-v0",
+      "a": "hs-rvr-reader",
+      "b": "pipavlo82-rvr-v0-typescript",
+      "scored_by": "board",
+      "what": "this project's reader against the author's TypeScript implementation, each canonical digest compared by the board, case by case"
+    },
+    {
+      "corpus": "erc8404-rvr-canonical-json-v0",
+      "a": "pipavlo82-rvr-v0-python",
+      "b": "pipavlo82-rvr-v0-typescript",
+      "scored_by": "board",
+      "what": "the author's two implementations, Python and TypeScript, each canonical digest compared by the board, case by case"
     }
   ],
   "differential": {
