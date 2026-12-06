@@ -1,8 +1,8 @@
 {
   "board": {
-    "board_sha256": "5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b",
-    "measured_at": "2026-12-05T16:56:33Z",
-    "repository_commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+    "board_sha256": "0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5",
+    "measured_at": "2026-12-06T18:58:39Z",
+    "repository_commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
     "schema": "hs-tsunagi-board-v1"
   },
   "corpora": [
@@ -25,12 +25,30 @@
           "of": 5,
           "same": 5,
           "scored_by": "board"
+        },
+        {
+          "a": "hs-nenrin-reference",
+          "agree": true,
+          "b": "babyblueviper1-nenrin-cleanroom",
+          "differ": [],
+          "of": 5,
+          "same": 5,
+          "scored_by": "board"
+        },
+        {
+          "a": "kuangmi-bit-nenrin-independent-verifiers",
+          "agree": true,
+          "b": "babyblueviper1-nenrin-cleanroom",
+          "differ": [],
+          "of": 5,
+          "same": 5,
+          "scored_by": "board"
         }
       ],
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 5,
           "implementation": "hs-nenrin-reference",
           "language": "JavaScript",
@@ -49,7 +67,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 5,
           "implementation": "hs-nenrin-go",
           "language": "Go",
@@ -68,7 +86,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 5,
           "implementation": "hs-nenrin-pypi",
           "language": "Python",
@@ -163,12 +181,30 @@
           "of": 13,
           "same": 13,
           "scored_by": "board"
+        },
+        {
+          "a": "hs-nenrin-reference",
+          "agree": true,
+          "b": "babyblueviper1-nenrin-cleanroom",
+          "differ": [],
+          "of": 13,
+          "same": 13,
+          "scored_by": "board"
+        },
+        {
+          "a": "kuangmi-bit-nenrin-independent-verifiers",
+          "agree": true,
+          "b": "babyblueviper1-nenrin-cleanroom",
+          "differ": [],
+          "of": 13,
+          "same": 13,
+          "scored_by": "board"
         }
       ],
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 13,
           "implementation": "hs-nenrin-reference",
           "language": "JavaScript",
@@ -187,7 +223,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 13,
           "implementation": "hs-nenrin-go",
           "language": "Go",
@@ -206,7 +242,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 13,
           "implementation": "hs-nenrin-pypi",
           "language": "Python",
@@ -310,12 +346,30 @@
           "of": 36,
           "same": 36,
           "scored_by": "board"
+        },
+        {
+          "a": "hs-nenrin-reference",
+          "agree": true,
+          "b": "babyblueviper1-nenrin-cleanroom",
+          "differ": [],
+          "of": 36,
+          "same": 36,
+          "scored_by": "board"
+        },
+        {
+          "a": "kuangmi-bit-nenrin-independent-verifiers",
+          "agree": true,
+          "b": "babyblueviper1-nenrin-cleanroom",
+          "differ": [],
+          "of": 36,
+          "same": 36,
+          "scored_by": "board"
         }
       ],
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 36,
           "implementation": "hs-nenrin-reference",
           "language": "JavaScript",
@@ -334,7 +388,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 36,
           "implementation": "hs-nenrin-go",
           "language": "Go",
@@ -353,7 +407,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 36,
           "implementation": "hs-nenrin-pypi",
           "language": "Python",
@@ -480,7 +534,7 @@
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 9,
           "implementation": "hs-nenrin-reference",
           "language": "JavaScript",
@@ -499,7 +553,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 9,
           "implementation": "hs-nenrin-go",
           "language": "Go",
@@ -518,7 +572,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 9,
           "implementation": "hs-nenrin-pypi",
           "language": "Python",
@@ -603,11 +657,21 @@
       "outside_authors": [
         "babyblueviper1"
       ],
-      "pairs": [],
+      "pairs": [
+        {
+          "a": "hs-nenrin-reference",
+          "agree": true,
+          "b": "babyblueviper1-nenrin-cleanroom",
+          "differ": [],
+          "of": 9,
+          "same": 9,
+          "scored_by": "board"
+        }
+      ],
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 9,
           "implementation": "hs-nenrin-reference",
           "language": "JavaScript",
@@ -626,7 +690,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 9,
           "implementation": "hs-nenrin-go",
           "language": "Go",
@@ -645,7 +709,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 9,
           "implementation": "hs-nenrin-pypi",
           "language": "Python",
@@ -692,11 +756,21 @@
       "outside_authors": [
         "babyblueviper1"
       ],
-      "pairs": [],
+      "pairs": [
+        {
+          "a": "hs-nenrin-reference",
+          "agree": true,
+          "b": "babyblueviper1-nenrin-cleanroom",
+          "differ": [],
+          "of": 7,
+          "same": 7,
+          "scored_by": "board"
+        }
+      ],
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 7,
           "implementation": "hs-nenrin-reference",
           "language": "JavaScript",
@@ -715,7 +789,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 7,
           "implementation": "hs-nenrin-go",
           "language": "Go",
@@ -734,7 +808,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 7,
           "implementation": "hs-nenrin-pypi",
           "language": "Python",
@@ -774,6 +848,142 @@
     },
     {
       "all_reproduced": true,
+      "cases": 30,
+      "corpus": "nenrin-conformance-v0-pinned",
+      "implementations": 3,
+      "implementations_outside": 0,
+      "outside_authors": [],
+      "pairs": [],
+      "rows": [
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
+          "expected_total": 30,
+          "implementation": "hs-nenrin-reference",
+          "language": "JavaScript",
+          "license": null,
+          "mode": "rerun",
+          "of": 30,
+          "ours": true,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": null,
+          "reproduced": 30,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
+          "expected_total": 30,
+          "implementation": "hs-nenrin-go",
+          "language": "Go",
+          "license": null,
+          "mode": "rerun",
+          "of": 30,
+          "ours": true,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": null,
+          "reproduced": 30,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
+          "expected_total": 30,
+          "implementation": "hs-nenrin-pypi",
+          "language": "Python",
+          "license": null,
+          "mode": "rerun",
+          "of": 30,
+          "ours": true,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": null,
+          "reproduced": 30,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        }
+      ]
+    },
+    {
+      "all_reproduced": true,
+      "cases": 9,
+      "corpus": "nenrin-interop-v0.4-second-kill",
+      "implementations": 3,
+      "implementations_outside": 0,
+      "outside_authors": [],
+      "pairs": [],
+      "rows": [
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
+          "expected_total": 9,
+          "implementation": "hs-nenrin-reference",
+          "language": "JavaScript",
+          "license": null,
+          "mode": "rerun",
+          "of": 9,
+          "ours": true,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": null,
+          "reproduced": 9,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
+          "expected_total": 9,
+          "implementation": "hs-nenrin-go",
+          "language": "Go",
+          "license": null,
+          "mode": "rerun",
+          "of": 9,
+          "ours": true,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": null,
+          "reproduced": 9,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
+          "expected_total": 9,
+          "implementation": "hs-nenrin-pypi",
+          "language": "Python",
+          "license": null,
+          "mode": "rerun",
+          "of": 9,
+          "ours": true,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": null,
+          "reproduced": 9,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        }
+      ]
+    },
+    {
+      "all_reproduced": true,
       "cases": 28,
       "corpus": "nenrin-trace-intake-v0",
       "implementations": 5,
@@ -781,11 +991,21 @@
       "outside_authors": [
         "luiksksk"
       ],
-      "pairs": [],
+      "pairs": [
+        {
+          "a": "hs-nenrin-reference",
+          "agree": true,
+          "b": "luiksksk-nenrin-trace-intake-cleanroom",
+          "differ": [],
+          "of": 28,
+          "same": 28,
+          "scored_by": "board"
+        }
+      ],
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 28,
           "implementation": "hs-nenrin-reference",
           "language": "JavaScript",
@@ -804,7 +1024,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 28,
           "implementation": "hs-nenrin-go",
           "language": "Go",
@@ -823,7 +1043,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 28,
           "implementation": "hs-nenrin-pypi",
           "language": "Python",
@@ -842,7 +1062,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 28,
           "implementation": "hs-ledger-trace-pin",
           "language": "JavaScript",
@@ -891,7 +1111,7 @@
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 28,
           "implementation": "hs-nenrin-reference",
           "language": "JavaScript",
@@ -910,7 +1130,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 28,
           "implementation": "hs-nenrin-go",
           "language": "Go",
@@ -929,7 +1149,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 28,
           "implementation": "hs-nenrin-pypi",
           "language": "Python",
@@ -959,7 +1179,7 @@
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 16,
           "implementation": "hs-nenrin-reference",
           "language": "JavaScript",
@@ -978,7 +1198,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 16,
           "implementation": "hs-nenrin-go",
           "language": "Go",
@@ -997,7 +1217,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 16,
           "implementation": "hs-nenrin-pypi",
           "language": "Python",
@@ -1086,7 +1306,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 9,
           "implementation": "hs-settle-v1.10-approval",
           "language": "Python",
@@ -1105,7 +1325,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 9,
           "implementation": "hs-settle-v1.10-approval",
           "language": "Python",
@@ -1137,7 +1357,7 @@
       "rows": [
         {
           "author": "astrogilda, Probity AI",
-          "commit": "5d9361b393853d1d505d247fa7ee890eaed42a88",
+          "commit": "52e36136a52942b48b4330476b6590d63e3c33d9",
           "expected_total": 13,
           "implementation": "probity-a2a-card-readers",
           "language": "Python",
@@ -1151,6 +1371,25 @@
           "repo": "https://github.com/probityai/agent-evidence-vectors.git",
           "reproduced": 13,
           "scored_by": "implementation",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "astrogilda, Probity AI",
+          "commit": "52e36136a52942b48b4330476b6590d63e3c33d9",
+          "expected_total": 13,
+          "implementation": "probity-a2a-card-readers",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 13,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/probityai/agent-evidence-vectors.git",
+          "reproduced": 13,
+          "scored_by": "board",
           "status": "ran",
           "written_from": null
         }
@@ -1169,7 +1408,7 @@
       "rows": [
         {
           "author": "astrogilda, Probity AI",
-          "commit": "5d9361b393853d1d505d247fa7ee890eaed42a88",
+          "commit": "52e36136a52942b48b4330476b6590d63e3c33d9",
           "expected_total": 5,
           "implementation": "probity-a2a-card-readers",
           "language": "Python",
@@ -1185,19 +1424,73 @@
           "scored_by": "implementation",
           "status": "ran",
           "written_from": null
+        },
+        {
+          "author": "astrogilda, Probity AI",
+          "commit": "52e36136a52942b48b4330476b6590d63e3c33d9",
+          "expected_total": 5,
+          "implementation": "probity-a2a-card-readers",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 5,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/probityai/agent-evidence-vectors.git",
+          "reproduced": 5,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
         }
       ]
     },
     {
       "all_reproduced": true,
-      "cases": 10,
+      "cases": [
+        5,
+        10,
+        11
+      ],
       "corpus": "a2a-card-sign-v01/s0-control",
-      "implementations": 1,
-      "implementations_outside": 1,
+      "implementations": 4,
+      "implementations_outside": 4,
       "outside_authors": [
+        "a2aproject (the official A2A .NET SDK)",
+        "a2aproject (the official A2A Go SDK)",
+        "a2aproject (the official A2A JS SDK, @a2a-js/sdk)",
         "a2aproject (the official A2A Python SDK)"
       ],
-      "pairs": [],
+      "pairs": [
+        {
+          "a": "a2aproject-a2a-python",
+          "agree": true,
+          "b": "a2aproject-a2a-dotnet",
+          "differ": [],
+          "of": 5,
+          "same": 5,
+          "scored_by": "board"
+        },
+        {
+          "a": "a2aproject-a2a-python",
+          "agree": true,
+          "b": "a2aproject-a2a-js",
+          "differ": [],
+          "of": 5,
+          "same": 5,
+          "scored_by": "board"
+        },
+        {
+          "a": "a2aproject-a2a-python",
+          "agree": true,
+          "b": "a2aproject-a2a-go",
+          "differ": [],
+          "of": 5,
+          "same": 5,
+          "scored_by": "board"
+        }
+      ],
       "rows": [
         {
           "author": "a2aproject (the official A2A Python SDK)",
@@ -1215,6 +1508,173 @@
           "repo": "https://github.com/a2aproject/a2a-python.git",
           "reproduced": 10,
           "scored_by": "implementation",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "a2aproject (the official A2A Python SDK)",
+          "commit": "3cf42e41727d944c91c636a1139ee696f2b3172b",
+          "expected_total": 5,
+          "implementation": "a2aproject-a2a-python",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 5,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/a2aproject/a2a-python.git",
+          "reproduced": 5,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "a2aproject (the official A2A .NET SDK)",
+          "commit": "6924342d24567954283ecebd943d5acb49293091",
+          "expected_total": 11,
+          "implementation": "a2aproject-a2a-dotnet",
+          "language": "C#",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 11,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/a2aproject/a2a-dotnet.git",
+          "reproduced": 11,
+          "scored_by": "implementation",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "a2aproject (the official A2A .NET SDK)",
+          "commit": "6924342d24567954283ecebd943d5acb49293091",
+          "expected_total": 5,
+          "implementation": "a2aproject-a2a-dotnet",
+          "language": "C#",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 5,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/a2aproject/a2a-dotnet.git",
+          "reproduced": 5,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "a2aproject (the official A2A JS SDK, @a2a-js/sdk)",
+          "commit": "8efced5d0ebe2f8c01f9908f0dae41e073e539aa",
+          "expected_total": 5,
+          "implementation": "a2aproject-a2a-js",
+          "language": "TypeScript",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 5,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/a2aproject/a2a-js.git",
+          "reproduced": 5,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "a2aproject (the official A2A Go SDK)",
+          "commit": "4c0228a2a942f0d92ebe56e7420e2cf8228ed297",
+          "expected_total": 5,
+          "implementation": "a2aproject-a2a-go",
+          "language": "Go",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 5,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/a2aproject/a2a-go.git",
+          "reproduced": 5,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        }
+      ]
+    },
+    {
+      "all_reproduced": true,
+      "cases": 13,
+      "corpus": "a2a-card-sign-v01/s3-unknown-fields",
+      "implementations": 3,
+      "implementations_outside": 3,
+      "outside_authors": [
+        "a2aproject (the official A2A .NET SDK)",
+        "a2aproject (the official A2A Go SDK)",
+        "a2aproject (the official A2A Python SDK)"
+      ],
+      "pairs": [],
+      "rows": [
+        {
+          "author": "a2aproject (the official A2A Python SDK)",
+          "commit": "3cf42e41727d944c91c636a1139ee696f2b3172b",
+          "expected_total": 13,
+          "implementation": "a2aproject-a2a-python",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 13,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/a2aproject/a2a-python.git",
+          "reproduced": 13,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "a2aproject (the official A2A .NET SDK)",
+          "commit": "6924342d24567954283ecebd943d5acb49293091",
+          "expected_total": 13,
+          "implementation": "a2aproject-a2a-dotnet",
+          "language": "C#",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 13,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/a2aproject/a2a-dotnet.git",
+          "reproduced": 13,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "a2aproject (the official A2A Go SDK)",
+          "commit": "4c0228a2a942f0d92ebe56e7420e2cf8228ed297",
+          "expected_total": 13,
+          "implementation": "a2aproject-a2a-go",
+          "language": "Go",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 13,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/a2aproject/a2a-go.git",
+          "reproduced": 13,
+          "scored_by": "board",
           "status": "ran",
           "written_from": null
         }
@@ -1280,11 +1740,39 @@
       "outside_authors": [
         "pipavlo82"
       ],
-      "pairs": [],
+      "pairs": [
+        {
+          "a": "hs-rvr-reader",
+          "agree": true,
+          "b": "pipavlo82-rvr-v0-python",
+          "differ": [],
+          "of": 38,
+          "same": 38,
+          "scored_by": "board"
+        },
+        {
+          "a": "hs-rvr-reader",
+          "agree": true,
+          "b": "pipavlo82-rvr-v0-typescript",
+          "differ": [],
+          "of": 38,
+          "same": 38,
+          "scored_by": "board"
+        },
+        {
+          "a": "pipavlo82-rvr-v0-python",
+          "agree": true,
+          "b": "pipavlo82-rvr-v0-typescript",
+          "differ": [],
+          "of": 38,
+          "same": 38,
+          "scored_by": "board"
+        }
+      ],
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 38,
           "implementation": "hs-rvr-reader",
           "language": "Python",
@@ -1420,7 +1908,7 @@
         },
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 109,
           "implementation": "hs-erc8404-v4-reader",
           "language": "Python",
@@ -1443,7 +1931,7 @@
       "all_reproduced": true,
       "cases": 111,
       "corpus": "yoriai-measure-v2",
-      "implementations": 6,
+      "implementations": 8,
       "implementations_outside": 0,
       "outside_authors": [],
       "pairs": [
@@ -1469,6 +1957,15 @@
           "a": "yoriai-python-0.16.3",
           "agree": true,
           "b": "yoriai-js-0.16.3",
+          "differ": [],
+          "of": 111,
+          "same": 111,
+          "scored_by": "board"
+        },
+        {
+          "a": "yoriai-python-0.16.4",
+          "agree": true,
+          "b": "yoriai-js-0.16.4",
           "differ": [],
           "of": 111,
           "same": 111,
@@ -1576,6 +2073,44 @@
           "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
           "expected_total": 111,
           "implementation": "yoriai-js-0.16.3",
+          "language": "JavaScript (Node 20 or later)",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 111,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 111,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 111,
+          "implementation": "yoriai-python-0.16.4",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 111,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 111,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 111,
+          "implementation": "yoriai-js-0.16.4",
           "language": "JavaScript (Node 20 or later)",
           "license": "Apache-2.0",
           "mode": "rerun",
@@ -1655,7 +2190,7 @@
       "all_reproduced": true,
       "cases": 72,
       "corpus": "yoriai-witness-v1",
-      "implementations": 6,
+      "implementations": 8,
       "implementations_outside": 0,
       "outside_authors": [],
       "pairs": [
@@ -1681,6 +2216,15 @@
           "a": "yoriai-python-0.16.3",
           "agree": true,
           "b": "yoriai-js-0.16.3",
+          "differ": [],
+          "of": 72,
+          "same": 72,
+          "scored_by": "board"
+        },
+        {
+          "a": "yoriai-python-0.16.4",
+          "agree": true,
+          "b": "yoriai-js-0.16.4",
           "differ": [],
           "of": 72,
           "same": 72,
@@ -1801,6 +2345,44 @@
           "scored_by": "board",
           "status": "ran",
           "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 72,
+          "implementation": "yoriai-python-0.16.4",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 72,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 72,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 72,
+          "implementation": "yoriai-js-0.16.4",
+          "language": "JavaScript (Node 20 or later)",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 72,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 72,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
         }
       ]
     },
@@ -1808,7 +2390,7 @@
       "all_reproduced": true,
       "cases": 438,
       "corpus": "yoriai-log-v1-0.16.2",
-      "implementations": 4,
+      "implementations": 6,
       "implementations_outside": 0,
       "outside_authors": [],
       "pairs": [
@@ -1825,6 +2407,15 @@
           "a": "yoriai-python-0.16.3",
           "agree": true,
           "b": "yoriai-js-0.16.3",
+          "differ": [],
+          "of": 438,
+          "same": 438,
+          "scored_by": "board"
+        },
+        {
+          "a": "yoriai-python-0.16.4",
+          "agree": true,
+          "b": "yoriai-js-0.16.4",
           "differ": [],
           "of": 438,
           "same": 438,
@@ -1894,6 +2485,44 @@
           "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
           "expected_total": 438,
           "implementation": "yoriai-js-0.16.3",
+          "language": "JavaScript (Node 20 or later)",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 438,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 438,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 438,
+          "implementation": "yoriai-python-0.16.4",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 438,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 438,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 438,
+          "implementation": "yoriai-js-0.16.4",
           "language": "JavaScript (Node 20 or later)",
           "license": "Apache-2.0",
           "mode": "rerun",
@@ -1914,7 +2543,7 @@
       "all_reproduced": true,
       "cases": 51,
       "corpus": "yoriai-select-v1",
-      "implementations": 4,
+      "implementations": 6,
       "implementations_outside": 0,
       "outside_authors": [],
       "pairs": [
@@ -1931,6 +2560,15 @@
           "a": "yoriai-python-0.16.3",
           "agree": true,
           "b": "yoriai-js-0.16.3",
+          "differ": [],
+          "of": 51,
+          "same": 51,
+          "scored_by": "board"
+        },
+        {
+          "a": "yoriai-python-0.16.4",
+          "agree": true,
+          "b": "yoriai-js-0.16.4",
           "differ": [],
           "of": 51,
           "same": 51,
@@ -2000,6 +2638,44 @@
           "commit": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c",
           "expected_total": 51,
           "implementation": "yoriai-js-0.16.3",
+          "language": "JavaScript (Node 20 or later)",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 51,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 51,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 51,
+          "implementation": "yoriai-python-0.16.4",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 51,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 51,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 51,
+          "implementation": "yoriai-js-0.16.4",
           "language": "JavaScript (Node 20 or later)",
           "license": "Apache-2.0",
           "mode": "rerun",
@@ -2077,6 +2753,65 @@
     },
     {
       "all_reproduced": true,
+      "cases": 45,
+      "corpus": "yoriai-convert-v1-0.16.4",
+      "implementations": 2,
+      "implementations_outside": 0,
+      "outside_authors": [],
+      "pairs": [
+        {
+          "a": "yoriai-python-0.16.4",
+          "agree": true,
+          "b": "yoriai-js-0.16.4",
+          "differ": [],
+          "of": 45,
+          "same": 45,
+          "scored_by": "board"
+        }
+      ],
+      "rows": [
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 45,
+          "implementation": "yoriai-python-0.16.4",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 45,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 45,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        },
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "expected_total": 45,
+          "implementation": "yoriai-js-0.16.4",
+          "language": "JavaScript (Node 20 or later)",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 45,
+          "ours": true,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+          "reproduced": 45,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        }
+      ]
+    },
+    {
+      "all_reproduced": true,
       "cases": 12,
       "corpus": "x402-delivered-resource-v0",
       "implementations": 2,
@@ -2098,7 +2833,7 @@
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 12,
           "implementation": "hs-x402-receipt-reader",
           "language": "Python",
@@ -2117,7 +2852,7 @@
         },
         {
           "author": "babyblueviper1",
-          "commit": "fb0d9250a3944c4c9aa22a3b4df4a3138a58d5ea",
+          "commit": "a8a056af20bb386ada39b1b40c04752f7a5d51a6",
           "expected_total": 12,
           "implementation": "babyblueviper1-invinoveritas-receipt-check",
           "language": "Python",
@@ -2159,7 +2894,7 @@
       "rows": [
         {
           "author": "ogasurfproject-jpg",
-          "commit": "a32468640bbc719bfe833f4f80f2616f31016998",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
           "expected_total": 14,
           "implementation": "hs-x402-receipt-reader",
           "language": "Python",
@@ -2178,7 +2913,7 @@
         },
         {
           "author": "babyblueviper1",
-          "commit": "fb0d9250a3944c4c9aa22a3b4df4a3138a58d5ea",
+          "commit": "a8a056af20bb386ada39b1b40c04752f7a5d51a6",
           "expected_total": 14,
           "implementation": "babyblueviper1-invinoveritas-receipt-check",
           "language": "Python",
@@ -2196,15 +2931,140 @@
           "written_from": null
         }
       ]
+    },
+    {
+      "all_reproduced": true,
+      "cases": 7,
+      "corpus": "check-payment-v0",
+      "implementations": 2,
+      "implementations_outside": 1,
+      "outside_authors": [
+        "babyblueviper1"
+      ],
+      "pairs": [
+        {
+          "a": "hs-x402-check-payment-reader",
+          "agree": true,
+          "b": "babyblueviper1-invinoveritas-check-payment-d860b8d",
+          "differ": [],
+          "of": 7,
+          "same": 7,
+          "scored_by": "board"
+        }
+      ],
+      "rows": [
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
+          "expected_total": 7,
+          "implementation": "hs-x402-check-payment-reader",
+          "language": "Python",
+          "license": null,
+          "mode": "rerun",
+          "of": 7,
+          "ours": true,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": null,
+          "reproduced": 7,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": "the seven cases, their README and the docstring of check_payment.py (babyblueviper1/invinoveritas d860b8dc; the v1 rule from the cases' README and expected.json at b2f7257); it shares no code with the author's check_payment.py"
+        },
+        {
+          "author": "babyblueviper1",
+          "commit": "d860b8dc0e539dc7c9a888e2600196a94804ad4c",
+          "expected_total": 7,
+          "implementation": "babyblueviper1-invinoveritas-check-payment-d860b8d",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 7,
+          "ours": false,
+          "passed": true,
+          "pinned": true,
+          "reason": null,
+          "repo": "https://github.com/babyblueviper1/invinoveritas.git",
+          "reproduced": 7,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        }
+      ]
+    },
+    {
+      "all_reproduced": true,
+      "cases": 7,
+      "corpus": "check-payment-v1",
+      "implementations": 2,
+      "implementations_outside": 1,
+      "outside_authors": [
+        "babyblueviper1"
+      ],
+      "pairs": [
+        {
+          "a": "hs-x402-check-payment-reader",
+          "agree": true,
+          "b": "babyblueviper1-invinoveritas-check-payment",
+          "differ": [],
+          "of": 7,
+          "same": 7,
+          "scored_by": "board"
+        }
+      ],
+      "rows": [
+        {
+          "author": "ogasurfproject-jpg",
+          "commit": "9650b05b2271d9a4860c8bdbc9be5be469f14ac5",
+          "expected_total": 7,
+          "implementation": "hs-x402-check-payment-reader",
+          "language": "Python",
+          "license": null,
+          "mode": "rerun",
+          "of": 7,
+          "ours": true,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": null,
+          "reproduced": 7,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": "the seven cases, their README and the docstring of check_payment.py (babyblueviper1/invinoveritas d860b8dc; the v1 rule from the cases' README and expected.json at b2f7257); it shares no code with the author's check_payment.py"
+        },
+        {
+          "author": "babyblueviper1",
+          "commit": "a8a056af20bb386ada39b1b40c04752f7a5d51a6",
+          "expected_total": 7,
+          "implementation": "babyblueviper1-invinoveritas-check-payment",
+          "language": "Python",
+          "license": "Apache-2.0",
+          "mode": "rerun",
+          "of": 7,
+          "ours": false,
+          "passed": true,
+          "pinned": false,
+          "reason": null,
+          "repo": "https://github.com/babyblueviper1/invinoveritas.git",
+          "reproduced": 7,
+          "scored_by": "board",
+          "status": "ran",
+          "written_from": null
+        }
+      ]
     }
   ],
-  "implementations_json_sha256": "8a47e8831dc81edc8ed3584881a83e04f4e6560a7d51065285b7e95107f829cf",
-  "report_sha256": "1765ba8627644f6669ec964a85e9ac16de0078b6fa947a9fd2dce671dcbf2306",
+  "implementations_json_sha256": "fbecd3e5c621c8ad894138a7450a15fd87ce7d4e49d074f34488a1fc347b9d2f",
+  "report_sha256": "b3c3483e5b3fbfdf8350278092df48bc73399650b241fcec8fba978e02498df7",
   "schema": "hs-tsunagi-implementation-report-v1",
   "summary": {
-    "corpora": 24,
+    "corpora": 30,
     "outside_authors": [
       "Poke-nushi (VATE maintainer)",
+      "a2aproject (the official A2A .NET SDK)",
+      "a2aproject (the official A2A Go SDK)",
+      "a2aproject (the official A2A JS SDK, @a2a-js/sdk)",
       "a2aproject (the official A2A Python SDK)",
       "astrogilda, Probity AI",
       "babyblueviper1",
@@ -2212,9 +3072,9 @@
       "luiksksk",
       "pipavlo82"
     ],
-    "rows": 86,
+    "rows": 116,
     "rows_not_run": 0,
-    "rows_passed": 86
+    "rows_passed": 116
   },
   "what_this_is": "Each corpus on the TSUNAGI board with every implementation the board ran against it, read from one board run. A row shows that the code at that commit reproduced these cases on that run, scored as the row says; it does not show that the cases cover the specification, that the code is correct elsewhere, or that the specification is right. Failing rows are kept."
 }

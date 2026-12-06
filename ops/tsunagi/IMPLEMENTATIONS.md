@@ -2,10 +2,10 @@
 
 For specification authors. One section per corpus, with every implementation the board ran against it and a block of plain text you can paste into an Implementation Status section of an Internet-Draft (RFC 7942) or a Test Cases section of an EIP. Everything here is read from one board run, named below; nothing is added by hand.
 
-- Board run: measured 2026-12-05T16:56:33Z, board.json sha256 `5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b`
-- Cases as in this repository at commit `a32468640bbc719bfe833f4f80f2616f31016998`
-- This report: implementation_report.json, report_sha256 `1765ba8627644f6669ec964a85e9ac16de0078b6fa947a9fd2dce671dcbf2306`
-- Rows: 86, of which 86 reproduced every case and 0 did not run; outside authors: Poke-nushi (VATE maintainer), a2aproject (the official A2A Python SDK), astrogilda, Probity AI, babyblueviper1, kuangmi-bit, luiksksk, pipavlo82
+- Board run: measured 2026-12-06T18:58:39Z, board.json sha256 `0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5`
+- Cases as in this repository at commit `9650b05b2271d9a4860c8bdbc9be5be469f14ac5`
+- This report: implementation_report.json, report_sha256 `b3c3483e5b3fbfdf8350278092df48bc73399650b241fcec8fba978e02498df7`
+- Rows: 116, of which 116 reproduced every case and 0 did not run; outside authors: Poke-nushi (VATE maintainer), a2aproject (the official A2A .NET SDK), a2aproject (the official A2A Go SDK), a2aproject (the official A2A JS SDK, @a2a-js/sdk), a2aproject (the official A2A Python SDK), astrogilda, Probity AI, babyblueviper1, kuangmi-bit, luiksksk, pipavlo82
 
 What a row establishes: that this code, at this commit, reproduced these cases on that run, scored as the row says. What it does not: that the cases cover the specification, that the code is correct elsewhere, or that the specification is right. A failing row, or one that did not run, is listed as it is.
 
@@ -22,32 +22,38 @@ Regenerate from any board.json:
 | nenrin-interop-v0.2-action-presence | 9 | 5 | astrogilda, Probity AI, kuangmi-bit | yes |
 | nenrin-interop-v0.3-survivors | 9 | 4 | babyblueviper1 | yes |
 | nenrin-interop-v0.3-own-proto | 7 | 4 | babyblueviper1 | yes |
+| nenrin-conformance-v0-pinned | 30 | 3 | none | yes |
+| nenrin-interop-v0.4-second-kill | 9 | 3 | none | yes |
 | nenrin-trace-intake-v0 | 28 | 5 | luiksksk | yes |
 | nenrin-trace-bind-v0 | 28 | 3 | none | yes |
 | nenrin-trace-span-v0 | 16 | 3 | none | yes |
 | musubi-approval-v2 | 9 | 2 | babyblueviper1 | yes |
 | a2a-card-sign-v01/s3-unknown-fields (unknown-retain) | 13 | 1 | astrogilda, Probity AI | yes |
 | a2a-card-sign-v01/s4-dual-name | 5 | 1 | astrogilda, Probity AI | yes |
-| a2a-card-sign-v01/s0-control | 10 | 1 | a2aproject (the official A2A Python SDK) | yes |
+| a2a-card-sign-v01/s0-control | [5, 10, 11] | 4 | a2aproject (the official A2A .NET SDK), a2aproject (the official A2A Go SDK), a2aproject (the official A2A JS SDK, @a2a-js/sdk), a2aproject (the official A2A Python SDK) | yes |
+| a2a-card-sign-v01/s3-unknown-fields | 13 | 3 | a2aproject (the official A2A .NET SDK), a2aproject (the official A2A Go SDK), a2aproject (the official A2A Python SDK) | yes |
 | vate-nenrin-s3-crosswalk-v0 | 3 | 1 | Poke-nushi (VATE maintainer) | yes |
 | erc8404-rvr-canonical-json-v0 | 38 | 3 | pipavlo82 | yes |
 | erc8404-v4-lab-v0 | 109 | 3 | pipavlo82 | yes |
-| yoriai-measure-v2 | 111 | 6 | none | yes |
+| yoriai-measure-v2 | 111 | 8 | none | yes |
 | yoriai-log-v1 | 424 | 2 | none | yes |
-| yoriai-witness-v1 | 72 | 6 | none | yes |
-| yoriai-log-v1-0.16.2 | 438 | 4 | none | yes |
-| yoriai-select-v1 | 51 | 4 | none | yes |
+| yoriai-witness-v1 | 72 | 8 | none | yes |
+| yoriai-log-v1-0.16.2 | 438 | 6 | none | yes |
+| yoriai-select-v1 | 51 | 6 | none | yes |
 | yoriai-convert-v1 | 31 | 2 | none | yes |
+| yoriai-convert-v1-0.16.4 | 45 | 2 | none | yes |
 | x402-delivered-resource-v0 | 12 | 2 | babyblueviper1 | yes |
 | x402-delivered-resource-v1 | 14 | 2 | babyblueviper1 | yes |
+| check-payment-v0 | 7 | 2 | babyblueviper1 | yes |
+| check-payment-v1 | 7 | 2 | babyblueviper1 | yes |
 
 ## nenrin-interop-v0
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 5 of 5 |
-| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `a32468640bbc` | the board | 5 of 5 |
-| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 5 of 5 |
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 5 of 5 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 5 of 5 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 5 of 5 |
 | kuangmi-bit-nenrin-independent-verifiers | kuangmi-bit | Python | MIT | `f2c9a5dddd23` | the implementation | 5 of 5 |
 | kuangmi-bit-nenrin-independent-verifiers | kuangmi-bit | Python | MIT | `f2c9a5dddd23` | the board | 5 of 5 |
 | babyblueviper1-nenrin-cleanroom | babyblueviper1 | Python | MIT | `26fef35e416e` | the board | 5 of 5 |
@@ -55,7 +61,7 @@ Regenerate from any board.json:
 Text to paste:
 
 ```text
-Implementations of nenrin-interop-v0, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of nenrin-interop-v0, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 5 implementations ran against the 5 cases, and all 5 reproduced every case.
 2 of them are maintained outside HORIZON SHIELD, by babyblueviper1 and kuangmi-bit.
@@ -64,21 +70,21 @@ o  hs-nenrin-reference
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 5 cases reproduced, scored by the board
 
 o  hs-nenrin-go
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Go
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 5 cases reproduced, scored by the board
 
 o  hs-nenrin-pypi
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 5 cases reproduced, scored by the board
 
 o  kuangmi-bit-nenrin-independent-verifiers
@@ -100,10 +106,12 @@ o  babyblueviper1-nenrin-cleanroom
 
 Compared case by case between implementations by different people:
    hs-nenrin-reference and kuangmi-bit-nenrin-independent-verifiers: 5 of 5 cases give the same answer
+   hs-nenrin-reference and babyblueviper1-nenrin-cleanroom: 5 of 5 cases give the same answer
+   kuangmi-bit-nenrin-independent-verifiers and babyblueviper1-nenrin-cleanroom: 5 of 5 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -113,9 +121,9 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 13 of 13 |
-| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `a32468640bbc` | the board | 13 of 13 |
-| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 13 of 13 |
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 13 of 13 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 13 of 13 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 13 of 13 |
 | kuangmi-bit-nenrin-independent-verifiers | kuangmi-bit | Python | MIT | `f2c9a5dddd23` | the implementation | 13 of 13 |
 | kuangmi-bit-nenrin-independent-verifiers | kuangmi-bit | Python | MIT | `f2c9a5dddd23` | the board | 13 of 13 |
 | babyblueviper1-nenrin-cleanroom | babyblueviper1 | Python | MIT | `26fef35e416e` | the board | 13 of 13 |
@@ -123,7 +131,7 @@ correct beyond them.
 Text to paste:
 
 ```text
-Implementations of nenrin-interop-v0.1, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of nenrin-interop-v0.1, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 5 implementations ran against the 13 cases, and all 5 reproduced every case.
 2 of them are maintained outside HORIZON SHIELD, by babyblueviper1 and kuangmi-bit.
@@ -132,21 +140,21 @@ o  hs-nenrin-reference
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 13 cases reproduced, scored by the board
 
 o  hs-nenrin-go
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Go
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 13 cases reproduced, scored by the board
 
 o  hs-nenrin-pypi
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 13 cases reproduced, scored by the board
 
 o  kuangmi-bit-nenrin-independent-verifiers
@@ -168,10 +176,12 @@ o  babyblueviper1-nenrin-cleanroom
 
 Compared case by case between implementations by different people:
    hs-nenrin-reference and kuangmi-bit-nenrin-independent-verifiers: 13 of 13 cases give the same answer
+   hs-nenrin-reference and babyblueviper1-nenrin-cleanroom: 13 of 13 cases give the same answer
+   kuangmi-bit-nenrin-independent-verifiers and babyblueviper1-nenrin-cleanroom: 13 of 13 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -181,9 +191,9 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 36 of 36 |
-| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `a32468640bbc` | the board | 36 of 36 |
-| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 36 of 36 |
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 36 of 36 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 36 of 36 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 36 of 36 |
 | kuangmi-bit-nenrin-independent-verifiers | kuangmi-bit | Python | MIT | `f2c9a5dddd23` | the implementation | 36 of 36 |
 | kuangmi-bit-nenrin-independent-verifiers | kuangmi-bit | Python | MIT | `f2c9a5dddd23` | the board | 36 of 36 |
 | babyblueviper1-nenrin-cleanroom | babyblueviper1 | Python | MIT | `26fef35e416e` | the board | 36 of 36 |
@@ -191,7 +201,7 @@ correct beyond them.
 Text to paste:
 
 ```text
-Implementations of nenrin-interop-v0.2-edge, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of nenrin-interop-v0.2-edge, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 5 implementations ran against the 36 cases, and all 5 reproduced every case.
 2 of them are maintained outside HORIZON SHIELD, by babyblueviper1 and kuangmi-bit.
@@ -200,21 +210,21 @@ o  hs-nenrin-reference
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 36 cases reproduced, scored by the board
 
 o  hs-nenrin-go
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Go
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 36 cases reproduced, scored by the board
 
 o  hs-nenrin-pypi
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 36 cases reproduced, scored by the board
 
 o  kuangmi-bit-nenrin-independent-verifiers
@@ -237,10 +247,12 @@ o  babyblueviper1-nenrin-cleanroom
 Compared case by case between implementations by different people:
    hs-nenrin-reference and kuangmi-bit-nenrin-independent-verifiers: 36 of 36 cases give the same answer
    hs-nenrin-go and kuangmi-bit-nenrin-independent-verifiers: 36 of 36 cases give the same answer
+   hs-nenrin-reference and babyblueviper1-nenrin-cleanroom: 36 of 36 cases give the same answer
+   kuangmi-bit-nenrin-independent-verifiers and babyblueviper1-nenrin-cleanroom: 36 of 36 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -250,9 +262,9 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 9 of 9 |
-| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `a32468640bbc` | the board | 9 of 9 |
-| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 9 of 9 |
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 9 of 9 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 9 of 9 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 9 of 9 |
 | kuangmi-bit-nenrin-independent-verifiers | kuangmi-bit | Python | MIT | `f2c9a5dddd23` | the implementation | 9 of 9 |
 | kuangmi-bit-nenrin-independent-verifiers | kuangmi-bit | Python | MIT | `f2c9a5dddd23` | the board | 9 of 9 |
 | agent-evidence-atlas-action-presence | astrogilda, Probity AI | Python | Apache-2.0 | `495aab8005f7` | the board | 9 of 9 |
@@ -260,7 +272,7 @@ correct beyond them.
 Text to paste:
 
 ```text
-Implementations of nenrin-interop-v0.2-action-presence, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of nenrin-interop-v0.2-action-presence, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 5 implementations ran against the 9 cases, and all 5 reproduced every case.
 2 of them are maintained outside HORIZON SHIELD, by astrogilda, Probity AI and kuangmi-bit.
@@ -269,21 +281,21 @@ o  hs-nenrin-reference
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 9 cases reproduced, scored by the board
 
 o  hs-nenrin-go
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Go
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 9 cases reproduced, scored by the board
 
 o  hs-nenrin-pypi
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 9 cases reproduced, scored by the board
 
 o  kuangmi-bit-nenrin-independent-verifiers
@@ -309,8 +321,8 @@ Compared case by case between implementations by different people:
    kuangmi-bit-nenrin-independent-verifiers and agent-evidence-atlas-action-presence: 9 of 9 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -320,15 +332,15 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 9 of 9 |
-| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `a32468640bbc` | the board | 9 of 9 |
-| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 9 of 9 |
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 9 of 9 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 9 of 9 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 9 of 9 |
 | babyblueviper1-nenrin-cleanroom | babyblueviper1 | Python | MIT | `26fef35e416e` | the board | 9 of 9 |
 
 Text to paste:
 
 ```text
-Implementations of nenrin-interop-v0.3-survivors, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of nenrin-interop-v0.3-survivors, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 4 implementations ran against the 9 cases, and all 4 reproduced every case.
 1 of them is maintained outside HORIZON SHIELD, by babyblueviper1.
@@ -337,21 +349,21 @@ o  hs-nenrin-reference
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 9 cases reproduced, scored by the board
 
 o  hs-nenrin-go
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Go
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 9 cases reproduced, scored by the board
 
 o  hs-nenrin-pypi
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 9 cases reproduced, scored by the board
 
 o  babyblueviper1-nenrin-cleanroom
@@ -362,9 +374,12 @@ o  babyblueviper1-nenrin-cleanroom
    Tested at: commit 26fef35e416e2ec4fd1147161a2c88fd09bc81ca (its default branch head that night)
    Result: all 9 cases reproduced, scored by the board
 
+Compared case by case between implementations by different people:
+   hs-nenrin-reference and babyblueviper1-nenrin-cleanroom: 9 of 9 cases give the same answer
+
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -374,15 +389,15 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 7 of 7 |
-| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `a32468640bbc` | the board | 7 of 7 |
-| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 7 of 7 |
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 7 of 7 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 7 of 7 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 7 of 7 |
 | babyblueviper1-nenrin-cleanroom | babyblueviper1 | Python | MIT | `26fef35e416e` | the board | 7 of 7 |
 
 Text to paste:
 
 ```text
-Implementations of nenrin-interop-v0.3-own-proto, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of nenrin-interop-v0.3-own-proto, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 4 implementations ran against the 7 cases, and all 4 reproduced every case.
 1 of them is maintained outside HORIZON SHIELD, by babyblueviper1.
@@ -391,21 +406,21 @@ o  hs-nenrin-reference
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 7 cases reproduced, scored by the board
 
 o  hs-nenrin-go
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Go
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 7 cases reproduced, scored by the board
 
 o  hs-nenrin-pypi
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 7 cases reproduced, scored by the board
 
 o  babyblueviper1-nenrin-cleanroom
@@ -416,9 +431,102 @@ o  babyblueviper1-nenrin-cleanroom
    Tested at: commit 26fef35e416e2ec4fd1147161a2c88fd09bc81ca (its default branch head that night)
    Result: all 7 cases reproduced, scored by the board
 
+Compared case by case between implementations by different people:
+   hs-nenrin-reference and babyblueviper1-nenrin-cleanroom: 7 of 7 cases give the same answer
+
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
+A result shows that the code at that commit reproduced these cases on that run.
+It does not show that the cases cover the specification, or that the code is
+correct beyond them.
+```
+
+## nenrin-conformance-v0-pinned
+
+| implementation | maintained by | language | licence | commit | scored by | result |
+|---|---|---|---|---|---|---|
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 30 of 30 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 30 of 30 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 30 of 30 |
+
+Text to paste:
+
+```text
+Implementations of nenrin-conformance-v0-pinned, as the TSUNAGI board ran them on 2026-12-06 (UTC)
+
+3 implementations ran against the 30 cases, and all 3 reproduced every case.
+All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
+
+o  hs-nenrin-reference
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
+   Language: JavaScript
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
+   Result: all 30 cases reproduced, scored by the board
+
+o  hs-nenrin-go
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
+   Language: Go
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
+   Result: all 30 cases reproduced, scored by the board
+
+o  hs-nenrin-pypi
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
+   Language: Python
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
+   Result: all 30 cases reproduced, scored by the board
+
+Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
+A result shows that the code at that commit reproduced these cases on that run.
+It does not show that the cases cover the specification, or that the code is
+correct beyond them.
+```
+
+## nenrin-interop-v0.4-second-kill
+
+| implementation | maintained by | language | licence | commit | scored by | result |
+|---|---|---|---|---|---|---|
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 9 of 9 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 9 of 9 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 9 of 9 |
+
+Text to paste:
+
+```text
+Implementations of nenrin-interop-v0.4-second-kill, as the TSUNAGI board ran them on 2026-12-06 (UTC)
+
+3 implementations ran against the 9 cases, and all 3 reproduced every case.
+All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
+
+o  hs-nenrin-reference
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
+   Language: JavaScript
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
+   Result: all 9 cases reproduced, scored by the board
+
+o  hs-nenrin-go
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
+   Language: Go
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
+   Result: all 9 cases reproduced, scored by the board
+
+o  hs-nenrin-pypi
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
+   Language: Python
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
+   Result: all 9 cases reproduced, scored by the board
+
+Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -428,16 +536,16 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 28 of 28 |
-| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `a32468640bbc` | the board | 28 of 28 |
-| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 28 of 28 |
-| hs-ledger-trace-pin | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 28 of 28 |
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 28 of 28 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 28 of 28 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 28 of 28 |
+| hs-ledger-trace-pin | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 28 of 28 |
 | luiksksk-nenrin-trace-intake-cleanroom | luiksksk | JavaScript | MIT | `0016e8e4bb22` | the board | 28 of 28 |
 
 Text to paste:
 
 ```text
-Implementations of nenrin-trace-intake-v0, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of nenrin-trace-intake-v0, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 5 implementations ran against the 28 cases, and all 5 reproduced every case.
 1 of them is maintained outside HORIZON SHIELD, by luiksksk.
@@ -446,28 +554,28 @@ o  hs-nenrin-reference
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 28 cases reproduced, scored by the board
 
 o  hs-nenrin-go
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Go
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 28 cases reproduced, scored by the board
 
 o  hs-nenrin-pypi
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 28 cases reproduced, scored by the board
 
 o  hs-ledger-trace-pin
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 28 cases reproduced, scored by the board
 
 o  luiksksk-nenrin-trace-intake-cleanroom
@@ -478,9 +586,12 @@ o  luiksksk-nenrin-trace-intake-cleanroom
    Tested at: commit 0016e8e4bb226788e124c70f2a07796a9f503712 (its default branch head that night)
    Result: all 28 cases reproduced, scored by the board
 
+Compared case by case between implementations by different people:
+   hs-nenrin-reference and luiksksk-nenrin-trace-intake-cleanroom: 28 of 28 cases give the same answer
+
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -490,14 +601,14 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 28 of 28 |
-| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `a32468640bbc` | the board | 28 of 28 |
-| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 28 of 28 |
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 28 of 28 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 28 of 28 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 28 of 28 |
 
 Text to paste:
 
 ```text
-Implementations of nenrin-trace-bind-v0, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of nenrin-trace-bind-v0, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 3 implementations ran against the 28 cases, and all 3 reproduced every case.
 All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
@@ -506,26 +617,26 @@ o  hs-nenrin-reference
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 28 cases reproduced, scored by the board
 
 o  hs-nenrin-go
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Go
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 28 cases reproduced, scored by the board
 
 o  hs-nenrin-pypi
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 28 cases reproduced, scored by the board
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -535,14 +646,14 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `a32468640bbc` | the board | 16 of 16 |
-| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `a32468640bbc` | the board | 16 of 16 |
-| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 16 of 16 |
+| hs-nenrin-reference | ogasurfproject-jpg (this project) | JavaScript |  | `9650b05b2271` | the board | 16 of 16 |
+| hs-nenrin-go | ogasurfproject-jpg (this project) | Go |  | `9650b05b2271` | the board | 16 of 16 |
+| hs-nenrin-pypi | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 16 of 16 |
 
 Text to paste:
 
 ```text
-Implementations of nenrin-trace-span-v0, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of nenrin-trace-span-v0, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 3 implementations ran against the 16 cases, and all 3 reproduced every case.
 All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
@@ -551,26 +662,26 @@ o  hs-nenrin-reference
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: JavaScript
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 16 cases reproduced, scored by the board
 
 o  hs-nenrin-go
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Go
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 16 cases reproduced, scored by the board
 
 o  hs-nenrin-pypi
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 16 cases reproduced, scored by the board
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -582,13 +693,13 @@ correct beyond them.
 |---|---|---|---|---|---|---|
 | babyblueviper1-approval-v2 | babyblueviper1 | Python | MIT | `26fef35e416e` | the implementation | 9 of 9 |
 | babyblueviper1-approval-v2 | babyblueviper1 | Python | MIT | `26fef35e416e` | the board | 9 of 9 |
-| hs-settle-v1.10-approval | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the implementation | 9 of 9 |
-| hs-settle-v1.10-approval | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 9 of 9 |
+| hs-settle-v1.10-approval | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the implementation | 9 of 9 |
+| hs-settle-v1.10-approval | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 9 of 9 |
 
 Text to paste:
 
 ```text
-Implementations of musubi-approval-v2, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of musubi-approval-v2, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 2 implementations ran against the 9 cases, and all 2 reproduced every case.
 1 of them is maintained outside HORIZON SHIELD, by babyblueviper1.
@@ -605,7 +716,7 @@ o  hs-settle-v1.10-approval
    Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 9 cases reproduced, as the implementation reported it
    Result: all 9 cases reproduced, scored by the board
 
@@ -614,8 +725,8 @@ Compared case by case between implementations by different people:
    babyblueviper1-approval-v2 and hs-settle-v1.10-approval: 9 of 9 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -625,12 +736,13 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| probity-a2a-card-readers | astrogilda, Probity AI | Python | Apache-2.0 | `5d9361b39385` | the implementation | 13 of 13 |
+| probity-a2a-card-readers | astrogilda, Probity AI | Python | Apache-2.0 | `52e36136a529` | the implementation | 13 of 13 |
+| probity-a2a-card-readers | astrogilda, Probity AI | Python | Apache-2.0 | `52e36136a529` | the board | 13 of 13 |
 
 Text to paste:
 
 ```text
-Implementations of a2a-card-sign-v01/s3-unknown-fields (unknown-retain), as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of a2a-card-sign-v01/s3-unknown-fields (unknown-retain), as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 1 implementation ran against the 13 cases, and it reproduced every case.
 It is maintained outside HORIZON SHIELD, by astrogilda, Probity AI.
@@ -639,12 +751,13 @@ o  probity-a2a-card-readers
    Maintained by: astrogilda, Probity AI
    Code: https://github.com/probityai/agent-evidence-vectors
    Language: Python; licence Apache-2.0
-   Tested at: commit 5d9361b393853d1d505d247fa7ee890eaed42a88 (its default branch head that night)
+   Tested at: commit 52e36136a52942b48b4330476b6590d63e3c33d9 (its default branch head that night)
    Result: all 13 cases reproduced, as the implementation reported it
+   Result: all 13 cases reproduced, scored by the board
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -654,12 +767,13 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| probity-a2a-card-readers | astrogilda, Probity AI | Python | Apache-2.0 | `5d9361b39385` | the implementation | 5 of 5 |
+| probity-a2a-card-readers | astrogilda, Probity AI | Python | Apache-2.0 | `52e36136a529` | the implementation | 5 of 5 |
+| probity-a2a-card-readers | astrogilda, Probity AI | Python | Apache-2.0 | `52e36136a529` | the board | 5 of 5 |
 
 Text to paste:
 
 ```text
-Implementations of a2a-card-sign-v01/s4-dual-name, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of a2a-card-sign-v01/s4-dual-name, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 1 implementation ran against the 5 cases, and it reproduced every case.
 It is maintained outside HORIZON SHIELD, by astrogilda, Probity AI.
@@ -668,12 +782,13 @@ o  probity-a2a-card-readers
    Maintained by: astrogilda, Probity AI
    Code: https://github.com/probityai/agent-evidence-vectors
    Language: Python; licence Apache-2.0
-   Tested at: commit 5d9361b393853d1d505d247fa7ee890eaed42a88 (its default branch head that night)
+   Tested at: commit 52e36136a52942b48b4330476b6590d63e3c33d9 (its default branch head that night)
    Result: all 5 cases reproduced, as the implementation reported it
+   Result: all 5 cases reproduced, scored by the board
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -684,14 +799,19 @@ correct beyond them.
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
 | a2aproject-a2a-python | a2aproject (the official A2A Python SDK) | Python | Apache-2.0 | `3cf42e41727d` | the implementation | 10 of 10 |
+| a2aproject-a2a-python | a2aproject (the official A2A Python SDK) | Python | Apache-2.0 | `3cf42e41727d` | the board | 5 of 5 |
+| a2aproject-a2a-dotnet | a2aproject (the official A2A .NET SDK) | C# | Apache-2.0 | `6924342d2456` | the implementation | 11 of 11 |
+| a2aproject-a2a-dotnet | a2aproject (the official A2A .NET SDK) | C# | Apache-2.0 | `6924342d2456` | the board | 5 of 5 |
+| a2aproject-a2a-js | a2aproject (the official A2A JS SDK, @a2a-js/sdk) | TypeScript | Apache-2.0 | `8efced5d0ebe` | the board | 5 of 5 |
+| a2aproject-a2a-go | a2aproject (the official A2A Go SDK) | Go | Apache-2.0 | `4c0228a2a942` | the board | 5 of 5 |
 
 Text to paste:
 
 ```text
-Implementations of a2a-card-sign-v01/s0-control, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of a2a-card-sign-v01/s0-control, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
-1 implementation ran against the 10 cases, and it reproduced every case.
-It is maintained outside HORIZON SHIELD, by a2aproject (the official A2A Python SDK).
+4 implementations ran against the 5 / 10 / 11 cases, and all 4 reproduced every case.
+All of them are maintained outside HORIZON SHIELD, by a2aproject (the official A2A .NET SDK), a2aproject (the official A2A Go SDK), a2aproject (the official A2A JS SDK, @a2a-js/sdk) and a2aproject (the official A2A Python SDK).
 
 o  a2aproject-a2a-python
    Maintained by: a2aproject (the official A2A Python SDK)
@@ -699,10 +819,83 @@ o  a2aproject-a2a-python
    Language: Python; licence Apache-2.0
    Tested at: commit 3cf42e41727d944c91c636a1139ee696f2b3172b (its default branch head that night)
    Result: all 10 cases reproduced, as the implementation reported it
+   Result: all 5 cases reproduced, scored by the board
+
+o  a2aproject-a2a-dotnet
+   Maintained by: a2aproject (the official A2A .NET SDK)
+   Code: https://github.com/a2aproject/a2a-dotnet
+   Language: C#; licence Apache-2.0
+   Tested at: commit 6924342d24567954283ecebd943d5acb49293091 (its default branch head that night)
+   Result: all 11 cases reproduced, as the implementation reported it
+   Result: all 5 cases reproduced, scored by the board
+
+o  a2aproject-a2a-js
+   Maintained by: a2aproject (the official A2A JS SDK, @a2a-js/sdk)
+   Code: https://github.com/a2aproject/a2a-js
+   Language: TypeScript; licence Apache-2.0
+   Tested at: commit 8efced5d0ebe2f8c01f9908f0dae41e073e539aa (its default branch head that night)
+   Result: all 5 cases reproduced, scored by the board
+
+o  a2aproject-a2a-go
+   Maintained by: a2aproject (the official A2A Go SDK)
+   Code: https://github.com/a2aproject/a2a-go
+   Language: Go; licence Apache-2.0
+   Tested at: commit 4c0228a2a942f0d92ebe56e7420e2cf8228ed297 (its default branch head that night)
+   Result: all 5 cases reproduced, scored by the board
+
+Compared case by case between implementations by different people:
+   a2aproject-a2a-python and a2aproject-a2a-dotnet: 5 of 5 cases give the same answer
+   a2aproject-a2a-python and a2aproject-a2a-js: 5 of 5 cases give the same answer
+   a2aproject-a2a-python and a2aproject-a2a-go: 5 of 5 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
+A result shows that the code at that commit reproduced these cases on that run.
+It does not show that the cases cover the specification, or that the code is
+correct beyond them.
+```
+
+## a2a-card-sign-v01/s3-unknown-fields
+
+| implementation | maintained by | language | licence | commit | scored by | result |
+|---|---|---|---|---|---|---|
+| a2aproject-a2a-python | a2aproject (the official A2A Python SDK) | Python | Apache-2.0 | `3cf42e41727d` | the board | 13 of 13 |
+| a2aproject-a2a-dotnet | a2aproject (the official A2A .NET SDK) | C# | Apache-2.0 | `6924342d2456` | the board | 13 of 13 |
+| a2aproject-a2a-go | a2aproject (the official A2A Go SDK) | Go | Apache-2.0 | `4c0228a2a942` | the board | 13 of 13 |
+
+Text to paste:
+
+```text
+Implementations of a2a-card-sign-v01/s3-unknown-fields, as the TSUNAGI board ran them on 2026-12-06 (UTC)
+
+3 implementations ran against the 13 cases, and all 3 reproduced every case.
+All of them are maintained outside HORIZON SHIELD, by a2aproject (the official A2A .NET SDK), a2aproject (the official A2A Go SDK) and a2aproject (the official A2A Python SDK).
+
+o  a2aproject-a2a-python
+   Maintained by: a2aproject (the official A2A Python SDK)
+   Code: https://github.com/a2aproject/a2a-python
+   Language: Python; licence Apache-2.0
+   Tested at: commit 3cf42e41727d944c91c636a1139ee696f2b3172b (its default branch head that night)
+   Result: all 13 cases reproduced, scored by the board
+
+o  a2aproject-a2a-dotnet
+   Maintained by: a2aproject (the official A2A .NET SDK)
+   Code: https://github.com/a2aproject/a2a-dotnet
+   Language: C#; licence Apache-2.0
+   Tested at: commit 6924342d24567954283ecebd943d5acb49293091 (its default branch head that night)
+   Result: all 13 cases reproduced, scored by the board
+
+o  a2aproject-a2a-go
+   Maintained by: a2aproject (the official A2A Go SDK)
+   Code: https://github.com/a2aproject/a2a-go
+   Language: Go; licence Apache-2.0
+   Tested at: commit 4c0228a2a942f0d92ebe56e7420e2cf8228ed297 (its default branch head that night)
+   Result: all 13 cases reproduced, scored by the board
+
+Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -718,7 +911,7 @@ correct beyond them.
 Text to paste:
 
 ```text
-Implementations of vate-nenrin-s3-crosswalk-v0, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of vate-nenrin-s3-crosswalk-v0, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 1 implementation ran against the 3 cases, and it reproduced every case.
 It is maintained outside HORIZON SHIELD, by Poke-nushi (VATE maintainer).
@@ -732,8 +925,8 @@ o  poke-nushi-vate-nenrin-s3-crosswalk
    Result: all 3 cases reproduced, scored by the board
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -743,14 +936,14 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-rvr-reader | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 38 of 38 |
+| hs-rvr-reader | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 38 of 38 |
 | pipavlo82-rvr-v0-python | pipavlo82 | Python | Apache-2.0 | `b46c9b8d08f6` pinned | the board | 38 of 38 |
 | pipavlo82-rvr-v0-typescript | pipavlo82 | TypeScript (Bun 1.3.14) | Apache-2.0 | `b46c9b8d08f6` pinned | the board | 38 of 38 |
 
 Text to paste:
 
 ```text
-Implementations of erc8404-rvr-canonical-json-v0, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of erc8404-rvr-canonical-json-v0, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 3 implementations ran against the 38 cases, and all 3 reproduced every case.
 2 of them are maintained outside HORIZON SHIELD, by pipavlo82.
@@ -760,7 +953,7 @@ o  hs-rvr-reader
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
    Written from: the text of ERC-8404 (ethereum/ERCs 1924c292 on 2026-12-01, followed to 9952d15e on 2026-12-02), without its reference code
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 38 cases reproduced, scored by the board
 
 o  pipavlo82-rvr-v0-python
@@ -777,9 +970,14 @@ o  pipavlo82-rvr-v0-typescript
    Tested at: commit b46c9b8d08f65fb8884074a793ac4f7ae59f9fa3 (pinned as agreed with its author)
    Result: all 38 cases reproduced, scored by the board
 
+Compared case by case between implementations by different people:
+   hs-rvr-reader and pipavlo82-rvr-v0-python: 38 of 38 cases give the same answer
+   hs-rvr-reader and pipavlo82-rvr-v0-typescript: 38 of 38 cases give the same answer
+   pipavlo82-rvr-v0-python and pipavlo82-rvr-v0-typescript: 38 of 38 cases give the same answer
+
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -791,12 +989,12 @@ correct beyond them.
 |---|---|---|---|---|---|---|
 | pipavlo82-erc8404-v4-lab-python | pipavlo82 | Python | Apache-2.0 | `20227d884145` pinned | the board | 109 of 109 |
 | pipavlo82-erc8404-v4-lab-typescript | pipavlo82 | TypeScript (Bun 1.3.14) | Apache-2.0 | `20227d884145` pinned | the board | 109 of 109 |
-| hs-erc8404-v4-reader | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 109 of 109 |
+| hs-erc8404-v4-reader | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 109 of 109 |
 
 Text to paste:
 
 ```text
-Implementations of erc8404-v4-lab-v0, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of erc8404-v4-lab-v0, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 3 implementations ran against the 109 cases, and all 3 reproduced every case.
 2 of them are maintained outside HORIZON SHIELD, by pipavlo82.
@@ -820,7 +1018,7 @@ o  hs-erc8404-v4-reader
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
    Written from: the text of the ERC-8404 V4 candidate (ERC8404_CANDIDATE_V4.md at pipavlo82/recomputable-verification-receipts 20227d88: the recomputation procedure, steps 1 to 10, and the report paragraph), without the lab's model code
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 109 cases reproduced, scored by the board
 
 Compared case by case between implementations by different people:
@@ -829,8 +1027,8 @@ Compared case by case between implementations by different people:
    hs-erc8404-v4-reader and pipavlo82-erc8404-v4-lab-typescript: 109 of 109 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -846,13 +1044,15 @@ correct beyond them.
 | yoriai-js-0.16.2 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `299e481ee94f` pinned | the board | 111 of 111 |
 | yoriai-python-0.16.3 | ogasurfproject-jpg (this project) | Python | Apache-2.0 | `e032452cc3d3` pinned | the board | 111 of 111 |
 | yoriai-js-0.16.3 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `e032452cc3d3` pinned | the board | 111 of 111 |
+| yoriai-python-0.16.4 | ogasurfproject-jpg (this project) | Python | Apache-2.0 | `c06aafac43e2` pinned | the board | 111 of 111 |
+| yoriai-js-0.16.4 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `c06aafac43e2` pinned | the board | 111 of 111 |
 
 Text to paste:
 
 ```text
-Implementations of yoriai-measure-v2, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of yoriai-measure-v2, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
-6 implementations ran against the 111 cases, and all 6 reproduced every case.
+8 implementations ran against the 111 cases, and all 8 reproduced every case.
 All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
 
 o  yoriai-python
@@ -897,14 +1097,29 @@ o  yoriai-js-0.16.3
    Tested at: commit e032452cc3d30a567d2c6d41fe95c41a17b4af7c (pinned as agreed with its author)
    Result: all 111 cases reproduced, scored by the board
 
+o  yoriai-python-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: Python; licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 111 cases reproduced, scored by the board
+
+o  yoriai-js-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: JavaScript (Node 20 or later); licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 111 cases reproduced, scored by the board
+
 Compared case by case between implementations by different people:
    yoriai-python and yoriai-js: 111 of 111 cases give the same answer
    yoriai-python-0.16.2 and yoriai-js-0.16.2: 111 of 111 cases give the same answer
    yoriai-python-0.16.3 and yoriai-js-0.16.3: 111 of 111 cases give the same answer
+   yoriai-python-0.16.4 and yoriai-js-0.16.4: 111 of 111 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -920,7 +1135,7 @@ correct beyond them.
 Text to paste:
 
 ```text
-Implementations of yoriai-log-v1, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of yoriai-log-v1, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 2 implementations ran against the 424 cases, and all 2 reproduced every case.
 All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
@@ -943,8 +1158,8 @@ Compared case by case between implementations by different people:
    yoriai-python and yoriai-js: 424 of 424 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -960,13 +1175,15 @@ correct beyond them.
 | yoriai-js-0.16.2 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `299e481ee94f` pinned | the board | 72 of 72 |
 | yoriai-python-0.16.3 | ogasurfproject-jpg (this project) | Python | Apache-2.0 | `e032452cc3d3` pinned | the board | 72 of 72 |
 | yoriai-js-0.16.3 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `e032452cc3d3` pinned | the board | 72 of 72 |
+| yoriai-python-0.16.4 | ogasurfproject-jpg (this project) | Python | Apache-2.0 | `c06aafac43e2` pinned | the board | 72 of 72 |
+| yoriai-js-0.16.4 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `c06aafac43e2` pinned | the board | 72 of 72 |
 
 Text to paste:
 
 ```text
-Implementations of yoriai-witness-v1, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of yoriai-witness-v1, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
-6 implementations ran against the 72 cases, and all 6 reproduced every case.
+8 implementations ran against the 72 cases, and all 8 reproduced every case.
 All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
 
 o  yoriai-python
@@ -1011,14 +1228,29 @@ o  yoriai-js-0.16.3
    Tested at: commit e032452cc3d30a567d2c6d41fe95c41a17b4af7c (pinned as agreed with its author)
    Result: all 72 cases reproduced, scored by the board
 
+o  yoriai-python-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: Python; licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 72 cases reproduced, scored by the board
+
+o  yoriai-js-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: JavaScript (Node 20 or later); licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 72 cases reproduced, scored by the board
+
 Compared case by case between implementations by different people:
    yoriai-python and yoriai-js: 72 of 72 cases give the same answer
    yoriai-python-0.16.2 and yoriai-js-0.16.2: 72 of 72 cases give the same answer
    yoriai-python-0.16.3 and yoriai-js-0.16.3: 72 of 72 cases give the same answer
+   yoriai-python-0.16.4 and yoriai-js-0.16.4: 72 of 72 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -1032,13 +1264,15 @@ correct beyond them.
 | yoriai-js-0.16.2 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `299e481ee94f` pinned | the board | 438 of 438 |
 | yoriai-python-0.16.3 | ogasurfproject-jpg (this project) | Python | Apache-2.0 | `e032452cc3d3` pinned | the board | 438 of 438 |
 | yoriai-js-0.16.3 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `e032452cc3d3` pinned | the board | 438 of 438 |
+| yoriai-python-0.16.4 | ogasurfproject-jpg (this project) | Python | Apache-2.0 | `c06aafac43e2` pinned | the board | 438 of 438 |
+| yoriai-js-0.16.4 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `c06aafac43e2` pinned | the board | 438 of 438 |
 
 Text to paste:
 
 ```text
-Implementations of yoriai-log-v1-0.16.2, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of yoriai-log-v1-0.16.2, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
-4 implementations ran against the 438 cases, and all 4 reproduced every case.
+6 implementations ran against the 438 cases, and all 6 reproduced every case.
 All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
 
 o  yoriai-python-0.16.2
@@ -1069,13 +1303,28 @@ o  yoriai-js-0.16.3
    Tested at: commit e032452cc3d30a567d2c6d41fe95c41a17b4af7c (pinned as agreed with its author)
    Result: all 438 cases reproduced, scored by the board
 
+o  yoriai-python-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: Python; licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 438 cases reproduced, scored by the board
+
+o  yoriai-js-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: JavaScript (Node 20 or later); licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 438 cases reproduced, scored by the board
+
 Compared case by case between implementations by different people:
    yoriai-python-0.16.2 and yoriai-js-0.16.2: 438 of 438 cases give the same answer
    yoriai-python-0.16.3 and yoriai-js-0.16.3: 438 of 438 cases give the same answer
+   yoriai-python-0.16.4 and yoriai-js-0.16.4: 438 of 438 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -1089,13 +1338,15 @@ correct beyond them.
 | yoriai-js-0.16.2 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `299e481ee94f` pinned | the board | 51 of 51 |
 | yoriai-python-0.16.3 | ogasurfproject-jpg (this project) | Python | Apache-2.0 | `e032452cc3d3` pinned | the board | 51 of 51 |
 | yoriai-js-0.16.3 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `e032452cc3d3` pinned | the board | 51 of 51 |
+| yoriai-python-0.16.4 | ogasurfproject-jpg (this project) | Python | Apache-2.0 | `c06aafac43e2` pinned | the board | 51 of 51 |
+| yoriai-js-0.16.4 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `c06aafac43e2` pinned | the board | 51 of 51 |
 
 Text to paste:
 
 ```text
-Implementations of yoriai-select-v1, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of yoriai-select-v1, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
-4 implementations ran against the 51 cases, and all 4 reproduced every case.
+6 implementations ran against the 51 cases, and all 6 reproduced every case.
 All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
 
 o  yoriai-python-0.16.2
@@ -1126,13 +1377,28 @@ o  yoriai-js-0.16.3
    Tested at: commit e032452cc3d30a567d2c6d41fe95c41a17b4af7c (pinned as agreed with its author)
    Result: all 51 cases reproduced, scored by the board
 
+o  yoriai-python-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: Python; licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 51 cases reproduced, scored by the board
+
+o  yoriai-js-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: JavaScript (Node 20 or later); licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 51 cases reproduced, scored by the board
+
 Compared case by case between implementations by different people:
    yoriai-python-0.16.2 and yoriai-js-0.16.2: 51 of 51 cases give the same answer
    yoriai-python-0.16.3 and yoriai-js-0.16.3: 51 of 51 cases give the same answer
+   yoriai-python-0.16.4 and yoriai-js-0.16.4: 51 of 51 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -1148,7 +1414,7 @@ correct beyond them.
 Text to paste:
 
 ```text
-Implementations of yoriai-convert-v1, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of yoriai-convert-v1, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 2 implementations ran against the 31 cases, and all 2 reproduced every case.
 All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
@@ -1171,8 +1437,48 @@ Compared case by case between implementations by different people:
    yoriai-python-0.16.3 and yoriai-js-0.16.3: 31 of 31 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
+A result shows that the code at that commit reproduced these cases on that run.
+It does not show that the cases cover the specification, or that the code is
+correct beyond them.
+```
+
+## yoriai-convert-v1-0.16.4
+
+| implementation | maintained by | language | licence | commit | scored by | result |
+|---|---|---|---|---|---|---|
+| yoriai-python-0.16.4 | ogasurfproject-jpg (this project) | Python | Apache-2.0 | `c06aafac43e2` pinned | the board | 45 of 45 |
+| yoriai-js-0.16.4 | ogasurfproject-jpg (this project) | JavaScript (Node 20 or later) | Apache-2.0 | `c06aafac43e2` pinned | the board | 45 of 45 |
+
+Text to paste:
+
+```text
+Implementations of yoriai-convert-v1-0.16.4, as the TSUNAGI board ran them on 2026-12-06 (UTC)
+
+2 implementations ran against the 45 cases, and all 2 reproduced every case.
+All of them are maintained by HORIZON SHIELD; no outside implementation has run against these cases yet.
+
+o  yoriai-python-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: Python; licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 45 cases reproduced, scored by the board
+
+o  yoriai-js-0.16.4
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/yoriai
+   Language: JavaScript (Node 20 or later); licence Apache-2.0
+   Tested at: commit c06aafac43e2a2026f89dac6d1aba92b009a502e (pinned as agreed with its author)
+   Result: all 45 cases reproduced, scored by the board
+
+Compared case by case between implementations by different people:
+   yoriai-python-0.16.4 and yoriai-js-0.16.4: 45 of 45 cases give the same answer
+
+Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -1182,13 +1488,13 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-x402-receipt-reader | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 12 of 12 |
-| babyblueviper1-invinoveritas-receipt-check | babyblueviper1 | Python | Apache-2.0 | `fb0d9250a394` | the board | 12 of 12 |
+| hs-x402-receipt-reader | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 12 of 12 |
+| babyblueviper1-invinoveritas-receipt-check | babyblueviper1 | Python | Apache-2.0 | `a8a056af20bb` | the board | 12 of 12 |
 
 Text to paste:
 
 ```text
-Implementations of x402-delivered-resource-v0, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of x402-delivered-resource-v0, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 2 implementations ran against the 12 cases, and all 2 reproduced every case.
 1 of them is maintained outside HORIZON SHIELD, by babyblueviper1.
@@ -1198,22 +1504,22 @@ o  hs-x402-receipt-reader
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
    Written from: the receipt's five files, their README and the author's published key (babyblueviper1/invinoveritas 358ece05); it shares no code with the author's check.py
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 12 cases reproduced, scored by the board
 
 o  babyblueviper1-invinoveritas-receipt-check
    Maintained by: babyblueviper1
    Code: https://github.com/babyblueviper1/invinoveritas
    Language: Python; licence Apache-2.0
-   Tested at: commit fb0d9250a3944c4c9aa22a3b4df4a3138a58d5ea (its default branch head that night)
+   Tested at: commit a8a056af20bb386ada39b1b40c04752f7a5d51a6 (its default branch head that night)
    Result: all 12 cases reproduced, scored by the board
 
 Compared case by case between implementations by different people:
    hs-x402-receipt-reader and babyblueviper1-invinoveritas-receipt-check: 12 of 12 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
@@ -1223,13 +1529,13 @@ correct beyond them.
 
 | implementation | maintained by | language | licence | commit | scored by | result |
 |---|---|---|---|---|---|---|
-| hs-x402-receipt-reader | ogasurfproject-jpg (this project) | Python |  | `a32468640bbc` | the board | 14 of 14 |
-| babyblueviper1-invinoveritas-receipt-check | babyblueviper1 | Python | Apache-2.0 | `fb0d9250a394` | the board | 14 of 14 |
+| hs-x402-receipt-reader | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 14 of 14 |
+| babyblueviper1-invinoveritas-receipt-check | babyblueviper1 | Python | Apache-2.0 | `a8a056af20bb` | the board | 14 of 14 |
 
 Text to paste:
 
 ```text
-Implementations of x402-delivered-resource-v1, as the TSUNAGI board ran them on 2026-12-05 (UTC)
+Implementations of x402-delivered-resource-v1, as the TSUNAGI board ran them on 2026-12-06 (UTC)
 
 2 implementations ran against the 14 cases, and all 2 reproduced every case.
 1 of them is maintained outside HORIZON SHIELD, by babyblueviper1.
@@ -1239,22 +1545,104 @@ o  hs-x402-receipt-reader
    Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
    Language: Python
    Written from: the receipt's five files, their README and the author's published key (babyblueviper1/invinoveritas 358ece05); it shares no code with the author's check.py
-   Tested at: commit a32468640bbc719bfe833f4f80f2616f31016998 (its default branch head that night)
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
    Result: all 14 cases reproduced, scored by the board
 
 o  babyblueviper1-invinoveritas-receipt-check
    Maintained by: babyblueviper1
    Code: https://github.com/babyblueviper1/invinoveritas
    Language: Python; licence Apache-2.0
-   Tested at: commit fb0d9250a3944c4c9aa22a3b4df4a3138a58d5ea (its default branch head that night)
+   Tested at: commit a8a056af20bb386ada39b1b40c04752f7a5d51a6 (its default branch head that night)
    Result: all 14 cases reproduced, scored by the board
 
 Compared case by case between implementations by different people:
    hs-x402-receipt-reader and babyblueviper1-invinoveritas-receipt-check: 14 of 14 cases give the same answer
 
 Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
-Board run measured 2026-12-05T16:56:33Z, board.json sha256 5c1b32207e6526bf415ce8aaf43b1cb3c22e9a9f6c185959f281a7686da3bd7b;
-cases as in ogasurfproject-jpg/horizon-shield at commit a32468640bbc719bfe833f4f80f2616f31016998.
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
+A result shows that the code at that commit reproduced these cases on that run.
+It does not show that the cases cover the specification, or that the code is
+correct beyond them.
+```
+
+## check-payment-v0
+
+| implementation | maintained by | language | licence | commit | scored by | result |
+|---|---|---|---|---|---|---|
+| hs-x402-check-payment-reader | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 7 of 7 |
+| babyblueviper1-invinoveritas-check-payment-d860b8d | babyblueviper1 | Python | Apache-2.0 | `d860b8dc0e53` pinned | the board | 7 of 7 |
+
+Text to paste:
+
+```text
+Implementations of check-payment-v0, as the TSUNAGI board ran them on 2026-12-06 (UTC)
+
+2 implementations ran against the 7 cases, and all 2 reproduced every case.
+1 of them is maintained outside HORIZON SHIELD, by babyblueviper1.
+
+o  hs-x402-check-payment-reader
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
+   Language: Python
+   Written from: the seven cases, their README and the docstring of check_payment.py (babyblueviper1/invinoveritas d860b8dc; the v1 rule from the cases' README and expected.json at b2f7257); it shares no code with the author's check_payment.py
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
+   Result: all 7 cases reproduced, scored by the board
+
+o  babyblueviper1-invinoveritas-check-payment-d860b8d
+   Maintained by: babyblueviper1
+   Code: https://github.com/babyblueviper1/invinoveritas
+   Language: Python; licence Apache-2.0
+   Tested at: commit d860b8dc0e539dc7c9a888e2600196a94804ad4c (pinned as agreed with its author)
+   Result: all 7 cases reproduced, scored by the board
+
+Compared case by case between implementations by different people:
+   hs-x402-check-payment-reader and babyblueviper1-invinoveritas-check-payment-d860b8d: 7 of 7 cases give the same answer
+
+Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
+A result shows that the code at that commit reproduced these cases on that run.
+It does not show that the cases cover the specification, or that the code is
+correct beyond them.
+```
+
+## check-payment-v1
+
+| implementation | maintained by | language | licence | commit | scored by | result |
+|---|---|---|---|---|---|---|
+| hs-x402-check-payment-reader | ogasurfproject-jpg (this project) | Python |  | `9650b05b2271` | the board | 7 of 7 |
+| babyblueviper1-invinoveritas-check-payment | babyblueviper1 | Python | Apache-2.0 | `a8a056af20bb` | the board | 7 of 7 |
+
+Text to paste:
+
+```text
+Implementations of check-payment-v1, as the TSUNAGI board ran them on 2026-12-06 (UTC)
+
+2 implementations ran against the 7 cases, and all 2 reproduced every case.
+1 of them is maintained outside HORIZON SHIELD, by babyblueviper1.
+
+o  hs-x402-check-payment-reader
+   Maintained by: ogasurfproject-jpg (HORIZON SHIELD)
+   Code: https://github.com/ogasurfproject-jpg/horizon-shield (this repository)
+   Language: Python
+   Written from: the seven cases, their README and the docstring of check_payment.py (babyblueviper1/invinoveritas d860b8dc; the v1 rule from the cases' README and expected.json at b2f7257); it shares no code with the author's check_payment.py
+   Tested at: commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5 (its default branch head that night)
+   Result: all 7 cases reproduced, scored by the board
+
+o  babyblueviper1-invinoveritas-check-payment
+   Maintained by: babyblueviper1
+   Code: https://github.com/babyblueviper1/invinoveritas
+   Language: Python; licence Apache-2.0
+   Tested at: commit a8a056af20bb386ada39b1b40c04752f7a5d51a6 (its default branch head that night)
+   Result: all 7 cases reproduced, scored by the board
+
+Compared case by case between implementations by different people:
+   hs-x402-check-payment-reader and babyblueviper1-invinoveritas-check-payment: 7 of 7 cases give the same answer
+
+Source: TSUNAGI, https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/tsunagi/IMPLEMENTATIONS.md
+Board run measured 2026-12-06T18:58:39Z, board.json sha256 0b2b69ddc761db4751864ca8f8286a4bd36a648dd01082ef93d84ae10d7c81f5;
+cases as in ogasurfproject-jpg/horizon-shield at commit 9650b05b2271d9a4860c8bdbc9be5be469f14ac5.
 A result shows that the code at that commit reproduced these cases on that run.
 It does not show that the cases cover the specification, or that the code is
 correct beyond them.
