@@ -1,6 +1,6 @@
 # Trial, not for main: runs the test files proposed for the official A2A JS and Go SDKs (trial/upstream-s0-tests)
 # inside each SDK's own checkout of its default branch, with the shared vector file taken from a2a-python and checked
-# by sha256, the way each SDK's own CI would run them (tests, lint, formatting). Read-only token, no secrets.
+# by sha256, the way each SDK's own CI would run them (tests, for JS under node and workerd, lint, formatting). Read-only token, no secrets.
 # A trial never fails the run: each job is continue-on-error and says what passed in its summary, so a
 # trial cannot send a failure mail. The job's own status still shows red or green.
 name: trial-upstream-s0-tests
@@ -24,18 +24,23 @@ jobs:
   js:
     runs-on: ubuntu-24.04
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20 is the oldest the SDK's test job runs; 24 is the version of its test-edge and lint jobs.
+        node: [20, 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 20
+          node-version: ${{ matrix.node }}
       - name: The SDK and the shared vector file
         run: |
           git clone -q --depth 1 https://github.com/a2aproject/a2a-js.git ext/a2a-js
           git clone -q --depth 1 https://github.com/a2aproject/a2a-python.git ext/a2a-python
-          echo "a2a-js $(git -C ext/a2a-js rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "node $(node --version), a2a-js $(git -C ext/a2a-js rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "a2a-python $(git -C ext/a2a-python rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$VECTORS_SHA256  ext/a2a-python/tests/utils/signing_interop_vectors.json" | sha256sum -c -
           mkdir -p ext/a2a-js/test/fixtures
@@ -44,13 +49,19 @@ jobs:
       - name: npm ci
         working-directory: ext/a2a-js
         run: npm ci --no-audit --no-fund
-      - name: The new test
+      - name: The new test under node, as the SDK's test job runs it
         working-directory: ext/a2a-js
         run: npx vitest run test/signature.interop.spec.ts 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The new test under workerd, as the SDK's test-edge job runs it
+        if: matrix.node == 24
+        working-directory: ext/a2a-js
+        run: npx vitest run --config vitest.edge.config.ts test/signature.interop.spec.ts 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The samples' packages, as the SDK's lint job installs them
+        if: matrix.node == 24
         working-directory: ext/a2a-js/src/samples
         run: npm ci --no-audit --no-fund
       - name: The SDK's lint (tsc on src and tests, eslint with prettier)
+        if: matrix.node == 24
         working-directory: ext/a2a-js
         run: npm run lint:ci
       - name: The whole suite after a build, for comparison only (the files that fail here are named)
@@ -60,6 +71,11 @@ jobs:
         run: |
           npm run build > /dev/null
           npx vitest run 2>&1 | grep -E 'FAIL|Error:|Test Files|Tests |Errors' | head -n 40 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The whole suite under workerd, for comparison only
+        if: always() && matrix.node == 24
+        continue-on-error: true
+        working-directory: ext/a2a-js
+        run: npm run test:edge 2>&1 | grep -E 'FAIL|Error:|Test Files|Tests |Errors' | head -n 40 | tee -a "$GITHUB_STEP_SUMMARY"
 
   go:
     runs-on: ubuntu-24.04
