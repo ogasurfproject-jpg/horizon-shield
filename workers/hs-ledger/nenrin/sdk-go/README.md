@@ -25,7 +25,7 @@ sig := rep.Signature()             // {verdict, refusals, findings}
 
 | check | result |
 |---|---|
-| interop-v0, interop-v0.1, interop-v0.2/edge, interop-v0.2/action-presence, interop-v0.3/survivors, interop-v0.3/own-proto (`go test ./...`, `--corpus`) | 5/5, 13/13, 36/36, 9/9, 9/9, 7/7 |
+| interop-v0, interop-v0.1, interop-v0.2/edge, interop-v0.2/action-presence, interop-v0.3/survivors, interop-v0.3/own-proto, interop-v0.4/second-kill (`go test ./...`, `--corpus`) | 5/5, 13/13, 36/36, 9/9, 9/9, 7/7, 9/9 |
 | musubi-canonical-v0 shared vectors (`../musubi-v0/canonical_vectors.json`) | 9/9, byte for byte |
 | `parity/parity.py`: the 31 frozen parity bundles and their mutations (the same set the Python port is held to), the five interop corpora and 40 signed edge bundles from `../conformance-v0/gen_edge_bundles.mjs`, each parsed by JavaScript and Go from the same text | 27,174 inputs, 0 differences (2,352 on which both throw) against `../sdk/nenrin_verify.mjs` on Node 22 (0.2.1; 27,156 with three corpora at 0.2.0) |
 | TSUNAGI, every night from this repository (`ops/tsunagi/BOARD.md`) | one row: the five provenance corpora above and the three TRACE corpora |

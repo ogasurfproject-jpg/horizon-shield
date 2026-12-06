@@ -1,0 +1,56 @@
+{
+  "task_id": "task_adequacy_second_kill",
+  "grant": {
+    "schema": "task-execution-bind-v0/grant",
+    "task_id": "task_adequacy_second_kill",
+    "action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "sha_args_ok"
+    },
+    "caller_id": "did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk",
+    "provider_id": "did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3",
+    "nonce": "n1",
+    "not_before": "2026-10-04T00:00:00Z",
+    "not_after": "2026-10-04T01:00:00Z",
+    "grant_ref": "204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7",
+    "caller_sig": "men2jsedxl3qvE5bF+LYxJY6mVkY1bmMpdQAmPytW/kCIvvrF5+uXxtoap+ogluKezQA5LtlPQuPY3kCpGLqAA=="
+  },
+  "receipt": {
+    "schema": "task-execution-bind-v0/receipt",
+    "task_id": "task_adequacy_second_kill",
+    "grant_ref": "204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7",
+    "executed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "sha_args_ok"
+    },
+    "outcome": {
+      "status": "completed",
+      "result_sha256": "sha_res_1",
+      "evidence": {
+        "kind": "ledger_record",
+        "ref": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "system": "ledger.horizonshield.dev"
+      }
+    },
+    "provider_id": "did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3",
+    "executed_at": "2026-10-04T00:30:00Z",
+    "receipt_id": "a9bdd4ebbe2f10af7108796818219495d1a47c9f0c556123b0426baa7f3afc70",
+    "provider_sig": "bXvl8fRRtYxli4TY04m41a+uiaMhjuQVrKykS6wbIk2FCuN/h8lGlgUcW3qO0iE7i8tp8coLoI/XWUsqoOL+AA=="
+  },
+  "intent": {
+    "schema": "task-execution-bind-v0/intent",
+    "task_id": "task_adequacy_second_kill",
+    "grant_ref": "204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7",
+    "proposed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "sha_args_ok"
+    },
+    "provider_id": "did:key:z6MktBnYDWcPXXuoC4bUDYrngEqpNJYhPwfEE4FHPJ7U8sfE",
+    "declared_at": "2026-10-04T00:20:00Z",
+    "intent_id": "7d4acd2c1773488d9f280490d2477fbddc543d419e209f494f75cd68448c6027",
+    "intent_sig": "KM4wJI70W3lN9snUEOHGGxFfjKrgewezTQtPma9PKa84QasvwY+Bo/Luj8CGut1m6ZrYWKsUNsInUGZV6W1iDg=="
+  }
+}

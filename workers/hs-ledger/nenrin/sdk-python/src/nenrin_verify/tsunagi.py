@@ -44,6 +44,7 @@ CORPORA = {
     "nenrin-interop-v0.3-survivors": "interop-v0.3/survivors",
     "nenrin-interop-v0.3-own-proto": "interop-v0.3/own-proto",
     "nenrin-conformance-v0-pinned": "conformance-v0/pinned",
+    "nenrin-interop-v0.4-second-kill": "interop-v0.4/second-kill",
 }
 
 

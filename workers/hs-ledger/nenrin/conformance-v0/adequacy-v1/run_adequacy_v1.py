@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """adequacy-v1: the mutation adequacy measurement of adequacy-v0, run unchanged (../adequacy-v0/run_adequacy.py, the same
-13 declared faults and two controls of its mutations.json, the same Python port), on two sets of frozen corpora:
+13 declared faults and two controls of its mutations.json, the same Python port), on three sets of frozen corpora:
 
-  board                the seven NENRIN provenance corpora the TSUNAGI board runs every night (109 fixtures):
-                       the six it ran on 2026-12-06 and conformance-v0/pinned, which joined the board after that day's
-                       measurement because only its three s03 fixtures kill F9
-  board-before-pinned  the six corpora alone (79 fixtures), the board set as measured on 2026-12-06
+  board                     the eight NENRIN provenance corpora the TSUNAGI board runs every night (118 fixtures):
+                            the seven below and interop-v0.4/second-kill, which joined the board on 2026-12-06 so
+                            that no declared fault is killed by one fixture only
+  board-before-second-kill  the seven (109 fixtures): the six the board ran on 2026-12-06 and conformance-v0/pinned,
+                            which joined that day because only its three s03 fixtures kill F9; six faults (F3, F4b,
+                            F6a, F6c, F7, F10) are killed by one fixture each
+  board-before-pinned       the six corpora alone (79 fixtures), the board set as measured on 2026-12-06
 
 Only the list of corpora differs from adequacy-v0; run_adequacy.py is loaded by path and not edited.
 
-  python3 -I run_adequacy_v1.py --set board|board-before-pinned --out DIR [--tool PATH | --no-tool] [--expect expect.json]
+  python3 -I run_adequacy_v1.py --set board|board-before-second-kill|board-before-pinned --out DIR [--tool PATH | --no-tool]
+                                  [--expect expect.json]
 
 --expect compares the result with the set's entry in expect.json: the run must have a score (both controls hold) and
-every fault the entry lists as killed must be killed. A fault killed that the entry lists as survived is reported as
-news and is not a failure. The last line is ADEQUACY_V1_OK or ADEQUACY_V1_NG, and the exit code is 0 only with OK.
+every fault the entry lists as killed must be killed, and, where the entry names min_killing_fixtures, by at least that
+many fixtures (a fault killed by fewer is "thin" and fails the run). A fault killed that the entry lists as survived
+is reported as news and is not a failure. The last line is ADEQUACY_V1_OK or ADEQUACY_V1_NG, and the exit code is 0 only with OK.
 """
 import argparse
 import importlib.util
@@ -31,7 +36,9 @@ BOARD = [
     ("interop-v0.3-survivors", "interop-v0.3/survivors"),
     ("interop-v0.3-own-proto", "interop-v0.3/own-proto"),
 ]
-SETS = {"board": BOARD + [("conformance-v0-pinned", "conformance-v0/pinned")], "board-before-pinned": BOARD}
+PINNED = [("conformance-v0-pinned", "conformance-v0/pinned")]
+SECOND_KILL = [("interop-v0.4-second-kill", "interop-v0.4/second-kill")]
+SETS = {"board": BOARD + PINNED + SECOND_KILL, "board-before-second-kill": BOARD + PINNED, "board-before-pinned": BOARD}
 
 
 def load_v0():
@@ -71,9 +78,14 @@ def main(argv):
     news = [f for f in want.get("survived", []) if f in s.get("killed", [])]
     if news:
         print("news: killed now, listed as survived in expect.json: " + ",".join(news))
-    ok = code == 0 and s.get("controls_ok") is True and not lost
+    floor = want.get("min_killing_fixtures")
+    per = {f["id"]: len(f.get("killing_case_ids") or []) for f in rep.get("faults") or []}
+    thin = sorted(f for f in want["killed"] if floor and f in per and 0 < per[f] < floor)
+    ok = code == 0 and s.get("controls_ok") is True and not lost and not thin
     if lost:
         print("lost: expected killed, not killed now: " + ",".join(lost))
+    if thin:
+        print("thin: killed by fewer than %d fixtures: %s" % (floor, ", ".join("%s (%d)" % (f, per[f]) for f in thin)))
     print(("ADEQUACY_V1_OK " if ok else "ADEQUACY_V1_NG ") + line)
     return 0 if ok else 1
 

@@ -32,16 +32,34 @@ The fixture ids for every row are in `board/report.json` and `with-pinned/report
 ## What is still thin
 
 - F9 is killed only by three fixtures of conformance-v0/pinned (`s03_abind_upper_grant`, `s03_abind_upper_receipt`, `s03_abind_upper_intent`), which the board does not run. A second implementation that skips the action_binding comparison would pass every corpus on the board tonight.
-- On the board set, seven faults (F3, F4, F4b, F6a, F6c, F7, F10) are killed by a single fixture each. One fixture is enough for a kill, and one fixture is also all that stands between that fault and a passing implementation.
+- On the board set, seven faults (F3, F4, F4b, F6a, F6c, F7, F10) are killed by a single fixture each. One fixture is enough for a kill, and one fixture is also all that stands between that fault and a passing implementation. (Closed later the same day: see the last two sections.)
 - The ceiling of adequacy-v0 holds unchanged: the 13 faults were declared by the side that wrote the corpora, a kill shows only that one fixture's outcome moves under that one substitution, rules nobody declared are not measured, and the TRACE corpora (trace-intake, trace-bind, trace-span) are read by another checker and are not covered here.
 
 ## Later the same day: conformance-v0/pinned joins the board
 
 The JavaScript reference, the Go port and the PyPI port each reproduce all 30 fixtures of conformance-v0/pinned through the board's own adapters, so the corpus was put on the board for those three (and vendored into the PyPI package, so that nenrin-tsunagi scores it offline as the board does). The set called `board` in `run_adequacy_v1.py` is now the seven corpora the board runs (109 fixtures), which kill 13 of 13; the six-corpus set measured above is kept as `board-before-pinned`. The two runs in `board/` and `with-pinned/` are the ones of the measurement above, made at the commit named there, when `board` still meant the six corpora.
 
+## Later the same day: interop-v0.4/second-kill joins the board, and no fault rests on one fixture
+
+With pinned on the board, six faults were still killed by one fixture each, all of interop-v0.3/survivors: F3 (p02), F4b (p07), F6a (p03), F6c (p05), F7 (p06) and F10 (p08). (F4 has two since pinned joined: p07 and s04_window_inverted.) `../../interop-v0.4/second-kill/` adds a second vector for each, built from a side the first one does not touch, and two clean controls:
+
+| fault | first killer | second killer (interop-v0.4/second-kill) | the other side |
+|---|---|---|---|
+| F3 wrong key accepted | p02, a grant signed by the provider (refused) | k01, a valid pair and a forged second receipt signed by the caller under the provider's name, outside the window (accepted: 2b sets it aside) | a verifier that tries every party's key refuses a valid pair because of a forged record |
+| F4b not_after ignored | p07, executed_at after not_after | k02, the intent's declared_at after not_after | step 3 instead of step 2a |
+| F6a grant_ref recompute removed | p03, grant_ref replaced | k03, grant_ref absent | a check that runs only when the field is present |
+| F6c receipt binding removed | p05, another grant's ref | k04, this grant's ref in upper case hex | an exact string, not the same value in other letters |
+| F7 strict timestamp removed | p06, hour 24 | k05, 31 September in executed_at; k06, 31 September in the grant's not_before | a day not on the calendar, and the grant's own bound |
+| F10 executor authorization removed | p08, the receipt from another provider | k07, the intent from another provider | step 3 instead of step 2a |
+
+The JavaScript reference, the Go port and the PyPI port each reproduce 9 of 9 of its signatures, and it is on the board for those three (and vendored into the PyPI package). Measured again (`with-second-kill/`): the set `board` is now the eight corpora the board runs (118 fixtures); it kills 13 of 13, both controls hold, the unmutated port reproduces all 118 signatures, and every fault is killed by at least two fixtures (F1 4, F2 15, F3 2, F4 3, F4b 2, F5 9, F6a 2, F6b 3, F6c 2, F7 3, F8 4, F9 3, F10 2). The seven-corpus set is kept as `board-before-second-kill` (13 of 13, the six faults above at one fixture each). `expect.json` now carries `min_killing_fixtures: 2` for the board set, so the nightly run is red if any fault falls back to a single fixture; with that floor, the seven-corpus set fails with exactly those six (F3, F4b, F6a, F6c, F7, F10).
+
+What this does not change: the faults are still the 13 the corpus side declared, a second kill shows that two fixtures move under the substitution and not that a verifier is correct, and the TRACE corpora are still outside this measurement.
+
 ## Rerun
 
-    python3 -I run_adequacy_v1.py --set board --out board --no-tool --expect expect.json
+    python3 -I run_adequacy_v1.py --set board --out with-second-kill --no-tool --expect expect.json
+    python3 -I run_adequacy_v1.py --set board-before-second-kill --out with-pinned --no-tool --expect expect.json
     python3 -I run_adequacy_v1.py --set board-before-pinned --out before --no-tool --expect expect.json
 
-`expect.json` holds what each set kills. `.github/workflows/tsunagi-adequacy.yml` runs the board set every night and on every change to the corpora or to the Python port, and is red when a run has no score or when a fault listed as killed survives.
+`expect.json` holds what each set kills, and for the board set the least number of fixtures each fault must be killed by. `.github/workflows/tsunagi-adequacy.yml` runs the board set every night and on every change to the corpora or to the Python port, and is red when a run has no score, when a fault listed as killed survives, or when one is killed by fewer fixtures than the floor.

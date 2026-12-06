@@ -97,7 +97,7 @@ jobs:
           set -o pipefail
           go build -o "$RUNNER_TEMP/nenrin-verify-go" ./cmd/nenrin-verify-go
           "$RUNNER_TEMP/nenrin-verify-go" --version
-          for c in interop-v0 interop-v0.1 interop-v0.2/edge interop-v0.2/action-presence interop-v0.3/survivors interop-v0.3/own-proto; do
+          for c in interop-v0 interop-v0.1 interop-v0.2/edge interop-v0.2/action-presence interop-v0.3/survivors interop-v0.3/own-proto interop-v0.4/second-kill; do
             "$RUNNER_TEMP/nenrin-verify-go" --corpus "../$c" | tail -1
           done
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

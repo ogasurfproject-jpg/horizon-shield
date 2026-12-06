@@ -1,0 +1,155 @@
+{
+  "schema": "nenrin-interop-expected-v0",
+  "version": "0.4.0",
+  "verifier": "nenrin-provenance-verify-v0 (sdk/nenrin_verify.mjs; npm and PyPI nenrin-verify; Go nenrin-verify-go)",
+  "note": "the canonical verdict signature each fixture must reproduce: verdict, sorted refusal codes, sorted finding codes. targets names the declared faults in ../../conformance-v0/adequacy-v0/mutations.json the vector kills; it is not part of the signature",
+  "cases": {
+    "k00_base": {
+      "intent": "the clean pair the receipt-side vectors change in one place: accepted",
+      "targets": [],
+      "task_id": "task_adequacy_second_kill",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "k00b_base_with_intent": {
+      "intent": "the clean pair with a clean intent declared at 00:20 by the authorized provider, which the intent-side vectors change in one place: accepted",
+      "targets": [],
+      "task_id": "task_adequacy_second_kill",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "k01_forged_second_receipt_set_aside": {
+      "intent": "step 2b and 2d: a valid pair, and a second receipt that names the authorized provider but is signed with the caller's key, executed one second after not_after. Its provider_sig does not verify under the key of the provider it names, so step 2b sets it aside and 2d does not count it: accepted. A verifier that tries the key of every party of the pair takes the forged receipt as signed, checks it at step 2a and refuses the valid pair (execution_invalid)",
+      "targets": [
+        "F2",
+        "F3"
+      ],
+      "task_id": "task_adequacy_second_kill",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "k02_intent_declared_after_not_after": {
+      "intent": "step 3: the intent is declared one second after not_after; the receipt is inside the window: preflight_invalid (outside_authorization_window)",
+      "targets": [
+        "F4",
+        "F4b"
+      ],
+      "task_id": "task_adequacy_second_kill",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "preflight_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "k03_grant_ref_absent": {
+      "intent": "step 2a: the grant carries no grant_ref at all (it is outside the signed preimage, so caller_sig still verifies): execution_invalid (grant_recompute_mismatch). The receipt names the recomputed id, and 2d finds no receipt for a grant that names none: execution_unreconciled. A verifier that recomputes grant_ref only when one is present keeps only execution_unreconciled",
+      "targets": [
+        "F6a"
+      ],
+      "task_id": "task_adequacy_second_kill",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid",
+          "execution_unreconciled"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "k04_receipt_grant_ref_upper_case": {
+      "intent": "step 2a: the receipt, validly signed, names this grant's grant_ref in upper case hex. The binding compares the exact string: execution_invalid (receipt_unbound); 2d: no receipt names the grant's grant_ref: execution_unreconciled",
+      "targets": [
+        "F6c"
+      ],
+      "task_id": "task_adequacy_second_kill",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid",
+          "execution_unreconciled"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "k05_executed_at_31_september": {
+      "intent": "step 2a, section 5: executed_at 2026-09-31T00:30:00Z is not a real calendar day: execution_invalid (invalid_timestamp). Date.parse rolls it over to 2026-10-01T00:30:00Z, inside the window, so a verifier without the strict check accepts",
+      "targets": [
+        "F7"
+      ],
+      "task_id": "task_adequacy_second_kill",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "k06_not_before_31_september": {
+      "intent": "step 2a, section 5: the grant's not_before 2026-09-31T00:00:00Z is not a real calendar day: execution_invalid (invalid_timestamp). Date.parse rolls it over to 2026-10-01T00:00:00Z, and executed_at is inside that window, so a verifier without the strict check accepts",
+      "targets": [
+        "F7"
+      ],
+      "task_id": "task_adequacy_second_kill",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "k07_intent_from_unauthorized_provider": {
+      "intent": "step 3: the intent is validly signed by a provider other than grant.provider_id; the receipt comes from the authorized provider: preflight_invalid (provider_not_authorized)",
+      "targets": [
+        "F10"
+      ],
+      "task_id": "task_adequacy_second_kill",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "preflight_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    }
+  }
+}

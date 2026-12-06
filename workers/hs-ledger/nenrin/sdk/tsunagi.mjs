@@ -17,7 +17,8 @@
 // case not reproduced; nothing is rounded up. Exit 0 only when every case reproduces.
 //
 // The corpora (interop-v0, interop-v0.1, interop-v0.2/edge and /action-presence, interop-v0.3/survivors and
-// /own-proto, the three TRACE corpora, and conformance-v0/pinned) travel in tsunagi_corpora.json, built from the repository
+// /own-proto, the three TRACE corpora, conformance-v0/pinned and interop-v0.4/second-kill) travel in tsunagi_corpora.json,
+// built from the repository
 // by build_tsunagi_corpora.mjs; each fixture is the exact text of its file, and that text is what goes into {in}.
 import { readFileSync, writeFileSync, statSync, mkdtempSync, rmSync, realpathSync, openSync, closeSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -35,7 +36,7 @@ function pack() {
   if (!_pack) _pack = JSON.parse(readFileSync(join(HERE, "tsunagi_corpora.json"), "utf8")).corpora;
   return _pack;
 }
-export const CORPORA = ["nenrin-interop-v0", "nenrin-interop-v0.1", "nenrin-interop-v0.2-edge", "nenrin-interop-v0.2-action-presence", "nenrin-interop-v0.3-survivors", "nenrin-interop-v0.3-own-proto", "nenrin-trace-intake-v0", "nenrin-trace-bind-v0", "nenrin-trace-span-v0", "nenrin-conformance-v0-pinned"];
+export const CORPORA = ["nenrin-interop-v0", "nenrin-interop-v0.1", "nenrin-interop-v0.2-edge", "nenrin-interop-v0.2-action-presence", "nenrin-interop-v0.3-survivors", "nenrin-interop-v0.3-own-proto", "nenrin-trace-intake-v0", "nenrin-trace-bind-v0", "nenrin-trace-span-v0", "nenrin-conformance-v0-pinned", "nenrin-interop-v0.4-second-kill"];
 
 // Python's string order (by code point) and slicing (by code point), so the two referees print the same thing.
 const cp = (a, b) => { const x = Array.from(a), y = Array.from(b); for (let i = 0; i < Math.min(x.length, y.length); i++) { const d = x[i].codePointAt(0) - y[i].codePointAt(0); if (d) return d; } return x.length - y.length; };

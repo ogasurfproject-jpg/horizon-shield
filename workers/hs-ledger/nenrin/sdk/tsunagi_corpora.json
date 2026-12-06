@@ -3083,6 +3083,197 @@
      "text": "{\n  \"task_id\": \"task_pinned\",\n  \"observations\": [\n    {\n      \"task_id\": \"task_pinned\",\n      \"hop\": {\n        \"seq\": 0,\n        \"from\": \"did:key:z6MkwUuhhhbw1HvVGHs9YKv3GyXyfM9zxAtgk8wns4cep16w\",\n        \"to\": \"did:key:z6MkrWrfgwxtEYtaQp8RQMqYgbinTDVbCy1XkAsj6m3TN5qh\"\n      },\n      \"prev_evidence_id\": null,\n      \"conduct\": {\n        \"verdict\": {},\n        \"detail_ref\": \"nenrin-exec://31e83c4a4c35895d49b5ae6b5961e685c17c7ee2d65dca6ef7cb7728c99dfb0a\"\n      },\n      \"witness_id\": \"did:key:z6Mkf8t7bbcYZRJYCpnEsorVymJU94Vo8i1ZdA15dppeazc6\",\n      \"observed_at\": \"2026-10-04T00:30:00Z\",\n      \"evidence_id\": \"fa05ea483082c46cb07e783620db8a2d6e1ab2bffb0b803fa0286586df1cb398\",\n      \"witness_sig\": \"RU5CnmSkERlesiM7GeheI+iUqowAR0NZy71LDfpkyLr+9PuhQCacmtyrOdRZ4hT0TMRvI+p6UV9JDg8GAkrXCA==\",\n      \"edge_sig\": \"QaMDNUvO5ZvL6HzSlMaQJgl/jvCDEFHsbPYsrjIih62gQHjxzyQFfxCn4WFbavGytElZMb6PZ63Q2FWzJtITCw==\"\n    },\n    {\n      \"task_id\": \"task_pinned\",\n      \"hop\": {\n        \"seq\": 0,\n        \"from\": \"did:key:z6MkwUuhhhbw1HvVGHs9YKv3GyXyfM9zxAtgk8wns4cep16w\",\n        \"to\": \"did:key:z6MkrWrfgwxtEYtaQp8RQMqYgbinTDVbCy1XkAsj6m3TN5qh\"\n      },\n      \"prev_evidence_id\": null,\n      \"conduct\": {\n        \"verdict\": {},\n        \"detail_ref\": \"nenrin-exec://31e83c4a4c35895d49b5ae6b5961e685c17c7ee2d65dca6ef7cb7728c99dfb0a\"\n      },\n      \"witness_id\": \"did:key:z6MkfBNyUSwtbsCRov6tHoKBxhRMNy2hw7n1qfbduTqvNxoM\",\n      \"observed_at\": \"2026-10-04T00:30:00Z\",\n      \"evidence_id\": \"0c9ed987dd046bd06dfc5acf840464d31ae1f1c6fcf1637185b7ef0509a42203\",\n      \"witness_sig\": \"p2DXSlgbJv14McjBLRZXZCk4AeM703gOA393cVTAgNH4aNPhGX0F0tD/Ge70dkgg/H+76qUQPjMoIdR72G/pDw==\",\n      \"edge_sig\": \"QaMDNUvO5ZvL6HzSlMaQJgl/jvCDEFHsbPYsrjIih62gQHjxzyQFfxCn4WFbavGytElZMb6PZ63Q2FWzJtITCw==\"\n    },\n    {\n      \"task_id\": \"task_pinned\",\n      \"hop\": {\n        \"seq\": 1,\n        \"from\": \"did:key:z6MkrWrfgwxtEYtaQp8RQMqYgbinTDVbCy1XkAsj6m3TN5qh\",\n        \"to\": \"did:key:z6Mki1FuLKGDRqq84TtEGA69CKYauB9mcJH9LL1M2DxNrPy2\"\n      },\n      \"prev_evidence_id\": \"fa05ea483082c46cb07e783620db8a2d6e1ab2bffb0b803fa0286586df1cb398\",\n      \"conduct\": {\n        \"verdict\": \"pass\",\n        \"detail_ref\": null\n      },\n      \"witness_id\": \"did:key:z6MkfBNyUSwtbsCRov6tHoKBxhRMNy2hw7n1qfbduTqvNxoM\",\n      \"observed_at\": \"2026-10-04T00:30:00Z\",\n      \"evidence_id\": \"26af421b29eb7f991e5298f6fe3f066ba0d588b69cd6f129a0b820e17d1c4c96\",\n      \"witness_sig\": \"1sMLAFELd7Fp9dMRpcTehPFvRuAqRQt0B7tyqffQ5q5mOKkaUBdc7ecAq2PsvIxrSqDduiOQRSvhEMKrsgPMBA==\",\n      \"edge_sig\": \"pHB4rOwfzWSlhpkICA85zkD5CIG/PeWYHyrA6GxK1Bb0Y9onMmklA/iCyibR5fj0uZSv8yfsE0dJnrkmp0LgAw==\"\n    }\n  ],\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_pinned\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"x\"\n    },\n    \"caller_id\": \"did:key:z6MkwUuhhhbw1HvVGHs9YKv3GyXyfM9zxAtgk8wns4cep16w\",\n    \"provider_id\": \"did:key:z6MkrWrfgwxtEYtaQp8RQMqYgbinTDVbCy1XkAsj6m3TN5qh\",\n    \"nonce\": \"n\",\n    \"not_before\": \"2026-10-04T00:00:00Z\",\n    \"not_after\": \"2026-10-04T01:00:00Z\",\n    \"grant_ref\": \"2a113085b6a1a08af89124b83c7df8d921e41cdbfe336b83190d20d5df080bd0\",\n    \"caller_sig\": \"+sHSrhxz58ByrjF464ul5Xm5JOHvsgbDjxyMNYnLd3dOpuQnPDFIvU89L64rmPBnUl2RiMB+IV6qQzpoCzIyBA==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_pinned\",\n    \"grant_ref\": \"2a113085b6a1a08af89124b83c7df8d921e41cdbfe336b83190d20d5df080bd0\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"x\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"r\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"s\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkrWrfgwxtEYtaQp8RQMqYgbinTDVbCy1XkAsj6m3TN5qh\",\n    \"executed_at\": \"2026-10-04T00:30:00Z\",\n    \"receipt_id\": \"31e83c4a4c35895d49b5ae6b5961e685c17c7ee2d65dca6ef7cb7728c99dfb0a\",\n    \"provider_sig\": \"pv2AOP2PCBuvi5SFvA7+Jq7MZQ9n2a9HP+qhW6q/DZHMHQ/OYuKj7Le0f1hX9PhK9GxCpKZKuR6bMNge6du4AQ==\"\n  }\n}\n"
     }
    }
+  },
+  "nenrin-interop-v0.4-second-kill": {
+   "source": "workers/hs-ledger/nenrin/interop-v0.4/second-kill",
+   "expected_sha256": "3f76779a27436989dc82d6251ca1519b9300a0e8b2bed01fc91e89beddd8c48d",
+   "cases": {
+    "k00_base": {
+     "intent": "the clean pair the receipt-side vectors change in one place: accepted",
+     "targets": [],
+     "task_id": "task_adequacy_second_kill",
+     "expect": {
+      "verdict": "accepted",
+      "refusals": [],
+      "findings": [
+       "evidence_bound_unchecked",
+       "no_delegation_observations"
+      ]
+     }
+    },
+    "k00b_base_with_intent": {
+     "intent": "the clean pair with a clean intent declared at 00:20 by the authorized provider, which the intent-side vectors change in one place: accepted",
+     "targets": [],
+     "task_id": "task_adequacy_second_kill",
+     "expect": {
+      "verdict": "accepted",
+      "refusals": [],
+      "findings": [
+       "evidence_bound_unchecked",
+       "no_delegation_observations"
+      ]
+     }
+    },
+    "k01_forged_second_receipt_set_aside": {
+     "intent": "step 2b and 2d: a valid pair, and a second receipt that names the authorized provider but is signed with the caller's key, executed one second after not_after. Its provider_sig does not verify under the key of the provider it names, so step 2b sets it aside and 2d does not count it: accepted. A verifier that tries the key of every party of the pair takes the forged receipt as signed, checks it at step 2a and refuses the valid pair (execution_invalid)",
+     "targets": [
+      "F2",
+      "F3"
+     ],
+     "task_id": "task_adequacy_second_kill",
+     "expect": {
+      "verdict": "accepted",
+      "refusals": [],
+      "findings": [
+       "evidence_bound_unchecked",
+       "no_delegation_observations"
+      ]
+     }
+    },
+    "k02_intent_declared_after_not_after": {
+     "intent": "step 3: the intent is declared one second after not_after; the receipt is inside the window: preflight_invalid (outside_authorization_window)",
+     "targets": [
+      "F4",
+      "F4b"
+     ],
+     "task_id": "task_adequacy_second_kill",
+     "expect": {
+      "verdict": "refused",
+      "refusals": [
+       "preflight_invalid"
+      ],
+      "findings": [
+       "evidence_bound_unchecked",
+       "no_delegation_observations"
+      ]
+     }
+    },
+    "k03_grant_ref_absent": {
+     "intent": "step 2a: the grant carries no grant_ref at all (it is outside the signed preimage, so caller_sig still verifies): execution_invalid (grant_recompute_mismatch). The receipt names the recomputed id, and 2d finds no receipt for a grant that names none: execution_unreconciled. A verifier that recomputes grant_ref only when one is present keeps only execution_unreconciled",
+     "targets": [
+      "F6a"
+     ],
+     "task_id": "task_adequacy_second_kill",
+     "expect": {
+      "verdict": "refused",
+      "refusals": [
+       "execution_invalid",
+       "execution_unreconciled"
+      ],
+      "findings": [
+       "evidence_bound_unchecked",
+       "no_delegation_observations"
+      ]
+     }
+    },
+    "k04_receipt_grant_ref_upper_case": {
+     "intent": "step 2a: the receipt, validly signed, names this grant's grant_ref in upper case hex. The binding compares the exact string: execution_invalid (receipt_unbound); 2d: no receipt names the grant's grant_ref: execution_unreconciled",
+     "targets": [
+      "F6c"
+     ],
+     "task_id": "task_adequacy_second_kill",
+     "expect": {
+      "verdict": "refused",
+      "refusals": [
+       "execution_invalid",
+       "execution_unreconciled"
+      ],
+      "findings": [
+       "evidence_bound_unchecked",
+       "no_delegation_observations"
+      ]
+     }
+    },
+    "k05_executed_at_31_september": {
+     "intent": "step 2a, section 5: executed_at 2026-09-31T00:30:00Z is not a real calendar day: execution_invalid (invalid_timestamp). Date.parse rolls it over to 2026-10-01T00:30:00Z, inside the window, so a verifier without the strict check accepts",
+     "targets": [
+      "F7"
+     ],
+     "task_id": "task_adequacy_second_kill",
+     "expect": {
+      "verdict": "refused",
+      "refusals": [
+       "execution_invalid"
+      ],
+      "findings": [
+       "evidence_bound_unchecked",
+       "no_delegation_observations"
+      ]
+     }
+    },
+    "k06_not_before_31_september": {
+     "intent": "step 2a, section 5: the grant's not_before 2026-09-31T00:00:00Z is not a real calendar day: execution_invalid (invalid_timestamp). Date.parse rolls it over to 2026-10-01T00:00:00Z, and executed_at is inside that window, so a verifier without the strict check accepts",
+     "targets": [
+      "F7"
+     ],
+     "task_id": "task_adequacy_second_kill",
+     "expect": {
+      "verdict": "refused",
+      "refusals": [
+       "execution_invalid"
+      ],
+      "findings": [
+       "evidence_bound_unchecked",
+       "no_delegation_observations"
+      ]
+     }
+    },
+    "k07_intent_from_unauthorized_provider": {
+     "intent": "step 3: the intent is validly signed by a provider other than grant.provider_id; the receipt comes from the authorized provider: preflight_invalid (provider_not_authorized)",
+     "targets": [
+      "F10"
+     ],
+     "task_id": "task_adequacy_second_kill",
+     "expect": {
+      "verdict": "refused",
+      "refusals": [
+       "preflight_invalid"
+      ],
+      "findings": [
+       "evidence_bound_unchecked",
+       "no_delegation_observations"
+      ]
+     }
+    }
+   },
+   "fixtures": {
+    "k00_base": {
+     "sha256": "b18b36cdd30db77dfc6e03066ea5ef651854439bd97ffce5ebd17b5c99992915",
+     "text": "{\n  \"task_id\": \"task_adequacy_second_kill\",\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"caller_id\": \"did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk\",\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"nonce\": \"n1\",\n    \"not_before\": \"2026-10-04T00:00:00Z\",\n    \"not_after\": \"2026-10-04T01:00:00Z\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"caller_sig\": \"men2jsedxl3qvE5bF+LYxJY6mVkY1bmMpdQAmPytW/kCIvvrF5+uXxtoap+ogluKezQA5LtlPQuPY3kCpGLqAA==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"sha_res_1\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"ledger.horizonshield.dev\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"executed_at\": \"2026-10-04T00:30:00Z\",\n    \"receipt_id\": \"a9bdd4ebbe2f10af7108796818219495d1a47c9f0c556123b0426baa7f3afc70\",\n    \"provider_sig\": \"bXvl8fRRtYxli4TY04m41a+uiaMhjuQVrKykS6wbIk2FCuN/h8lGlgUcW3qO0iE7i8tp8coLoI/XWUsqoOL+AA==\"\n  }\n}\n"
+    },
+    "k00b_base_with_intent": {
+     "sha256": "0060786bc2b833ac08d3f53972cd8dc6b9b675efee92da6116406be3c3927abf",
+     "text": "{\n  \"task_id\": \"task_adequacy_second_kill\",\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"caller_id\": \"did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk\",\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"nonce\": \"n1\",\n    \"not_before\": \"2026-10-04T00:00:00Z\",\n    \"not_after\": \"2026-10-04T01:00:00Z\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"caller_sig\": \"men2jsedxl3qvE5bF+LYxJY6mVkY1bmMpdQAmPytW/kCIvvrF5+uXxtoap+ogluKezQA5LtlPQuPY3kCpGLqAA==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"sha_res_1\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"ledger.horizonshield.dev\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"executed_at\": \"2026-10-04T00:30:00Z\",\n    \"receipt_id\": \"a9bdd4ebbe2f10af7108796818219495d1a47c9f0c556123b0426baa7f3afc70\",\n    \"provider_sig\": \"bXvl8fRRtYxli4TY04m41a+uiaMhjuQVrKykS6wbIk2FCuN/h8lGlgUcW3qO0iE7i8tp8coLoI/XWUsqoOL+AA==\"\n  },\n  \"intent\": {\n    \"schema\": \"task-execution-bind-v0/intent\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"proposed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"declared_at\": \"2026-10-04T00:20:00Z\",\n    \"intent_id\": \"63635ee536e8fab12db84b1ba01a48987feefe6710f209adcc465b4bd7f5fe8f\",\n    \"intent_sig\": \"PkPjselKdDx9gnTBCnlDCBjrYT/F/0zi+rtu6FG6DDd30er2mjjyqeg4RfDvg/y/eOqo3jEXPxS4V+Mxpi8QBg==\"\n  }\n}\n"
+    },
+    "k01_forged_second_receipt_set_aside": {
+     "sha256": "25ed103a8b5b738ad0a3b50c6e63b4cfa2bcd18bfef973f406eaccd580c67c2b",
+     "text": "{\n  \"task_id\": \"task_adequacy_second_kill\",\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"caller_id\": \"did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk\",\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"nonce\": \"n1\",\n    \"not_before\": \"2026-10-04T00:00:00Z\",\n    \"not_after\": \"2026-10-04T01:00:00Z\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"caller_sig\": \"men2jsedxl3qvE5bF+LYxJY6mVkY1bmMpdQAmPytW/kCIvvrF5+uXxtoap+ogluKezQA5LtlPQuPY3kCpGLqAA==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"sha_res_1\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"ledger.horizonshield.dev\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"executed_at\": \"2026-10-04T00:30:00Z\",\n    \"receipt_id\": \"a9bdd4ebbe2f10af7108796818219495d1a47c9f0c556123b0426baa7f3afc70\",\n    \"provider_sig\": \"bXvl8fRRtYxli4TY04m41a+uiaMhjuQVrKykS6wbIk2FCuN/h8lGlgUcW3qO0iE7i8tp8coLoI/XWUsqoOL+AA==\"\n  },\n  \"receipts\": [\n    {\n      \"schema\": \"task-execution-bind-v0/receipt\",\n      \"task_id\": \"task_adequacy_second_kill\",\n      \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n      \"executed_action\": {\n        \"tool\": \"a2a.invoke\",\n        \"target\": \"/task\",\n        \"args_sha256\": \"sha_args_ok\"\n      },\n      \"outcome\": {\n        \"status\": \"completed\",\n        \"result_sha256\": \"sha_res_1\",\n        \"evidence\": {\n          \"kind\": \"ledger_record\",\n          \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n          \"system\": \"ledger.horizonshield.dev\"\n        }\n      },\n      \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n      \"executed_at\": \"2026-10-04T01:00:01Z\",\n      \"receipt_id\": \"8649cff68c994f27531d5c9292d87c7017f89974ff1f0b6303ead8db69da47f8\",\n      \"provider_sig\": \"yhLvg4FnWkn6oM3gre+InRvCi83PRLQujrvTu01b0FClLJcu7aqQYR1sJ2fOZxn04f6MmnHYvPEOhTMX5u55AA==\"\n    }\n  ]\n}\n"
+    },
+    "k02_intent_declared_after_not_after": {
+     "sha256": "f0f03948d455da9300a183a21777b9352f6fcbe96ebbe741ab12b0990060b4e8",
+     "text": "{\n  \"task_id\": \"task_adequacy_second_kill\",\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"caller_id\": \"did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk\",\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"nonce\": \"n1\",\n    \"not_before\": \"2026-10-04T00:00:00Z\",\n    \"not_after\": \"2026-10-04T01:00:00Z\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"caller_sig\": \"men2jsedxl3qvE5bF+LYxJY6mVkY1bmMpdQAmPytW/kCIvvrF5+uXxtoap+ogluKezQA5LtlPQuPY3kCpGLqAA==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"sha_res_1\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"ledger.horizonshield.dev\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"executed_at\": \"2026-10-04T00:30:00Z\",\n    \"receipt_id\": \"a9bdd4ebbe2f10af7108796818219495d1a47c9f0c556123b0426baa7f3afc70\",\n    \"provider_sig\": \"bXvl8fRRtYxli4TY04m41a+uiaMhjuQVrKykS6wbIk2FCuN/h8lGlgUcW3qO0iE7i8tp8coLoI/XWUsqoOL+AA==\"\n  },\n  \"intent\": {\n    \"schema\": \"task-execution-bind-v0/intent\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"proposed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"declared_at\": \"2026-10-04T01:00:01Z\",\n    \"intent_id\": \"9d4084ef48c948fac278c5ffd58dba1c6d9433cd68f94c7268701d6e6fb1d1bb\",\n    \"intent_sig\": \"k56vRrz7+V4rU4ve5TPza/VBHjfCIuF3a8voTTPbPDmLuIoTKDXmi+/blIieuV5QuMXKpRwL6E7aOmXFWpj7Dw==\"\n  }\n}\n"
+    },
+    "k03_grant_ref_absent": {
+     "sha256": "1a790c01f63cf259f00829e73bcc5359165e489945daa0849a84f39f2daa6d42",
+     "text": "{\n  \"task_id\": \"task_adequacy_second_kill\",\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"caller_id\": \"did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk\",\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"nonce\": \"n1\",\n    \"not_before\": \"2026-10-04T00:00:00Z\",\n    \"not_after\": \"2026-10-04T01:00:00Z\",\n    \"caller_sig\": \"men2jsedxl3qvE5bF+LYxJY6mVkY1bmMpdQAmPytW/kCIvvrF5+uXxtoap+ogluKezQA5LtlPQuPY3kCpGLqAA==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"sha_res_1\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"ledger.horizonshield.dev\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"executed_at\": \"2026-10-04T00:30:00Z\",\n    \"receipt_id\": \"a9bdd4ebbe2f10af7108796818219495d1a47c9f0c556123b0426baa7f3afc70\",\n    \"provider_sig\": \"bXvl8fRRtYxli4TY04m41a+uiaMhjuQVrKykS6wbIk2FCuN/h8lGlgUcW3qO0iE7i8tp8coLoI/XWUsqoOL+AA==\"\n  }\n}\n"
+    },
+    "k04_receipt_grant_ref_upper_case": {
+     "sha256": "f08bf5d4fd68a846d2f7dcb90d8c4b0222361d47b2807fcb3de2320ae2a05bb5",
+     "text": "{\n  \"task_id\": \"task_adequacy_second_kill\",\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"caller_id\": \"did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk\",\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"nonce\": \"n1\",\n    \"not_before\": \"2026-10-04T00:00:00Z\",\n    \"not_after\": \"2026-10-04T01:00:00Z\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"caller_sig\": \"men2jsedxl3qvE5bF+LYxJY6mVkY1bmMpdQAmPytW/kCIvvrF5+uXxtoap+ogluKezQA5LtlPQuPY3kCpGLqAA==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204C0B1472E69D9E94F3B1BE39D7689C0541DE980F33D70A645EFCFA795EE5A7\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"sha_res_1\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"ledger.horizonshield.dev\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"executed_at\": \"2026-10-04T00:30:00Z\",\n    \"receipt_id\": \"9209ee0e0751122be17442b6bc0e3ffa34443bd96b81c354ca8244bcdaf38ae9\",\n    \"provider_sig\": \"5xL3jFyo70NmuKesMwkUjkhhFExko8EhLlEALcNp0mdQhkugm322JbbUb67+Rka1eMgqYbDHP6ZxnF7gqvnCAQ==\"\n  }\n}\n"
+    },
+    "k05_executed_at_31_september": {
+     "sha256": "a7f55515b439f4e9b3ad69acb54572cba43536ebfac4baf71fbcf15a8ca6b5df",
+     "text": "{\n  \"task_id\": \"task_adequacy_second_kill\",\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"caller_id\": \"did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk\",\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"nonce\": \"n1\",\n    \"not_before\": \"2026-10-01T00:00:00Z\",\n    \"not_after\": \"2026-10-01T01:00:00Z\",\n    \"grant_ref\": \"8bbe4ae3a28ff0e06c6d8e2c2ec95abdf9b001d47b106f1944e749bc26088cdc\",\n    \"caller_sig\": \"dhMuz/jR5GxlxqX0VSEs8zyuQKSoCiqOd0Ub1GHQHUZBi4k7xQWTIBL+yUMCNK6FEKyZiCyaDmBbMESvE1ceCw==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"8bbe4ae3a28ff0e06c6d8e2c2ec95abdf9b001d47b106f1944e749bc26088cdc\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"sha_res_1\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"ledger.horizonshield.dev\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"executed_at\": \"2026-09-31T00:30:00Z\",\n    \"receipt_id\": \"ceed7684b1a1fe352d9c0bab7cff545b0231514b3861907710919f238f8ad597\",\n    \"provider_sig\": \"bHGa1F/FJcjF3D5EZoWShITq5qn4x2njXPR73/o64vfXtMJ70H/YigBwg/d819/Q9MZX1ZGprM6C1S5USmwiAw==\"\n  }\n}\n"
+    },
+    "k06_not_before_31_september": {
+     "sha256": "b3101337e4564f432d03c3e5e56f4f37ef4363bf63c517b8e0afb31522bef856",
+     "text": "{\n  \"task_id\": \"task_adequacy_second_kill\",\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"caller_id\": \"did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk\",\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"nonce\": \"n1\",\n    \"not_before\": \"2026-09-31T00:00:00Z\",\n    \"not_after\": \"2026-10-01T01:00:00Z\",\n    \"grant_ref\": \"48333c8b9671f76791a4c00ef43c0bbbca7a4c400f5e8182c38bbfbd069dfc60\",\n    \"caller_sig\": \"U3DBb7NDu1L/j6m6jvf0qLE14pdoB5dHdNhda91J2iijwYWuWc6ycj1nFNQqrI3XjemSekuG/sdimNbfkO1NDQ==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"48333c8b9671f76791a4c00ef43c0bbbca7a4c400f5e8182c38bbfbd069dfc60\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"sha_res_1\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"ledger.horizonshield.dev\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"executed_at\": \"2026-10-01T00:30:00Z\",\n    \"receipt_id\": \"0259ab56d59c21db0da3f8506870c5641ea5958c331ce190334949ae65e98146\",\n    \"provider_sig\": \"ayNUyC9KUkg/O++Ln2B9/6S7MLS4eRJr8a8WdkHtQexapuw1ii6XlFkAdxFGm4F6qGJOszL/SxbCpyRGt6nsBA==\"\n  }\n}\n"
+    },
+    "k07_intent_from_unauthorized_provider": {
+     "sha256": "4681cc6c26a40edf2bbf022bbdfc1b19c3e7ec7ccb18e4997f4f75eac1bf463a",
+     "text": "{\n  \"task_id\": \"task_adequacy_second_kill\",\n  \"grant\": {\n    \"schema\": \"task-execution-bind-v0/grant\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"caller_id\": \"did:key:z6MkguKbUXoCw5gy3AUAJyqVkRLEW7PetQ8QuzxYCvxQbMhk\",\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"nonce\": \"n1\",\n    \"not_before\": \"2026-10-04T00:00:00Z\",\n    \"not_after\": \"2026-10-04T01:00:00Z\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"caller_sig\": \"men2jsedxl3qvE5bF+LYxJY6mVkY1bmMpdQAmPytW/kCIvvrF5+uXxtoap+ogluKezQA5LtlPQuPY3kCpGLqAA==\"\n  },\n  \"receipt\": {\n    \"schema\": \"task-execution-bind-v0/receipt\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"executed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"outcome\": {\n      \"status\": \"completed\",\n      \"result_sha256\": \"sha_res_1\",\n      \"evidence\": {\n        \"kind\": \"ledger_record\",\n        \"ref\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n        \"system\": \"ledger.horizonshield.dev\"\n      }\n    },\n    \"provider_id\": \"did:key:z6MkfktWa7nv8PCotcfCzuGGb37SPwJSBLonuNxGvqLeEHw3\",\n    \"executed_at\": \"2026-10-04T00:30:00Z\",\n    \"receipt_id\": \"a9bdd4ebbe2f10af7108796818219495d1a47c9f0c556123b0426baa7f3afc70\",\n    \"provider_sig\": \"bXvl8fRRtYxli4TY04m41a+uiaMhjuQVrKykS6wbIk2FCuN/h8lGlgUcW3qO0iE7i8tp8coLoI/XWUsqoOL+AA==\"\n  },\n  \"intent\": {\n    \"schema\": \"task-execution-bind-v0/intent\",\n    \"task_id\": \"task_adequacy_second_kill\",\n    \"grant_ref\": \"204c0b1472e69d9e94f3b1be39d7689c0541de980f33d70a645efcfa795ee5a7\",\n    \"proposed_action\": {\n      \"tool\": \"a2a.invoke\",\n      \"target\": \"/task\",\n      \"args_sha256\": \"sha_args_ok\"\n    },\n    \"provider_id\": \"did:key:z6MktBnYDWcPXXuoC4bUDYrngEqpNJYhPwfEE4FHPJ7U8sfE\",\n    \"declared_at\": \"2026-10-04T00:20:00Z\",\n    \"intent_id\": \"7d4acd2c1773488d9f280490d2477fbddc543d419e209f494f75cd68448c6027\",\n    \"intent_sig\": \"KM4wJI70W3lN9snUEOHGGxFfjKrgewezTQtPma9PKa84QasvwY+Bo/Luj8CGut1m6ZrYWKsUNsInUGZV6W1iDg==\"\n  }\n}\n"
+    }
+   }
   }
  }
 }
