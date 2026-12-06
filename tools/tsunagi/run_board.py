@@ -338,6 +338,9 @@ A2A_CARD_CORPORA = {
     "a2a-card-sign-v01/s0-control": ("s0-control", "6e7ba79f9334786497ef8ffffd100ee30727f1aabf0f133f51104d95ee662708"),
     "a2a-card-sign-v01/s3-unknown-fields (unknown-retain)":
         ("s3-unknown-fields", "638cc27537cc514f58600d3377e2f7d2afdb18ea23af4b2f888decb6e0dc53b6"),
+    # The same group under a name that holds no reading, for runs that declare their own (the official SDKs differ).
+    "a2a-card-sign-v01/s3-unknown-fields":
+        ("s3-unknown-fields", "638cc27537cc514f58600d3377e2f7d2afdb18ea23af4b2f888decb6e0dc53b6"),
     "a2a-card-sign-v01/s4-dual-name": ("s4-dual-name", "3ad5cb96ec4f3e51cf9a6d3566fb7ae1bcf00b41b6def11ea86620e0fccc9dc2"),
 }
 
