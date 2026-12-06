@@ -1,0 +1,124 @@
+"""Offline checks of payment_corpus.py, its adapter and the outside reader: python3 -I tools/tsunagi/payment_corpus_test.py
+
+No network and no checkout of the cases' author: the corpus is rebuilt from the pinned copy, the outside reader is run on
+every case through the adapter, the referee is given right answers and then answers broken one way at a time, the adapter
+is given a stand-in checker that prints each kind of line, and a copy of the reader with its trusted-key check removed
+must fail the untrusted-key case.
+"""
+import copy
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+CP = os.path.join(ROOT, "tools", "x402_check_payment")
+ADAPTER = os.path.join(HERE, "adapters", "check_payment_batch.py")
+NAME = "check-payment-v0"
+FAILS = []
+COUNT = [0]
+
+
+def check(what, cond, detail=""):
+    COUNT[0] += 1
+    print(("ok  " if cond else "NG  ") + what + ("" if cond else "  " + str(detail)[-800:]))
+    if not cond:
+        FAILS.append(what)
+
+
+def by_path(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def run_adapter(cwd, batch, extra=()):
+    with tempfile.TemporaryDirectory(prefix="payment-test-") as t:
+        i, o = os.path.join(t, "in.json"), os.path.join(t, "out.json")
+        json.dump(batch, open(i, "w", encoding="utf-8"))
+        p = subprocess.run([sys.executable, "-I", ADAPTER] + list(extra) + [i, o], cwd=cwd, capture_output=True, text=True)
+        return p.returncode, (json.load(open(o, encoding="utf-8")) if os.path.isfile(o) else None), p.stderr
+
+
+def main():
+    pc = by_path("payment_corpus_under_test", os.path.join(HERE, "payment_corpus.py"))
+    ad = by_path("check_payment_batch_under_test", ADAPTER)
+    cases, batch = pc.load(NAME)
+    C = pc.read_pinned(NAME)
+    check("7 cases, each named once: 3 settled and reviewed or not reviewed, 4 settled and refused",
+          len(cases) == 7 == pc.CORPORA[NAME] and sorted(cases.values()).count(("VERIFIED", "INVALID")) == 4
+          and list(cases.values()).count(("VERIFIED", "NOT REVIEWED")) == 1)
+    check("the batch carries each case's inputs and nothing about the answer",
+          all(set(b) == {"name", "files"} and {"tx.txt", "rpc.json"} <= set(b["files"]) <= set(pc.INPUTS) for b in batch))
+    src = {n: {f: open(os.path.join(CP, "source", n, f), encoding="utf-8").read() for f in pc.INPUTS
+               if os.path.isfile(os.path.join(CP, "source", n, f))} for n in cases}
+    check("every case's inputs are the pinned source, byte for byte", all(b["files"] == src[b["name"]] for b in batch))
+
+    p = subprocess.run([sys.executable, "-I", os.path.join(CP, "build_corpus.py"), "--check"], capture_output=True, text=True)
+    check("the pinned corpus is what tools/x402_check_payment/build_corpus.py builds from source/", p.returncode == 0, p.stdout + p.stderr)
+    theirs = {n: json.load(open(os.path.join(CP, "source", n, "expected.json"), encoding="utf-8")) for n in cases}
+    check("the corpus's answers are the author's expected answers", all(cases[n] == (theirs[n]["settled"], theirs[n]["reviewed"]) for n in cases))
+
+    code, out, err = run_adapter(CP, batch, ["--checker", "reader.py"])
+    s = pc.score(NAME, cases, out, 7)
+    check("the outside reader, through the adapter, reproduces 7 of 7", code == 0 and s["reproduced"] == 7, (code, err, s))
+
+    right = {k: {"settled": v[0], "reviewed": v[1]} for k, v in cases.items()}
+    check("right answers score 7 of 7", pc.score(NAME, cases, right, 7)["reproduced"] == 7)
+    w = copy.deepcopy(right)
+    w["refuse-untrusted-key"]["reviewed"] = "VERIFIED"
+    check("one wrong reviewed answer scores 6", pc.score(NAME, cases, w, 7)["reproduced"] == 6)
+    w = copy.deepcopy(right)
+    w["accept-unreviewed-random-payment"]["reviewed"] = "VERIFIED"
+    check("calling an unreviewed payment reviewed scores 6", pc.score(NAME, cases, w, 7)["reproduced"] == 6)
+    w = copy.deepcopy(right)
+    w["accept-onesource-reviewed-with-args"] = {"error": "could not read"}
+    s = pc.score(NAME, cases, w, 7)
+    check("an error answer counts against the implementation and is recorded",
+          s["reproduced"] == 6 and s["per_vector"]["accept-onesource-reviewed-with-args"]["problem"].startswith("error"))
+    w = copy.deepcopy(right)
+    w["accept-onesource-reviewed-with-args"] = {"settled": "VERIFIED", "reviewed": "maybe"}
+    check("an outcome outside the corpus's words is not an answer", pc.score(NAME, cases, w, 7)["reproduced"] == 6)
+    w = copy.deepcopy(right)
+    del w["refuse-bound-args-edited"]
+    check("a missing case scores 6", pc.score(NAME, cases, w, 7)["reproduced"] == 6)
+    w = dict(copy.deepcopy(right), extra={"settled": "VERIFIED", "reviewed": "VERIFIED"})
+    check("an extra case is named", pc.score(NAME, cases, w, 7).get("extra_cases") == ["extra"])
+    check("no output file is a problem, not a crash", pc.score(NAME, cases, None, 7)["reproduced"] == 0)
+    check("an output that is not an object is a problem", pc.score(NAME, cases, [], 7).get("problem") is not None)
+
+    check("the adapter reads a settled and reviewed payment", ad.answer(0, "SETTLED      VERIFIED  12 atomic\nREVIEWED     VERIFIED\n   x\n", "")
+          == {"settled": "VERIFIED", "reviewed": "VERIFIED", "why": ["x"]})
+    check("the adapter reads NOT REVIEWED, two words", ad.answer(2, "SETTLED      VERIFIED\nREVIEWED     NOT REVIEWED\n", "")["reviewed"] == "NOT REVIEWED")
+    check("the adapter reads a payment that did not settle", ad.answer(1, "SETTLED      INVALID  (tx failed)\n", "")
+          == {"settled": "INVALID", "reviewed": None, "why": []})
+    check("an exit that disagrees with the lines is an error", "error" in ad.answer(1, "SETTLED      VERIFIED\nREVIEWED     VERIFIED\n", ""))
+    check("a traceback is an error", "error" in ad.answer(1, "", "Traceback (most recent call last):\n  ...\nKeyError: 'x'"))
+    check("no SETTLED line is an error", "error" in ad.answer(0, "hello\n", ""))
+    check("settled without a REVIEWED line is an error", "error" in ad.answer(0, "SETTLED      VERIFIED\n", ""))
+
+    with tempfile.TemporaryDirectory(prefix="payment-nc-") as t:
+        txt = open(os.path.join(CP, "reader.py"), encoding="utf-8").read()
+        cut = 'if ev["pubkey"] != PUBLISHED_KEY and ev["pubkey"] not in trusted:'
+        check("the reader has the trusted-key check this test removes", txt.count(cut) == 1)
+        open(os.path.join(t, "reader.py"), "w", encoding="utf-8").write(txt.replace(cut, "if False:"))
+        shutil.copyfile(os.path.join(ROOT, "tools", "x402_receipt", "reader.py"), os.path.join(t, "x402_receipt_reader.py"))
+        code, out, err = run_adapter(t, batch, ["--checker", "reader.py"])
+        s = pc.score(NAME, cases, out, 7)
+        bad = [k for k, v in s["per_vector"].items() if not v["ok"]]
+        check("a reader without the trusted-key check fails exactly the untrusted-key case (negative control)",
+              bad == ["refuse-untrusted-key"], (code, err, bad))
+        code, out, err = run_adapter(t, batch, ["--checker", "reader.py", "--trusted-key", "814e8623ddd2da4f" + "0" * 48])
+        check("the adapter passes --trusted-key through to the checker", code == 0 and isinstance(out, dict), err)
+
+    print("payment_corpus_test: %d of %d checks pass" % (COUNT[0] - len(FAILS), COUNT[0]))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
