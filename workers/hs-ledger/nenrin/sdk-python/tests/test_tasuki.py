@@ -251,6 +251,31 @@ def settle_1104(over=None, get=None):
     return W.links
 
 
+def settle_day(day, get=None):
+    with open(os.path.join(HEARTBEAT, "runs", day, "RUN.json"), encoding="utf-8") as f:
+        r = json.load(f)
+    with open(os.path.join(REPO, "keys", "seki-door.json"), encoding="utf-8") as f:
+        pub = json.load(f)["public_key_ed25519_b64"]
+    call = [k for k in r["calls"] if k.get("service") == "report"][0]
+    W = T._Walk(get or repo_get(), NOW)
+    W.put("adm->exec", "holds", "given")
+    T._settle(W, day, r, call, call["execution_sha256"], call["admission_sha256"], "shield.the-horizons-innovation.com", pub)
+    return W.links
+
+
+@needs_repo
+def test_1117_under_the_contract_of_1112_settles_again_to_the_same_bytes(monkeypatch):
+    # 2026-12-06 (Team): a day run under musubi-v0/seki_demo_v2 (contract d9599ee0, from 2026-11-12 on) is recomputed
+    # from that contract; tasuki asked only run0003 (e1fa47a0) and called every such day missing
+    ls = settle_day("2026-11-17")
+    assert ls["exec->settle"]["state"] == "holds"
+    assert ls["settle->recompute"]["state"] == "holds", ls["settle->recompute"]
+    assert ls["settle->recompute"]["digests"]["recomputed_sha256"] == ls["exec->settle"]["digests"]["settlement_sha256"]
+    monkeypatch.setattr(T, "CONTRACTS", {"hs-seki-demo": {k: v for k, v in T.CONTRACTS["hs-seki-demo"].items() if not k.startswith("d9599ee0")}})
+    ls = settle_day("2026-11-17")
+    assert ls["settle->recompute"]["state"] == "missing" and "d9599ee00f4a" in ls["settle->recompute"]["why"]
+
+
 @needs_repo
 def test_1104_settles_again_to_the_same_bytes():
     ls = settle_1104()
