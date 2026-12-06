@@ -125,6 +125,45 @@ def main():
         else:
             print("skip the NENRIN corpus (cryptography is not installed)")
 
+    # Someone else's CI checks the board out sparsely (the reusable workflow's "board" step). Everything the board reads
+    # before it runs a row must lie inside that checkout, or every outside run stops before it starts (2026-12-06: the
+    # A2A groups were read up front, and the four conformance jobs of #145's first commit failed on a missing file).
+    import glob, re, shutil
+    wf = open(os.path.join(ROOT, ".github", "workflows", "tsunagi-conformance.yml"), encoding="utf-8").read()
+    step = wf[wf.index("path: board"):]
+    pats = []
+    for ln in step[step.index("sparse-checkout: |"):].split("\n")[1:]:
+        if not ln.strip().startswith("/"):
+            break
+        pats.append(ln.strip().lstrip("/"))
+    with tempfile.TemporaryDirectory(prefix="tsunagi-sparse-") as t:
+        for rel in pats:
+            if rel.endswith("/"):
+                shutil.copytree(os.path.join(ROOT, rel), os.path.join(t, rel), dirs_exist_ok=True,
+                                ignore=shutil.ignore_patterns("__pycache__", "node_modules"))
+            else:
+                for f in glob.glob(os.path.join(ROOT, rel)):
+                    dst = os.path.join(t, os.path.relpath(f, ROOT))
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.copyfile(f, dst)
+        code = ("import sys; sys.path.insert(0, %r); import ci_run; rb = ci_run.board_module(); names = ci_run.corpora(rb); "
+                "rows, pairs, heads, diff = rb.run_board({'implementations': [], 'pairs': []}, %r); print(len(names))"
+                % (os.path.join(t, "tools", "tsunagi"), os.path.join(t, "ext")))
+        p = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=600)
+        check("the board loads every corpus a single row can be scored on from the reusable workflow's sparse checkout alone",
+              p.returncode == 0 and re.fullmatch(r"\d+\s*", p.stdout or "") is not None and int(p.stdout) > 0,
+              (p.stdout + p.stderr)[-800:])
+        # negative control: the board as #145's first commit had it, reading every A2A group up front, must fail here
+        rbp = os.path.join(t, "tools", "tsunagi", "run_board.py")
+        src = open(rbp, encoding="utf-8").read()
+        lazy = re.search(r"a2a_card = \{n: load_a2a_card_corpus\(n\) for n in A2A_CARD_CORPORA\n\s+if any\([^\n]*\)\}", src)
+        check("negative control: the line that reads the A2A groups only for rows that use them is where this test expects it", lazy is not None)
+        if lazy:
+            open(rbp, "w", encoding="utf-8").write(src.replace(lazy.group(0), "a2a_card = {n: load_a2a_card_corpus(n) for n in A2A_CARD_CORPORA}"))
+            q = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=600)
+            check("negative control: a board that reads the A2A groups up front fails in the sparse checkout",
+                  q.returncode != 0 and "a2a-card-sign" in q.stderr, (q.stdout + q.stderr)[-400:])
+
     print("%d failed" % len(FAILS) if FAILS else "all passed")
     return 1 if FAILS else 0
 
