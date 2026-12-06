@@ -1,6 +1,16 @@
 {
  "peers": {
   "invinoveritas": {
+   "contradicted": {
+    "366": [
+     {
+      "event_created_at": 1796516836,
+      "event_id": "491b62d4bea00d93be95fca255f85303522fa7e9b4ba2477ac625bebd691e758",
+      "head_hash": "35b72217f550f806aae7c28ed0db508ab82c7d3cac21cfd365c1cea2a2f3119f",
+      "n": 452
+     }
+    ]
+   },
    "heads": {
     "281": {
      "event_created_at": 1795943967,
@@ -31,6 +41,18 @@
      "event_id": "a8e5ff199f5658928baac4ab69c262e8bef93ef77a748af248a74863ecb4d3f6",
      "head_hash": "af660f3b25aced37a098d5ed40a58d0da325c26602128f49599472f492ce127f",
      "n": 446
+    },
+    "366": {
+     "event_created_at": 1796516818,
+     "event_id": "1574f79ce4df0c36139e3f9544efb9263035c02213e3aeeedcdb13f3c0d89137",
+     "head_hash": "00540b0b974641ec32eaac7fe676a29302b0c90d2c9b420adb0d960d40c744b9",
+     "n": 452
+    },
+    "368": {
+     "event_created_at": 1796517296,
+     "event_id": "9b2d829c9001397243636e2d2064c48df6ed0bf44dda71b2dd4c55e6319d82d3",
+     "head_hash": "6b73a17cd4c1ecd5979861ca90041777402da46068c063c9439ec84a6eac22f8",
+     "n": 452
     }
    }
   }
