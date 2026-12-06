@@ -717,7 +717,10 @@ def run_board(spec, ext_dir, local=None):
     receipt = {n: RECEIPT.load(n) for n in RECEIPT.CORPORA}
     payment = {n: PAYMENT.load(n) for n in PAYMENT.CORPORA}
     v4lab = {n: V4LAB.load(n) for n in V4LAB.CORPORA}
-    a2a_card = {n: load_a2a_card_corpus(n) for n in A2A_CARD_CORPORA}
+    # only the groups a row here uses: a run for one row in someone else's CI (ci_run.py, the reusable conformance
+    # workflow) checks out the board without workers/a2a-card-sign
+    a2a_card = {n: load_a2a_card_corpus(n) for n in A2A_CARD_CORPORA
+                if any(r["parse"] == "a2a_card_readings" and r["corpus"] == n for i in spec["implementations"] for r in i["runs"])}
     snap = snapshot()
     for impl in spec["implementations"]:
         impl_dir = None

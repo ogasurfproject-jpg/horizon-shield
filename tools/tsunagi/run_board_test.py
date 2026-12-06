@@ -409,6 +409,16 @@ t("a2a card: the SDK runs through the board's adapter in its own environment, on
 t("a2a card: Probity's runs name the frozen copy the board checks byte for byte",
   all(r.get("upstream", "").startswith(r["cwd"] + "/") for i, r in a2a_runs if i["id"] == "probity-a2a-card-readers"))
 t("a2a card: the referee is one the board scores itself", "a2a_card_readings" in rb.BOARD_SCORED)
+saved = rb.A2A_CARD_DIR
+rb.A2A_CARD_DIR = os.path.join(rb.ROOT, "no-such-directory-for-this-test")
+try:
+    with tempfile.TemporaryDirectory(prefix="tsunagi-a2a-none-") as td:
+        rows, _, _, _ = rb.run_board({"implementations": [], "pairs": []}, td)
+    t("a2a card: a run with no A2A row does not read the vectors (someone else's CI checks out the board without them)", rows == [])
+except OSError:
+    t("a2a card: a run with no A2A row does not read the vectors (someone else's CI checks out the board without them)", False)
+finally:
+    rb.A2A_CARD_DIR = saved
 t("integrity: the a2a-card-sign vectors are guarded like the corpora",
   os.path.join(rb.A2A_CARD_DIR, "s3-unknown-fields", "S3-001.json") in rb.snapshot())
 
