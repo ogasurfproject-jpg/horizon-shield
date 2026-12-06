@@ -120,9 +120,14 @@ endorsement, and a red one is written down, never hidden.
   cells that were scored only by their implementations: Probity's s3 (unknown-retain) and s4 (both dual-name readings)
   readers, whose output already had this shape, and the official A2A Python SDK on s0, through
   `adapters/a2a_sdk_card.py` in the SDK's own environment on this repository's copy of the group. The self-reported runs
-  stay beside them.
-- **Self-reported** (`count_line`, `all_pass`, `approval_lines`, `json_results`, `pytest`). The board reads the count
-  your command prints. Kept for implementations that registered that way; the board says so in the "scored by" column.
+  stay beside them. The official .NET SDK, which took the s0 vectors into its own tests by itself, has the same two
+  runs: its own interop tests, and `adapters/a2a_dotnet_card` built inside the board's run against the SDK's checkout
+  (nothing of the build is written into `tools/tsunagi`), on this repository's copy of s0. The two SDKs are a pair the
+  board compares case by case.
+- **Self-reported** (`count_line`, `all_pass`, `approval_lines`, `json_results`, `pytest`, `dotnet_test`). The board
+  reads the count your command prints (`dotnet_test`: the summary line of `dotnet test`, summed over every test
+  assembly and framework, so run one framework). Kept for implementations that registered that way; the board says so
+  in the "scored by" column.
 - **Tonight's fresh bundles.** The adversary in `workers/hs-ledger/nenrin/conformance-v0` signs a new set of edge
   bundles with new keys on every run. Every implementation listed under `differential` reads the same batch, and the
   board lists each bundle on which any two of them disagree. There is no frozen answer; a disagreement is a finding

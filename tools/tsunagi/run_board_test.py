@@ -30,6 +30,19 @@ r = rb.parse("pytest", 0, "..........\n10 passed in 0.22s\n", 10)
 t("pytest: 10 passed is a pass", r["passed"])
 r = rb.parse("pytest", 1, "9 passed, 1 failed in 0.3s\n", 10)
 t("pytest: one failure is not a pass", not r["passed"] and r["of"] == 10)
+VSTEST = "Passed!  - Failed:     0, Passed:    11, Skipped:     0, Total:    11, Duration: 85 ms - A2A.UnitTests.dll (net10.0)\n"
+r = rb.parse("dotnet_test", 0, "  A2A -> /x/A2A.dll\n" + VSTEST, 11)
+t("dotnet test: VSTest's summary, 11 of 11 and exit 0, is a pass", r["passed"] and r["reproduced"] == 11 and r["of"] == 11)
+r = rb.parse("dotnet_test", 1, "Failed!  - Failed:     1, Passed:    10, Skipped:     0, Total:    11, Duration: 90 ms - A2A.UnitTests.dll (net10.0)\n", 11)
+t("dotnet test: one failure is not a pass", not r["passed"] and r["reproduced"] == 10 and r["of"] == 11)
+r = rb.parse("dotnet_test", 0, VSTEST + VSTEST.replace("net10.0", "net8.0"), 11)
+t("dotnet test: two frameworks are counted together, so 22 is not the 11 registered", not r["passed"] and r["of"] == 22)
+r = rb.parse("dotnet_test", 0, "Test summary: total: 11, failed: 0, succeeded: 11, skipped: 0, duration: 1.2s\n", 11)
+t("dotnet test: the newer summary line is read too", r["passed"] and r["reproduced"] == 11)
+r = rb.parse("dotnet_test", 0, "No test matches the given testcase filter `FullyQualifiedName~X` in /x/A2A.UnitTests.dll\n", 11)
+t("dotnet test: a filter that matches nothing is no count and not a pass", not r["passed"] and r["reproduced"] is None)
+r = rb.parse("dotnet_test", 0, VSTEST.replace("Skipped:     0", "Skipped:     2").replace("Passed:    11", "Passed:     9"), 11)
+t("dotnet test: skipped tests are not passes", not r["passed"] and r["reproduced"] == 9 and r["of"] == 11)
 try:
     rb.parse("guess", 0, "", 1); t("an unknown parse kind is refused", False)
 except ValueError:
@@ -405,8 +418,38 @@ bad = a2a_right(c0, R0); bad["results"][4] = {"id": "S0-REJECT-005", "error": "v
 r = rb.score_a2a_card(c0, k0, bad, R0, None, 5)
 t("a2a card: an error is kept and is not a refusal", r["reproduced"] == 4 and r["per_vector"]["S0-REJECT-005"]["problem"].startswith("error: verify"))
 a2a_runs = [(i, r) for i in impls for r in i["runs"] if r["parse"] == "a2a_card_readings"]
-t("a2a card: the three cells scored only by their implementations each have a run the board scores",
-  sorted((i["id"], r["corpus"]) for i, r in a2a_runs) == sorted([("a2aproject-a2a-python", S0), ("probity-a2a-card-readers", S3), ("probity-a2a-card-readers", S4)]))
+t("a2a card: every A2A cell the implementations score themselves has a run the board scores (Python and .NET SDKs, Probity)",
+  sorted((i["id"], r["corpus"]) for i, r in a2a_runs) == sorted([("a2aproject-a2a-python", S0), ("a2aproject-a2a-dotnet", S0),
+                                                                  ("probity-a2a-card-readers", S3), ("probity-a2a-card-readers", S4)]))
+_dn = [i for i in impls if i["id"] == "a2aproject-a2a-dotnet"]
+_dn_runs = {r["parse"]: r for r in (_dn[0]["runs"] if _dn else [])}
+_dn_board, _dn_own = _dn_runs.get("a2a_card_readings", {}), _dn_runs.get("dotnet_test", {})
+t("a2a card: the .NET SDK's own interop tests run beside the board's run, filtered to them, on one framework, 11 of 11",
+  _dn_own.get("corpus") == S0 and _dn_own.get("total") == 11 and "--filter" in _dn_own.get("cmd", [])
+  and _dn_own["cmd"][_dn_own["cmd"].index("-f") + 1] == "net10.0" and "--no-build" in _dn_own["cmd"]
+  and _dn_own.get("setup", [])[:2] == ["dotnet", "build"])
+t("a2a card: both .NET builds keep warnings as warnings, so an analyzer rule a newer SDK adds cannot stop the measurement",
+  "-p:TreatWarningsAsErrors=false" in _dn_own.get("setup", []) and "-p:TreatWarningsAsErrors=false" in _dn_board.get("setup", []))
+t("a2a card: the .NET adapter is built from the board against the SDK's checkout, its output written into the checkout",
+  _dn_board.get("setup", [])[:3] == ["dotnet", "build", "@board/adapters/a2a_dotnet_card/A2aDotnetCard.csproj"]
+  and "-p:ImplDir=@impl" in _dn_board["setup"] and _dn_board["setup"][_dn_board["setup"].index("-o") + 1].startswith("@impl/")
+  and _dn_board.get("cmd", [""])[1] == _dn_board["setup"][_dn_board["setup"].index("-o") + 1] + "/A2aDotnetCard.dll")
+t("a2a card: the .NET adapter reads this repository's copy of s0, and the test key beside it",
+  _dn_board.get("cmd", [])[2:] == ["@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/s0-control",
+                                   "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/testkey_jwks.json"]
+  and _dn_board.get("readings") == ["*"] and _dn_board.get("total") == 5)
+_props = open(os.path.join(rb.HERE, "adapters", "a2a_dotnet_card", "Directory.Build.props"), encoding="utf-8").read()
+_proj = open(os.path.join(rb.HERE, "adapters", "a2a_dotnet_card", "A2aDotnetCard.csproj"), encoding="utf-8").read()
+t("a2a card: nothing of the .NET build is written beside the adapter (the board guards tools/tsunagi)",
+  "<BaseIntermediateOutputPath>$([MSBuild]::EnsureTrailingSlash('$(ImplDir)'))" in _props
+  and '<ProjectReference Include="$(ImplDir)/src/A2A/A2A.csproj" />' in _proj and "PackageReference" not in _proj)
+_prog = open(os.path.join(rb.HERE, "adapters", "a2a_dotnet_card", "Program.cs"), encoding="utf-8").read()
+t("a2a card: the .NET adapter verifies the card as served with ES256 only and keeps errors apart from verdicts",
+  "AgentCardSigning.VerifyAsync(served, resolve, options)" in _prog and 'AllowedAlgorithms = ["ES256"]' in _prog
+  and 'r["admitted"] = asServed.IsVerified;' in _prog and 'r["error"] = "verify: "' in _prog and "http" not in _prog.lower())
+t("a2a card: the Python and .NET SDKs are a pair the board compares case by case on s0",
+  any(p["corpus"] == S0 and {p["a"], p["b"]} == {"a2aproject-a2a-python", "a2aproject-a2a-dotnet"} and p.get("scored_by") == "board"
+      for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]))
 t("a2a card: every such run names a pinned group, counts all of its cases, and declares readings every case answers",
   all(r["corpus"] in rb.A2A_CARD_CORPORA and r["total"] == len(rb.load_a2a_card_corpus(r["corpus"])[0])
       and r["readings"] and all(rb.a2a_card_want(c, rd) for c in rb.load_a2a_card_corpus(r["corpus"])[0].values() for rd in r["readings"])

@@ -47,7 +47,8 @@ A2A Agent Card signatures (parse "a2a_card_readings"): the groups of a2a-card-si
 implementation prints one report with a verdict per case under each reading its run declares; the board compares every
 verdict with this repository's pinned copy of the group, checks the frozen copy the run reads (if the row names one)
 byte for byte, and checks an admitted card's canonical digest against the forms the case names. The official A2A Python
-SDK runs through adapters/a2a_sdk_card.py in its own environment.
+SDK runs through adapters/a2a_sdk_card.py in its own environment; the official .NET SDK through adapters/a2a_dotnet_card,
+built inside the board's run against the SDK's checkout.
 
 Nightly differential: the adversary in conformance-v0 signs a fresh set of edge bundles every run (new keys, no
 frozen answer), every implementation that can take a batch reads them, and the board lists each bundle on which two
@@ -643,6 +644,19 @@ def parse_pytest(out):
     return n, n + (int(f[-1]) if f else 0), None
 
 
+def parse_dotnet_test(out):
+    """dotnet test's summary, summed over every line: VSTest's "Passed!  - Failed: 0, Passed: 11, Skipped: 0, Total: 11"
+    (one line per test assembly and framework), or the newer "Test summary: total: 11, failed: 0, succeeded: 11,
+    skipped: 0". No summary is no count, never a pass."""
+    m = re.findall(r"(?:Passed|Failed)!\s+-\s+Failed:\s+(\d+),\s+Passed:\s+(\d+),\s+Skipped:\s+(\d+),\s+Total:\s+(\d+)", out)
+    if m:
+        return sum(int(x[1]) for x in m), sum(int(x[3]) for x in m), None
+    m = re.findall(r"[Tt]est summary: total: (\d+), failed: (\d+), succeeded: (\d+), skipped: (\d+)", out)
+    if m:
+        return sum(int(x[2]) for x in m), sum(int(x[0]) for x in m), None
+    return None, None, None
+
+
 def parse(kind, code, out, total):
     if kind == "count_line":
         n, t, per = parse_count_line(out)
@@ -654,6 +668,8 @@ def parse(kind, code, out, total):
         n, t, per = parse_json_results(out)
     elif kind == "pytest":
         n, t, per = parse_pytest(out)
+    elif kind == "dotnet_test":
+        n, t, per = parse_dotnet_test(out)
     else:
         raise ValueError("unknown parse kind %r" % kind)
     passed = code == 0 and n is not None and n == t == total
