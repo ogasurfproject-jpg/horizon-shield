@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- The board guards tools/tsunagi byte for byte, so nothing of a build is written beside this file: the
+       intermediate files go into the SDK's checkout with the output (dotnet build -o). -->
+  <PropertyGroup Condition="'$(ImplDir)' != ''">
+    <BaseIntermediateOutputPath>$([MSBuild]::EnsureTrailingSlash('$(ImplDir)')).tsunagi/a2a_dotnet_card/obj/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+</Project>
