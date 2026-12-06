@@ -1,6 +1,8 @@
 # Trial, not for main: runs the test files proposed for the official A2A JS and Go SDKs (trial/upstream-s0-tests)
 # inside each SDK's own checkout of its default branch, with the shared vector file taken from a2a-python and checked
 # by sha256, the way each SDK's own CI would run them (tests, lint, formatting). Read-only token, no secrets.
+# A trial never fails the run: each job is continue-on-error and says what passed in its summary, so a
+# trial cannot send a failure mail. The job's own status still shows red or green.
 name: trial-upstream-s0-tests
 
 on:
@@ -21,6 +23,7 @@ env:
 jobs:
   js:
     runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,6 +63,7 @@ jobs:
 
   go:
     runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
