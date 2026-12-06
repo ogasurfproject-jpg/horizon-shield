@@ -126,6 +126,15 @@
       "date": "2026-10-07"
     },
     {
+      "who": "a2aproject/a2a-dotnet (#637)",
+      "author": "a2aproject/a2a-dotnet",
+      "kind": "integration",
+      "subject": "a2a-card-sign-v01",
+      "what": "The official .NET SDK took the same five s0-control vectors into its own test suite when it added Agent Card signing (specification section 8.4), with no pull request from this project: its signing_interop_vectors.json is byte for byte the file in a2a-python (sha256 cc43f2495e76cea0650929ec1aeea153db6d83c03cf6a45261a4fe4f52fdd862), the test key is hs-interop-test-v1, and its tests check that each card verifies as served, that its canonical payload is canonical_utf8_hex byte for byte, and that the card edited after signing does not verify",
+      "evidence": "https://github.com/a2aproject/a2a-dotnet/pull/637",
+      "date": "2026-12-04"
+    },
+    {
       "who": "luiksksk",
       "author": "luiksksk",
       "kind": "implementation",
