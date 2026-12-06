@@ -94,7 +94,8 @@ for _root, _dirs, _files in os.walk(os.path.join(TRACK, "vectors")):
     for _f in sorted(_files):
         VERBATIM.append(os.path.relpath(os.path.join(_root, _f), REPO).replace(os.sep, "/"))
 # The frozen NENRIN corpora, so that nenrin-tsunagi scores a verifier offline exactly as the TSUNAGI board does.
-INTEROP_DIRS = ["interop-v0", "interop-v0.1", "interop-v0.2/edge", "interop-v0.2/action-presence", "interop-v0.3/survivors", "interop-v0.3/own-proto", "trace-intake-v0", "trace-bind-v0", "trace-span-v0"]
+INTEROP_DIRS = ["interop-v0", "interop-v0.1", "interop-v0.2/edge", "interop-v0.2/action-presence", "interop-v0.3/survivors", "interop-v0.3/own-proto", "trace-intake-v0", "trace-bind-v0", "trace-span-v0",
+                "conformance-v0/pinned"]
 for _d in INTEROP_DIRS:
     VERBATIM.append(_d + "/expected.json")
     VERBATIM += sorted(_d + "/fixtures/" + f for f in os.listdir(os.path.join(REPO, _d, "fixtures")) if f.endswith(".json"))

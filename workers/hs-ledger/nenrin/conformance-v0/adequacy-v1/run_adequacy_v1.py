@@ -2,12 +2,14 @@
 """adequacy-v1: the mutation adequacy measurement of adequacy-v0, run unchanged (../adequacy-v0/run_adequacy.py, the same
 13 declared faults and two controls of its mutations.json, the same Python port), on two sets of frozen corpora:
 
-  board        the six NENRIN provenance corpora the TSUNAGI board runs every night (79 fixtures)
-  with-pinned  those six and conformance-v0/pinned (30 fixtures), which the board does not run
+  board                the seven NENRIN provenance corpora the TSUNAGI board runs every night (109 fixtures):
+                       the six it ran on 2026-12-06 and conformance-v0/pinned, which joined the board after that day's
+                       measurement because only its three s03 fixtures kill F9
+  board-before-pinned  the six corpora alone (79 fixtures), the board set as measured on 2026-12-06
 
 Only the list of corpora differs from adequacy-v0; run_adequacy.py is loaded by path and not edited.
 
-  python3 -I run_adequacy_v1.py --set board|with-pinned --out DIR [--tool PATH | --no-tool] [--expect expect.json]
+  python3 -I run_adequacy_v1.py --set board|board-before-pinned --out DIR [--tool PATH | --no-tool] [--expect expect.json]
 
 --expect compares the result with the set's entry in expect.json: the run must have a score (both controls hold) and
 every fault the entry lists as killed must be killed. A fault killed that the entry lists as survived is reported as
@@ -29,7 +31,7 @@ BOARD = [
     ("interop-v0.3-survivors", "interop-v0.3/survivors"),
     ("interop-v0.3-own-proto", "interop-v0.3/own-proto"),
 ]
-SETS = {"board": BOARD, "with-pinned": BOARD + [("conformance-v0-pinned", "conformance-v0/pinned")]}
+SETS = {"board": BOARD + [("conformance-v0-pinned", "conformance-v0/pinned")], "board-before-pinned": BOARD}
 
 
 def load_v0():

@@ -1,7 +1,8 @@
 # Can the frozen NENRIN corpora still tell a deliberately wrong verifier apart? Every night, the mutation adequacy
 # measurement of adequacy-v0 (13 declared faults and two controls in workers/hs-ledger/nenrin/conformance-v0/adequacy-v0/
-# mutations.json, the Python port) runs on the six provenance corpora the TSUNAGI board runs ("board") and on those with
-# conformance-v0/pinned ("with-pinned"), through adequacy-v1/run_adequacy_v1.py, which loads run_adequacy.py unchanged.
+# mutations.json, the Python port) runs on the seven provenance corpora the TSUNAGI board runs ("board", since
+# conformance-v0/pinned joined the board on 2026-12-06), through adequacy-v1/run_adequacy_v1.py, which loads
+# run_adequacy.py unchanged. The six-corpus set of that day's first measurement stays as "board-before-pinned".
 # Red when a run has no score (the positive control is not killed, or the inert control moves something) or when a fault
 # that expect.json lists as killed survives. This is the board's counterpart: the board shows that implementations agree
 # with the corpora; this shows, each night, that the corpora catch the faults declared so far. The faults are declared
@@ -39,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [board, with-pinned]
+        set: [board]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

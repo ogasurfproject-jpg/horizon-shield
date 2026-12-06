@@ -35,9 +35,13 @@ The fixture ids for every row are in `board/report.json` and `with-pinned/report
 - On the board set, seven faults (F3, F4, F4b, F6a, F6c, F7, F10) are killed by a single fixture each. One fixture is enough for a kill, and one fixture is also all that stands between that fault and a passing implementation.
 - The ceiling of adequacy-v0 holds unchanged: the 13 faults were declared by the side that wrote the corpora, a kill shows only that one fixture's outcome moves under that one substitution, rules nobody declared are not measured, and the TRACE corpora (trace-intake, trace-bind, trace-span) are read by another checker and are not covered here.
 
+## Later the same day: conformance-v0/pinned joins the board
+
+The JavaScript reference, the Go port and the PyPI port each reproduce all 30 fixtures of conformance-v0/pinned through the board's own adapters, so the corpus was put on the board for those three (and vendored into the PyPI package, so that nenrin-tsunagi scores it offline as the board does). The set called `board` in `run_adequacy_v1.py` is now the seven corpora the board runs (109 fixtures), which kill 13 of 13; the six-corpus set measured above is kept as `board-before-pinned`. The two runs in `board/` and `with-pinned/` are the ones of the measurement above, made at the commit named there, when `board` still meant the six corpora.
+
 ## Rerun
 
     python3 -I run_adequacy_v1.py --set board --out board --no-tool --expect expect.json
-    python3 -I run_adequacy_v1.py --set with-pinned --out with-pinned --no-tool --expect expect.json
+    python3 -I run_adequacy_v1.py --set board-before-pinned --out before --no-tool --expect expect.json
 
-`expect.json` holds what each set killed on this date. `.github/workflows/tsunagi-adequacy.yml` runs both sets every night and on every change to the corpora or to the Python port, and is red when a run has no score or when a fault listed as killed survives.
+`expect.json` holds what each set kills. `.github/workflows/tsunagi-adequacy.yml` runs the board set every night and on every change to the corpora or to the Python port, and is red when a run has no score or when a fault listed as killed survives.

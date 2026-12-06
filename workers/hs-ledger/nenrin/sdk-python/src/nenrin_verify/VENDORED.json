@@ -24,6 +24,161 @@
     "source_sha256": "0d0209b318f654d0995ac6ca40f5194064cd6e8b49459d1bbbcfdb957b61452d",
     "vendored_sha256": "0d0209b318f654d0995ac6ca40f5194064cd6e8b49459d1bbbcfdb957b61452d"
   },
+  "_repo/conformance-v0/pinned/expected.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/expected.json",
+    "source_sha256": "42d0703724e40709be3fa5d4444b95642cd581333a61f540fd294e499568470b",
+    "vendored_sha256": "42d0703724e40709be3fa5d4444b95642cd581333a61f540fd294e499568470b"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s00_base.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s00_base.json",
+    "source_sha256": "bb5015b14a8098a8679f9265fc740c38bebfaa14c149db8ff6b9edfe098f6b9c",
+    "vendored_sha256": "bb5015b14a8098a8679f9265fc740c38bebfaa14c149db8ff6b9edfe098f6b9c"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s01_open_grant_absent_with_receipt.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s01_open_grant_absent_with_receipt.json",
+    "source_sha256": "86ed3ce30ea8ef90aaf6f314c3905a3a8dc4dc3236855142c1cd72817eff1429",
+    "vendored_sha256": "86ed3ce30ea8ef90aaf6f314c3905a3a8dc4dc3236855142c1cd72817eff1429"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s01_open_grant_intent_only.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s01_open_grant_intent_only.json",
+    "source_sha256": "4b2ca2a2172c1bc91c201f9b03ed4e4b8aaf0014bb76555217351c7ea51c996b",
+    "vendored_sha256": "4b2ca2a2172c1bc91c201f9b03ed4e4b8aaf0014bb76555217351c7ea51c996b"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s01_open_grant_null_with_receipt.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s01_open_grant_null_with_receipt.json",
+    "source_sha256": "becee766af7a5619aecadc277056df07e5bca48877b092a0ee63feda7669ee49",
+    "vendored_sha256": "becee766af7a5619aecadc277056df07e5bca48877b092a0ee63feda7669ee49"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s02_r1_both_null_nosig.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s02_r1_both_null_nosig.json",
+    "source_sha256": "ec02249c69d71ab90ff7ee907645c62848308b53dd0496813987a5358a7eb4c8",
+    "vendored_sha256": "ec02249c69d71ab90ff7ee907645c62848308b53dd0496813987a5358a7eb4c8"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s02_r1_witness_and_from_missing_nosig.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s02_r1_witness_and_from_missing_nosig.json",
+    "source_sha256": "60f0119aaa6c6bd09b885f9a27be417ac1e5af7cf329cc0088ca93c02f704524",
+    "vendored_sha256": "60f0119aaa6c6bd09b885f9a27be417ac1e5af7cf329cc0088ca93c02f704524"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s02_r1_witness_and_to_missing_nosig.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s02_r1_witness_and_to_missing_nosig.json",
+    "source_sha256": "1a6cc48994f32ff3f9099aeb57d7fd597c03744beaad84eeef5175b0539c7572",
+    "vendored_sha256": "1a6cc48994f32ff3f9099aeb57d7fd597c03744beaad84eeef5175b0539c7572"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s02_r1_witness_missing_from_null_nosig.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s02_r1_witness_missing_from_null_nosig.json",
+    "source_sha256": "4aea366619c362a5fcc8752c2aa225e48e02b840fe3b94329dd4b00cf809f7df",
+    "vendored_sha256": "4aea366619c362a5fcc8752c2aa225e48e02b840fe3b94329dd4b00cf809f7df"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s03_abind_lower_grant.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s03_abind_lower_grant.json",
+    "source_sha256": "3f27a1a14ce696c3e4b63923b583bafeece088b20b5a12be52923b5f056bd873",
+    "vendored_sha256": "3f27a1a14ce696c3e4b63923b583bafeece088b20b5a12be52923b5f056bd873"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s03_abind_upper_grant.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s03_abind_upper_grant.json",
+    "source_sha256": "9837f58c998b40ce3c7422d5068990d596009a52dc78471b433abad149c07704",
+    "vendored_sha256": "9837f58c998b40ce3c7422d5068990d596009a52dc78471b433abad149c07704"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s03_abind_upper_intent.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s03_abind_upper_intent.json",
+    "source_sha256": "ccdbe0cff1104be7b1dcc047e08e9825c65065d0294ad3c9c6665900e651bec5",
+    "vendored_sha256": "ccdbe0cff1104be7b1dcc047e08e9825c65065d0294ad3c9c6665900e651bec5"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s03_abind_upper_receipt.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s03_abind_upper_receipt.json",
+    "source_sha256": "2f8f57797c365eb8d365c905d968fbb3d2b1a1e790882afb2d3ea4aa3ebe812e",
+    "vendored_sha256": "2f8f57797c365eb8d365c905d968fbb3d2b1a1e790882afb2d3ea4aa3ebe812e"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s04_window_inverted.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s04_window_inverted.json",
+    "source_sha256": "c938622b711df322060da3190e3d8adb60d87ad2df83756828d00ac3ac8ccbf9",
+    "vendored_sha256": "c938622b711df322060da3190e3d8adb60d87ad2df83756828d00ac3ac8ccbf9"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s04_window_zero_width.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s04_window_zero_width.json",
+    "source_sha256": "fbf8985ddfa9dbbc7058ea4ae6c58e3003e2b1a0507e0961bb3ec83c4350b617",
+    "vendored_sha256": "fbf8985ddfa9dbbc7058ea4ae6c58e3003e2b1a0507e0961bb3ec83c4350b617"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s05_intent_declared_after_exec.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s05_intent_declared_after_exec.json",
+    "source_sha256": "d8ab8c47a292c1700c0a6832131e6006e2e267b6f5b996b68a511607bb15b7e4",
+    "vendored_sha256": "d8ab8c47a292c1700c0a6832131e6006e2e267b6f5b996b68a511607bb15b7e4"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s06_obs_duplicate_h0.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s06_obs_duplicate_h0.json",
+    "source_sha256": "9e747b76d352c321a63e95ea7eb72dda88b081c81fdfc8bd1aa03c203f0eeef9",
+    "vendored_sha256": "9e747b76d352c321a63e95ea7eb72dda88b081c81fdfc8bd1aa03c203f0eeef9"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s06_obs_reversed.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s06_obs_reversed.json",
+    "source_sha256": "3eccc5ce75d106bf8dbf3c10ef32e19cb5788cf3040976136cc8190bb87c8671",
+    "vendored_sha256": "3eccc5ce75d106bf8dbf3c10ef32e19cb5788cf3040976136cc8190bb87c8671"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s07_outcome_array.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s07_outcome_array.json",
+    "source_sha256": "20bff0541aff14cd09c3977aed74aa9d5340e6a2c3f5f6c83212be61ba9e1762",
+    "vendored_sha256": "20bff0541aff14cd09c3977aed74aa9d5340e6a2c3f5f6c83212be61ba9e1762"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s07_outcome_string.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s07_outcome_string.json",
+    "source_sha256": "5a4de1f70ee30e9c638ae3b9287ae2b75e43e86770dbe28769fc5db096748173",
+    "vendored_sha256": "5a4de1f70ee30e9c638ae3b9287ae2b75e43e86770dbe28769fc5db096748173"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s08_evidence_kind_other.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s08_evidence_kind_other.json",
+    "source_sha256": "e3d6585d768b996ccf4016849e8058eca9b9184ef1b144d9794042affc02740a",
+    "vendored_sha256": "e3d6585d768b996ccf4016849e8058eca9b9184ef1b144d9794042affc02740a"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s09_link_upper_hex.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s09_link_upper_hex.json",
+    "source_sha256": "da9d44e7b0511633b9052a5e947a94a03d556a88f02c1fa29656bebac1a992dd",
+    "vendored_sha256": "da9d44e7b0511633b9052a5e947a94a03d556a88f02c1fa29656bebac1a992dd"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s09_link_upper_prefix.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s09_link_upper_prefix.json",
+    "source_sha256": "3ae1e24df359e1fafbdf8a876214c11764612cc14e58177060cb542ab9fde88f",
+    "vendored_sha256": "3ae1e24df359e1fafbdf8a876214c11764612cc14e58177060cb542ab9fde88f"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s10_raction_nfd_vs_nfc.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s10_raction_nfd_vs_nfc.json",
+    "source_sha256": "59990a03a1557210ba1b0977aba6b867dc45aa39ff99593c1f938ce727d62a1e",
+    "vendored_sha256": "59990a03a1557210ba1b0977aba6b867dc45aa39ff99593c1f938ce727d62a1e"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s12_r4_both_missing.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s12_r4_both_missing.json",
+    "source_sha256": "625ede7f87585f69f5e8cdb2a249b3569be27974dcbf9f44aa542eaee108fda2",
+    "vendored_sha256": "625ede7f87585f69f5e8cdb2a249b3569be27974dcbf9f44aa542eaee108fda2"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s12_r4_int_vs_int.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s12_r4_int_vs_int.json",
+    "source_sha256": "bab5a50b5a1617b68dcbcb53a5adf3081cbb364e3b63acda14467aa740263844",
+    "vendored_sha256": "bab5a50b5a1617b68dcbcb53a5adf3081cbb364e3b63acda14467aa740263844"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s12_r4_int_vs_string.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s12_r4_int_vs_string.json",
+    "source_sha256": "538895545e1fecbdbe148d850b6778b2c40458731a600fa2bce9e175453f7b78",
+    "vendored_sha256": "538895545e1fecbdbe148d850b6778b2c40458731a600fa2bce9e175453f7b78"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s12_r4_missing_vs_null.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s12_r4_missing_vs_null.json",
+    "source_sha256": "5eea2f89a228f47be32e7a1010192ded714f5375c3b8a79a53f7822a927c7434",
+    "vendored_sha256": "5eea2f89a228f47be32e7a1010192ded714f5375c3b8a79a53f7822a927c7434"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s12_r4_missing_vs_pass.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s12_r4_missing_vs_pass.json",
+    "source_sha256": "71658461cc7267e6990322386099d1b903096341b1d77b94109e50785306b782",
+    "vendored_sha256": "71658461cc7267e6990322386099d1b903096341b1d77b94109e50785306b782"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s12_r4_null_vs_null.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s12_r4_null_vs_null.json",
+    "source_sha256": "be123b1e0adc23ac8c0933f75a7280ffc0c7dc74945785f4de0bb92825a17a5f",
+    "vendored_sha256": "be123b1e0adc23ac8c0933f75a7280ffc0c7dc74945785f4de0bb92825a17a5f"
+  },
+  "_repo/conformance-v0/pinned/fixtures/s12_r4_object_vs_object.json": {
+    "source": "workers/hs-ledger/nenrin/conformance-v0/pinned/fixtures/s12_r4_object_vs_object.json",
+    "source_sha256": "ab55ba0a6fffb1745358ccef458412169604a7d2fdc170390f91b716b0879e35",
+    "vendored_sha256": "ab55ba0a6fffb1745358ccef458412169604a7d2fdc170390f91b716b0879e35"
+  },
   "_repo/interop-v0.1/expected.json": {
     "source": "workers/hs-ledger/nenrin/interop-v0.1/expected.json",
     "source_sha256": "4e66640856fa6de9dbe9d680248132af6b6aa024b5ea7018113ade1e55369eca",
