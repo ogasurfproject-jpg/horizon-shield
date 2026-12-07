@@ -14,7 +14,9 @@ in the PyPI package (nenrin-tsunagi). A cell says who scored it: the board, or t
 Canonical bytes (parse "batch_canonical_referee"): for a canonical JSON profile the board writes each input JSON text
 without its answer (@in), the implementation writes the canonical bytes in hex or a refusal for each (@out), and the board
 compares every answer with a corpus pinned in this repository and taken from the profile's own specification. The first
-is rvr-canonical-json-v0 of ERC-8404, from the ERC's text (tools/erc8404).
+is rvr-canonical-json-v0 of ERC-8404, from the ERC's text (tools/erc8404). Since 2026-12-07 also a2a-task-evidence-canon-v0
+in two corpora, /reference and /rfc8785: the evidenceId serialization the A2A Task Evidence proposal has not fixed, each
+candidate rule's bytes for the same inputs (workers/a2a-task-evidence/canon-v0); a binding is scored on its own rule's corpus.
 
 YORIAI's vectors (parse "batch_yoriai_referee"): yoriai-measure-v2, yoriai-log-v1 and yoriai-witness-v1, from YORIAI's own
 vector files pinned in expected/yoriai-ee6069c/, and yoriai-log-v1-0.16.2 and yoriai-select-v1, from those of its tag v0.16.2
@@ -97,7 +99,8 @@ GUARDED = [os.path.join(NENRIN, d) for d in ("interop-v0", "interop-v0.1", "inte
                                              "vate-s3-v0", "tasuki-v0")] + [HERE, os.path.join(ROOT, "tools", "erc8404"),
                                                                os.path.join(ROOT, "tools", "x402_receipt"),
                                                                os.path.join(ROOT, "tools", "x402_check_payment"),
-                                                               os.path.join(ROOT, "workers", "a2a-card-sign", "interop-matrix", "vectors")]
+                                                               os.path.join(ROOT, "workers", "a2a-card-sign", "interop-matrix", "vectors"),
+                                                               os.path.join(ROOT, "workers", "a2a-task-evidence", "canon-v0")]
 
 # The a2a-approval-v2 vectors (babyblueviper1, settle v1.10's approver), refereed by the board from this repository's pinned copy,
 # not from the author's repository: an implementation cannot change the answers it is scored against (2026-10-09, #34).
@@ -259,6 +262,12 @@ def score_crosswalk(expected, report, mode, records_dir, total, ours):
 CANONICAL_CORPORA = {
     "erc8404-rvr-canonical-json-v0": (os.path.join(HERE, "expected", "erc8404-rvr-canonical-json-v0.json"),
                                       "6eb9fb3e1d0b9411a7a353214096a77cea36c47366cb4aef0a3de582874d8db7"),
+    # 2026-12-07: the evidenceId of the A2A Task Evidence proposal, one corpus per candidate rule, both from
+    # workers/a2a-task-evidence/canon-v0/vectors.json by its gen_vectors.py (which also checks these two files).
+    "a2a-task-evidence-canon-v0/reference": (os.path.join(HERE, "expected", "a2a-task-evidence-canon-v0-reference.json"),
+                                             "b32cb528fb8e60270d237381a2cd78c5413bb4fb9038def1a976522dc502da44"),
+    "a2a-task-evidence-canon-v0/rfc8785": (os.path.join(HERE, "expected", "a2a-task-evidence-canon-v0-rfc8785.json"),
+                                           "3555ff054235e941faec873282e0a26ea2e1e015d0014ca294756d8db5b27918"),
 }
 _LOWER_HEX = re.compile(r"(?:[0-9a-f]{2})*")
 

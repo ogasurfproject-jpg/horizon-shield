@@ -2191,6 +2191,78 @@
           "total": 20
         }
       ]
+    },
+    {
+      "id": "hs-a2a-task-evidence-canon",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's serializations of a2a-task-evidence-canon-v0 (workers/a2a-task-evidence/canon-v0/canon.py, Python standard library only), run through adapters/te_canon_batch.py on the corpus of each rule it names: reference (ascii-lower, python-repr, code-point) and rfc8785 (utf8, ecmascript, utf16). The corpora are built from the same module's vectors.json, so this row checks the adapter and the pinned files, not an independent implementation; the independent ones are the reference implementation's row here and, in the workflow a2a-task-evidence-canon.yml, two RFC 8785 libraries written elsewhere.",
+      "written_from": "the reference implementation's canonical_json_digest (capsule-emit daff26e1, examples/a2a-task-evidence/evidence_extension.py) and RFC 8785 sections 3.2.2 and 3.2.3",
+      "runs": [
+        {
+          "corpus": "a2a-task-evidence-canon-v0/reference",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "te_canon_batch.py",
+            "reference",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 7
+        },
+        {
+          "corpus": "a2a-task-evidence-canon-v0/rfc8785",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "te_canon_batch.py",
+            "rfc8785",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 7
+        }
+      ]
+    },
+    {
+      "id": "action-state-group-capsule-emit-task-evidence",
+      "ours": false,
+      "author": "action-state-group",
+      "repo": "https://github.com/action-state-group/capsule-emit.git",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "The reference implementation of the A2A Task Evidence proposal (examples/a2a-task-evidence) at the head of the default branch, on a2a-task-evidence-canon-v0/reference: the corpus of the rule it implements, so a red cell here means the reference changed its rule or broke it. The setup makes a virtual environment in the checkout and installs the checkout's own Python package into it, the way the example's README says. The board's adapter (adapters/capsule_emit_te_batch.py) parses each input, calls canonical_json_digest and keeps the bytes it hashes, requires the digest it returns to be their SHA-256, and requires verify_evidence_bundle to report contentBinding PASS on a bundle carrying that digest; the bytes are the answer. A green cell says this code, at this commit, derives these evidenceIds; it does not say the rule is the one a profile will pick.",
+      "runs": [
+        {
+          "corpus": "a2a-task-evidence-canon-v0/reference",
+          "cwd": "@impl",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import subprocess, sys\nsubprocess.run([sys.executable, '-m', 'venv', '.tsunagi-venv'], check=True)\nsubprocess.run(['.tsunagi-venv/bin/python', '-m', 'pip', 'install', '--disable-pip-version-check', '-q', '-e', 'python'], check=True)\n"
+          ],
+          "cmd": [
+            ".tsunagi-venv/bin/python",
+            "-I",
+            "-B",
+            "@board/adapters/capsule_emit_te_batch.py",
+            "examples/a2a-task-evidence",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 7
+        }
+      ]
     }
   ],
   "pairs": [
@@ -2535,6 +2607,13 @@
       "b": "a2aproject-a2a-go",
       "scored_by": "board",
       "what": "the official Python and Go SDKs, each verdict on this repository's copy of s0-control compared by the board, case by case"
+    },
+    {
+      "corpus": "a2a-task-evidence-canon-v0/reference",
+      "a": "hs-a2a-task-evidence-canon",
+      "b": "action-state-group-capsule-emit-task-evidence",
+      "scored_by": "board",
+      "what": "this project's serialization of the reference rule against the reference implementation's own canonical_json_digest, case by case"
     }
   ],
   "differential": {

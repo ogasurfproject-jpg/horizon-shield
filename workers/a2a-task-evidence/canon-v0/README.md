@@ -67,6 +67,11 @@ and prints the forms every answer is consistent with.
   from and at the head of its default branch: `canonical_json_digest` must give the `reference` output on every
   vector, and `verify_evidence_bundle`, on a bundle presenting each output's digest as the `evidenceId`, must report
   `contentBinding` PASS for that output and FAIL for every other.
+- Every night the TSUNAGI board (`tools/tsunagi`) runs the reference implementation at the head of its default branch
+  on the corpus `a2a-task-evidence-canon-v0/reference`, beside this project's own row on both corpora. The two corpora,
+  `tools/tsunagi/expected/a2a-task-evidence-canon-v0-{reference,rfc8785}.json`, are written by `gen_vectors.py` from
+  `vectors.json` and pinned in `run_board.py`. Another binding can be scored on the corpus of its own rule the same way,
+  as a row on the board or with `tools/tsunagi/ci_run.py` in its own CI.
 
 ## Source and license
 

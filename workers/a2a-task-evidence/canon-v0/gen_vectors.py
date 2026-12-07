@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Writes vectors.json: variants of the positive vector of the A2A Task Evidence reference implementation, and minimal
-inputs, each with its bytes and SHA-256 under every serialization canon.py describes. Python standard library only.
+inputs, each with its bytes and SHA-256 under every serialization canon.py describes; and, from it, the two corpora the
+TSUNAGI board scores bindings on (tools/tsunagi/expected/a2a-task-evidence-canon-v0-{reference,rfc8785}.json). Python
+standard library only.
 
-    python3 gen_vectors.py            # writes vectors.json beside this file
-    python3 gen_vectors.py --check    # exits 1 if vectors.json differs from what this script writes
+    python3 gen_vectors.py            # writes the three files
+    python3 gen_vectors.py --check    # exits 1 if any of them differs from what this script writes
 """
 import copy
 import hashlib
@@ -172,21 +174,75 @@ def render(doc):
     return (json.dumps(doc, ensure_ascii=False, indent=1) + "\n").encode("utf-8")
 
 
-def main():
+BOARD_DIR = os.path.join(HERE, "..", "..", "..", "tools", "tsunagi", "expected")
+BOARD_RULES = ("reference", "rfc8785")
+
+
+def board_corpus(doc, vectors_bytes, rule):
+    """The board's canonical corpus for one named rule (tools/tsunagi, parse batch_canonical_referee): every vector that
+    has outputs, its input text, and the bytes the rule gives."""
+    form = next(r["form"] for r in doc["named"] if r["name"] == rule)
+    cases = []
+    for v in doc["vectors"]:
+        if "outputs" not in v:
+            continue
+        o = next(o for o in v["outputs"] if form in o["forms"])
+        cases.append({"name": v["id"], "input": v["input_text"], "expect": {"canonical_hex": o["canonical_utf8_hex"]},
+                      "from": "%s (%s): %s" % (v["id"], v["construction"], v["what_changes"]),
+                      "expect_sha256": o["sha256"]})
+    return {
+        "schema": "hs-tsunagi-canonical-v0",
+        "corpus": "a2a-task-evidence-canon-v0/" + rule,
+        "profile": "%s (%s)" % (rule, form),
+        "what_this_is": "The inputs of a2a-task-evidence-canon-v0 with the bytes the rule %s gives (form %s), taken from "
+                        "workers/a2a-task-evidence/canon-v0/vectors.json by its gen_vectors.py. The board gives an "
+                        "implementation the cases without their answers, as [{\"name\", \"input\"}], and compares what it "
+                        "writes back with expect: {\"canonical_hex\"}. A binding of another rule is not wrong here; it is "
+                        "scored against the corpus of its own rule." % (rule, form),
+        "answer": {"accepted": {"canonical_hex": "<the canonical UTF-8 bytes, lower case hex>"},
+                   "refused": {"rejected": True, "why": "<optional, recorded, not scored>"}},
+        "source": {"vectors": "workers/a2a-task-evidence/canon-v0/vectors.json",
+                   "vectors_sha256": hashlib.sha256(vectors_bytes).hexdigest(), "taken_from": SOURCE},
+        "cases": cases,
+    }
+
+
+def render_board(c):
+    return (json.dumps(c, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode("utf-8")
+
+
+def outputs_to_write():
     doc = build()
     te00 = next(v for v in doc["vectors"] if v["id"] == "TE-00")
     assert [o["sha256"] for o in te00["outputs"]] == [SOURCE["evidenceId"]], "TE-00 must give the published id"
     data = render(doc)
-    path = os.path.join(HERE, "vectors.json")
+    out = {os.path.join(HERE, "vectors.json"): data}
+    for rule in BOARD_RULES:
+        out[os.path.normpath(os.path.join(BOARD_DIR, "a2a-task-evidence-canon-v0-%s.json" % rule))] = \
+            render_board(board_corpus(doc, data, rule))
+    return out
+
+
+def main():
+    files = outputs_to_write()
     if "--check" in sys.argv[1:]:
-        if open(path, "rb").read() != data:
-            print("vectors.json differs from what gen_vectors.py writes")
-            return 1
-        print("vectors.json is what gen_vectors.py writes (%d bytes, sha256 %s)" % (len(data),
-              hashlib.sha256(data).hexdigest()))
-        return 0
-    open(path, "wb").write(data)
-    print("wrote vectors.json (%d bytes, sha256 %s)" % (len(data), hashlib.sha256(data).hexdigest()))
+        bad = 0
+        for path, data in files.items():
+            try:
+                same = open(path, "rb").read() == data
+            except OSError:
+                same = False
+            if not same:
+                print("%s differs from what gen_vectors.py writes" % os.path.relpath(path, HERE))
+                bad += 1
+            else:
+                print("%s is what gen_vectors.py writes (%d bytes, sha256 %s)"
+                      % (os.path.relpath(path, HERE), len(data), hashlib.sha256(data).hexdigest()))
+        return 1 if bad else 0
+    for path, data in files.items():
+        with open(path, "wb") as f:
+            f.write(data)
+        print("wrote %s (%d bytes, sha256 %s)" % (os.path.relpath(path, HERE), len(data), hashlib.sha256(data).hexdigest()))
     return 0
 
 
