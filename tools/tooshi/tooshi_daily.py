@@ -283,7 +283,9 @@ Added on 2026-11-08 (25, every paid call walked as one chain; nenrin-verify tasu
                    settle->recompute, entry->ots, day->witness, each holds, missing or not_yet. The walk's clock is 03:47 UTC of
                    the run's day, so a later run of the day reads the same waits. facts carry the calls, how many are chains
                    with no link missing (every link holds or not_yet), the missing links counted by name (only links that are
-                   causes, follows null; a link that follows a missing one is not counted again), one row per call, the calls
+                   causes, follows null; a link that follows a missing one is not counted again), one row per call (since
+                   2026-12, FROM_TEAM_791, each row also carries missing_why: for each missing cause, the link and the walk's
+                   why, up to 300 characters; the check's why sentence names the first three, call, link and why), the calls
                    the walk could not finish (unwalked, with why), and agrees_with_17: for each call, 17's furui_envelope,
                    musubi_settlement and nenrin_entry against adm->check, exec->settle and adm->entry (17 lacks it exactly when
                    the link does not hold). Always a notice for now (written, never red): the first days are read before a
@@ -2964,6 +2966,9 @@ def check_two_runners(get, now, v05, short=()):
 
 TASUKI_SRC = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workers", "hs-ledger", "nenrin", "sdk-python", "src"))
 TASUKI_17 = (("furui_envelope", "adm->check"), ("musubi_settlement", "exec->settle"), ("nenrin_entry", "adm->entry"))
+TASUKI_WHY = 300           # the walk's why of a missing link, kept in facts.rows[].missing_why (2026-12, FROM_TEAM_791)
+TASUKI_WHY_LINE = 160      # and in the check's why sentence, for the first TASUKI_WHY_SHOWN missing links of the day
+TASUKI_WHY_SHOWN = 3
 
 
 def tasuki_module():
@@ -3005,7 +3010,7 @@ def check_tasuki(now, calls, pc, walk_get, walk=None):
         except Exception as e:
             return c(cid, "notice", "the walk (nenrin-verify tasuki) could not be loaded: %s: %s; no chain was walked today (not red)" % (type(e).__name__, e), calls=len(calls))
     lacks17 = {m.get("call"): set(m.get("lacks") or []) for m in ((pc.get("facts") or {}).get("missing") or []) if isinstance(m, dict)}
-    rows, held, by_link, unwalked, differ, compared = [], 0, {}, [], [], 0
+    rows, held, by_link, unwalked, differ, compared, first_missing = [], 0, {}, [], [], 0, []
     for x in sorted(calls):
         try:
             r = walk(x, walk_get, at)
@@ -3017,7 +3022,10 @@ def check_tasuki(now, calls, pc, walk_get, walk=None):
         for k in causes:
             by_link[k] = by_link.get(k, 0) + 1
         held += not any(l["state"] == "missing" for l in r["links"])
-        rows.append({"call": x, "verdict": r["verdict"], "missing": causes, "not_yet": [l["link"] for l in r["links"] if l["state"] == "not_yet" and l["follows"] is None]})
+        rows.append({"call": x, "verdict": r["verdict"], "missing": causes, "not_yet": [l["link"] for l in r["links"] if l["state"] == "not_yet" and l["follows"] is None],
+                     "missing_why": [{"link": k, "why": str(st[k].get("why"))[:TASUKI_WHY]} for k in causes]})
+        for k in causes:
+            first_missing.append("%s %s: %s" % (x[:12], k, str(st[k].get("why"))[:TASUKI_WHY_LINE]))
         for k17, link in TASUKI_17:
             compared += 1
             a, b = k17 in lacks17.get(x, set()), st[link]["state"] != "holds"
@@ -3025,9 +3033,13 @@ def check_tasuki(now, calls, pc, walk_get, walk=None):
                 differ.append({"call": x, "record_17": k17, "lacks_17": a, "link": link, "state": st[link]["state"]})
     facts = {"walked_at": iso(at), "calls": len(calls), "walked": len(rows), "no_link_missing": held, "missing_by_link": by_link, "rows": rows,
              "unwalked": unwalked, "agrees_with_17": {"compared": compared, "differ": differ}}
-    why = ("%d of %d paid calls of 17's window are chains with no link missing (every link holds or not_yet)%s; missing links by name: %s; "
+    why = ("%d of %d paid calls of 17's window are chains with no link missing (every link holds or not_yet)%s; missing links by name: %s%s; "
            "17 and 25 agree on %d of %d records (counted, not red)" % (held, len(calls), (", %d not walked" % len(unwalked)) if unwalked else "",
-                                                                     ", ".join("%s %d" % kv for kv in sorted(by_link.items())) or "none", compared - len(differ), compared))
+                                                                     ", ".join("%s %d" % kv for kv in sorted(by_link.items())) or "none",
+                                                                     (" (" + "; ".join(first_missing[:TASUKI_WHY_SHOWN])
+                                                                      + ("; %d more in facts.rows" % (len(first_missing) - TASUKI_WHY_SHOWN) if len(first_missing) > TASUKI_WHY_SHOWN else "")
+                                                                      + ")") if first_missing else "",
+                                                                     compared - len(differ), compared))
     return c(cid, "notice", why, **facts)
 
 
@@ -4891,6 +4903,8 @@ def selftest():
     def walked(**states):
         ls = [lk(k, states.get(k, "holds")) for k in T_LINKS]
         for l in ls:
+            if l["state"] == "missing":
+                l["why"] = "why of " + l["link"]
             if l["link"] in ("check->day", "day->entry", "day->witness") and states.get("adm->check") == "missing":
                 l.update(state="missing", follows="adm->check")
         v = "missing" if any(l["state"] == "missing" for l in ls) else ("not_yet" if any(l["state"] == "not_yet" for l in ls) else "holds")
@@ -4906,6 +4920,10 @@ def selftest():
     cases.append(("25 notice: 2 of 3 chains have no link missing; missing counted by the cause only (adm->check 1, not the three links that follow it); 17 agrees on all 9 records",
                   (x25["state"], x25["facts"]["no_link_missing"], x25["facts"]["missing_by_link"], x25["facts"]["agrees_with_17"], [r["not_yet"] for r in x25["facts"]["rows"] if r["call"] == hsh("c3")]),
                   ("notice", 2, {"adm->check": 1}, {"compared": 9, "differ": []}, [["exec->settle", "settle->recompute"]])))
+    cases.append(("25 writes which link is missing and why (FROM_TEAM_791): the row of the call carries the cause and the walk's why, the links that follow it are not named, and the check's why names call, link and why",
+                  ([r["missing_why"] for r in x25["facts"]["rows"] if r["call"] == hsh("c2")], [r["missing_why"] for r in x25["facts"]["rows"] if r["call"] != hsh("c2")],
+                   (hsh("c2")[:12] + " adm->check: why of adm->check") in x25["why"]),
+                  ([[{"link": "adm->check", "why": "why of adm->check"}]], [[], []], True)))
     x25d = check_tasuki(now, sorted(WALKS), {"state": "ok", "facts": {"calls": 3, "missing": []}}, None, walk=fake_walk)
     cases.append(("25: where 17 says complete and the walk finds adm->check missing and exec->settle not_yet, the two differ and both are named",
                   sorted((d["call"] == hsh("c2"), d["link"], d["state"]) for d in x25d["facts"]["agrees_with_17"]["differ"]), [(False, "exec->settle", "not_yet"), (True, "adm->check", "missing")]))
@@ -4923,6 +4941,10 @@ def selftest():
         wt = check_tasuki(now, [R17], {"state": "ok", "facts": {"calls": 1, "missing": []}}, tasuki_get(world(cc=True, **{LEDGER + "/admission/" + R17: (404, {"error": "not_found"})})))
         cases.append(("25 with the repository's own walk over this file's get: an admission the ledger does not serve is missing at adm->check, adm->entry and adm->exec (the causes), the rest follow",
                       (wt["state"], wt["facts"]["missing_by_link"], wt["facts"]["walked"]), ("notice", {"adm->check": 1, "adm->entry": 1, "adm->exec": 1}, 1)))
+        mw = wt["facts"]["rows"][0]["missing_why"] if wt["facts"]["rows"] else []
+        cases.append(("25 with the repository's own walk: each missing cause is written with the walk's own why (the ledger does not serve the admission as bytes that hash to it)",
+                      ([m["link"] for m in mw], all("does not serve the admission" in m["why"] for m in mw), "does not serve the admission" in wt["why"]),
+                      (["adm->check", "adm->entry", "adm->exec"], True, True)))
     r25 = run(world(cc=True, **chain_world()), now)[0]
     cases.append(("25 in a run: a notice that names 17's paid call, and the verdict is the one the other checks give (25 is never red)",
                   ([x["state"] for x in r25["checks"] if x["id"] == S25], [x["facts"]["calls"] for x in r25["checks"] if x["id"] == S25], r25["verdict"], CALLS_KEY in json.dumps(r25)), (["notice"], [1], "green", False)))

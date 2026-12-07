@@ -2143,6 +2143,54 @@
           "total": 7
         }
       ]
+    },
+    {
+      "id": "hs-tasuki-python",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's walk of one paid call (nenrin-verify tasuki, workers/hs-ledger/nenrin/sdk-python/src/nenrin_verify/tasuki.py), run on each closed world through adapters/tasuki_batch.py. The vectors' expectations are this walk's own output (tasuki-v0/gen_tasuki_vectors.py), so this row checks that the walk and the pinned vectors have not moved apart; it is not an independent implementation, and no pair of this row with hs-tasuki-js counts as two people agreeing.",
+      "runs": [
+        {
+          "corpus": "nenrin-tasuki-walk-v1",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "tasuki_batch.py",
+            "@hs/workers/hs-ledger/nenrin/sdk-python/src",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_tasuki_referee",
+          "total": 20
+        }
+      ]
+    },
+    {
+      "id": "hs-tasuki-js",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "JavaScript (Node 20 or later)",
+      "note": "A second implementation of the walk by this project (workers/hs-ledger/nenrin/tasuki-v0/tasuki.mjs), written by the same company as the Python walk and the vectors, so not independent: what it shows is where TASUKI.md was silent or wrong (written in its section 12), not that a second party reads the walk the same way. It reuses this project's JavaScript readers (sdk/furui_day.mjs, musubi-v0/admission_verify_v0.mjs, clause_eval_v0.mjs, canonical_v0.mjs, agreement-v0/agreement_canonical.mjs) and does not carry settle v1.x, so settle->recompute by recomputation is outside it (no case reaches it).",
+      "written_from": "TASUKI.md and vectors/tasuki-walk-v1.json, without reading nenrin_verify/tasuki.py (FROM_TEAM_791)",
+      "runs": [
+        {
+          "corpus": "nenrin-tasuki-walk-v1",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "node",
+            "tasuki_batch.mjs",
+            "@hs/workers/hs-ledger/nenrin/tasuki-v0/tasuki.mjs",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_tasuki_referee",
+          "total": 20
+        }
+      ]
     }
   ],
   "pairs": [

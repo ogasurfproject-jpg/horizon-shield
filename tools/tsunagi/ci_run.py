@@ -57,6 +57,9 @@ def corpora(rb):
     for name in rb.V4LAB.CORPORA:
         cases, _ = rb.V4LAB.load(name)
         out[name] = ("batch_v4lab_referee", len(cases))
+    for name in rb.TASUKI.CORPORA:
+        cases, _ = rb.TASUKI.load(name)
+        out[name] = ("batch_tasuki_referee", len(cases))
     return out
 
 

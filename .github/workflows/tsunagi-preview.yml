@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - "tools/tsunagi/**"
+      - "workers/hs-ledger/nenrin/tasuki-v0/**"
 
 permissions:
   contents: read
@@ -55,6 +56,8 @@ jobs:
         run: python3 -I tools/tsunagi/payment_corpus_test.py
       - name: How the board referees the ERC-8404 V4 lab, offline
         run: python3 -I tools/tsunagi/v4lab_corpus_test.py
+      - name: How the board referees the tasuki walk (the Python walk and tasuki.mjs), offline
+        run: python3 -I tools/tsunagi/tasuki_corpus_test.py
       - name: Which rows this pull request adds or changes
         id: rows
         env:

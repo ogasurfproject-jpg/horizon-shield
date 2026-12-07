@@ -37,6 +37,12 @@ the buyer's bound args. The board writes each case's inputs (@in), the implement
 (tools/x402_check_payment) and agree with the cases' author's own (payment_corpus.py). A checker with check_payment.py's
 command line runs through adapters/check_payment_batch.py, offline, on the recorded answers only.
 
+The tasuki walk (parse "batch_tasuki_referee"): nenrin-tasuki-walk-v1, the walk of one paid call of the SEKI door link by
+link (workers/hs-ledger/nenrin/tasuki-v0/TASUKI.md), as closed worlds of answers: the public's answers of 2026-11-08 and
+copies changed one way each. The board writes each case's world and instant (@in), the implementation writes verdict, exit,
+causes and [link, state, follows] per link (@out), and the board compares them with the vectors, whose sha256 is pinned in
+expected/ (tasuki_corpus.py). Both rows are this project's; the vectors are its own walk's.
+
 The ERC-8404 V4 lab (parse "batch_v4lab_referee"): erc8404-v4-lab-v0, the lab's own 109 controls and the report bytes,
 result bytes and stage trace its matrix expects for each, copied from the zip the lab's author publishes (pinned by its
 sha256) into expected/. The board writes the rows as the lab's replay hands them to its models (@in), the implementation
@@ -88,7 +94,7 @@ KEEP_REPORTS = None   # --keep-reports DIR: write each crosswalk comparison repo
 # the board's own tools and adapters. Snapshotted before anything outside runs, checked and restored after each run.
 GUARDED = [os.path.join(NENRIN, d) for d in ("interop-v0", "interop-v0.1", "interop-v0.2", "interop-v0.3", "conformance-v0", "sdk", "sdk-python/src",
                                              "musubi-v0", "trace-intake-v0", "trace-bind-v0", "trace-span-v0", "trace-pin-v0",
-                                             "vate-s3-v0")] + [HERE, os.path.join(ROOT, "tools", "erc8404"),
+                                             "vate-s3-v0", "tasuki-v0")] + [HERE, os.path.join(ROOT, "tools", "erc8404"),
                                                                os.path.join(ROOT, "tools", "x402_receipt"),
                                                                os.path.join(ROOT, "tools", "x402_check_payment"),
                                                                os.path.join(ROOT, "workers", "a2a-card-sign", "interop-matrix", "vectors")]
@@ -553,7 +559,17 @@ def _payment():
     return mod
 
 
+def _tasuki():
+    """tasuki_corpus.py beside this file: the tasuki walk's vectors, pinned here and refereed by the board (parse
+    "batch_tasuki_referee"). Loaded by path like the referee, before any outside code runs."""
+    spec = importlib.util.spec_from_file_location("tsunagi_tasuki_corpus", os.path.join(HERE, "tasuki_corpus.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 PAYMENT = _payment()
+TASUKI = _tasuki()
 
 
 def _v4lab():
@@ -737,6 +753,7 @@ def run_board(spec, ext_dir, local=None):
     yoriai = {n: YORIAI.load(n) for n in YORIAI.CORPORA}
     receipt = {n: RECEIPT.load(n) for n in RECEIPT.CORPORA}
     payment = {n: PAYMENT.load(n) for n in PAYMENT.CORPORA}
+    tasuki = {n: TASUKI.load(n) for n in TASUKI.CORPORA}
     v4lab = {n: V4LAB.load(n) for n in V4LAB.CORPORA}
     # only the groups a row here uses: a run for one row in someone else's CI (ci_run.py, the reusable conformance
     # workflow) checks out the board without workers/a2a-card-sign
@@ -830,7 +847,7 @@ def run_board(spec, ext_dir, local=None):
                 rows.append(row)
                 continue
             if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee",
-                                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee"):
+                                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee"):
                 if run["parse"] == "batch_referee":
                     cases, _ = corpora[run["corpus"]]
                     code, result, secs, tail = run_batch(batch_texts[run["corpus"]], run["cmd"], cwd, env, impl_dir, vectors)
@@ -848,6 +865,9 @@ def run_board(spec, ext_dir, local=None):
                     elif run["parse"] == "batch_payment_referee":
                         cases, batch = payment[run["corpus"]]
                         score = lambda c, r, t, name=run["corpus"]: PAYMENT.score(name, c, r, t)  # noqa: E731
+                    elif run["parse"] == "batch_tasuki_referee":
+                        cases, batch = tasuki[run["corpus"]]
+                        score = lambda c, r, t, name=run["corpus"]: TASUKI.score(name, c, r, t)  # noqa: E731
                     elif run["parse"] == "batch_v4lab_referee":
                         cases, batch = v4lab[run["corpus"]]
                         score = lambda c, r, t, name=run["corpus"]: V4LAB.score(name, c, r, t)  # noqa: E731
@@ -959,7 +979,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
 
 
 BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee",
-                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "a2a_card_readings")
+                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee", "a2a_card_readings")
 
 
 def cell_key(r):

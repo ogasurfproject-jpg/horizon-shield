@@ -1,0 +1,8 @@
+{
+  "schema": "hs-tsunagi-pin-v0",
+  "corpus": "nenrin-tasuki-walk-v1",
+  "file": "workers/hs-ledger/nenrin/tasuki-v0/vectors/tasuki-walk-v1.json",
+  "sha256": "cc2da50e85920a3a3c37019d1844c7827ef0c9d8332b49d112f98ded74a762d7",
+  "cases": 20,
+  "made_by": "workers/hs-ledger/nenrin/tasuki-v0/gen_tasuki_vectors.py, from sdk-python/tests/fixtures/tasuki_real_20261108.json and the whole walks of sdk-python/tests/test_tasuki.py, run by nenrin_verify.tasuki"
+}

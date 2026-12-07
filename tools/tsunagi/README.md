@@ -89,6 +89,16 @@ endorsement, and a red one is written down, never hidden.
   checker with check_payment.py's command line runs unchanged through `adapters/check_payment_batch.py`, offline, on the
   recorded answers only (`--replay`, `--offline`); `--checker-arg` passes an argument through to the checker (this
   project's reader reads v0 with `--rules=v0`). `tools/x402_check_payment/README.md` has the cases.
+- **Refereed by the board, the tasuki walk** (`"parse": "batch_tasuki_referee"`): `nenrin-tasuki-walk-v1`, the walk of one
+  paid call of the SEKI door link by link (`workers/hs-ledger/nenrin/tasuki-v0/TASUKI.md`): 20 closed worlds, the public's
+  answers of 2026-11-08 and copies changed one way each, in `tasuki-v0/vectors/tasuki-walk-v1.json`, whose sha256 is pinned
+  in `tools/tsunagi/expected/nenrin-tasuki-walk-v1.json`. The board writes `[{"name", "record_sha256", "now", "answers"}]`
+  (answers: URL to `{status, body or body_b64}`; any other URL is 404 `{"error":"not_found"}`), your command writes
+  `{"<name>": {"verdict", "exit", "causes", "links": [[link, state, follows], ...]}}`, and the board compares the four
+  fields exactly (`tasuki_corpus.py`). The expectations are this project's own walk's (`nenrin_verify.tasuki`); both rows,
+  `hs-tasuki-python` and `hs-tasuki-js` (a second implementation written from TASUKI.md without reading the Python), are
+  this project's and are not a pair of independent implementations. TASUKI.md section 11 says what the vectors cannot
+  carry (settle->recompute by recomputation, the network, the clock, a witness answer).
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it
