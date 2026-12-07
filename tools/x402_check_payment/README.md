@@ -1,4 +1,4 @@
-# check-payment-v1 and v0: seven EIP-3009 payments, settled and reviewed, offline
+# check-payment-v1 and v0: seven EIP-3009 payments, settled and reviewed, offline (and two refuse cases in v1)
 
 The cases are the author's: [babyblueviper1/invinoveritas, `examples/payment-receipt/check-payment-cases` at d860b8dc](https://github.com/babyblueviper1/invinoveritas/tree/d860b8dc0e539dc7c9a888e2600196a94804ad4c/examples/payment-receipt/check-payment-cases)
 (2026-12-06) for check-payment-v0, and the same cases [at b2f7257](https://github.com/babyblueviper1/invinoveritas/tree/b2f72579c396d9018ac7a8bc73105637df90a78c/examples/payment-receipt/check-payment-cases)
@@ -17,7 +17,7 @@ This directory is that corpus and HORIZON SHIELD's own reader of it.
 | `reader.py` | this project's reader of the payment and its verdict, Python standard library only. The hashes, RFC 8785, NIP-01 and BIP-340 are `tools/x402_receipt/reader.py`'s; the two event topics are computed here from their signatures with Keccak-256. It shares no code with the author's `check_payment.py`, takes the same command line and prints the same two lines. Its default rules are v1's; `--rules v0` reads as check_payment.py did at d860b8dc. `--selftest`: known values |
 | `source/` | the seven cases at d860b8dc, `cases.json` and the author's `LICENSE`, byte for byte, each pinned by sha256 in `build_corpus.py` (`source/README.md`) |
 | `source-b2f7257/` | the two files of the cases that changed at b2f7257 (`cases.json`, `accept-variable-price-reviewed/expected.json`), byte for byte; every other file of v1 is the same bytes as in `source/` and is pinned for both (`source-b2f7257/README.md`) |
-| `build_corpus.py` | builds `tools/tsunagi/expected/check-payment-v0.json` and `-v1.json`; `--check` rebuilds both and compares, byte for byte |
+| `build_corpus.py` | builds `tools/tsunagi/expected/check-payment-v0.json` and `-v1.json`, deriving v1's two refuse cases from the pinned bytes (`DERIVED`); `--check` rebuilds both and compares, byte for byte |
 
 ## The cases
 
@@ -36,14 +36,36 @@ author wrote in the case's `expected.json` at that commit and unless each case b
 reason it is aimed at (`AIMED` in `build_corpus.py`). They agree on all seven, in both corpora. `expected.json` is not given to checkers: the batch carries only the case's
 inputs.
 
-Two readings the reader had from the start that `check_payment.py` at d860b8dc did not (neither changes an answer here).
-The author adopted both at b2f7257, so on these points the two now read alike:
+Two readings the reader had from the start that `check_payment.py` at d860b8dc did not (neither changes an answer on the
+seven). The author adopted both at b2f7257, so on these points the two now read alike:
 
 - SETTLED: the recorded receipt must be the receipt of `--tx`, carry exactly one AuthorizationUsed and exactly one Transfer
   from the authorizer on the same token (`check_payment.py` at d860b8dc took the first of each; since b2f7257 it reports
   SETTLED INVALID with the count), and the recorded block must be the receipt's block.
 - REVIEWED, with bound args: the settlement block must also lie inside the bound validity window (`valid_after` <
   block time < `valid_before`, as EIP-3009 itself requires); `check_payment.py` checks it with `--args` since b2f7257.
+
+## v1's two derived refuse cases
+
+check-payment-v1 holds two more cases after the seven, one for each reading above. They are this project's, not the
+author's, added to v1 with the author's agreement on 2026-12-08. Each is `accept-onesource-reviewed-with-args` (the real
+OneSource purchase, its verdict and the buyer's bound args), the four input files as pinned, with one change to the
+recorded RPC answers, made by `build_corpus.py` at build time (`DERIVED`); no other bytes are stored for them.
+
+| case | settled | reviewed | the one change |
+|---|---|---|---|
+| `refuse-settled-at-valid-before` | VERIFIED | INVALID | the recorded block time, and the receipt logs' copies of it, set to the bound `valid_before`: EIP-3009 accepts an authorization only while block time < validBefore, so the payment these args bind cannot have settled in that block |
+| `refuse-two-authorizations-in-one-receipt` | INVALID | (none) | a second AuthorizationUsed (another nonce from the same payer) and a second Transfer (the same payer, payee and amount) appended to the receipt, as one transaction settling two authorizations would carry, and the receipt's and the block's `logsBloom` recomputed to match |
+
+Neither change is a recording: no node answered these bytes, and the block hash and the receipts root are the original
+ones, which no reader here recomputes. On Base the USDC contract would not let the first one settle. Two authorizations
+in one transaction can happen, when a contract settles both; the second case has that shape, though its receipt still
+names the token contract as the called address, as the original did. What they test is a checker's own reading of the
+recorded answers: the window it was given, and which pair is the payment when there is more than one. The author's
+`check_payment.py` at d860b8dc answers settled VERIFIED and reviewed VERIFIED on both, as a checker without either reading
+would; at b2f7257 and after, it answers as this reader does. `tools/tsunagi/payment_corpus_test.py` checks that each case
+changes only what `DERIVED` says, and that copies of this reader which take the first AuthorizationUsed and Transfer, skip
+the `valid_before` check, or admit `valid_before` itself each fail exactly the case aimed at them.
 
 ## Running a checker on the cases
 
@@ -77,8 +99,8 @@ On your machine, from a clone of this repository:
 
 ## What a pass shows, and what it does not
 
-A pass shows that the checker, at that commit, gives both answers the outside reader gives on each of the seven cases of
-that corpus, offline, from the recorded RPC answers. It does not show that it reaches them for the same reason, that the recorded
+A pass shows that the checker, at that commit, gives both answers the outside reader gives on each case of that corpus
+(seven in v0, nine in v1), offline, from the recorded RPC answers. It does not show that it reaches them for the same reason, that the recorded
 answers are what the chain says today (they were recorded once, from one public node), anything about payments the cases
 do not hold, or that a verdict's freshness beacon names a real block: the claim that the authorization was signed after
 the verdict existed rests on the decision_ref preimage holding something nobody knew before the verdict, which neither

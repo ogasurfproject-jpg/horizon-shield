@@ -62,8 +62,9 @@ jobs:
 
   # A payment checker with check_payment.py's command line, through the board's adapter named with {board}: this
   # repository's outside reader of an EIP-3009 payment and its verdict, the way babyblueviper1/invinoveritas would run
-  # check_payment.py, offline on the recorded RPC answers of each case. check-payment-v1 under the reader's default rules
-  # (a verdict checked without bound args is UNSCOPED, exit 3), and check-payment-v0 under --rules=v0, passed through.
+  # check_payment.py, offline on the recorded RPC answers of each case. check-payment-v1 (nine cases since 2026-12-08)
+  # under the reader's default rules (a verdict checked without bound args is UNSCOPED, exit 3), and check-payment-v0
+  # (seven) under --rules=v0, passed through.
   payment:
     uses: ./.github/workflows/tsunagi-conformance.yml
     with:
@@ -102,7 +103,7 @@ jobs:
           echo "payment v0: passed=$P_PASSED $P_REPRODUCED/$P_OF board $P_BOARD"
           echo "payment v1: passed=$Q_PASSED $Q_REPRODUCED/$Q_OF board $Q_BOARD"
           [ "$P_PASSED" = true ] && [ "$P_REPRODUCED" = 7 ] && [ "$P_OF" = 7 ] && [ "${#P_BOARD}" = 64 ]
-          [ "$Q_PASSED" = true ] && [ "$Q_REPRODUCED" = 7 ] && [ "$Q_OF" = 7 ] && [ "${#Q_BOARD}" = 64 ]
+          [ "$Q_PASSED" = true ] && [ "$Q_REPRODUCED" = 9 ] && [ "$Q_OF" = 9 ] && [ "${#Q_BOARD}" = 64 ]
 
   both-passed:
     needs: [erc8404, nenrin]

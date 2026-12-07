@@ -5,9 +5,12 @@ sha256 pinned below, built by tools/x402_check_payment/build_corpus.py): seven E
 babyblueviper1/invinoveritas, each with every RPC answer a checker reads for it as recorded, and where the case has them
 the verdict that reviewed it and the buyer's bound args. v0 is the cases at d860b8dc; v1 is the same cases at b2f7257,
 where the author's checker calls a verdict checked without bound args UNSCOPED (the verdict came first, but nothing shows
-it was for these terms), so accept-variable-price-reviewed is reviewed UNSCOPED rather than VERIFIED. Every case carries the answer of HORIZON SHIELD's reader of the payment
-(tools/x402_check_payment/reader.py), which the author of the cases does not maintain; the build checks it against the
-author's own expected answers.
+it was for these terms), so accept-variable-price-reviewed is reviewed UNSCOPED rather than VERIFIED, and two refuse cases
+that are HORIZON SHIELD's, derived from the OneSource case and added with the author's agreement on 2026-12-08 (a
+settlement at the bound valid_before; a receipt with two AuthorizationUsed and two Transfer logs). Every case carries the
+answer of HORIZON SHIELD's reader of the payment (tools/x402_check_payment/reader.py), which the author of the cases does
+not maintain; the build checks it against the author's own expected answers on the seven, and against the answer each
+derived case is built for.
 
 The batch (@in) is a JSON array [{"name", "files": {file name: its text}}]: tx.txt, rpc.json and, where the case has them,
 verdict.json and args.json, and nothing about the answer. The answer file (@out) is one JSON object keyed by case name;
@@ -25,9 +28,9 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CORPORA = {"check-payment-v0": 7, "check-payment-v1": 7}
+CORPORA = {"check-payment-v0": 7, "check-payment-v1": 9}
 FILES = {"check-payment-v0": ("check-payment-v0.json", "288e0280a9d5234e185073cfc2356a95951d4f404a6eeb5f7eb46e59b4698015"),
-         "check-payment-v1": ("check-payment-v1.json", "838e990402d87ee0463a5c169a66473f321fad66a16b9dd4b089ba23218bd146")}
+         "check-payment-v1": ("check-payment-v1.json", "ff9519b6f3a44e46e7b3e2c8e043dbab6d76217763fb8fc0cc8f58e39a0334d4")}
 SETTLED = ("VERIFIED", "INVALID", "UNVERIFIABLE")
 REVIEWED = ("VERIFIED", "NOT REVIEWED", "INVALID", None)
 REVIEWED_IN = {"check-payment-v0": REVIEWED, "check-payment-v1": ("VERIFIED", "UNSCOPED", "NOT REVIEWED", "INVALID", None)}

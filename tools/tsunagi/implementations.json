@@ -2091,7 +2091,7 @@
             "@out"
           ],
           "parse": "batch_payment_referee",
-          "total": 7
+          "total": 9
         }
       ]
     },
@@ -2102,7 +2102,7 @@
       "repo": "https://github.com/babyblueviper1/invinoveritas.git",
       "language": "Python",
       "license": "Apache-2.0",
-      "note": "The author's checker of any EIP-3009 payment (examples/payment-receipt/check_payment.py, standard library and bip340.py), at the head of the default branch, run offline on the recorded RPC answers of each case (--replay, --offline), never against a live node, on check-payment-v1: the cases as the author published them at b2f7257, where a verdict checked without bound args is reviewed UNSCOPED (exit 3). Since 2026-12-06 this row runs v1, because the checker's own rule changed on purpose (7d7acd8, b2f7257) and v0 expects VERIFIED there; the v0 result stays on the board in the row pinned to d860b8dc. The board's adapter (tools/tsunagi/adapters/check_payment_batch.py) puts the case's inputs in a temporary directory and runs check_payment.py from where it is: its SETTLED and REVIEWED lines are the answer. The answers are those of an outside reader the author does not maintain (tools/x402_check_payment/reader.py), and agree with the author's expected.json for each case. A live-RPC reading, if scored, is a separate row, so a node outage never reads as a disagreement. A green cell says this code, at this commit, gave both answers on every case; not that it reached them for the same reason.",
+      "note": "The author's checker of any EIP-3009 payment (examples/payment-receipt/check_payment.py, standard library and bip340.py), at the head of the default branch, run offline on the recorded RPC answers of each case (--replay, --offline), never against a live node, on check-payment-v1: the cases as the author published them at b2f7257, where a verdict checked without bound args is reviewed UNSCOPED (exit 3), and since 2026-12-08 two refuse cases HORIZON SHIELD derived from the OneSource case, one for each reading the author adopted at b2f7257 (a settlement at the bound valid_before; a receipt with two AuthorizationUsed and two Transfer logs), added with the author's agreement. Since 2026-12-06 this row runs v1, because the checker's own rule changed on purpose (7d7acd8, b2f7257) and v0 expects VERIFIED there; the v0 result stays on the board in the row pinned to d860b8dc. The board's adapter (tools/tsunagi/adapters/check_payment_batch.py) puts the case's inputs in a temporary directory and runs check_payment.py from where it is: its SETTLED and REVIEWED lines are the answer. The answers are those of an outside reader the author does not maintain (tools/x402_check_payment/reader.py), and agree with the author's expected.json for each case. A live-RPC reading, if scored, is a separate row, so a node outage never reads as a disagreement. A green cell says this code, at this commit, gave both answers on every case; not that it reached them for the same reason.",
       "runs": [
         {
           "corpus": "check-payment-v1",
@@ -2115,7 +2115,7 @@
             "@out"
           ],
           "parse": "batch_payment_referee",
-          "total": 7
+          "total": 9
         }
       ]
     },

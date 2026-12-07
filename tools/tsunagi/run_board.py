@@ -34,9 +34,10 @@ the implementation answers accepted or refused (@out), and the board compares ev
 expected/, whose answers are an outside reader's (tools/x402_receipt), not the receipt author's (receipt_corpus.py).
 
 Payments (parse "batch_payment_referee"): check-payment-v1 and -v0, seven EIP-3009 payments on Base from
-babyblueviper1/invinoveritas (b2f7257 and d860b8dc; v1 reviews a verdict checked without bound args as UNSCOPED), each
-with every RPC answer a checker reads for it as recorded and, where the case has them, the verdict that reviewed it and
-the buyer's bound args. The board writes each case's inputs (@in), the implementation answers settled and reviewed
+babyblueviper1/invinoveritas (b2f7257 and d860b8dc; v1 reviews a verdict checked without bound args as UNSCOPED, and adds
+two refuse cases derived from one of them: a settlement at the bound valid_before, and a receipt with two authorizations),
+each with every RPC answer a checker reads for it as recorded and, where the case has them, the verdict that reviewed it
+and the buyer's bound args. The board writes each case's inputs (@in), the implementation answers settled and reviewed
 (@out), and the board compares both with the corpus pinned in expected/, whose answers are an outside reader's
 (tools/x402_check_payment) and agree with the cases' author's own (payment_corpus.py). A checker with check_payment.py's
 command line runs through adapters/check_payment_batch.py, offline, on the recorded answers only.
