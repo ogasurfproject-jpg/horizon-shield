@@ -112,6 +112,26 @@ node tools/verify_pregate.mjs a.headers a.body key.json
 ```
 最後の行が PASS なら良い。
 
+### 6.1 gateway が持つ写し(src/pregate_log.js)
+
+同じ deploy で、gateway は門の前の答えの写しを持ち始める。持つのは受領証そのものではなく、その leaf hash
+(sha256(0x00 || 受領証の bytes))だけ。store が無い・店トークン違いの答えは数だけ数える(token の無い人に写しを
+埋めさせないため)。1 日 5,000 件を超えた分も数だけ。
+
+- wrangler.jsonc に Durable Object の PREGATE_LOG(class PregateLogDO、migration v2)と cron(毎日 02:50 UTC =
+  11:50 JST。台帳に他の仕事が積む時間を避けた)を足してある。`npx wrangler deploy` がそのまま作る。
+- 毎日 02:50 UTC に、終わった日を閉じる: その日の leaf の数と Merkle の根(RFC 6962)を記録にし、上の鍵で署名して、
+  NENRIN の台帳に 1 日 1 件積む(work は gateway-pregate-day)。0 件の日も積む(「その日は無かった」も記録)。
+  台帳に積めなかった日は、次の日の cron がもう一度積む。積むには gateway の LEDGER_ADMIN_TOKEN(2 節)が要る。
+- 見る口: GET /pregate/day/<YYYY-MM-DD>(閉じた日は記録と署名と台帳の entry、開いている日は今の数)、
+  GET /pregate/day/<YYYY-MM-DD>/leaves(leaf hash の並び)、GET /pregate/proof/<leaf hash>(その日の根までの道)。
+  受領証そのものは出さない(店の hash が入っていて、店は少ないので、誰がいつ断られたかが分かってしまう)。
+- 受領証を持つ人は、次の日の 02:50 UTC の後に、その日に入っていることを確かめられる:
+```
+curl -sS -o proof.json 'https://hs-gateway.oga-surf-project.workers.dev/pregate/proof/<verify_pregate.mjs が出す leaf hash>'
+node tools/verify_pregate.mjs a.headers a.body key.json proof.json
+```
+
 - 秘密鍵は secret の中にしか無い。失くしたら作り直す(kid が変わる)。それまでに出た答えを後から確かめるには前の
   鍵の文書が要るので、鍵を替える前に key.json を取っておく。
 - 受領証が示すのは「この鍵の持ち主が、この答えを、この時刻に、この本文で返した」ことだけ。断ったことが正しかったかは

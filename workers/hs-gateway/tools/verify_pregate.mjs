@@ -8,6 +8,9 @@
 //        curl -sS -o key.json '<gateway>/.well-known/hs-gateway-pregate-key.json'
 //   3. check:
 //        node verify_pregate.mjs answer.headers answer.body key.json
+//   4. after the answer's UTC day has closed (02:50 UTC the next day), its inclusion in the gateway's log of that day:
+//        curl -sS -o proof.json '<gateway>/pregate/proof/<the leaf hash this tool prints>'
+//        node verify_pregate.mjs answer.headers answer.body key.json proof.json
 //
 // What passes: the receipt (X-HS-Pregate-Receipt) is base64url of printable ASCII JSON in canonical form (keys sorted, no
 // spaces), its schema is hs-gateway-pregate-v0, its body_sha256 is the sha256 of the body bytes you saved, the key
@@ -15,8 +18,14 @@
 // (X-HS-Pregate-Signature) verifies over the receipt's bytes. Without key.json, only the receipt and the body are checked.
 // An unsigned receipt (kid null) is reported as unsigned and fails when a key document is given.
 //
+// With proof.json (src/pregate_log.js): the leaf hash is sha256(0x00 || the receipt's bytes), the audit path takes it to
+// the day's root (RFC 9162, 2.1.3.2), the day record (record_b64) is canonical and names that root, that count and the
+// key, and its signature verifies with the key document. The tool prints the record's sha256: the claim_sha256 of the
+// ledger entry named in proof.json's anchor, which anyone looks up on the ledger and checks against Bitcoin.
+//
 // What a pass shows: that the holder of that key said this answer, with this status and error, at that time, to a call
-// whose store and body hash to the receipt's store_sha256 and request_sha256. It does not show that the refusal was right.
+// whose store and body hash to the receipt's store_sha256 and request_sha256; with proof.json, also that the gateway
+// counted it in the day it committed to. It does not show that the refusal was right.
 // Exit 0 on a pass, 1 on a fail, 2 on a usage error.
 import { readFileSync } from "node:fs";
 import { createHash, createPublicKey, verify } from "node:crypto";
@@ -24,8 +33,8 @@ import { createHash, createPublicKey, verify } from "node:crypto";
 var SCHEMA = "hs-gateway-pregate-v0";
 var KEYS = ["at", "body_sha256", "error", "gateway", "kid", "request_sha256", "schema", "service", "status", "store_sha256"];
 var args = process.argv.slice(2);
-if (args.length < 2 || args.length > 3) {
-  console.error("usage: node verify_pregate.mjs <answer.headers> <answer.body> [key.json]");
+if (args.length < 2 || args.length > 4) {
+  console.error("usage: node verify_pregate.mjs <answer.headers> <answer.body> [key.json [proof.json]]");
   process.exit(2);
 }
 
@@ -94,6 +103,42 @@ if (args.length === 3) {
   }
 } else {
   console.log("  (no key document given: the signature was not checked" + (r.kid === null ? "; this receipt is unsigned)" : ")"));
+}
+var leafHex = sha(Buffer.concat([Buffer.from([0]), bytes]));
+console.log("");
+console.log("  leaf hash (for GET /pregate/proof/<leaf>): " + leafHex);
+
+if (args.length === 4) {
+  var pf = JSON.parse(readFileSync(args[3], "utf8"));
+  var doc4 = JSON.parse(readFileSync(args[2], "utf8"));
+  console.log("");
+  line(pf.schema === "hs-gateway-pregate-proof-v0", "the proof's schema");
+  line(pf.leaf === leafHex, "the proof is for this receipt's leaf hash");
+  var node = function (l, r) { return createHash("sha256").update(Buffer.concat([Buffer.from([1]), l, r])).digest(); };
+  var good4 = false;
+  try {
+    var fn = pf.index, sn = pf.count - 1, h = Buffer.from(leafHex, "hex");
+    good4 = Number.isSafeInteger(fn) && Number.isSafeInteger(pf.count) && fn >= 0 && fn < pf.count;
+    for (var i = 0; good4 && i < pf.path.length; i++) {
+      var pp = Buffer.from(pf.path[i], "hex");
+      if (sn === 0) { good4 = false; break; }
+      if ((fn & 1) === 1 || fn === sn) { h = node(pp, h); if ((fn & 1) === 0) while ((fn & 1) === 0 && fn !== 0) { fn >>= 1; sn >>= 1; } }
+      else h = node(h, pp);
+      fn >>= 1; sn >>= 1;
+    }
+    good4 = good4 && sn === 0 && h.toString("hex") === pf.root;
+  } catch (e) { good4 = false; }
+  line(good4, "the audit path takes the leaf (index " + pf.index + " of " + pf.count + ") to the root " + String(pf.root).slice(0, 16) + "...");
+  var rb = Buffer.from(String(pf.record_b64 || ""), "base64url"), rec = null;
+  try { rec = JSON.parse(rb.toString("latin1")); } catch (e) { rec = null; }
+  var rc4 = null; try { rc4 = canon(rec); } catch (e) { rc4 = null; }
+  line(rec !== null && rc4 === rb.toString("latin1") && /^[\x20-\x7e]+$/.test(rb.toString("latin1")), "the day record is canonical printable ASCII JSON");
+  line(rec !== null && rec.schema === "hs-gateway-pregate-day-v0" && rec.root === pf.root && rec.count === pf.count && rec.day === pf.day, "the day record names this root, this count and day " + pf.day);
+  var sg4 = false;
+  try { sg4 = !!pf.signature_b64 && rec.kid === doc4.kid && verify(null, rb, createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: doc4.public_key_b64url }, format: "jwk" }), Buffer.from(pf.signature_b64, "base64url")); } catch (e) { sg4 = false; }
+  line(sg4, "the day record is signed by the key of the key document (" + doc4.kid + ")");
+  console.log("  the day record's sha256 (the claim_sha256 of its ledger entry): " + sha(rb));
+  console.log("  its ledger entry: " + (pf.anchor && pf.anchor.anchored === true ? "n " + pf.anchor.entry + " (look it up and check its block)" : "not anchored yet"));
 }
 console.log("");
 console.log(fails === 0 ? "PASS" : "FAIL " + fails);

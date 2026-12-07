@@ -24,9 +24,10 @@
 //     body_sha256     sha256 of the answer's body bytes
 //
 // The public key: GET /.well-known/hs-gateway-pregate-key.json. A receipt shows what the gateway said to the holder of
-// that answer, when, and to which body; it does not show that the call was refused rightly, and the gateway keeps no
-// copy of it yet (a gateway-side log of receipts is the next step). Key: env.PREGATE_ED25519_JWK, an Ed25519 private key
-// as a JWK with d and x, put by the operator as a secret.
+// that answer, when, and to which body; it does not show that the call was refused rightly. The gateway keeps the leaf
+// hash of each receipt in its own log, closes each UTC day as an RFC 6962 tree, signs the day and anchors it on the
+// NENRIN ledger (src/pregate_log.js). Key: env.PREGATE_ED25519_JWK, an Ed25519 private key as a JWK with d and x, put by
+// the operator as a secret.
 //
 // Not merged or deployed before 2027-01-11 JST: the gateway that runs in production stays as it is until then. Built and
 // tested before then, merged and deployed after.

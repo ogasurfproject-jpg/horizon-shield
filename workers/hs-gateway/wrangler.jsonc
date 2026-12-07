@@ -28,13 +28,20 @@
   // クラス TicketLedgerDO は src/index.js で re-export 済み。
   "durable_objects": {
     "bindings": [
-      { "name": "TICKETS_DO", "class_name": "TicketLedgerDO" }
+      { "name": "TICKETS_DO", "class_name": "TicketLedgerDO" },
+      // 2026-12-08: the gateway's own copy of the receipts it gives before the gate (src/pregate_log.js)
+      { "name": "PREGATE_LOG", "class_name": "PregateLogDO" }
     ]
   },
   // SQLite backed DO は migration 必須。新規作成なので new_sqlite_classes。
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["TicketLedgerDO"] }
-  ]
+    { "tag": "v1", "new_sqlite_classes": ["TicketLedgerDO"] },
+    { "tag": "v2", "new_sqlite_classes": ["PregateLogDO"] }
+  ],
+
+  // 2026-12-08: 02:50 UTC (11:50 JST, outside the hours other jobs write to the ledger), close the ended days of the
+  // pregate log and anchor them on the ledger (src/index.js scheduled)
+  "triggers": { "crons": ["50 2 * * *"] }
 
   // --- チケットの販売(vars、secret ではない) ---
   //   TICKET_SALES : "open" のときだけ /billing/create が注文を作る。無ければ 409 sales_paused_pilot(2026-10-10 から実証期間中は販売停止、
@@ -44,5 +51,6 @@
   //   LEDGER_ADMIN_TOKEN    : hs-ledger /ledger/append 用。未投入なら台帳追記はスキップ(番人モード)。
   //   ADMIN_KEY             : /admin/prepaid の閲覧キー(前払式残高の運営確認用)。
   //   STRIPE_WEBHOOK_SECRET : /billing/webhook のチャージ入口。未投入なら 501 で無効(誤発火しない)。
+  //   PREGATE_ED25519_JWK   : 門の前の答えの受領証と、その日の記録に署名する鍵(src/pregate.js、DEPLOY_TOshi.md 6 節)。未投入なら署名なし。
   // すべて実行系。番人(Claude)は投入しない。
 }

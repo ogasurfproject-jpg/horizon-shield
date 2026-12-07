@@ -23,6 +23,7 @@ import { canAfford, spend, refund, grantTickets, prepaidStatus, getBalance, PRIC
 import { TicketLedgerDO } from "./ticket_do.js";
 import { sekiGuarded, sekiAsk, sekiHeaders, sekiRead, ledgerStoreId, contentMatch, SEKI_TICKETS, SEKI_BODY_MAX_BYTES, readBodyCapped, sekiReadOnly, SEKI_READ_STORES, inputR } from "./seki.js";
 import { pregateAnswer, pregateKeyDocument } from "./pregate.js";
+import { PregateLogDO, pregateLogAppend, pregateLogRoute, pregateCloseAndAnchor, PREGATE_LOG_COUNTED } from "./pregate_log.js";
 
 // チケットの販売(2026-10-10 TOshi): 実証期間中は売らない。必要な枚数は運営が /admin/grant で無償で付ける。
 // 売るのは env.TICKET_SALES が "open" のときだけ(wrangler.jsonc の vars。無ければ止まったまま)。
@@ -294,6 +295,11 @@ export default {
       if (path === "/.well-known/hs-gateway-pregate-key.json") {
         return new Response(JSON.stringify(await pregateKeyDocument(env)), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
       }
+      // 2026-12-08: the gateway's own copy of those receipts, a Merkle tree a day (src/pregate_log.js).
+      if (path.indexOf("/pregate/") === 0) {
+        var plr = await pregateLogRoute(env, path, CORS);
+        if (plr) return plr;
+      }
       // SEKI: what the door in front of /report admits under, and the records it published (src/seki.js).
       if (path === "/seki" || path.indexOf("/seki/record/") === 0) {
         var sr = await sekiRead(env, path);
@@ -466,7 +472,15 @@ export default {
     if (path === "/report" && env && env.PDFGEN_SVC) {
       var rstore = url.searchParams.get("store") || "";
       // 2026-12-08: every answer below that the gateway gives before the gate carries a receipt (src/pregate.js).
-      var pg = function (status, body, extra) { return pregateAnswer(env, status, body, Object.assign({ gateway: SERVER.version, cors: CORS, store: rstore, service: url.searchParams.get("service") || "report", request_text: null }, extra || {})); };
+      // 2026-12-08: and the gateway keeps a copy (src/pregate_log.js): the receipt's leaf hash, or for an answer to a call
+      // with no store or a bad store token only a count. The copy is written after the answer, and never holds it up.
+      var pg = async function (status, body, extra) {
+        var pres = await pregateAnswer(env, status, body, Object.assign({ gateway: SERVER.version, cors: CORS, store: rstore, service: url.searchParams.get("service") || "report", request_text: null }, extra || {}));
+        if (env && env.PREGATE_LOG && ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(pregateLogAppend(env, pres.headers.get("X-HS-Pregate-Receipt"), body && body.error, PREGATE_LOG_COUNTED.indexOf(body && body.error) >= 0));
+        }
+        return pres;
+      };
       if (!rstore) return pg(400, { ok: false, error: "store_required" });
       var rtok = url.searchParams.get("t") || request.headers.get("x-store-token") || "";
       if (!(await verifyStoreToken(env, rstore, rtok))) {
@@ -611,7 +625,13 @@ export default {
       return rpc(id, { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out });
     }
     return rpcErr(id, -32601, "Method not found: " + rpcMethod);
+  },
+
+  // 2026-12-08: once a day (wrangler.jsonc triggers), close the ended days of the pregate log, sign each day's record
+  // and append it to the NENRIN ledger (src/pregate_log.js). A day that could not be anchored is tried again next run.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(pregateCloseAndAnchor(env, SERVER.version, 7));
   }
 };
 
-export { TicketLedgerDO };
+export { TicketLedgerDO, PregateLogDO };
