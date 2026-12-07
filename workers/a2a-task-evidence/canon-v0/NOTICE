@@ -1,0 +1,11 @@
+a2a-task-evidence-canon-v0
+
+The inputs of vectors TE-00 to TE-03 are derived from evidenceBundle.taskEvidencePayload of
+examples/a2a-task-evidence/vectors/positive_vector.json in action-state-group/capsule-emit
+(https://github.com/action-state-group/capsule-emit), commit daff26e1776bec3919c90a32fe41c22d9a9b5f5d,
+licensed under the Apache License, Version 2.0. Its NOTICE reads:
+
+    capsule-emit
+    Copyright 2024-2026 Action State Group, Inc.
+
+TE-01 to TE-03 change one or two values of that payload, as vectors.json states for each.
