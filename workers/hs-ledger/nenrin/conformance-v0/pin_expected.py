@@ -24,7 +24,7 @@ def main():
         "schema": "nenrin-interop-expected-v0",
         "version": "0.1.0",
         "verifier": "nenrin-provenance-verify-v0 (sdk/nenrin_verify.mjs, npm: nenrin-verify; and the PyPI port)",
-        "note": "edge rules pinned from the 2026-10-12 triage (S1 to S12 in VERIFIER.md). Not part of the conformance condition at the top of VERIFIER.md; a check you can run.",
+        "note": "edge rules pinned from the 2026-10-12 triage (S1 to S12 in VERIFIER.md) and the 2026-12-07 blind run (s13_*: GAPS G1 to G16 and the unsigned open grant). Not part of the conformance condition at the top of VERIFIER.md; a check you can run.",
         "cases": {m["name"]: {"intent": m["intent"], "expect": js[m["name"]]} for m in meta},
     }
     with open(os.path.join(HERE, "pinned", "expected.json"), "w") as f:

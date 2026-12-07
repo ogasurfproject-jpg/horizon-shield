@@ -2,7 +2,7 @@
   "schema": "nenrin-interop-expected-v0",
   "version": "0.1.0",
   "verifier": "nenrin-provenance-verify-v0 (sdk/nenrin_verify.mjs, npm: nenrin-verify; and the PyPI port)",
-  "note": "edge rules pinned from the 2026-10-12 triage (S1 to S12 in VERIFIER.md). Not part of the conformance condition at the top of VERIFIER.md; a check you can run.",
+  "note": "edge rules pinned from the 2026-10-12 triage (S1 to S12 in VERIFIER.md) and the 2026-12-07 blind run (s13_*: GAPS G1 to G16 and the unsigned open grant). Not part of the conformance condition at the top of VERIFIER.md; a check you can run.",
   "cases": {
     "s00_base": {
       "intent": "the clean bundle every case below changes in one place",
@@ -332,6 +332,196 @@
         "findings": [
           "evidence_bound_unchecked",
           "witness_disagreement"
+        ]
+      }
+    },
+    "s13_g1_receipts_dup_malformed_binding": {
+      "intent": "G1: receipts holds the primary receipt again with only a malformed action_binding added; dedup compares whole records, so it stays and fails 2c (execution_invalid)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s13_g2a_consent_noncanonical": {
+      "intent": "G2a: a number the canonical form refuses only in a derived field (consent: 1.5) does not make the record uncheckable (section 2)",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s13_g3_task_id_all_empty": {
+      "intent": "G3: bundle and every record carry task_id \"\"; compared as strings they are equal, so task_id_missing without task_id_mismatch (step 0)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken",
+          "delegation_observation_invalid",
+          "execution_invalid",
+          "execution_signature_invalid",
+          "execution_unreconciled",
+          "task_id_missing"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s13_g4_intent_without_grant_bad_sig": {
+      "intent": "G4: an intent with no grant stops step 3 at preflight_without_grant; intent_sig is not checked",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "preflight_without_grant"
+        ],
+        "findings": [
+          "no_execution_records"
+        ]
+      }
+    },
+    "s13_g5_observations_only_malformed": {
+      "intent": "G5: observations [5]: R3 runs over objects only, so delegation_observation_invalid alone, with no_digest_link",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_digest_link"
+        ]
+      }
+    },
+    "s13_g6_not_after_false": {
+      "intent": "G6: not_after false is not a valid timestamp (invalid_timestamp), false means not presented only for bundle keys",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s13_g6_not_before_zero": {
+      "intent": "G6: not_before 0 is invalid_timestamp",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s13_g6_not_after_empty": {
+      "intent": "G6: not_after \"\" is invalid_timestamp",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s13_g7_provider_equal_objects_nosig": {
+      "intent": "G7: require_signatures false, grant and receipt provider_id are objects with the same members; identity comparison, so provider_not_authorized and execution_unreconciled",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid",
+          "execution_unreconciled"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s13_g9_bundle_not_object": {
+      "intent": "G9: a bundle that is a number is read as {}",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "task_id_missing"
+        ],
+        "findings": [
+          "no_delegation_observations",
+          "no_execution_records"
+        ]
+      }
+    },
+    "s13_g13_caller_did_fragment": {
+      "intent": "G13: a did:key with a fragment does not resolve, so caller_sig does not verify",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_signature_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s13_g15_bad_caller_sig_extra_receipt": {
+      "intent": "G15: caller_sig broken: 2c ignores the extra receipt, 2d still counts it (execution_equivocation with execution_signature_invalid)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_equivocation",
+          "execution_signature_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s13_g16_forged_witness_counts_in_r4": {
+      "intent": "G16: an observation that fails its signature still counts in R4 (witness_disagreement)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "witness_disagreement"
+        ]
+      }
+    },
+    "s13_open_grant_null_nosig": {
+      "intent": "2d: an open grant is refused (execution_unreconciled) also when require_signatures is false; reference fixed 2026-12-07, it was accepted",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_unreconciled"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "open_grant"
+        ]
+      }
+    },
+    "s13_open_grant_absent_nosig": {
+      "intent": "2d: the same with provider_id absent",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_unreconciled"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "open_grant"
         ]
       }
     }

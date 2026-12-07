@@ -192,6 +192,17 @@ repository's main branch) and the relying party's `key_url`. The output carries 
 holds shows that each handoff left a record that names the one before it; it does not show that any judgment in it was
 right. The JavaScript twin comes next.
 
+## 0.11.1
+
+- Verifier change (verifier_version 0.1.8, with npm 0.10.1 and Go v0.6.1): with `require_signatures` false, step 2d
+  still needs a named provider. A grant whose provider_id is null or absent is refused with execution_unreconciled,
+  and only receipts whose provider_id equals the grant's reconcile; before, an unsigned bundle with an open grant and
+  one receipt was accepted (fail-open). With signatures required nothing changes. The frozen parity bundle
+  `open_grant_unsigned_mode` pinned the old reading and is now refused, so the 31 parity bundles give 10 accepted and
+  21 refused (11 and 20 before).
+- The vendored conformance-v0/pinned holds 45 bundles (30 before): 15 `s13_*` from the blind run of 2026-12-07, for
+  the readings VERIFIER.md now settles and the unsigned open grant. `nenrin-tsunagi` scores a verifier on all 45.
+
 ## 0.11.0
 
 - `tasuki <record_sha256>`: walks one paid call link by link, from its SEKI admission record to the Bitcoin anchor

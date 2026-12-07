@@ -1,0 +1,79 @@
+{
+  "task_id": "task_interop_pass",
+  "observations": [
+    {
+      "task_id": "task_interop_pass",
+      "hop": {
+        "seq": 0,
+        "from": "did:key:z6MkiQ2uKytFUn4r7mdkRKvJNdupbVSesbbrAMaVAHUDfuFB",
+        "to": "did:key:z6MkjRNFnSp6JCBqoo996NzjdVEWApSAE3br7zkMkvt1FhqZ"
+      },
+      "prev_evidence_id": null,
+      "conduct": {
+        "verdict": "pass",
+        "detail_ref": "nenrin-exec://046cf1a6cd1ca1f647417c14ef72d880405253f821e39a57e742a56af9cf947c"
+      },
+      "witness_id": "did:key:z6Mkfd5MviJ6oKWc4HBwPomjXycYPVKn6mjP1FrabTyzaER7",
+      "observed_at": "2026-09-19T00:30:00Z",
+      "evidence_id": "85a378d42f15a9c80fb862aabfc969462fe2911bc0718b7b15c163b1035cd356"
+    },
+    {
+      "task_id": "task_interop_pass",
+      "hop": {
+        "seq": 1,
+        "from": "did:key:z6MkjRNFnSp6JCBqoo996NzjdVEWApSAE3br7zkMkvt1FhqZ",
+        "to": "did:key:z6MkwVc6ShZN9Wnn4xYVV21VGMpNJxrYoaA1Rbw3BqDyV4bJ"
+      },
+      "prev_evidence_id": "85a378d42f15a9c80fb862aabfc969462fe2911bc0718b7b15c163b1035cd356",
+      "conduct": {
+        "verdict": "pass",
+        "detail_ref": null
+      },
+      "witness_id": "did:key:z6Mkm8XWShfitruFF7A9JBytdSrq1a7VeVcj859S7QHp6SzU",
+      "observed_at": "2026-09-19T00:30:00Z",
+      "evidence_id": "939b7493f79493cd9a87521c8ffc9b759f434bca337b48cfda6050e91522dd54"
+    }
+  ],
+  "grant": {
+    "schema": "task-execution-bind-v0/grant",
+    "task_id": "task_interop_pass",
+    "action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "sha_args_ok"
+    },
+    "caller_id": "did:key:z6MkiQ2uKytFUn4r7mdkRKvJNdupbVSesbbrAMaVAHUDfuFB",
+    "provider_id": {
+      "id": "x"
+    },
+    "nonce": "n1",
+    "not_before": "2026-09-19T00:00:00Z",
+    "not_after": "2026-09-19T01:00:00Z",
+    "grant_ref": "3f4d4497b891147aba78c9984f4d7a3204b6405bd4a23f6a13115c813fba9c14"
+  },
+  "receipt": {
+    "schema": "task-execution-bind-v0/receipt",
+    "task_id": "task_interop_pass",
+    "grant_ref": "3f4d4497b891147aba78c9984f4d7a3204b6405bd4a23f6a13115c813fba9c14",
+    "executed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "sha_args_ok"
+    },
+    "outcome": {
+      "status": "completed",
+      "result_sha256": "sha_res_1",
+      "evidence": {
+        "kind": "ledger_record",
+        "ref": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "system": "ledger.horizonshield.dev"
+      }
+    },
+    "provider_id": {
+      "id": "x"
+    },
+    "executed_at": "2026-09-19T00:30:00Z",
+    "receipt_id": "046cf1a6cd1ca1f647417c14ef72d880405253f821e39a57e742a56af9cf947c"
+  },
+  "require_signatures": false
+}

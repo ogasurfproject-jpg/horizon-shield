@@ -72,6 +72,25 @@ account, no token, no trust in HS. A mismatch exits 2 and prints the two trees t
 attestation (who built it, from which commit) and this script (what that commit builds, on your
 machine), the chain source to package is closed at both ends by the reader, not by the operator.
 
+## 0.10.1 (2026-12-07): without signatures, step 2d still needs a named provider (verifier_version 0.1.8)
+
+With `require_signatures: false`, the reference accepted a bundle whose grant names no provider (provider_id null or
+absent) when one receipt answered its grant_ref: reconciliation did not ask for a provider when signatures were off.
+VERIFIER.md step 2d asks for one either way: an open grant is refused with execution_unreconciled, and only receipts
+whose provider_id equals grant.provider_id reconcile. The reference now does that without signatures too. A receipt
+from another provider was already refused by the provider check of step 2a; it no longer counts in reconciliation
+either, so such a bundle now also carries execution_unreconciled. With signatures required (the default, and every
+interop corpus) nothing changes. Found by a blind run on 2026-12-07: a verifier written from VERIFIER.md alone. The
+Python and Go ports follow (PyPI 0.11.1, Go v0.6.1).
+
+Of the frozen bundles in this repository one verdict changes: `open_grant_unsigned_mode`, one of the 31 parity bundles
+of the Python package, pinned the old reading and is now refused. The board's corpora give the same signatures as before.
+
+`npx nenrin-tsunagi` carries conformance-v0/pinned with 45 cases (30 before): 15 bundles `s13_*` from the same blind
+run, for the readings VERIFIER.md now settles (its notes G1 to G16) and the unsigned open grant. The reference, the
+Python port and the Go port each give 45 of 45. 0.10.0 gives 42: it accepts the two unsigned open grants, and on
+the third (a provider that differs) it leaves out execution_unreconciled.
+
 ## 0.10.0: `furui-day --runner 2` reads the second runner's day
 
 - `furui-day` takes `--runner 1|2` (1 when left out). Runner 2 is FURUI's second content check runner: its day tree is

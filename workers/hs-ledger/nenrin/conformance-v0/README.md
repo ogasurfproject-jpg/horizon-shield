@@ -7,10 +7,14 @@ blind reimplementations (one from the specs as they stood, one from provenance-v
 - gen_edge_bundles.mjs (the adversary): builds freshly signed bundles that reach the deep rules of VERIFIER.md:
   timestamp grammar and window edges, null versus absent, evidence shapes, action_binding, R3/R4 edges, linkage forms,
   preflight. Every bundle is validly signed, so a disagreement on it is a disagreement about rules, never a broken hash.
-- pinned/ (30 bundles, 2026-10-12): the rules the blind triage of 2026-10-12 found unwritten (S1 to S12), now
+- pinned/ (45 bundles): the rules the blind triage of 2026-10-12 found unwritten (S1 to S12, 30 bundles), now
   written into VERIFIER.md and frozen here, one validly signed bundle per rule, with pinned/expected.json holding the
   verdict signature the npm and PyPI references both give. make_pinned.mjs built them (fresh keys, so the committed
   bytes are the frozen ones); pin_expected.py writes expected.json and refuses to when the two references disagree.
+  The 15 `s13_*` bundles (2026-12-07) are the readings a blind run of that day found the text left open (GAPS G1 to
+  G16) and the unsigned open grant, frozen as that run's probes wrote them; some are malformed on purpose (a bundle that is a
+  number, a timestamp bound of false). The JS reference, the PyPI port and the Go port give all 45 signatures from
+  verifier_version 0.1.8.
   Not part of the conformance condition at the top of VERIFIER.md: a check you can run, and a place to send us
   a disagreement.
 - differential.py (the judge): runs the frozen corpora, the pinned bundles and the generated bundles through the published JS verifier,

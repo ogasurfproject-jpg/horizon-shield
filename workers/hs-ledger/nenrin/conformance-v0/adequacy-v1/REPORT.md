@@ -56,6 +56,20 @@ The JavaScript reference, the Go port and the PyPI port each reproduce 9 of 9 of
 
 What this does not change: the faults are still the 13 the corpus side declared, a second kill shows that two fixtures move under the substitution and not that a verifier is correct, and the TRACE corpora are still outside this measurement.
 
+## 2026-12-07: conformance-v0/pinned grows to 45 bundles
+
+A blind run on 2026-12-07, a verifier written from VERIFIER.md alone, found readings the text left open (its notes G1
+to G16) and one fail-open: with `require_signatures` false, a grant that names no provider was accepted when one
+receipt answered it. VERIFIER.md now settles those readings, the fail-open is closed in verifier_version 0.1.8, and 15
+bundles `s13_*` freeze them in conformance-v0/pinned (45 bundles, 30 before). Measured again with the set `board`
+(133 fixtures, 118 before): 13 of 13 killed, none survived or silent, both controls hold, and the unmutated port
+reproduces all 133 signatures. Two faults gain killers from the new bundles: F1 (grant signature check removed) gains
+s13_g13_caller_did_fragment and s13_g15_bad_caller_sig_extra_receipt (6 in all), and F10 (executor authorization
+removed) gains s13_g7_provider_equal_objects_nosig (3 in all). Every other fault keeps the killers above.
+
+The reports saved in `board/`, `with-pinned/` and `with-second-kill/` are those of 2026-12-06, with the 30 pinned
+bundles. The sets `board` and `board-before-second-kill` read the corpus as it is now, so a rerun counts 133 and 124.
+
 ## Rerun
 
     python3 -I run_adequacy_v1.py --set board --out with-second-kill --no-tool --expect expect.json

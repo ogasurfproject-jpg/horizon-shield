@@ -1,0 +1,103 @@
+{
+  "task_id": "task_diff",
+  "observations": [
+    {
+      "task_id": "task_diff",
+      "hop": {
+        "seq": 0,
+        "from": "did:key:z6MkpqLs5krbi62pBCYW3vXArNj3YXyyfUTSevKYmLQJwebD",
+        "to": "did:key:z6Mkose1ntrfyb9SVCoUv3ovQZbajmBNmZWuGhzRu9Q1SZae"
+      },
+      "prev_evidence_id": null,
+      "conduct": {
+        "verdict": "pass",
+        "detail_ref": "nenrin-exec://32a31f9a744d19953119d7244f5e7b592753dd835e1ea3e02a553b9906564e1c"
+      },
+      "witness_id": "did:key:z6Mkj9H6YAhoQKJwjUKKrkQ5yJAxhxvNgMyVmRoDsTtsqqK7",
+      "observed_at": "2026-10-04T00:30:00Z",
+      "evidence_id": "9b93674a1670ccb83ad2d92a1bd0db2cfa49911fce6ae302209f517cb8c9faff",
+      "witness_sig": "OmfV+WViWqBTsKa1hlkySAjHxI8uBq/1zFMkds8ys1YqYSNmTBLo5+pJrbAyBXC1FXrnul7VCq3CiYeHj3RPCg==",
+      "edge_sig": "NsuUZKRr08qUCgbrO4FZUI5kROTQpagr3Yxb8e8wZ8ZjoFo/fKNsr8DqtjXGbMcMeABVKnLM0Ek0MI9p6LM0Bw=="
+    },
+    {
+      "task_id": "task_diff",
+      "hop": {
+        "seq": 1,
+        "from": "did:key:z6Mkose1ntrfyb9SVCoUv3ovQZbajmBNmZWuGhzRu9Q1SZae",
+        "to": "did:key:z6MkmPSzQhtYPs9tez3iUo4RjyGTjV1ucVYGfPmc9ajcPG9u"
+      },
+      "prev_evidence_id": "9b93674a1670ccb83ad2d92a1bd0db2cfa49911fce6ae302209f517cb8c9faff",
+      "conduct": {
+        "verdict": "pass",
+        "detail_ref": null
+      },
+      "witness_id": "did:key:z6MkpCm4qEreWiMZ2NpjMYqmbaaGCVjxK5TSvVKdscQXrUtZ",
+      "observed_at": "2026-10-04T00:30:00Z",
+      "evidence_id": "587902ea162216f1a2691d41a57c80bbc44de396aef37c8ab5afb2be2fced686",
+      "witness_sig": "EEggAtQEt+E0GbOXG6iMxgRN8aza1PwtKnE9RTAU7P3RrEMwk2uQ8QMwQsYInw20mC3xYw11e4YFnqCgwf+YDA==",
+      "edge_sig": "O3VXo/oaJhNvGe69QhbXj1XGAAqga7OXV5Osu0LNIZTW6eqFrxchNzea59BuZncawX1JsoSsiKZYa++OFhCNAg=="
+    }
+  ],
+  "grant": {
+    "schema": "task-execution-bind-v0/grant",
+    "task_id": "task_diff",
+    "action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "caller_id": "did:key:z6MkpqLs5krbi62pBCYW3vXArNj3YXyyfUTSevKYmLQJwebD",
+    "provider_id": "did:key:z6Mkose1ntrfyb9SVCoUv3ovQZbajmBNmZWuGhzRu9Q1SZae",
+    "nonce": "n",
+    "not_before": "2026-10-04T00:00:00Z",
+    "not_after": "2026-10-04T01:00:00Z",
+    "grant_ref": "ebff62026a7cb3f0ff56a717f2bcad7173ac89beadcebeaf6a5fcd77d3ff7924",
+    "caller_sig": "A9c0UuiodimvmIbwQmPvtue6f62vvJK8bnA6abdYcu5nWesedTAY5toNdem9kB7cMbjFCFF4xcMIVEdpmwUmDw=="
+  },
+  "receipt": {
+    "schema": "task-execution-bind-v0/receipt",
+    "task_id": "task_diff",
+    "grant_ref": "ebff62026a7cb3f0ff56a717f2bcad7173ac89beadcebeaf6a5fcd77d3ff7924",
+    "executed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "outcome": {
+      "status": "completed",
+      "result_sha256": "r",
+      "evidence": {
+        "kind": "ledger_record",
+        "ref": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "system": "s"
+      }
+    },
+    "provider_id": "did:key:z6Mkose1ntrfyb9SVCoUv3ovQZbajmBNmZWuGhzRu9Q1SZae",
+    "executed_at": "2026-10-04T00:30:00Z",
+    "receipt_id": "32a31f9a744d19953119d7244f5e7b592753dd835e1ea3e02a553b9906564e1c",
+    "provider_sig": "8+CDdhqdQN+LyXZ6aMFIQFs3O43bxKYq3GVYZ02hnneRLFSNnG7qVLm22WkWz25CiPd8Qq/l924dFTqMet7PBA=="
+  },
+  "receipts": [
+    {
+      "schema": "task-execution-bind-v0/receipt",
+      "task_id": "task_diff",
+      "grant_ref": "ebff62026a7cb3f0ff56a717f2bcad7173ac89beadcebeaf6a5fcd77d3ff7924",
+      "executed_action": {
+        "tool": "other"
+      },
+      "outcome": {
+        "status": "completed",
+        "result_sha256": "r",
+        "evidence": {
+          "kind": "ledger_record",
+          "ref": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "system": "s"
+        }
+      },
+      "provider_id": "did:key:z6Mkose1ntrfyb9SVCoUv3ovQZbajmBNmZWuGhzRu9Q1SZae",
+      "executed_at": "2026-10-04T00:30:00Z",
+      "receipt_id": "7f7f8428e3e0b1a5e52ea3cda6a945be148508471934b455391673495532f628",
+      "provider_sig": "UYW056a/qaVoAmanNYsexDCnx9AMX6qmv3o5ysAy5TdiX4w0zhzlzsq4DXjMFXaf10kZHhksDu9NKWW0nC8BBA=="
+    }
+  ]
+}

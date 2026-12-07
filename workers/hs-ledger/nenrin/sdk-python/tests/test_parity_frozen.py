@@ -30,7 +30,9 @@ def test_corpus_is_whole():
     assert len(BUNDLES) == len(JS) == 31
     verdicts = [JS[n]["verdict"] for n in NAMES]
     # 0.4.1: date_rollover_feb29 and hour_24_and_long_fraction pinned the old lenient date reading; now refused
-    assert verdicts.count("accepted") == 11 and verdicts.count("refused") == 20
+    # 2026-12-07: open_grant_unsigned_mode pinned the old fail-open reading (an open grant reconciled when
+    # require_signatures was false); VERIFIER.md step 2d refuses it, so it is now refused
+    assert verdicts.count("accepted") == 10 and verdicts.count("refused") == 21
 
 
 @pytest.mark.parametrize("name", NAMES)

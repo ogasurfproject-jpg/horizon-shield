@@ -33,7 +33,10 @@ def main():
         import nenrin_verify as m
 
         def verify(b):
-            b = dict(b); b["resolve"] = m.did_key_resolver
+            # A bundle that is not an object (conformance-v0/pinned s13_g9_bundle_not_object) goes to the verifier as it is,
+            # and only an object gets the resolver; the JavaScript adapter's Object.assign gives the same verdict signature.
+            if isinstance(b, dict):
+                b = dict(b); b["resolve"] = m.did_key_resolver
             return m.verify_provenance(b)
     else:
         verify = importlib.import_module(mod).verify

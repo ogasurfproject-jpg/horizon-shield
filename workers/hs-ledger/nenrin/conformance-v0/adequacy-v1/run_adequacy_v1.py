@@ -2,12 +2,14 @@
 """adequacy-v1: the mutation adequacy measurement of adequacy-v0, run unchanged (../adequacy-v0/run_adequacy.py, the same
 13 declared faults and two controls of its mutations.json, the same Python port), on three sets of frozen corpora:
 
-  board                     the eight NENRIN provenance corpora the TSUNAGI board runs every night (118 fixtures):
+  board                     the eight NENRIN provenance corpora the TSUNAGI board runs every night (133 fixtures;
+                            118 until 2026-12-07, when conformance-v0/pinned grew from 30 bundles to 45):
                             the seven below and interop-v0.4/second-kill, which joined the board on 2026-12-06 so
                             that no declared fault is killed by one fixture only
-  board-before-second-kill  the seven (109 fixtures): the six the board ran on 2026-12-06 and conformance-v0/pinned,
-                            which joined that day because only its three s03 fixtures kill F9; six faults (F3, F4b,
-                            F6a, F6c, F7, F10) are killed by one fixture each
+  board-before-second-kill  the seven (124 fixtures; 109 with the 30 pinned bundles of 2026-12-06): the six the board
+                            ran on 2026-12-06 and conformance-v0/pinned, which joined that day because only its three
+                            s03 fixtures kill F9; on 2026-12-06 six faults (F3, F4b, F6a, F6c, F7, F10) were killed by
+                            one fixture each
   board-before-pinned       the six corpora alone (79 fixtures), the board set as measured on 2026-12-06
 
 Only the list of corpora differs from adequacy-v0; run_adequacy.py is loaded by path and not edited.
