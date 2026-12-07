@@ -330,6 +330,16 @@
       "settlement_sha256": "ff7be123bf8908131420ccd087ade21efa4ab5c46565a08f8b26ab86f827d0a0",
       "status": "final",
       "verdict": "within_grant"
+    },
+    "2026-12-07": {
+      "admission_sha256": "200486f209380d9e4bb72c7b44a2b485477856950618ba66ec09383ca196085e",
+      "execution_sha256": "44f8b74228e62f53e5e86c396edd94f091e0967d26f2446b5260c82bd3498142",
+      "record_sha256": "27ec8b01e18982bb0029d78a8b6490ad35e0b5562cf0495692a8aef396c68384",
+      "settle": null,
+      "settled": false,
+      "settlement_sha256": null,
+      "status": null,
+      "verdict": null
     }
   },
   "first_day": "2026-11-03",
