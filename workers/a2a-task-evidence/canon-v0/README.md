@@ -67,6 +67,10 @@ and prints the forms every answer is consistent with.
   from and at the head of its default branch: `canonical_json_digest` must give the `reference` output on every
   vector, and `verify_evidence_bundle`, on a bundle presenting each output's digest as the `evidenceId`, must report
   `contentBinding` PASS for that output and FAIL for every other.
+- Brennan Zambo (zambodotdev), the author of AER-1, recomputed all nine cases from the draft text with a serializer
+  written from the draft rather than from this set's code: every output of the seven serialized vectors, each with
+  exactly the forms listed for it, the AER-1 form on `codepoint-ascii-integer` in all seven, and CB-01 and CB-02 as
+  `expect` says ([his comment in the issue](https://github.com/a2aproject/A2A/issues/2576#issuecomment-7480814179)).
 - Every night the TSUNAGI board (`tools/tsunagi`) runs the reference implementation at the head of its default branch
   on the corpus `a2a-task-evidence-canon-v0/reference`, beside this project's own row on both corpora. The two corpora,
   `tools/tsunagi/expected/a2a-task-evidence-canon-v0-{reference,rfc8785}.json`, are written by `gen_vectors.py` from
