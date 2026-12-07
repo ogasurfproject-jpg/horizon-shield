@@ -72,10 +72,12 @@ and prints the forms every answer is consistent with.
   exactly the forms listed for it, the AER-1 form on `codepoint-ascii-integer` in all seven, and CB-01 and CB-02 as
   `expect` says ([his comment in the issue](https://github.com/a2aproject/A2A/issues/2576#issuecomment-7480814179)).
 - Every night the TSUNAGI board (`tools/tsunagi`) runs the reference implementation at the head of its default branch
-  on the corpus `a2a-task-evidence-canon-v0/reference`, beside this project's own row on both corpora. The two corpora,
-  `tools/tsunagi/expected/a2a-task-evidence-canon-v0-{reference,rfc8785}.json`, are written by `gen_vectors.py` from
-  `vectors.json` and pinned in `run_board.py`. Another binding can be scored on the corpus of its own rule the same way,
-  as a row on the board or with `tools/tsunagi/ci_run.py` in its own CI.
+  on the corpus `a2a-task-evidence-canon-v0/reference`, and the serializers of AER-1's two conformance runners
+  (zambodotdev/aer-1, `conformance.py` and `conformance.js`), also at the head of their branch, on
+  `a2a-task-evidence-canon-v0/codepoint-ascii-integer`, beside this project's own row on all three corpora. The
+  corpora, `tools/tsunagi/expected/a2a-task-evidence-canon-v0-{reference,rfc8785,codepoint-ascii-integer}.json`, are
+  written by `gen_vectors.py` from `vectors.json` and pinned in `run_board.py`. Another binding can be scored on the
+  corpus of its own rule the same way, as a row on the board or with `tools/tsunagi/ci_run.py` in its own CI.
 
 ## Source and license
 

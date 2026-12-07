@@ -2198,8 +2198,8 @@
       "author": "ogasurfproject-jpg",
       "repo": null,
       "language": "Python",
-      "note": "This project's serializations of a2a-task-evidence-canon-v0 (workers/a2a-task-evidence/canon-v0/canon.py, Python standard library only), run through adapters/te_canon_batch.py on the corpus of each rule it names: reference (ascii-lower, python-repr, code-point) and rfc8785 (utf8, ecmascript, utf16). The corpora are built from the same module's vectors.json, so this row checks the adapter and the pinned files, not an independent implementation; the independent ones are the reference implementation's row here and, in the workflow a2a-task-evidence-canon.yml, two RFC 8785 libraries written elsewhere.",
-      "written_from": "the reference implementation's canonical_json_digest (capsule-emit daff26e1, examples/a2a-task-evidence/evidence_extension.py) and RFC 8785 sections 3.2.2 and 3.2.3",
+      "note": "This project's serializations of a2a-task-evidence-canon-v0 (workers/a2a-task-evidence/canon-v0/canon.py, Python standard library only), run through adapters/te_canon_batch.py on the corpus of each rule it names: reference (ascii-lower, python-repr, code-point), rfc8785 (utf8, ecmascript, utf16) and codepoint-ascii-integer (ascii-lower, ecmascript, code-point). The corpora are built from the same module's vectors.json, so this row checks the adapter and the pinned files, not an independent implementation; the independent ones are the reference implementation's row here, the two rows of AER-1's conformance runners on codepoint-ascii-integer and, in the workflow a2a-task-evidence-canon.yml, two RFC 8785 libraries written elsewhere.",
+      "written_from": "the reference implementation's canonical_json_digest (capsule-emit daff26e1, examples/a2a-task-evidence/evidence_extension.py) and RFC 8785 sections 3.2.2 and 3.2.3; for codepoint-ascii-integer, the rule as the author of AER-1 described it (draft-zambo-aer1-26 Section 7.1)",
       "runs": [
         {
           "corpus": "a2a-task-evidence-canon-v0/reference",
@@ -2223,6 +2223,20 @@
             "-I",
             "te_canon_batch.py",
             "rfc8785",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 7
+        },
+        {
+          "corpus": "a2a-task-evidence-canon-v0/codepoint-ascii-integer",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "te_canon_batch.py",
+            "codepoint-ascii-integer",
             "@in",
             "@out"
           ],
@@ -2256,6 +2270,56 @@
             "-B",
             "@board/adapters/capsule_emit_te_batch.py",
             "examples/a2a-task-evidence",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 7
+        }
+      ]
+    },
+    {
+      "id": "zambodotdev-aer-1-python",
+      "ours": false,
+      "author": "zambodotdev",
+      "repo": "https://github.com/zambodotdev/aer-1.git",
+      "language": "Python",
+      "license": "MIT",
+      "note": "The serializer of AER-1's Python conformance runner (conformance.py, by Brennan Zambo, the author of draft-zambo-aer1) at the head of the default branch, on a2a-task-evidence-canon-v0/codepoint-ascii-integer: the corpus of the rule it implements (Section 7.1: member names by code point, no whitespace, ensure_ascii escaping, an integral number written as an integer), so a red cell here means the runner changed its rule or broke it on these inputs. The runner is standard library only and nothing is installed. The board's adapter (adapters/aer1_canon_batch.py) loads it as a module, which defines its functions and runs no corpus, and calls its _canonical_json_bytes on each input parsed with json.loads; the bytes are the answer. If the runner no longer defines that function, the cell says the adapter needs updating (exit 3), not that the bytes are wrong. A green cell says this code, at this commit, gives these bytes; it does not say which rule the A2A Task Evidence profile will pick. On the board with its author's agreement (2026-12-07).",
+      "runs": [
+        {
+          "corpus": "a2a-task-evidence-canon-v0/codepoint-ascii-integer",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/aer1_canon_batch.py",
+            "conformance.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_canonical_referee",
+          "total": 7
+        }
+      ]
+    },
+    {
+      "id": "zambodotdev-aer-1-js",
+      "ours": false,
+      "author": "zambodotdev",
+      "repo": "https://github.com/zambodotdev/aer-1.git",
+      "language": "JavaScript",
+      "license": "MIT",
+      "note": "The serializer of AER-1's JavaScript conformance runner (conformance.js, the same author) at the head of the default branch, on a2a-task-evidence-canon-v0/codepoint-ascii-integer, beside the Python runner. conformance.js is a script that exports nothing and whose last statement runs its corpus; the board's adapter (adapters/aer1_canon_batch.mjs) reads it, requires that statement to be the last, leaves it out, evaluates the rest in a fresh context with the runner's own require (which defines its functions and runs nothing), and calls its canonicalJson on each input parsed with JSON.parse; the UTF-8 bytes of the string it returns are the answer. If the last statement or the function's name changes, the cell says the adapter needs updating (exit 3), not that the bytes are wrong. On the board with its author's agreement (2026-12-07).",
+      "runs": [
+        {
+          "corpus": "a2a-task-evidence-canon-v0/codepoint-ascii-integer",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/aer1_canon_batch.mjs",
+            "conformance.js",
             "@in",
             "@out"
           ],
@@ -2614,6 +2678,20 @@
       "b": "action-state-group-capsule-emit-task-evidence",
       "scored_by": "board",
       "what": "this project's serialization of the reference rule against the reference implementation's own canonical_json_digest, case by case"
+    },
+    {
+      "corpus": "a2a-task-evidence-canon-v0/codepoint-ascii-integer",
+      "a": "hs-a2a-task-evidence-canon",
+      "b": "zambodotdev-aer-1-python",
+      "scored_by": "board",
+      "what": "this project's serialization of the codepoint-ascii-integer rule against the serializer of AER-1's Python conformance runner, case by case"
+    },
+    {
+      "corpus": "a2a-task-evidence-canon-v0/codepoint-ascii-integer",
+      "a": "zambodotdev-aer-1-python",
+      "b": "zambodotdev-aer-1-js",
+      "scored_by": "board",
+      "what": "the serializers of AER-1's Python and JavaScript conformance runners against each other, case by case"
     }
   ],
   "differential": {

@@ -2,7 +2,8 @@
 """TSUNAGI batch adapter for this project's serializations of a2a-task-evidence-canon-v0
 (workers/a2a-task-evidence/canon-v0/canon.py), on the corpus of one named rule.
 
-    cd tools/tsunagi/adapters && python3 -I te_canon_batch.py <rule> <in.json> <out.json>     (rule: reference or rfc8785)
+    cd tools/tsunagi/adapters && python3 -I te_canon_batch.py <rule> <in.json> <out.json>
+        (rule: reference, rfc8785 or codepoint-ascii-integer)
 
 For each case of the batch the board writes, [{"name": "<case>", "input": "<a JSON text>"}, ...], it parses the input
 and serializes it under the rule's form, and writes {"<case>": {"canonical_hex": "<lower case hex>"}}. An input the
@@ -18,7 +19,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULE = os.path.join(HERE, "..", "..", "..", "workers", "a2a-task-evidence", "canon-v0", "canon.py")
-FORMS = {"reference": ("ascii-lower", "python-repr", "code-point"), "rfc8785": ("utf8", "ecmascript", "utf16")}
+FORMS = {"reference": ("ascii-lower", "python-repr", "code-point"), "rfc8785": ("utf8", "ecmascript", "utf16"),
+         "codepoint-ascii-integer": ("ascii-lower", "ecmascript", "code-point")}
 
 
 def main():
