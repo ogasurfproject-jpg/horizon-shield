@@ -1,8 +1,8 @@
 {
  "cells": {
   "a2aproject-a2a-dotnet | a2a-card-sign-v01/s0-control": {
-   "commit": "6924342d2456",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "e30205938cf5",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -10,13 +10,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "6924342d"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e3020593"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "a2aproject-a2a-dotnet | a2a-card-sign-v01/s0-control | board": {
-   "commit": "6924342d2456",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "e30205938cf5",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -24,13 +29,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "6924342d"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e3020593"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "a2aproject-a2a-dotnet | a2a-card-sign-v01/s3-unknown-fields | board": {
-   "commit": "6924342d2456",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "e30205938cf5",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -38,13 +48,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "6924342d"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e3020593"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "a2aproject-a2a-go | a2a-card-sign-v01/s0-control | board": {
-   "commit": "4c0228a2a942",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "1f826801fc88",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -52,13 +67,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "4c0228a2"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "1f826801"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "a2aproject-a2a-go | a2a-card-sign-v01/s3-unknown-fields | board": {
-   "commit": "4c0228a2a942",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "1f826801fc88",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -66,9 +86,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "4c0228a2"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "1f826801"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "a2aproject-a2a-js | a2a-card-sign-v01/s0-control | board": {
    "commit": "8efced5d0ebe",
@@ -80,9 +105,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "8efced5d"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "8efced5d"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "a2aproject-a2a-python | a2a-card-sign-v01/s0-control": {
    "commit": "3cf42e41727d",
@@ -90,11 +120,6 @@
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "494a8ece"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -389,9 +414,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "3cf42e41"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "3cf42e41"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "a2aproject-a2a-python | a2a-card-sign-v01/s0-control | board": {
    "commit": "3cf42e41727d",
@@ -403,9 +433,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "3cf42e41"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "3cf42e41"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "a2aproject-a2a-python | a2a-card-sign-v01/s3-unknown-fields | board": {
    "commit": "3cf42e41727d",
@@ -417,6 +452,25 @@
      "2026-12-06T18:58:39Z",
      true,
      "3cf42e41"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "3cf42e41"
+    ]
+   ],
+   "streak": 2
+  },
+  "action-state-group-capsule-emit-task-evidence | a2a-task-evidence-canon-v0/reference | board": {
+   "commit": "c54fbb1fb344",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-12-07T18:59:49Z",
+   "first_seen": "2026-12-07T18:59:49Z",
+   "runs": [
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c54fbb1f"
     ]
    ],
    "streak": 1
@@ -716,9 +770,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "495aab80"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "495aab80"
     ]
    ],
-   "streak": 58
+   "streak": 59
   },
   "babyblueviper1-approval-v2 | musubi-approval-v2": {
    "commit": "26fef35e416e",
@@ -727,11 +786,6 @@
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "44e72e1d"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "a2949a73"
@@ -1025,9 +1079,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "26fef35e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "26fef35e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "babyblueviper1-approval-v2 | musubi-approval-v2 | board": {
    "commit": "26fef35e416e",
@@ -1036,11 +1095,6 @@
    "first_seen": "2026-10-09T02:07:22Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "44e72e1d"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "a2949a73"
@@ -1334,13 +1388,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "26fef35e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "26fef35e"
     ]
    ],
-   "streak": 65
+   "streak": 66
   },
   "babyblueviper1-invinoveritas-check-payment | check-payment-v1 | board": {
-   "commit": "a8a056af20bb",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "9c566823510b",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -1348,9 +1407,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "a8a056af"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "9c566823"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "babyblueviper1-invinoveritas-check-payment-d860b8d | check-payment-v0 | board": {
    "commit": "d860b8dc0e53",
@@ -1362,13 +1426,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "d860b8dc"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "d860b8dc"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "babyblueviper1-invinoveritas-receipt-check | x402-delivered-resource-v0 | board": {
-   "commit": "a8a056af20bb",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "9c566823510b",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-05T14:05:52Z",
    "first_seen": "2026-12-05T14:05:52Z",
    "runs": [
@@ -1391,13 +1460,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "a8a056af"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "9c566823"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "babyblueviper1-invinoveritas-receipt-check | x402-delivered-resource-v1 | board": {
-   "commit": "a8a056af20bb",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "9c566823510b",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-05T14:05:52Z",
    "first_seen": "2026-12-05T14:05:52Z",
    "runs": [
@@ -1420,9 +1494,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "a8a056af"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "9c566823"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "babyblueviper1-nenrin-cleanroom | nenrin-interop-v0 | board": {
    "commit": "26fef35e416e",
@@ -1431,11 +1510,6 @@
    "first_seen": "2026-10-09T02:07:22Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "44e72e1d"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "a2949a73"
@@ -1729,9 +1803,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "26fef35e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "26fef35e"
     ]
    ],
-   "streak": 65
+   "streak": 66
   },
   "babyblueviper1-nenrin-cleanroom | nenrin-interop-v0.1 | board": {
    "commit": "26fef35e416e",
@@ -1740,11 +1819,6 @@
    "first_seen": "2026-10-09T02:07:22Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "44e72e1d"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "a2949a73"
@@ -2038,9 +2112,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "26fef35e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "26fef35e"
     ]
    ],
-   "streak": 65
+   "streak": 66
   },
   "babyblueviper1-nenrin-cleanroom | nenrin-interop-v0.2-edge | board": {
    "commit": "26fef35e416e",
@@ -2049,11 +2128,6 @@
    "first_seen": "2026-10-09T02:07:22Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "44e72e1d"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "a2949a73"
@@ -2347,9 +2421,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "26fef35e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "26fef35e"
     ]
    ],
-   "streak": 65
+   "streak": 66
   },
   "babyblueviper1-nenrin-cleanroom | nenrin-interop-v0.3-own-proto | board": {
    "commit": "26fef35e416e",
@@ -2626,9 +2705,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "26fef35e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "26fef35e"
     ]
    ],
-   "streak": 54
+   "streak": 55
   },
   "babyblueviper1-nenrin-cleanroom | nenrin-interop-v0.3-survivors | board": {
    "commit": "26fef35e416e",
@@ -2905,13 +2989,60 @@
      "2026-12-06T18:58:39Z",
      true,
      "26fef35e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "26fef35e"
     ]
    ],
-   "streak": 54
+   "streak": 55
+  },
+  "hs-a2a-task-evidence-canon | a2a-task-evidence-canon-v0/codepoint-ascii-integer | board": {
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-12-07T18:59:49Z",
+   "first_seen": "2026-12-07T18:59:49Z",
+   "runs": [
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
+    ]
+   ],
+   "streak": 1
+  },
+  "hs-a2a-task-evidence-canon | a2a-task-evidence-canon-v0/reference | board": {
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-12-07T18:59:49Z",
+   "first_seen": "2026-12-07T18:59:49Z",
+   "runs": [
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
+    ]
+   ],
+   "streak": 1
+  },
+  "hs-a2a-task-evidence-canon | a2a-task-evidence-canon-v0/rfc8785 | board": {
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-12-07T18:59:49Z",
+   "first_seen": "2026-12-07T18:59:49Z",
+   "runs": [
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
+    ]
+   ],
+   "streak": 1
   },
   "hs-erc8404-v4-reader | erc8404-v4-lab-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-05T16:56:33Z",
    "first_seen": "2026-12-05T16:56:33Z",
    "runs": [
@@ -2924,345 +3055,350 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
+    ]
+   ],
+   "streak": 3
+  },
+  "hs-ledger-trace-pin | nenrin-trace-intake-v0 | board": {
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-10-09T04:19:21Z",
+   "first_seen": "2026-10-09T04:19:21Z",
+   "runs": [
+    [
+     "2026-10-11T22:27:51Z",
+     true,
+     "f88bbdba"
+    ],
+    [
+     "2026-10-13T00:58:44Z",
+     true,
+     "aab32d94"
+    ],
+    [
+     "2026-10-13T14:10:17Z",
+     true,
+     "8ce315da"
+    ],
+    [
+     "2026-10-13T23:07:42Z",
+     true,
+     "138512b8"
+    ],
+    [
+     "2026-10-14T21:56:44Z",
+     true,
+     "aadbee42"
+    ],
+    [
+     "2026-10-15T21:46:37Z",
+     true,
+     "958244fd"
+    ],
+    [
+     "2026-10-16T21:42:52Z",
+     true,
+     "48b29557"
+    ],
+    [
+     "2026-10-17T20:57:51Z",
+     true,
+     "ad174d70"
+    ],
+    [
+     "2026-10-18T21:02:19Z",
+     true,
+     "446bbcd9"
+    ],
+    [
+     "2026-10-19T22:38:50Z",
+     true,
+     "83418e22"
+    ],
+    [
+     "2026-10-20T21:52:28Z",
+     true,
+     "f12571ca"
+    ],
+    [
+     "2026-10-21T21:59:35Z",
+     true,
+     "2880ee31"
+    ],
+    [
+     "2026-10-22T21:56:04Z",
+     true,
+     "f0eee1ff"
+    ],
+    [
+     "2026-10-23T21:40:27Z",
+     true,
+     "d4c7fc17"
+    ],
+    [
+     "2026-10-24T21:11:26Z",
+     true,
+     "ba23a552"
+    ],
+    [
+     "2026-10-25T21:14:18Z",
+     true,
+     "45194f89"
+    ],
+    [
+     "2026-10-26T22:53:33Z",
+     true,
+     "4dd9cdcc"
+    ],
+    [
+     "2026-10-27T22:36:55Z",
+     true,
+     "6db72a0e"
+    ],
+    [
+     "2026-10-28T22:51:35Z",
+     true,
+     "175066c1"
+    ],
+    [
+     "2026-10-29T22:58:42Z",
+     true,
+     "23ff4e58"
+    ],
+    [
+     "2026-10-30T22:39:38Z",
+     true,
+     "6e1e7714"
+    ],
+    [
+     "2026-10-31T21:51:54Z",
+     true,
+     "ba2700aa"
+    ],
+    [
+     "2026-11-01T22:25:26Z",
+     true,
+     "19f45d08"
+    ],
+    [
+     "2026-11-03T01:14:30Z",
+     true,
+     "b6a3b556"
+    ],
+    [
+     "2026-11-03T23:40:31Z",
+     true,
+     "6cf1ff9f"
+    ],
+    [
+     "2026-11-04T23:56:15Z",
+     true,
+     "b0eb2c9c"
+    ],
+    [
+     "2026-11-05T23:51:31Z",
+     true,
+     "8a2ab8de"
+    ],
+    [
+     "2026-11-06T23:31:12Z",
+     true,
+     "e68ed0dd"
+    ],
+    [
+     "2026-11-07T22:17:43Z",
+     true,
+     "9b788273"
+    ],
+    [
+     "2026-11-08T22:29:04Z",
+     true,
+     "caa35d5d"
+    ],
+    [
+     "2026-11-10T01:46:29Z",
+     true,
+     "6697de86"
+    ],
+    [
+     "2026-11-10T23:43:53Z",
+     true,
+     "4d624a7d"
+    ],
+    [
+     "2026-11-12T01:00:15Z",
+     true,
+     "65510d05"
+    ],
+    [
+     "2026-11-12T23:53:30Z",
+     true,
+     "0df56137"
+    ],
+    [
+     "2026-11-13T23:53:21Z",
+     true,
+     "fc15cd3a"
+    ],
+    [
+     "2026-11-14T22:45:21Z",
+     true,
+     "e16bcc3b"
+    ],
+    [
+     "2026-11-15T23:11:05Z",
+     true,
+     "2500a117"
+    ],
+    [
+     "2026-11-17T02:06:03Z",
+     true,
+     "98384ddd"
+    ],
+    [
+     "2026-11-18T01:18:47Z",
+     true,
+     "521d2b23"
+    ],
+    [
+     "2026-11-19T00:44:30Z",
+     true,
+     "dd03f75b"
+    ],
+    [
+     "2026-11-20T00:55:41Z",
+     true,
+     "ee2fcfb2"
+    ],
+    [
+     "2026-11-21T00:12:56Z",
+     true,
+     "9cc36cfe"
+    ],
+    [
+     "2026-11-21T23:36:08Z",
+     true,
+     "bf5cd1bc"
+    ],
+    [
+     "2026-11-22T23:49:24Z",
+     true,
+     "5c743c58"
+    ],
+    [
+     "2026-11-24T04:06:07Z",
+     true,
+     "de16f523"
+    ],
+    [
+     "2026-11-25T02:48:00Z",
+     true,
+     "2f3190e9"
+    ],
+    [
+     "2026-11-26T01:57:52Z",
+     true,
+     "cb4bd286"
+    ],
+    [
+     "2026-11-27T01:56:25Z",
+     true,
+     "b63d225e"
+    ],
+    [
+     "2026-11-28T01:41:23Z",
+     true,
+     "e07f6aef"
+    ],
+    [
+     "2026-11-29T00:02:12Z",
+     true,
+     "7b6d3732"
+    ],
+    [
+     "2026-11-30T00:47:27Z",
+     true,
+     "dc4e25b0"
+    ],
+    [
+     "2026-12-01T08:44:45Z",
+     true,
+     "b2643aa1"
+    ],
+    [
+     "2026-12-02T15:19:54Z",
+     true,
+     "3bd12f0e"
+    ],
+    [
+     "2026-12-03T19:59:56Z",
+     true,
+     "b738aa3b"
+    ],
+    [
+     "2026-12-04T22:27:36Z",
+     true,
+     "84a92001"
+    ],
+    [
+     "2026-12-05T14:05:52Z",
+     true,
+     "72e0e77a"
+    ],
+    [
+     "2026-12-05T14:40:53Z",
+     true,
+     "42cd59b3"
+    ],
+    [
+     "2026-12-05T16:56:33Z",
+     true,
+     "a3246864"
+    ],
+    [
+     "2026-12-06T18:58:39Z",
+     true,
+     "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
+    ]
+   ],
+   "streak": 65
+  },
+  "hs-nenrin-go | nenrin-conformance-v0-pinned | board": {
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-12-06T18:58:39Z",
+   "first_seen": "2026-12-06T18:58:39Z",
+   "runs": [
+    [
+     "2026-12-06T18:58:39Z",
+     true,
+     "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
    "streak": 2
   },
-  "hs-ledger-trace-pin | nenrin-trace-intake-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
-   "first_pass": "2026-10-09T04:19:21Z",
-   "first_seen": "2026-10-09T04:19:21Z",
-   "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
-    [
-     "2026-10-11T22:27:51Z",
-     true,
-     "f88bbdba"
-    ],
-    [
-     "2026-10-13T00:58:44Z",
-     true,
-     "aab32d94"
-    ],
-    [
-     "2026-10-13T14:10:17Z",
-     true,
-     "8ce315da"
-    ],
-    [
-     "2026-10-13T23:07:42Z",
-     true,
-     "138512b8"
-    ],
-    [
-     "2026-10-14T21:56:44Z",
-     true,
-     "aadbee42"
-    ],
-    [
-     "2026-10-15T21:46:37Z",
-     true,
-     "958244fd"
-    ],
-    [
-     "2026-10-16T21:42:52Z",
-     true,
-     "48b29557"
-    ],
-    [
-     "2026-10-17T20:57:51Z",
-     true,
-     "ad174d70"
-    ],
-    [
-     "2026-10-18T21:02:19Z",
-     true,
-     "446bbcd9"
-    ],
-    [
-     "2026-10-19T22:38:50Z",
-     true,
-     "83418e22"
-    ],
-    [
-     "2026-10-20T21:52:28Z",
-     true,
-     "f12571ca"
-    ],
-    [
-     "2026-10-21T21:59:35Z",
-     true,
-     "2880ee31"
-    ],
-    [
-     "2026-10-22T21:56:04Z",
-     true,
-     "f0eee1ff"
-    ],
-    [
-     "2026-10-23T21:40:27Z",
-     true,
-     "d4c7fc17"
-    ],
-    [
-     "2026-10-24T21:11:26Z",
-     true,
-     "ba23a552"
-    ],
-    [
-     "2026-10-25T21:14:18Z",
-     true,
-     "45194f89"
-    ],
-    [
-     "2026-10-26T22:53:33Z",
-     true,
-     "4dd9cdcc"
-    ],
-    [
-     "2026-10-27T22:36:55Z",
-     true,
-     "6db72a0e"
-    ],
-    [
-     "2026-10-28T22:51:35Z",
-     true,
-     "175066c1"
-    ],
-    [
-     "2026-10-29T22:58:42Z",
-     true,
-     "23ff4e58"
-    ],
-    [
-     "2026-10-30T22:39:38Z",
-     true,
-     "6e1e7714"
-    ],
-    [
-     "2026-10-31T21:51:54Z",
-     true,
-     "ba2700aa"
-    ],
-    [
-     "2026-11-01T22:25:26Z",
-     true,
-     "19f45d08"
-    ],
-    [
-     "2026-11-03T01:14:30Z",
-     true,
-     "b6a3b556"
-    ],
-    [
-     "2026-11-03T23:40:31Z",
-     true,
-     "6cf1ff9f"
-    ],
-    [
-     "2026-11-04T23:56:15Z",
-     true,
-     "b0eb2c9c"
-    ],
-    [
-     "2026-11-05T23:51:31Z",
-     true,
-     "8a2ab8de"
-    ],
-    [
-     "2026-11-06T23:31:12Z",
-     true,
-     "e68ed0dd"
-    ],
-    [
-     "2026-11-07T22:17:43Z",
-     true,
-     "9b788273"
-    ],
-    [
-     "2026-11-08T22:29:04Z",
-     true,
-     "caa35d5d"
-    ],
-    [
-     "2026-11-10T01:46:29Z",
-     true,
-     "6697de86"
-    ],
-    [
-     "2026-11-10T23:43:53Z",
-     true,
-     "4d624a7d"
-    ],
-    [
-     "2026-11-12T01:00:15Z",
-     true,
-     "65510d05"
-    ],
-    [
-     "2026-11-12T23:53:30Z",
-     true,
-     "0df56137"
-    ],
-    [
-     "2026-11-13T23:53:21Z",
-     true,
-     "fc15cd3a"
-    ],
-    [
-     "2026-11-14T22:45:21Z",
-     true,
-     "e16bcc3b"
-    ],
-    [
-     "2026-11-15T23:11:05Z",
-     true,
-     "2500a117"
-    ],
-    [
-     "2026-11-17T02:06:03Z",
-     true,
-     "98384ddd"
-    ],
-    [
-     "2026-11-18T01:18:47Z",
-     true,
-     "521d2b23"
-    ],
-    [
-     "2026-11-19T00:44:30Z",
-     true,
-     "dd03f75b"
-    ],
-    [
-     "2026-11-20T00:55:41Z",
-     true,
-     "ee2fcfb2"
-    ],
-    [
-     "2026-11-21T00:12:56Z",
-     true,
-     "9cc36cfe"
-    ],
-    [
-     "2026-11-21T23:36:08Z",
-     true,
-     "bf5cd1bc"
-    ],
-    [
-     "2026-11-22T23:49:24Z",
-     true,
-     "5c743c58"
-    ],
-    [
-     "2026-11-24T04:06:07Z",
-     true,
-     "de16f523"
-    ],
-    [
-     "2026-11-25T02:48:00Z",
-     true,
-     "2f3190e9"
-    ],
-    [
-     "2026-11-26T01:57:52Z",
-     true,
-     "cb4bd286"
-    ],
-    [
-     "2026-11-27T01:56:25Z",
-     true,
-     "b63d225e"
-    ],
-    [
-     "2026-11-28T01:41:23Z",
-     true,
-     "e07f6aef"
-    ],
-    [
-     "2026-11-29T00:02:12Z",
-     true,
-     "7b6d3732"
-    ],
-    [
-     "2026-11-30T00:47:27Z",
-     true,
-     "dc4e25b0"
-    ],
-    [
-     "2026-12-01T08:44:45Z",
-     true,
-     "b2643aa1"
-    ],
-    [
-     "2026-12-02T15:19:54Z",
-     true,
-     "3bd12f0e"
-    ],
-    [
-     "2026-12-03T19:59:56Z",
-     true,
-     "b738aa3b"
-    ],
-    [
-     "2026-12-04T22:27:36Z",
-     true,
-     "84a92001"
-    ],
-    [
-     "2026-12-05T14:05:52Z",
-     true,
-     "72e0e77a"
-    ],
-    [
-     "2026-12-05T14:40:53Z",
-     true,
-     "42cd59b3"
-    ],
-    [
-     "2026-12-05T16:56:33Z",
-     true,
-     "a3246864"
-    ],
-    [
-     "2026-12-06T18:58:39Z",
-     true,
-     "9650b05b"
-    ]
-   ],
-   "streak": 64
-  },
-  "hs-nenrin-go | nenrin-conformance-v0-pinned | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
-   "first_pass": "2026-12-06T18:58:39Z",
-   "first_seen": "2026-12-06T18:58:39Z",
-   "runs": [
-    [
-     "2026-12-06T18:58:39Z",
-     true,
-     "9650b05b"
-    ]
-   ],
-   "streak": 1
-  },
   "hs-nenrin-go | nenrin-interop-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "f88bbdba"
@@ -3556,21 +3692,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-nenrin-go | nenrin-interop-v0.1 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -3865,13 +4001,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-nenrin-go | nenrin-interop-v0.2-action-presence | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-11T22:27:51Z",
    "first_seen": "2026-10-11T22:27:51Z",
    "runs": [
@@ -4169,21 +4310,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 59
+   "streak": 60
   },
   "hs-nenrin-go | nenrin-interop-v0.2-edge | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -4478,13 +4619,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-nenrin-go | nenrin-interop-v0.3-own-proto | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-15T21:46:37Z",
    "first_seen": "2026-10-15T21:46:37Z",
    "runs": [
@@ -4757,13 +4903,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 54
+   "streak": 55
   },
   "hs-nenrin-go | nenrin-interop-v0.3-survivors | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-13T14:10:17Z",
    "first_seen": "2026-10-13T14:10:17Z",
    "runs": [
@@ -5051,13 +5202,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 57
+   "streak": 58
   },
   "hs-nenrin-go | nenrin-interop-v0.4-second-kill | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -5065,21 +5221,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "hs-nenrin-go | nenrin-trace-bind-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T04:19:21Z",
    "first_seen": "2026-10-09T04:19:21Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -5374,21 +5530,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 64
+   "streak": 65
   },
   "hs-nenrin-go | nenrin-trace-intake-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T04:19:21Z",
    "first_seen": "2026-10-09T04:19:21Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -5683,21 +5839,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 64
+   "streak": 65
   },
   "hs-nenrin-go | nenrin-trace-span-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T04:19:21Z",
    "first_seen": "2026-10-09T04:19:21Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -5992,13 +6148,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 64
+   "streak": 65
   },
   "hs-nenrin-pypi | nenrin-conformance-v0-pinned | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -6006,21 +6167,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "hs-nenrin-pypi | nenrin-interop-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -6315,21 +6476,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-nenrin-pypi | nenrin-interop-v0.1 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -6624,13 +6785,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-nenrin-pypi | nenrin-interop-v0.2-action-presence | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-11T22:27:51Z",
    "first_seen": "2026-10-11T22:27:51Z",
    "runs": [
@@ -6928,21 +7094,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 59
+   "streak": 60
   },
   "hs-nenrin-pypi | nenrin-interop-v0.2-edge | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -7237,13 +7403,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-nenrin-pypi | nenrin-interop-v0.3-own-proto | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-15T21:46:37Z",
    "first_seen": "2026-10-15T21:46:37Z",
    "runs": [
@@ -7516,13 +7687,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 54
+   "streak": 55
   },
   "hs-nenrin-pypi | nenrin-interop-v0.3-survivors | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-13T14:10:17Z",
    "first_seen": "2026-10-13T14:10:17Z",
    "runs": [
@@ -7810,13 +7986,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 57
+   "streak": 58
   },
   "hs-nenrin-pypi | nenrin-interop-v0.4-second-kill | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -7824,21 +8005,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "hs-nenrin-pypi | nenrin-trace-bind-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T04:19:21Z",
    "first_seen": "2026-10-09T04:19:21Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -8133,21 +8314,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 64
+   "streak": 65
   },
   "hs-nenrin-pypi | nenrin-trace-intake-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T04:19:21Z",
    "first_seen": "2026-10-09T04:19:21Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -8442,21 +8623,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 64
+   "streak": 65
   },
   "hs-nenrin-pypi | nenrin-trace-span-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T04:19:21Z",
    "first_seen": "2026-10-09T04:19:21Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -8751,13 +8932,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 64
+   "streak": 65
   },
   "hs-nenrin-reference | nenrin-conformance-v0-pinned | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -8765,21 +8951,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "hs-nenrin-reference | nenrin-interop-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -9074,21 +9260,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-nenrin-reference | nenrin-interop-v0.1 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -9383,13 +9569,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-nenrin-reference | nenrin-interop-v0.2-action-presence | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-11T22:27:51Z",
    "first_seen": "2026-10-11T22:27:51Z",
    "runs": [
@@ -9687,21 +9878,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 59
+   "streak": 60
   },
   "hs-nenrin-reference | nenrin-interop-v0.2-edge | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -9996,13 +10187,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-nenrin-reference | nenrin-interop-v0.3-own-proto | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-15T21:46:37Z",
    "first_seen": "2026-10-15T21:46:37Z",
    "runs": [
@@ -10275,13 +10471,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 54
+   "streak": 55
   },
   "hs-nenrin-reference | nenrin-interop-v0.3-survivors | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-13T14:10:17Z",
    "first_seen": "2026-10-13T14:10:17Z",
    "runs": [
@@ -10569,13 +10770,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 57
+   "streak": 58
   },
   "hs-nenrin-reference | nenrin-interop-v0.4-second-kill | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -10583,21 +10789,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "hs-nenrin-reference | nenrin-trace-bind-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T04:19:21Z",
    "first_seen": "2026-10-09T04:19:21Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -10892,21 +11098,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 64
+   "streak": 65
   },
   "hs-nenrin-reference | nenrin-trace-intake-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T04:19:21Z",
    "first_seen": "2026-10-09T04:19:21Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -11201,21 +11407,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 64
+   "streak": 65
   },
   "hs-nenrin-reference | nenrin-trace-span-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T04:19:21Z",
    "first_seen": "2026-10-09T04:19:21Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -11510,13 +11716,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 64
+   "streak": 65
   },
   "hs-rvr-reader | erc8404-rvr-canonical-json-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-02T15:19:54Z",
    "first_seen": "2026-12-02T15:19:54Z",
    "runs": [
@@ -11554,22 +11765,22 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 7
+   "streak": 8
   },
   "hs-settle-v1.10-approval | musubi-approval-v2": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "f88bbdba"
@@ -11863,22 +12074,22 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "hs-settle-v1.10-approval | musubi-approval-v2 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-09T02:07:22Z",
    "first_seen": "2026-10-09T02:07:22Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1919e0c7"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "f88bbdba"
@@ -12172,13 +12383,46 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 65
+   "streak": 66
+  },
+  "hs-tasuki-js | nenrin-tasuki-walk-v1 | board": {
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-12-07T18:59:49Z",
+   "first_seen": "2026-12-07T18:59:49Z",
+   "runs": [
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
+    ]
+   ],
+   "streak": 1
+  },
+  "hs-tasuki-python | nenrin-tasuki-walk-v1 | board": {
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-12-07T18:59:49Z",
+   "first_seen": "2026-12-07T18:59:49Z",
+   "runs": [
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
+    ]
+   ],
+   "streak": 1
   },
   "hs-x402-check-payment-reader | check-payment-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -12186,13 +12430,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "hs-x402-check-payment-reader | check-payment-v1 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -12200,13 +12449,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "hs-x402-receipt-reader | x402-delivered-resource-v0 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-05T14:05:52Z",
    "first_seen": "2026-12-05T14:05:52Z",
    "runs": [
@@ -12229,13 +12483,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "hs-x402-receipt-reader | x402-delivered-resource-v1 | board": {
-   "commit": "9650b05b2271",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "204bde7ec6c0",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-05T14:05:52Z",
    "first_seen": "2026-12-05T14:05:52Z",
    "runs": [
@@ -12258,9 +12517,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "9650b05b"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "204bde7e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "kuangmi-bit-nenrin-independent-verifiers | nenrin-interop-v0": {
    "commit": "f2c9a5dddd23",
@@ -12269,11 +12533,6 @@
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1c33429a"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "1c33429a"
@@ -12567,9 +12826,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "f2c9a5dd"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "f2c9a5dd"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "kuangmi-bit-nenrin-independent-verifiers | nenrin-interop-v0 | board": {
    "commit": "f2c9a5dddd23",
@@ -12578,11 +12842,6 @@
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1c33429a"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "1c33429a"
@@ -12876,9 +13135,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "f2c9a5dd"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "f2c9a5dd"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "kuangmi-bit-nenrin-independent-verifiers | nenrin-interop-v0.1": {
    "commit": "f2c9a5dddd23",
@@ -12887,11 +13151,6 @@
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1c33429a"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "1c33429a"
@@ -13185,9 +13444,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "f2c9a5dd"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "f2c9a5dd"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "kuangmi-bit-nenrin-independent-verifiers | nenrin-interop-v0.1 | board": {
    "commit": "f2c9a5dddd23",
@@ -13196,11 +13460,6 @@
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1c33429a"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "1c33429a"
@@ -13494,9 +13753,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "f2c9a5dd"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "f2c9a5dd"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "kuangmi-bit-nenrin-independent-verifiers | nenrin-interop-v0.2-action-presence": {
    "commit": "f2c9a5dddd23",
@@ -13798,9 +14062,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "f2c9a5dd"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "f2c9a5dd"
     ]
    ],
-   "streak": 59
+   "streak": 60
   },
   "kuangmi-bit-nenrin-independent-verifiers | nenrin-interop-v0.2-action-presence | board": {
    "commit": "f2c9a5dddd23",
@@ -14102,9 +14371,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "f2c9a5dd"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "f2c9a5dd"
     ]
    ],
-   "streak": 59
+   "streak": 60
   },
   "kuangmi-bit-nenrin-independent-verifiers | nenrin-interop-v0.2-edge": {
    "commit": "f2c9a5dddd23",
@@ -14113,11 +14387,6 @@
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1c33429a"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "1c33429a"
@@ -14411,9 +14680,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "f2c9a5dd"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "f2c9a5dd"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "kuangmi-bit-nenrin-independent-verifiers | nenrin-interop-v0.2-edge | board": {
    "commit": "f2c9a5dddd23",
@@ -14422,11 +14696,6 @@
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
     [
-     "2026-10-10T21:59:33Z",
-     true,
-     "1c33429a"
-    ],
-    [
      "2026-10-11T22:27:51Z",
      true,
      "1c33429a"
@@ -14720,9 +14989,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "f2c9a5dd"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "f2c9a5dd"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "luiksksk-nenrin-trace-intake-cleanroom | nenrin-trace-intake-v0 | board": {
    "commit": "0016e8e4bb22",
@@ -14730,11 +15004,6 @@
    "first_pass": "2026-10-09T05:48:39Z",
    "first_seen": "2026-10-09T05:48:39Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "0016e8e4"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -15029,9 +15298,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "0016e8e4"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "0016e8e4"
     ]
    ],
-   "streak": 63
+   "streak": 64
   },
   "pipavlo82-erc8404-v4-lab-python | erc8404-v4-lab-v0 | board": {
    "commit": "20227d884145",
@@ -15058,9 +15332,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "20227d88"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "20227d88"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "pipavlo82-erc8404-v4-lab-typescript | erc8404-v4-lab-v0 | board": {
    "commit": "20227d884145",
@@ -15087,9 +15366,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "20227d88"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "20227d88"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "pipavlo82-rvr-v0-python | erc8404-rvr-canonical-json-v0 | board": {
    "commit": "b46c9b8d08f6",
@@ -15126,9 +15410,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "b46c9b8d"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "b46c9b8d"
     ]
    ],
-   "streak": 6
+   "streak": 7
   },
   "pipavlo82-rvr-v0-typescript | erc8404-rvr-canonical-json-v0 | board": {
    "commit": "b46c9b8d08f6",
@@ -15165,9 +15454,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "b46c9b8d"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "b46c9b8d"
     ]
    ],
-   "streak": 6
+   "streak": 7
   },
   "poke-nushi-vate-nenrin-s3-crosswalk | vate-nenrin-s3-crosswalk-v0 | board": {
    "commit": "79a9f91a468b",
@@ -15444,9 +15738,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "79a9f91a"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "79a9f91a"
     ]
    ],
-   "streak": 54
+   "streak": 55
   },
   "poke-nushi-vate-nenrin-s3-crosswalk | vate-nenrin-s3-crosswalk-v0 | board | saved": {
    "commit": "79a9f91a468b",
@@ -15723,21 +16022,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "79a9f91a"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "79a9f91a"
     ]
    ],
-   "streak": 54
+   "streak": 55
   },
   "probity-a2a-card-readers | a2a-card-sign-v01/s3-unknown-fields (unknown-retain)": {
-   "commit": "52e36136a529",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "3d0128616ef4",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "49177075"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -16032,13 +16331,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "52e36136"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "3d012861"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "probity-a2a-card-readers | a2a-card-sign-v01/s3-unknown-fields (unknown-retain) | board": {
-   "commit": "52e36136a529",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "3d0128616ef4",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -16046,21 +16350,21 @@
      "2026-12-06T18:58:39Z",
      true,
      "52e36136"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "3d012861"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "probity-a2a-card-readers | a2a-card-sign-v01/s4-dual-name": {
-   "commit": "52e36136a529",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "3d0128616ef4",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-10-08T14:47:44Z",
    "first_seen": "2026-10-08T14:47:44Z",
    "runs": [
-    [
-     "2026-10-10T21:59:33Z",
-     true,
-     "49177075"
-    ],
     [
      "2026-10-11T22:27:51Z",
      true,
@@ -16355,13 +16659,18 @@
      "2026-12-06T18:58:39Z",
      true,
      "52e36136"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "3d012861"
     ]
    ],
-   "streak": 67
+   "streak": 68
   },
   "probity-a2a-card-readers | a2a-card-sign-v01/s4-dual-name | board": {
-   "commit": "52e36136a529",
-   "commit_since": "2026-12-06T18:58:39Z",
+   "commit": "3d0128616ef4",
+   "commit_since": "2026-12-07T18:59:49Z",
    "first_pass": "2026-12-06T18:58:39Z",
    "first_seen": "2026-12-06T18:58:39Z",
    "runs": [
@@ -16369,9 +16678,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "52e36136"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "3d012861"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-js | yoriai-log-v1 | board": {
    "commit": "ee6069c12ca2",
@@ -16403,9 +16717,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "ee6069c1"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "ee6069c1"
     ]
    ],
-   "streak": 5
+   "streak": 6
   },
   "yoriai-js | yoriai-measure-v2 | board": {
    "commit": "ee6069c12ca2",
@@ -16437,9 +16756,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "ee6069c1"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "ee6069c1"
     ]
    ],
-   "streak": 5
+   "streak": 6
   },
   "yoriai-js | yoriai-witness-v1 | board": {
    "commit": "ee6069c12ca2",
@@ -16471,9 +16795,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "ee6069c1"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "ee6069c1"
     ]
    ],
-   "streak": 5
+   "streak": 6
   },
   "yoriai-js-0.16.2 | yoriai-log-v1-0.16.2 | board": {
    "commit": "299e481ee94f",
@@ -16500,9 +16829,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "299e481e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "299e481e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "yoriai-js-0.16.2 | yoriai-measure-v2 | board": {
    "commit": "299e481ee94f",
@@ -16529,9 +16863,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "299e481e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "299e481e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "yoriai-js-0.16.2 | yoriai-select-v1 | board": {
    "commit": "299e481ee94f",
@@ -16558,9 +16897,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "299e481e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "299e481e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "yoriai-js-0.16.2 | yoriai-witness-v1 | board": {
    "commit": "299e481ee94f",
@@ -16587,9 +16931,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "299e481e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "299e481e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "yoriai-js-0.16.3 | yoriai-convert-v1 | board": {
    "commit": "e032452cc3d3",
@@ -16611,9 +16960,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-js-0.16.3 | yoriai-log-v1-0.16.2 | board": {
    "commit": "e032452cc3d3",
@@ -16635,9 +16989,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-js-0.16.3 | yoriai-measure-v2 | board": {
    "commit": "e032452cc3d3",
@@ -16659,9 +17018,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-js-0.16.3 | yoriai-select-v1 | board": {
    "commit": "e032452cc3d3",
@@ -16683,9 +17047,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-js-0.16.3 | yoriai-witness-v1 | board": {
    "commit": "e032452cc3d3",
@@ -16707,9 +17076,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-js-0.16.4 | yoriai-convert-v1-0.16.4 | board": {
    "commit": "c06aafac43e2",
@@ -16721,9 +17095,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-js-0.16.4 | yoriai-log-v1-0.16.2 | board": {
    "commit": "c06aafac43e2",
@@ -16735,9 +17114,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-js-0.16.4 | yoriai-measure-v2 | board": {
    "commit": "c06aafac43e2",
@@ -16749,9 +17133,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-js-0.16.4 | yoriai-select-v1 | board": {
    "commit": "c06aafac43e2",
@@ -16763,9 +17152,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-js-0.16.4 | yoriai-witness-v1 | board": {
    "commit": "c06aafac43e2",
@@ -16777,9 +17171,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-python | yoriai-log-v1 | board": {
    "commit": "ee6069c12ca2",
@@ -16811,9 +17210,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "ee6069c1"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "ee6069c1"
     ]
    ],
-   "streak": 5
+   "streak": 6
   },
   "yoriai-python | yoriai-measure-v2 | board": {
    "commit": "ee6069c12ca2",
@@ -16845,9 +17249,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "ee6069c1"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "ee6069c1"
     ]
    ],
-   "streak": 5
+   "streak": 6
   },
   "yoriai-python | yoriai-witness-v1 | board": {
    "commit": "ee6069c12ca2",
@@ -16879,9 +17288,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "ee6069c1"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "ee6069c1"
     ]
    ],
-   "streak": 5
+   "streak": 6
   },
   "yoriai-python-0.16.2 | yoriai-log-v1-0.16.2 | board": {
    "commit": "299e481ee94f",
@@ -16908,9 +17322,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "299e481e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "299e481e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "yoriai-python-0.16.2 | yoriai-measure-v2 | board": {
    "commit": "299e481ee94f",
@@ -16937,9 +17356,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "299e481e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "299e481e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "yoriai-python-0.16.2 | yoriai-select-v1 | board": {
    "commit": "299e481ee94f",
@@ -16966,9 +17390,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "299e481e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "299e481e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "yoriai-python-0.16.2 | yoriai-witness-v1 | board": {
    "commit": "299e481ee94f",
@@ -16995,9 +17424,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "299e481e"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "299e481e"
     ]
    ],
-   "streak": 4
+   "streak": 5
   },
   "yoriai-python-0.16.3 | yoriai-convert-v1 | board": {
    "commit": "e032452cc3d3",
@@ -17019,9 +17453,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-python-0.16.3 | yoriai-log-v1-0.16.2 | board": {
    "commit": "e032452cc3d3",
@@ -17043,9 +17482,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-python-0.16.3 | yoriai-measure-v2 | board": {
    "commit": "e032452cc3d3",
@@ -17067,9 +17511,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-python-0.16.3 | yoriai-select-v1 | board": {
    "commit": "e032452cc3d3",
@@ -17091,9 +17540,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-python-0.16.3 | yoriai-witness-v1 | board": {
    "commit": "e032452cc3d3",
@@ -17115,9 +17569,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "e032452c"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "e032452c"
     ]
    ],
-   "streak": 3
+   "streak": 4
   },
   "yoriai-python-0.16.4 | yoriai-convert-v1-0.16.4 | board": {
    "commit": "c06aafac43e2",
@@ -17129,9 +17588,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-python-0.16.4 | yoriai-log-v1-0.16.2 | board": {
    "commit": "c06aafac43e2",
@@ -17143,9 +17607,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-python-0.16.4 | yoriai-measure-v2 | board": {
    "commit": "c06aafac43e2",
@@ -17157,9 +17626,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-python-0.16.4 | yoriai-select-v1 | board": {
    "commit": "c06aafac43e2",
@@ -17171,9 +17645,14 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
     ]
    ],
-   "streak": 1
+   "streak": 2
   },
   "yoriai-python-0.16.4 | yoriai-witness-v1 | board": {
    "commit": "c06aafac43e2",
@@ -17185,6 +17664,39 @@
      "2026-12-06T18:58:39Z",
      true,
      "c06aafac"
+    ],
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "c06aafac"
+    ]
+   ],
+   "streak": 2
+  },
+  "zambodotdev-aer-1-js | a2a-task-evidence-canon-v0/codepoint-ascii-integer | board": {
+   "commit": "b892fb146faa",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-12-07T18:59:49Z",
+   "first_seen": "2026-12-07T18:59:49Z",
+   "runs": [
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "b892fb14"
+    ]
+   ],
+   "streak": 1
+  },
+  "zambodotdev-aer-1-python | a2a-task-evidence-canon-v0/codepoint-ascii-integer | board": {
+   "commit": "b892fb146faa",
+   "commit_since": "2026-12-07T18:59:49Z",
+   "first_pass": "2026-12-07T18:59:49Z",
+   "first_seen": "2026-12-07T18:59:49Z",
+   "runs": [
+    [
+     "2026-12-07T18:59:49Z",
+     true,
+     "b892fb14"
     ]
    ],
    "streak": 1
@@ -17317,6 +17829,19 @@
    "grade": "structural L1, attested L1",
    "graded": 449,
    "head_compared": "4bf8a829b26ab5293b30a51739f77cb42755ca7f8fe0c56f7d85681634769852",
+   "ok": true,
+   "reason": null,
+   "status": "ran"
+  },
+  {
+   "at": "2026-12-07T18:59:49Z",
+   "bitcoin_block": 979094,
+   "checkpoint": 457,
+   "entries": 460,
+   "export_sha256": "97a4934ae813987766b2dfbafa0a3261ba0843f651c5141a22cd96d5f68e6f45",
+   "grade": "structural L1, attested L1",
+   "graded": 456,
+   "head_compared": "dc34a00b63bcc5ab7d72cf10d6abe9ac3e51c0aee09c695d2fdde5a8b1e87698",
    "ok": true,
    "reason": null,
    "status": "ran"
