@@ -27,7 +27,7 @@
 // receipt whose write failed is not among the leaves, and its holder can show the receipt (src/pregate.js) but not its
 // inclusion. It does not show that any refusal was right.
 //
-// Not merged or deployed before 2027-01-11 JST (with src/pregate.js).
+// Not merged or deployed yet (with src/pregate.js).
 
 import { canonical } from "./seki.js";
 import { b64url, unb64url, pregateKey } from "./pregate.js";

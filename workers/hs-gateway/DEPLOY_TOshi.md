@@ -85,7 +85,7 @@ npx wrangler kv key put --namespace-id <TICKETS_KVのid> --remote 'bal:hs-partne
 その後 4 の gateway_ask を叩くと、1枚消費されてレシートに balance_before/after が入る。
 台帳トークンを入れていれば receipt.anchored が true になり entry 番号が返る。
 
-## 6. 門の前の答えに署名する鍵(2027-01-11 まで merge も deploy もしない。本番の gateway はそれまで今のまま)
+## 6. 門の前の答えに署名する鍵(本番の門を測る仕事が終わるまで merge も deploy もしない。日は番人が出す)
 
 /report が門(SEKI)の手前で自分で返す答えに、受領証(X-HS-Pregate-Receipt)が付く。store が無い、店トークン違い、
 本文が長すぎる、JSON でない、無いサービス、守られた店の名前が正確でない、中身が合わない、チケット不足、門が繋がって
@@ -136,7 +136,7 @@ node tools/verify_pregate.mjs a.headers a.body key.json proof.json
   鍵の文書が要るので、鍵を替える前に key.json を取っておく。
 - 受領証が示すのは「この鍵の持ち主が、この答えを、この時刻に、この本文で返した」ことだけ。断ったことが正しかったかは
   示さない。gateway 側はまだ受領証の写しを持たない(次の段)。
-- 順番: 2027-01-11 より後に merge、test、deploy、それからこの secret。それより前には入れない。
+- 順番: 番人が出す日に merge、test、deploy、それからこの secret。それより前には入れない。
 
 ---
 

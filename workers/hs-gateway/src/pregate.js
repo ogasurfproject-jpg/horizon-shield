@@ -29,8 +29,8 @@
 // NENRIN ledger (src/pregate_log.js). Key: env.PREGATE_ED25519_JWK, an Ed25519 private key as a JWK with d and x, put by
 // the operator as a secret.
 //
-// Not merged or deployed before 2027-01-11 JST: the gateway that runs in production stays as it is until then. Built and
-// tested before then, merged and deployed after.
+// Not merged or deployed yet: the gateway that runs in production stays as it is until the operator names the day. Built
+// and tested now, merged and deployed then.
 
 import { canonical } from "./seki.js";
 

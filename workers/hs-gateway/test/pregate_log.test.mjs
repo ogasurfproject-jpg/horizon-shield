@@ -1,4 +1,4 @@
-// pregate_log.test.mjs (2026-12-08, branch lab/gateway-pregate-signed; not merged or deployed before 2027-01-11 JST):
+// pregate_log.test.mjs (2026-12-08, branch lab/gateway-pregate-signed; not merged or deployed yet):
 // the gateway's own copy of the receipts it gives before the gate (src/pregate_log.js).
 //
 //   1. the Merkle tree: the CT reference vectors of RFC 6962 (roots of 1 to 8 leaves, four audit paths), and against a

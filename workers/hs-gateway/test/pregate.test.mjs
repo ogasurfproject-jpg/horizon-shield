@@ -1,4 +1,4 @@
-// pregate.test.mjs (2026-12-08, branch lab/gateway-pregate-signed; not merged or deployed before 2027-01-11 JST):
+// pregate.test.mjs (2026-12-08, branch lab/gateway-pregate-signed; not merged or deployed yet):
 // every answer /report gives before the gate carries a receipt (X-HS-Pregate-Receipt), and a signature
 // and key id (X-HS-Pregate-Signature, X-HS-Pregate-Kid) when the gateway holds its key (src/pregate.js). For each of those
 // answers: the status and the body are the same with a key, without one and with a key that cannot be read; the receipt
