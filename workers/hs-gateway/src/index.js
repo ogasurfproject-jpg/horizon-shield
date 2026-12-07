@@ -21,7 +21,7 @@ import { routeVertical } from "./router.js";
 import { callDirectory, buildReceipt, appendToLedger, sha256hex } from "./adapter.js";
 import { canAfford, spend, refund, grantTickets, prepaidStatus, getBalance, PRICES, PACKS, packPrice, YEN_PER_TICKET } from "./tickets.js";
 import { TicketLedgerDO } from "./ticket_do.js";
-import { sekiGuarded, sekiAsk, sekiHeaders, sekiRead, ledgerStoreId, contentMatch, SEKI_TICKETS, SEKI_BODY_MAX_BYTES, readBodyCapped, sekiReadOnly, SEKI_READ_STORES } from "./seki.js";
+import { sekiGuarded, sekiAsk, sekiHeaders, sekiRead, ledgerStoreId, contentMatch, SEKI_TICKETS, SEKI_BODY_MAX_BYTES, readBodyCapped, sekiReadOnly, SEKI_READ_STORES, inputR } from "./seki.js";
 
 // チケットの販売(2026-10-10 TOshi): 実証期間中は売らない。必要な枚数は運営が /admin/grant で無償で付ける。
 // 売るのは env.TICKET_SALES が "open" のときだけ(wrangler.jsonc の vars。無ければ止まったまま)。
@@ -321,6 +321,9 @@ export default {
           seki_body_max_bytes: SEKI_BODY_MAX_BYTES,
           // 2026-12-07: the read-only guarded stores (src/seki.js SEKI_READ_STORES); the deploy script reads this field.
           seki_read_stores: SEKI_READ_STORES,
+          // 2026-12 (salt back): a door's r (input_r_b64) is carried to the caller, in X-Seki-Input-R and the read's answer
+          // (src/seki.js inputR); the deploy script reads this field after the deploy.
+          seki_input_r: true,
           site: SITE
         }, null, 2), { headers: { "Content-Type": "application/json", ...CORS } });
       }
@@ -513,7 +516,7 @@ export default {
         // a read: the door's admit is the answer; nothing is spent and nothing else runs
         if (rcfg.path === null) {
           return new Response(JSON.stringify({ ok: true, decision: rseki.decision, reasons: rseki.reasons || [], admission_sha256: rseki.admission_sha256, record_sha256: rseki.record_sha256 || null,
-            published: rseki.published || null, spent: 0 }), { status: 200, headers: { "Content-Type": "application/json", ...sekiHeaders(rseki), ...CORS } });
+            published: rseki.published || null, spent: 0, ...(inputR(rseki.input_r_b64) ? { input_r_b64: rseki.input_r_b64 } : {}) }), { status: 200, headers: { "Content-Type": "application/json", ...sekiHeaders(rseki), ...CORS } });
         }
       } else if (rhasSeki) {
         return new Response(JSON.stringify({ ok: false, error: "no_seki_door_for_this_store", why: "the seki member is read only for a store a SEKI door guards; nothing was spent" }), { status: 400, headers: { "Content-Type": "application/json", ...CORS } });

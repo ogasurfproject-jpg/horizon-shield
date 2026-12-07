@@ -181,8 +181,17 @@ export async function sekiAsk(env, store, service, amount, submission) {
     decision: out.decision || null,
     admission_sha256: out.admission_sha256 || null,
     record_sha256: out.record_sha256 || null,
-    published: out.published || null
+    published: out.published || null,
+    input_r_b64: inputR(out.input_r_b64)
   };
+}
+
+// 2026-12 (salt back): r, the salt of the record's content.input_commit, as the door gives it to a signed requester at a store
+// it lists (door_core SALT_BACK_STORES). The door also puts it in the body of a refusal or an escalation, which is passed as it
+// is; the gateway carries it in X-Seki-Input-R on every answer from a door's answer that has it, and in the body of a read's
+// admit (index.js). 32 bytes in canonical base64, else nothing.
+export function inputR(x) {
+  return typeof x === "string" && /^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/.test(x) ? x : null;
 }
 
 // Headers the gateway adds to a guarded call's answer, so the agent can name the admission in its execution record.
@@ -192,6 +201,7 @@ export function sekiHeaders(out) {
   if (out.admission_sha256) h["X-Seki-Admission-Sha256"] = out.admission_sha256;
   if (out.record_sha256) h["X-Seki-Record-Sha256"] = out.record_sha256;
   if (out.published) h["X-Seki-Published"] = out.published.accepted ? "accepted" : "pending";
+  if (inputR(out.input_r_b64)) h["X-Seki-Input-R"] = out.input_r_b64;
   return h;
 }
 
