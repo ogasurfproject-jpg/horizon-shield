@@ -1,6 +1,6 @@
 # nenrin-verify-go: the NENRIN provenance verifier in Go
 
-A Go port of the provenance verifier in npm and PyPI `nenrin-verify` (verifier_version 0.1.7). Standard library
+A Go port of the provenance verifier in npm and PyPI `nenrin-verify` (verifier_version 0.1.8). Standard library
 only, no network, no clock. It reads a NENRIN provenance bundle and returns the verdict signature the reference
 returns: the verdict, the set of refusal codes and the set of finding codes, with each refusal's reason.
 
@@ -74,7 +74,7 @@ nenrin-verify furui-day 2026-11-10 --leaf 0 --runner 2
 
 `furui-day` takes `--runner 1|2` (1 when left out): runner 2 reads runner-2's day tree at `https://furui.horizonshield.dev/furui2/day/`, and wants key_id runner-2 on the day record and on the envelope and runner_id runner-2 on the day record (a runner-1 record may name runner_id runner-1 or leave it out; a record that names another runner is refused at step 5). Without the flag the answers are those of the version before, except that a runner-1 day record that names runner_id runner-1 is now read instead of refused for its shape.
 `FuruiOpts.Runner` is the flag in the library. The same answers as the other three ports on
-`../furui-check-day-v0/verify_vectors.json`. `PortVersion` is 0.6.0.
+`../furui-check-day-v0/verify_vectors.json`. `PortVersion` became 0.6.0 with it.
 
 ## nenrin-verify --bitcoin-header (0.5.0)
 
@@ -115,6 +115,14 @@ signs an admission) → MUSUBI settle (結の精算, the settlement of a contrac
 Bitcoin) → Résumé. TOOSHI checks the whole chain every day, and TSUGI (継) calls outside witnesses by a public draw.
 `furui-day` checks one FURUI leaf up to the NENRIN ledger and its Bitcoin anchor; `resume-admission` checks one SEKI
 admission as the Résumé lists it, back to the ledger.
+
+## 0.6.1 (2026-12-07)
+
+Verifier change (VerifierVersion 0.1.8, with npm 0.10.1 and PyPI 0.11.1): with `require_signatures` false, `reconcile`
+now asks for a named provider as step 2d of VERIFIER.md does. A grant whose provider_id is null or absent gives
+execution_unreconciled, and only receipts whose provider_id equals the grant's are counted; before, an unsigned bundle
+with an open grant and one receipt was accepted (fail-open). With signatures required nothing changes.
+`--corpus ../conformance-v0/pinned` gives 45/45 (the 30 of 2026-10-12 and 15 `s13_*` from the blind run of 2026-12-07).
 
 ## 0.2.2 (2026-10-15)
 

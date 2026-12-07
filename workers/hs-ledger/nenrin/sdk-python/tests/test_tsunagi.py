@@ -11,15 +11,17 @@ from nenrin_verify import tsunagi as T
 
 SIZES = {"nenrin-interop-v0": 5, "nenrin-interop-v0.1": 13, "nenrin-interop-v0.2-edge": 36,
          "nenrin-interop-v0.2-action-presence": 9, "nenrin-interop-v0.3-survivors": 9,
-         "nenrin-interop-v0.3-own-proto": 7, "nenrin-conformance-v0-pinned": 30, "nenrin-interop-v0.4-second-kill": 9}
+         "nenrin-interop-v0.3-own-proto": 7, "nenrin-conformance-v0-pinned": 45, "nenrin-interop-v0.4-second-kill": 9}
 
 
 def port_output(name):
     _, batch = T.load_corpus(name)
     out = {}
     for c in batch:
-        b = dict(c["bundle"])
-        b["resolve"] = nv.did_key_resolver
+        b = c["bundle"]
+        if isinstance(b, dict):  # s13_g9_bundle_not_object: a bundle that is a number goes to the verifier as it is
+            b = dict(b)
+            b["resolve"] = nv.did_key_resolver
         p = nv.verify_provenance(b)
         out[c["name"]] = {"verdict": p["verdict"], "refusals": [r["code"] for r in p["refusals"]], "findings": [f["code"] for f in p["findings"]]}
     return out

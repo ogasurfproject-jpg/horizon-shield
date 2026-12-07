@@ -1,0 +1,45 @@
+{
+  "task_id": "task_diff",
+  "observations": [
+    5
+  ],
+  "grant": {
+    "schema": "task-execution-bind-v0/grant",
+    "task_id": "task_diff",
+    "action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "caller_id": "did:key:z6MkpqLs5krbi62pBCYW3vXArNj3YXyyfUTSevKYmLQJwebD",
+    "provider_id": "did:key:z6Mkose1ntrfyb9SVCoUv3ovQZbajmBNmZWuGhzRu9Q1SZae",
+    "nonce": "n",
+    "not_before": "2026-10-04T00:00:00Z",
+    "not_after": "2026-10-04T01:00:00Z",
+    "grant_ref": "ebff62026a7cb3f0ff56a717f2bcad7173ac89beadcebeaf6a5fcd77d3ff7924",
+    "caller_sig": "09c0UuiodimvmIbwQmPvtue6f62vvJK8bnA6abdYcu5nWesedTAY5toNdem9kB7cMbjFCFF4xcMIVEdpmwUmDw=="
+  },
+  "receipt": {
+    "schema": "task-execution-bind-v0/receipt",
+    "task_id": "task_diff",
+    "grant_ref": "ebff62026a7cb3f0ff56a717f2bcad7173ac89beadcebeaf6a5fcd77d3ff7924",
+    "executed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "outcome": {
+      "status": "completed",
+      "result_sha256": "r",
+      "evidence": {
+        "kind": "ledger_record",
+        "ref": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "system": "s"
+      }
+    },
+    "provider_id": "did:key:z6Mkose1ntrfyb9SVCoUv3ovQZbajmBNmZWuGhzRu9Q1SZae",
+    "executed_at": "2026-10-04T00:30:00Z",
+    "receipt_id": "32a31f9a744d19953119d7244f5e7b592753dd835e1ea3e02a553b9906564e1c",
+    "provider_sig": "8+CDdhqdQN+LyXZ6aMFIQFs3O43bxKYq3GVYZ02hnneRLFSNnG7qVLm22WkWz25CiPd8Qq/l924dFTqMet7PBA=="
+  }
+}

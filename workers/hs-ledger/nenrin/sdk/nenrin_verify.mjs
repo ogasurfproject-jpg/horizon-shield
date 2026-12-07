@@ -773,7 +773,11 @@ export function preflightReport(input) {
 // never collapsed into the favorable outcome. The wall that no signature can cross (no side-effect oracle) is
 // written into does_not_establish on every report, accepted or refused.
 
-export const VERIFIER_VERSION = "0.1.7";
+export const VERIFIER_VERSION = "0.1.8";
+// 0.1.8 (nenrin-verify npm 0.10.1, PyPI 0.11.1, Go 0.6.1): without signatures, step 2d still needs a named provider.
+// With require_signatures false, a grant whose provider_id is null or absent was reconciled by any receipt for its
+// grant_ref, and so was a receipt from another provider (fail-open). Now an open grant is no_authorized_provider and
+// only receipts whose provider_id equals the grant's reconcile, as VERIFIER.md section 2d says. Signed mode is unchanged.
 // 0.1.7 (nenrin-verify 0.5.3, #29): a record's own "__proto__" wire key is part of its preimage like any other
 // non-derived field (section 2). The preimage copies used Object.assign, which does not copy that one own key, so a
 // record with "__proto__" added after signing recomputed to its stored id and was accepted. Corpus: interop-v0.3/own-proto.
@@ -897,7 +901,11 @@ export function verifyProvenance(input) {
       const vr = verifyExecution(grant, r);
       if (!vr.ok) refuse("execution_invalid", "a presented receipt failed recompute, binding, window or E1 against the grant", { reason: vr.reason, receipt_index: i, receipt_id: r && r.receipt_id });
     });
-    const rec = requireSigs ? reconcileSigned(receipts, grant.grant_ref, grant.provider_id, resolve) : reconcileOutcome(receipts, grant.grant_ref);
+    // 2026-12-07: without signatures the provider still has to be named and to match (VERIFIER.md step 2d); before, an
+    // open grant or a receipt from another provider reconciled when require_signatures was false (fail-open).
+    const rec = requireSigs ? reconcileSigned(receipts, grant.grant_ref, grant.provider_id, resolve)
+      : grant.provider_id == null ? { status: "no_authorized_provider" }
+      : reconcileOutcome(receipts.filter((r) => r.provider_id === grant.provider_id), grant.grant_ref);
     if (rec.status === "equivocation") refuse("execution_equivocation", "the authorized provider signed conflicting outcomes for one grant; no single outcome can be established (E2, fail-closed)", { receipt_ids: rec.receipt_ids });
     else if (rec.status !== "reconciled") refuse("execution_unreconciled", "no authentic receipt reconciles this grant", { status: rec.status });
     else reconciledReceipt = receipts.find((r) => r.receipt_id === rec.receipt_id) || primary;

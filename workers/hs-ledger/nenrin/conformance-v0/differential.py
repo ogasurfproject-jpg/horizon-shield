@@ -14,6 +14,7 @@ other implementation; the triage says which, never this script.
 import argparse, glob, importlib.util, json, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+CANONICAL_RULES = ("non_integer_number", "unsafe_number", "key_not_printable_ascii")
 NENRIN = os.path.dirname(HERE)
 
 
@@ -59,7 +60,9 @@ def run_py(cases):
     out = {}
     for c in cases:
         try:
-            b = dict(c["bundle"]); b["resolve"] = m.did_key_resolver
+            b = c["bundle"]
+            if isinstance(b, dict):
+                b = dict(b); b["resolve"] = m.did_key_resolver
             p = m.verify_provenance(b)
             out[c["name"]] = sig(p["verdict"], [r["code"] for r in p["refusals"]], [f["code"] for f in p["findings"]])
         except Exception as e:
@@ -73,7 +76,7 @@ def run_impl(path, cases):
     out = {}
     for c in cases:
         try:
-            r = mod.verify(json.loads(json.dumps(c["bundle"])))
+            r = mod.verify(json.loads(json.dumps(c["bundle"])))  # a copy, so an implementation cannot alter the corpus
             s = r[0] if isinstance(r, tuple) else r
             out[c["name"]] = sig(s["verdict"], s["refusals"], s["findings"])
         except Exception as e:
@@ -93,16 +96,23 @@ def main():
     for p in a.impl:
         results[os.path.basename(p)] = run_impl(p, cases)
     pinned = pinned_expected()
-    bad = 0
+    bad = 0; undefined = 0
     for c in cases:
         n = c["name"]; ref = results["js"][n]
         diffs = {k: v[n] for k, v in results.items() if k != "js" and v[n] != ref}
+        # VERIFIER.md section 2: a number the canonical form refuses has no verdict signature. When the reference
+        # stops on such a rule, an implementation that also stops or refuses agrees; only accepted is a disagreement.
+        if diffs and "error" in ref and any(r in ref["error"] for r in CANONICAL_RULES) and n not in pinned:
+            if all(("error" in v) or v.get("verdict") == "refused" for v in diffs.values()):
+                undefined += 1
+                print("UNDEFINED " + n + " (no verdict signature; js stops: " + ref["error"] + ", none accepted)")
+                continue
         if n in pinned and ref != pinned[n]:
             diffs["pinned"] = pinned[n]
         if diffs:
             bad += 1
             print("DISAGREE " + n + "\n  js      " + json.dumps(ref) + "".join("\n  %-7s %s" % (k, json.dumps(v)) for k, v in diffs.items()))
-    print("\n%d bundles, %d verifiers, %d disagreements" % (len(cases), len(results), bad))
+    print("\n%d bundles, %d verifiers, %d disagreements, %d undefined (none accepted)" % (len(cases), len(results), bad, undefined))
     return 1 if bad else 0
 
 

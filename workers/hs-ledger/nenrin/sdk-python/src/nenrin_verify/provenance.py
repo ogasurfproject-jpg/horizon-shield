@@ -25,7 +25,7 @@ from ._js import (UNDEF, JSTypeError, assign, OBJECT_PROTOTYPE_KEYS, CanonicalEr
                   date_parse, is_num, is_obj, node_b64decode, nullish, or_, prop, seq, sort_numeric, stringify,
                   truthy, uniq)
 
-VERIFIER_VERSION = "0.1.7"
+VERIFIER_VERSION = "0.1.8"
 CONSUME_VERSION = "0.1.1"
 CANDIDATE_EVIDENCE_VERSION = "0.1.0"
 LINK_PREFIX = "nenrin-exec://"
@@ -826,8 +826,14 @@ def verify_provenance(inp):
             if not vr["ok"]:
                 refuse("execution_invalid", "a presented receipt failed recompute, binding, window or E1 against the grant",
                        {"reason": vr["reason"], "receipt_index": i, "receipt_id": and_prop(r, "receipt_id")})
-        rec = (reconcile_signed(receipts, prop(grant, "grant_ref"), prop(grant, "provider_id"), resolve) if require_sigs
-               else reconcile_outcome(receipts, prop(grant, "grant_ref")))
+        # 2026-12-07: without signatures the provider still has to be named and to match (VERIFIER.md step 2d).
+        if require_sigs:
+            rec = reconcile_signed(receipts, prop(grant, "grant_ref"), prop(grant, "provider_id"), resolve)
+        elif nullish(prop(grant, "provider_id")):
+            rec = {"status": "no_authorized_provider"}
+        else:
+            rec = reconcile_outcome([r for r in receipts if seq(prop(r, "provider_id"), prop(grant, "provider_id"))],
+                                    prop(grant, "grant_ref"))
         if rec["status"] == "equivocation":
             refuse("execution_equivocation", "the authorized provider signed conflicting outcomes for one grant; no single outcome can be established (E2, fail-closed)", {"receipt_ids": rec["receipt_ids"]})
         elif rec["status"] != "reconciled":

@@ -15,10 +15,10 @@ import (
 )
 
 // VerifierVersion is the reference verifier_version this port reproduces.
-const VerifierVersion = "0.1.7"
+const VerifierVersion = "0.1.8"
 
 // PortVersion is the version of this Go port.
-const PortVersion = "0.6.0"
+const PortVersion = "0.6.1"
 
 const (
 	linkPrefix           = "nenrin-exec://"
@@ -574,8 +574,13 @@ func reconcile(receipts []*Object, gref, provider Value, resolve Resolver, requi
 			}
 		}
 	} else {
+		// 2026-12-07: without signatures the provider still has to be named and to match (VERIFIER.md step 2d); before,
+		// an open grant or a receipt from another provider reconciled when require_signatures was false (fail-open).
+		if nullish(provider) {
+			return reconciliation{status: "no_authorized_provider"}
+		}
 		for _, r := range receipts {
-			if seq(prop(r, "grant_ref"), gref) && strEq(prop(r, "receipt_id"), func() string { return receiptID(r) }) {
+			if seq(prop(r, "provider_id"), provider) && seq(prop(r, "grant_ref"), gref) && strEq(prop(r, "receipt_id"), func() string { return receiptID(r) }) {
 				ok = append(ok, r)
 			}
 		}
