@@ -37,6 +37,8 @@ export var PREGATE_PROOF_SCHEMA = "hs-gateway-pregate-proof-v0";
 export var PREGATE_LOG_DAY_CAP = 5000;
 export var PREGATE_LOG_COUNTED = ["store_required", "invalid_store_token"];
 export var PREGATE_LOG_ANCHOR_WORK = "gateway-pregate-day";
+// the ledger the gateway already appends its receipts to (src/adapter.js LEDGER_URL), reached through LEDGER_SVC
+export var PREGATE_LOG_LEDGER_URL = "https://hs-ledger.oga-surf-project.workers.dev";
 var LEAF_RULE = "sha256(0x00 || the canonical bytes of the receipt in X-HS-Pregate-Receipt)";
 var TREE_RULE = "RFC 6962 Merkle tree hash over the leaf hashes in the order the log received them; no leaves: sha256 of no bytes";
 
@@ -186,8 +188,11 @@ export class PregateLogDO {
     var record = canonical({ schema: PREGATE_DAY_SCHEMA, gateway: String(gateway || ""), kid: k ? k.kid : null, day: day, count: leaves.length,
       root: root, counted: this._counts(day), opened_at: opened, closed_at: new Date().toISOString(), leaf: LEAF_RULE, tree: TREE_RULE });
     var sig = k ? b64url(await crypto.subtle.sign({ name: "Ed25519" }, k.key, enc.encode(record))) : null;
-    this.sql.exec("INSERT INTO days (day, record, signature, kid, anchor) VALUES (?, ?, ?, ?, NULL)", day, record, sig, k ? k.kid : null);
-    return { ok: true, already: false, answer: this._dayAnswer(this._closed(day)) };
+    // two closes of one day that overlap (the hashing above lets another request in) store one record: the first. Both
+    // answer the stored one, so a day has one record, whoever asked.
+    this.sql.exec("INSERT OR IGNORE INTO days (day, record, signature, kid, anchor) VALUES (?, ?, ?, ?, NULL)", day, record, sig, k ? k.kid : null);
+    var stored = this._closed(day);
+    return { ok: true, already: stored.record !== record, answer: this._dayAnswer(stored) };
   }
 
   anchored(day, anchor) {
@@ -309,7 +314,7 @@ export async function pregateCloseAndAnchor(env, gateway, back, ledgerUrl) {
         var lf = env.LEDGER_SVC && typeof env.LEDGER_SVC.fetch === "function" ? env.LEDGER_SVC.fetch.bind(env.LEDGER_SVC) : fetch;
         var lh = new Headers({ "Content-Type": "application/json" });
         lh.set("x-ledger-key", env.LEDGER_ADMIN_TOKEN);
-        var res = await lf((ledgerUrl || "https://ledger.horizonshield.dev") + "/ledger/append", {
+        var res = await lf((ledgerUrl || PREGATE_LOG_LEDGER_URL) + "/ledger/append", {
           method: "POST",
           headers: lh,
           body: JSON.stringify({ claim_sha256: claim, record_canonical: rec, work: PREGATE_LOG_ANCHOR_WORK })

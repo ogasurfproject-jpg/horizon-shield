@@ -163,6 +163,13 @@ ok("due: an anchored day is not due; a day before the log is never due", JSON.st
 // nothing of a receipt is kept: only leaf hashes, counts, day records
 const tables = st1.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((r) => r.name);
 ok("the log's tables: counted, days, leaves (seq, day, leaf), meta", JSON.stringify(tables) === JSON.stringify(["counted", "days", "leaves", "meta"]) && JSON.stringify(st1.db.prepare("SELECT * FROM leaves LIMIT 1").columns().map((c) => c.name)) === JSON.stringify(["seq", "day", "leaf"]), tables);
+// two closes of one day that overlap store one record, and both answer it
+NOW = RealDate.parse("2026-12-08T10:00:00.000Z");
+const D4 = new L.PregateLogDO({ storage: { sql: sqlite() } }, { PREGATE_ED25519_JWK: K.text });
+D4.append({ leaf: leafX("r1") }); D4.append({ leaf: leafX("r2") });
+NOW = RealDate.parse("2026-12-09T02:50:00.000Z");
+const [o1, o2] = await Promise.all([D4.close("2026-12-08", "g"), (async () => { NOW += 5; return D4.close("2026-12-08", "g"); })()]);
+ok("two overlapping closes of one day: one record, the same bytes in both answers", o1.ok && o2.ok && o1.answer.record_b64 === o2.answer.record_b64 && (o1.already !== o2.already || (o1.already === false && o2.already === false && o1.answer.record_b64 === o2.answer.record_b64)), [o1.already, o2.already]);
 // a log with no key: the record is closed unsigned
 NOW = RealDate.parse("2026-12-08T10:00:00.000Z");
 const D2 = new L.PregateLogDO({ storage: { sql: sqlite() } }, {});
