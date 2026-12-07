@@ -21,7 +21,8 @@ What it does to each souba/<slug>/index.html, from the published data only (no n
     renovation survey), each with its URL and said to be reference figures the range was not computed from; the
     FY2026 subsidies of the work, only when read from a saved official page (gen_region_pages.subsidies_for).
  5. Dates: every dateModified in JSON-LD becomes _meta.updated_at; a page without one gets a WebPage item that has it.
- 6. Machine parts of the page type when missing: FAQPage (h1 and the head sentence), Organization, three steps,
+ 6. Machine parts of the page type when missing: FAQPage (h1 and the head sentence), Organization, three steps (two on
+    a page that shows no range: the first one compares the estimate with this page's range),
     and the llms.txt line as a comment. With --woven, woven_check itself says which are missing (steps, Organization).
  7. With --move-cta only: the reverse-estimate and EHN boxes (data-cta) move from under the first table to after the
     source section. Off by default.
@@ -67,17 +68,32 @@ TRADES = {
 LEAD_LABEL = re.compile(r"(\s*\d[\d,]*\s*万円.*$|【.*?】|［.*?］|\[.*?\]|｜.*$|\|.*$|の(?:費用|相場|料金|値段|価格|適正価格|単価).*$|(?:費用|相場|料金|適正価格|単価)(?:・.*)?$|[?？].*$)")
 
 
+# 2026-12-07: the label is the work's name, never the question's amount, size or who came: h1s like
+# 「浴室リフォーム100万円は高いですか？」 or 「水道業者にトイレ交換で40万円。」 had given 「浴室リフォーム100万円は、…が適正です。」
+TAIL_LABEL = re.compile(r"(?:\s*\d[\d,\.]*\s*(?:万円|円|坪|㎡)|で)$")
+HEAD_LABEL = re.compile(r"^(?:訪問販売の|\S*業者に)")
+
+
+def trim_label(t):
+    prev = None
+    while prev != t:
+        prev = t
+        t = TAIL_LABEL.sub("", t).strip("・ 　")
+    return HEAD_LABEL.sub("", t)
+
+
 def jp_label(h1, fallback):
     t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", h1 or ""))).strip()
     if re.search(r"[。？?]", t):
         # a question or a sentence as the h1 (シロアリ消毒で50万円。…): the work is the first clause before で+number, が, は
         c = re.split(r"[。？?]", t)[0]
-        c = re.split(r"で\d|が|は|、|の見積", c)[0].strip("「」 ")
+        c = trim_label(re.split(r"で\d|が|は|、|の見積", c)[0].strip("「」 "))
         return c if 2 <= len(c) <= 20 and not c.startswith("その") else fallback
     prev = None
     while prev != t:
         prev = t
         t = LEAD_LABEL.sub("", t).strip("・ 　")
+    t = trim_label(t)
     return t if 2 <= len(t) <= 24 else fallback
 
 
@@ -608,13 +624,14 @@ def build_ctx(root, db, subs=None, snaps=None):
             "survey": reform_survey(root), "subs": subs, "snaps": snaps, "need": woven_needs}
 
 
-def woven_fill(src, wc, label):
-    """add the machine parts woven_check finds missing (steps, Organization); prose is not touched"""
+def woven_fill(src, wc, label, priced=True):
+    """add the machine parts woven_check finds missing (steps, Organization); prose is not touched.
+    priced: the page shows a range (it has souba-db rows); without one the first step has nothing to compare with"""
     if wc is None or 'http-equiv="refresh"' in src:
         return src
     ng = {r["check"] for r in wc.check(src, "ja", "org") if not r["ok"]}
     if "W3_steps" in ng:
-        steps = '<h3>自分で確かめる手順</h3>\n<ol>%s</ol>\n' % "".join("<li>%s</li>" % html.escape(x.format(w=label)) for x in STEPS)
+        steps = '<h3>自分で確かめる手順</h3>\n<ol>%s</ol>\n' % "".join("<li>%s</li>" % html.escape(x.format(w=label)) for x in (STEPS if priced else STEPS[1:]))
         if MARK_SRC in src:
             k = src.index("</section>", src.index(MARK_SRC))
             src = src[:k] + steps + src[k:]
@@ -679,7 +696,7 @@ def run(root, write, only=None, exclude=(), subs=None, snaps=None, old=(), woven
             continue
         new, info = rebuild_page(src, slug, db, ctx)
         if new != src:
-            new = woven_fill(new, woven, info.get("label") or ctx["labels"].get(slug) or "工事")
+            new = woven_fill(new, woven, info.get("label") or ctx["labels"].get(slug) or "工事", priced=bool(info.get("rows")))
             if cta:
                 new = move_cta(new)
         info["changed"] = new != src
@@ -693,10 +710,24 @@ def run(root, write, only=None, exclude=(), subs=None, snaps=None, old=(), woven
 def selftest():
     import tempfile
     fails = 0
-    ok = (jp_label("クロス・壁紙張替えの費用・相場【2026年最新】", "x") == "クロス・壁紙張替え" and jp_label("<span>外壁塗装 30坪の相場はいくらか</span>", "x") == "外壁塗装 30坪"
+    ok = (jp_label("クロス・壁紙張替えの費用・相場【2026年最新】", "x") == "クロス・壁紙張替え" and jp_label("<span>外壁塗装 30坪の相場はいくらか</span>", "x") == "外壁塗装"
+          and jp_label("浴室リフォーム100万円は高いですか？【プロが即答】", "x") == "浴室リフォーム"
+          and jp_label("水道業者にトイレ交換で40万円。便器の本体価格はいくらですか？", "x") == "トイレ交換"
+          and jp_label("訪問販売のエコキュートが80万円。本体の原価はいくらですか？", "x") == "エコキュート"
+          and jp_label("屋根塗装 30坪の費用・相場【2026年最新】", "x") == "屋根塗装"
           and jp_label("シロアリ消毒で50万円。薬の原価はいくらですか", "x") == "シロアリ消毒" and jp_label("その塗装の見積もり、金額はどこで膨らんでいるか。", "外壁塗装") == "外壁塗装")
     fails += not ok
     print("%s the work name comes from the h1" % ("ok  " if ok else "NG  "))
+
+    class _NoSteps:
+        def check(self, src, lang, kind):
+            return [{"check": "W3_steps", "ok": False}]
+    bare = "<html><body><h1>x</h1><p>y</p></body></html>"
+    priced, unpriced = woven_fill(bare, _NoSteps(), "外壁塗装"), woven_fill(bare, _NoSteps(), "工事", priced=False)
+    ok = ("見積書の外壁塗装の行" in priced and priced.count("<li>") == 3
+          and "この頁の幅" not in unpriced and unpriced.count("<li>") == 2 and "建設業許可" in unpriced)
+    fails += not ok
+    print("%s a page with no range gets the two steps that need none" % ("ok  " if ok else "NG  "))
     rows = [{"id": "cloth_sqm", "work": "クロス張り替え 単価", "unit": "㎡", "min": 900, "avg": 1200, "max": 1600, "cat": "内装"},
             {"id": "cloth_6jo", "work": "クロス張り替え 6畳（全壁＋天井）", "unit": "一式", "min": 45000, "avg": 60000, "max": 80000, "cat": "内装"}]
     s, used = head_sentence("クロス・壁紙張替え", rows)
