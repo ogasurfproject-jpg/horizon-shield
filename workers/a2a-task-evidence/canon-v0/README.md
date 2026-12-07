@@ -22,7 +22,7 @@ that give them, and the named rules among those forms. Four rules are named:
 |---|---|---|
 | `reference` | ascii-lower / python-repr / code-point | `canonical_json_digest` of the reference implementation |
 | `rfc8785` | utf8 / ecmascript / utf16 | RFC 8785, the JSON Canonicalization Scheme |
-| `codepoint-ascii-integer` | ascii-lower / ecmascript / code-point | the rule the author of AER-1 describes in the issue for that draft's metadata block and chain entry digest, on the integral numbers these vectors hold |
+| `codepoint-ascii-integer` | ascii-lower / ecmascript / code-point | the rule of AER-1's chain entry digest (Section 7.1 of draft-zambo-aer1-26) as its author describes it in the issue, on the integral numbers these vectors hold; the draft's metadata block (Section 3.1) carries strings only, so the integer form arises only in the chain entry's seq |
 | `python-utf8` | utf8 / python-repr / code-point | `json.dumps(..., sort_keys=True, separators=(',', ':'), ensure_ascii=False)` |
 
 ## The vectors
