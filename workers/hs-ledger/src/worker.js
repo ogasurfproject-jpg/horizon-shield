@@ -2168,12 +2168,21 @@ async function handle(request, env) {
     if (p === "/ledger/pending" && request.method === "GET") {
       if (!(await auth(request, env))) return json({ error: "unauthorized" }, 401);
       const seq = Number((await env.LEDGER.get("seq")) || 0);
+      // 2026-12-08 (pending_bulk_v1). This read entry:1..seq one KV get after another. At 460 entries the stamper's step
+      // took 42 to 59 s, and on 2026-12-07 at 15:17 and 16:17 UTC it timed out three times at 60 s: nothing was stamped
+      // or upgraded for two hours. The entries are now read with kvGetMany (100 keys a call, key by key where the binding
+      // cannot answer in bulk), as GET /resume reads them. The answer is the same: the same entries, in the same order,
+      // a missing entry left out, an entry that is not JSON failing the request as before.
+      const keys = [];
+      for (let n = 1; n <= seq; n++) keys.push(`entry:${n}`);
+      const kvP = await kvGetMany(env, keys);
       const out = [];
       for (let n = 1; n <= seq; n++) {
-        const e = await getEntry(env, n);
+        const r = kvP.map.get(`entry:${n}`);
+        const e = r ? JSON.parse(r) : null;
         if (e && e.ots_status !== "confirmed") out.push({ n, claim_sha256: e.claim_sha256, record_canonical: e.record_canonical, ots_status: e.ots_status });
       }
-      return json({ pending: out });
+      return json({ pending: out }, 200, { "x-hs-kv-read": `${kvP.bulk ? "bulk" : "single"}; ops=${1 + kvP.ops}` });
     }
 
     // Machine-readable verification recipe for a v1 entry. Lists exactly what a third party
