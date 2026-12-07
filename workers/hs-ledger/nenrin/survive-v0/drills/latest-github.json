@@ -1,289 +1,30 @@
 {
   "anchors": {
     "asked": {
-      "earlier_answers": "14 heights that both explorers answered for an earlier drill",
-      "heights_asked": 201,
-      "heights_reused": 14,
-      "requests": 48,
+      "earlier_answers": "19 heights that both explorers answered for an earlier drill",
+      "heights_asked": 196,
+      "heights_reused": 19,
+      "requests": 76,
       "retry_after_max_s": 0,
       "retry_waits_s": 0.0,
       "second_pass_heights": 0,
-      "seconds": 994.6,
+      "seconds": 909.8,
       "time_budget_s": 900,
       "time_budget_spent": true
     },
-    "confirmed": 38,
+    "confirmed": 52,
     "explorers": [
       "blockstream.info",
       "mempool.space"
     ],
     "failed": [],
     "first_block": 959118,
-    "last_block": 965859,
+    "last_block": 968102,
     "not_yet_kept": [],
     "pending": [
-      447,
-      448,
-      449,
-      450,
-      451,
-      452
+      459
     ],
     "unconfirmed": [
-      {
-        "answers": {
-          "966289": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          966289
-        ],
-        "n": 39,
-        "want": {
-          "966289": "2e6f65318fb979cfce63865ffc2682024361c554133c631ef5664d8974bf44db"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "966431": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          966431
-        ],
-        "n": 40,
-        "want": {
-          "966431": "5d9ec9da3ea60bb06ccc4a7596bd4dff0584ada96540b32a7fc218b238e13b44"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "966586": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          },
-          "966587": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          966586,
-          966587
-        ],
-        "n": 41,
-        "want": {
-          "966586": "ecb31931aaadd310f4690091aa515714ff7f858910850f11676dead43fbede4d",
-          "966587": "6b23b1b6260bbcd50ac97e172907e04cc8b43d7cf548d89723fdebe729d3d724"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "966969": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          966969
-        ],
-        "n": 42,
-        "want": {
-          "966969": "684d5e8f67ad26fcde4547ac188f699a3e1ffb5277c14f8640bb205ec3b8aae6"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "967049": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          967049
-        ],
-        "n": 43,
-        "want": {
-          "967049": "b031d97d28c1caa8efbce3c979358bd0a77aa7914125d7cabeae5d3e555ec73b"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "967286": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          },
-          "967287": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          967286,
-          967287
-        ],
-        "n": 44,
-        "want": {
-          "967286": "de430ab9b22510062e54466adb6e4a291ea6c61f42ad3ece822026fe47172b97",
-          "967287": "e345b0da783ae79b5f5fed1e04565ce88a76cee3e818cf3d6bb72dda158d2166"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "967351": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          967351
-        ],
-        "n": 45,
-        "want": {
-          "967351": "df1d871108551dd9693804f0f3a84e391b4bd4c2f897e7f921edb555460afb36"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "967351": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          967351
-        ],
-        "n": 46,
-        "want": {
-          "967351": "df1d871108551dd9693804f0f3a84e391b4bd4c2f897e7f921edb555460afb36"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "967489": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          },
-          "967491": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          967489,
-          967491
-        ],
-        "n": 47,
-        "want": {
-          "967489": "c683aa304a7cdfae5583717197ca43b85303a2ab585b02933cd6e20b4475b7ef",
-          "967491": "9c4bc602fd6a2f73dc440d842cec01010865cd97065f830d37b0f3e0f7a08ab9"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "967489": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          },
-          "967491": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          967489,
-          967491
-        ],
-        "n": 48,
-        "want": {
-          "967489": "c683aa304a7cdfae5583717197ca43b85303a2ab585b02933cd6e20b4475b7ef",
-          "967491": "9c4bc602fd6a2f73dc440d842cec01010865cd97065f830d37b0f3e0f7a08ab9"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "967593": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          },
-          "967603": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          967593,
-          967603
-        ],
-        "n": 49,
-        "want": {
-          "967593": "ec89ff86f180a4954af5332f842a907c3642618c8edf9bf434ce719266e39320",
-          "967603": "0eee91530741937bc7528755ac408cd1e6b48cd9af70c8c838a4cd5fce84e530"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "967825": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          967825
-        ],
-        "n": 50,
-        "want": {
-          "967825": "a1e6852eddeee28037fad1cd96bbe48451614e159fe467d916b43ee869cfd9fd"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "967850": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          967850
-        ],
-        "n": 51,
-        "want": {
-          "967850": "1fca29c8e8c312b9c3104c99759a93a9352c9d51195259a110415406d37a63a9"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
-      {
-        "answers": {
-          "968102": {
-            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
-            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
-          }
-        },
-        "heights": [
-          968102
-        ],
-        "n": 52,
-        "want": {
-          "968102": "18dcbdcd8664b0b8d2326c4fab9eb21f451357ce91d4a7b4e3a90c2c0285bf48"
-        },
-        "why": "an_explorer_did_not_answer"
-      },
       {
         "answers": {
           "968359": {
@@ -7121,13 +6862,235 @@
           "978834": "6f33123f9c517f9bc23932670a75dd977e18ad7fe1a0e4bc60cf92cac8953c72"
         },
         "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "978957": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          },
+          "978961": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          978957,
+          978961
+        ],
+        "n": 447,
+        "want": {
+          "978957": "36c5465cee2fe8db69828d777e0b4713c11b3ebd3a350d6ab78c521511992286",
+          "978961": "dd35c6daca66162dd54ff7667fd92cf07746e2f30a500f0fd5888b7b561f785c"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "978957": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          },
+          "978961": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          978957,
+          978961
+        ],
+        "n": 448,
+        "want": {
+          "978957": "36c5465cee2fe8db69828d777e0b4713c11b3ebd3a350d6ab78c521511992286",
+          "978961": "dd35c6daca66162dd54ff7667fd92cf07746e2f30a500f0fd5888b7b561f785c"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "978957": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          },
+          "978961": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          978957,
+          978961
+        ],
+        "n": 449,
+        "want": {
+          "978957": "36c5465cee2fe8db69828d777e0b4713c11b3ebd3a350d6ab78c521511992286",
+          "978961": "dd35c6daca66162dd54ff7667fd92cf07746e2f30a500f0fd5888b7b561f785c"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "978957": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          },
+          "978961": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          978957,
+          978961
+        ],
+        "n": 450,
+        "want": {
+          "978957": "36c5465cee2fe8db69828d777e0b4713c11b3ebd3a350d6ab78c521511992286",
+          "978961": "dd35c6daca66162dd54ff7667fd92cf07746e2f30a500f0fd5888b7b561f785c"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "978957": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          },
+          "978961": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          978957,
+          978961
+        ],
+        "n": 451,
+        "want": {
+          "978957": "36c5465cee2fe8db69828d777e0b4713c11b3ebd3a350d6ab78c521511992286",
+          "978961": "dd35c6daca66162dd54ff7667fd92cf07746e2f30a500f0fd5888b7b561f785c"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "978961": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          978961
+        ],
+        "n": 452,
+        "want": {
+          "978961": "dd35c6daca66162dd54ff7667fd92cf07746e2f30a500f0fd5888b7b561f785c"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "979007": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          979007
+        ],
+        "n": 453,
+        "want": {
+          "979007": "c67e050963e351426ab5e7ebadde9890dded267f43d88e57fcd333857baed296"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "979094": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          979094
+        ],
+        "n": 454,
+        "want": {
+          "979094": "ad2be2ab7f87837559c1999c42c7e2af5bbf038c2b26724dd768f9e4a36c7467"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "979094": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          979094
+        ],
+        "n": 455,
+        "want": {
+          "979094": "ad2be2ab7f87837559c1999c42c7e2af5bbf038c2b26724dd768f9e4a36c7467"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "979094": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          979094
+        ],
+        "n": 456,
+        "want": {
+          "979094": "ad2be2ab7f87837559c1999c42c7e2af5bbf038c2b26724dd768f9e4a36c7467"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "979094": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          979094
+        ],
+        "n": 457,
+        "want": {
+          "979094": "ad2be2ab7f87837559c1999c42c7e2af5bbf038c2b26724dd768f9e4a36c7467"
+        },
+        "why": "an_explorer_did_not_answer"
+      },
+      {
+        "answers": {
+          "979094": {
+            "blockstream.info": "error: not asked (the explorer time budget of 900 s was spent)",
+            "mempool.space": "error: not asked (the explorer time budget of 900 s was spent)"
+          }
+        },
+        "heights": [
+          979094
+        ],
+        "n": 458,
+        "want": {
+          "979094": "ad2be2ab7f87837559c1999c42c7e2af5bbf038c2b26724dd768f9e4a36c7467"
+        },
+        "why": "an_explorer_did_not_answer"
       }
     ]
   },
   "chain": {
     "broken_at": null,
-    "head": "d868115bde59b68a24e851120664a6859456ae1881d067977aa19f84e3a46552",
-    "rebuilt_through": 452,
+    "head": "eeebcb0ecb0fc5086a2cc496b9effbd51c27e5a69478fa848691d979b36bca4e",
+    "rebuilt_through": 459,
     "stamped_heads": [
       {
         "carried_by": 58,
@@ -7758,23 +7721,33 @@
         "carried_by": 450,
         "head_n": 449,
         "result": "match"
+      },
+      {
+        "carried_by": 454,
+        "head_n": 453,
+        "result": "match"
+      },
+      {
+        "carried_by": 457,
+        "head_n": 456,
+        "result": "match"
       }
     ],
-    "stamped_heads_matched": 126
+    "stamped_heads_matched": 128
   },
   "digests": {
     "failed": [],
-    "ok": 452
+    "ok": 459
   },
   "does_not_establish": [
     "that any claim in the ledger is true",
     "that the copy is complete past its highest entry; the newest entries may not have reached the custodian yet",
     "that two explorers agreeing is Bitcoin consensus; check headers against your own node for that",
     "anything about entries whose proofs are still pending; they are listed, not counted",
-    "that entries 39 to 446 (408) are anchored as their proofs say: an explorer did not answer for their blocks (anchors.unconfirmed says what each one answered); nothing disagreed with them"
+    "that entries 53 to 458 (406) are anchored as their proofs say: an explorer did not answer for their blocks (anchors.unconfirmed says what each one answered); nothing disagreed with them"
   ],
-  "drill_at": "2026-12-06T03:36:41Z",
-  "entries": 452,
+  "drill_at": "2026-12-07T03:35:54Z",
+  "entries": 459,
   "establishes": [
     "these ledger bytes were rebuilt from the named custodian without connecting to any operator host",
     "every digest, the jidec-chain-v1 head, the stamped heads and the Bitcoin anchors were recomputed from the copy and two public explorers"
@@ -7787,12 +7760,12 @@
   "outcome": "rebuilt",
   "range": [
     1,
-    452
+    459
   ],
-  "report_sha256": "03ced86cab745656f9301464f8475c0dc822c1bd287e171498f1fd9b921faab6",
+  "report_sha256": "b252e6827b756412305ea816d19b6e09e3f651386919c0c84e0cf64088d02359",
   "schema": "nenrin-survive-drill-v0",
   "source": {
-    "archive_sha256": "d96f62d615a8ef5392d7097537c148a0a0ede1a64036cad02a3e8ee5887e4a7b",
+    "archive_sha256": "ba530a7a7aa889bbf8410f113a76d46bce1998dbd8288f6d1494dc16a4c1d5cc",
     "custodian": "github",
     "note": "the operator can delete this account; this source proves the copy's form, not its survival",
     "operator_controlled": true,
