@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""jidec_stamp_test: the block an entry records is the earliest Bitcoin attestation in the proof (2026-10-12, entry 86); the pending fetch retries only a timeout or a 5xx (2026-11-05)."""
+"""jidec_stamp_test: the block an entry records is the earliest Bitcoin attestation in the proof (2026-10-12, entry 86); the pending fetch retries only a timeout or a 5xx (2026-11-05); the pending fetch waits up to 240 s a try and every other ledger call 60 s (2026-12-08)."""
 import os, sys
 os.environ.setdefault("LEDGER_URL", "https://ledger.invalid")
 os.environ.setdefault("LEDGER_ADMIN_TOKEN", "test")
@@ -116,7 +116,40 @@ checks += [
     ("api: HTTP 502 is retryable and keeps its code", a4 is not None and a4[:2] == (True, 502) and "HTTP 502" in a4[2]),
     ("api: HTTP 401 and a refused connection are not retryable",
      a5 is not None and a5[:2] == (False, 401) and a6 is not None and a6[0] is False and "network error" in a6[2]),
-    ("the waits are 10 and 30 s, three tries in all, under the 60 s read limit of each try", J.PENDING_WAITS == (10, 30)),
+    ("the waits are 10 and 30 s, three tries in all", J.PENDING_WAITS == (10, 30)),
+]
+
+
+def timeout_of(call):
+    """The timeout urlopen was given for one call of J.api (or of the default pending fetch)."""
+    seen = []
+    real = urllib.request.urlopen
+
+    class R:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"pending": []}'
+
+    def fake(req, timeout=None):
+        seen.append(timeout)
+        return R()
+    urllib.request.urlopen = fake
+    try:
+        call()
+    finally:
+        urllib.request.urlopen = real
+    return seen
+
+
+checks += [
+    ("the pending fetch waits up to 240 s a try (2026-12-07 15:17 and 16:17 UTC: three 60 s timeouts at 460 entries)",
+     J.PENDING_TIMEOUT == 240 and timeout_of(lambda: J.fetch_pending()) == [240]),
+    ("every other ledger call keeps 60 s", timeout_of(lambda: J.api("/ledger/1/ots", "POST", {"x": 1})) == [60] and timeout_of(lambda: J.api("/ledger/pending")) == [60]),
 ]
 bad = [n for n, ok in checks if not ok]
 for n, ok in checks:

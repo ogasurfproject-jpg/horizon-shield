@@ -33,6 +33,13 @@ only when the ledger did not answer in time or answered 5xx. The 19:17 UTC run o
 2026-11-04 failed on one read timeout and the entries waited an hour for the next run.
 Any other failure (4xx, a refused connection, a name that does not resolve, a body that
 is not JSON) still stops the run at once, and three timeouts in a row are still red.
+
+2026-12-08: the pending fetch waits up to PENDING_TIMEOUT (240 s) a try, and the run prints how
+long the fetch took. GET /ledger/pending reads every entry of the ledger one KV read after
+another: at 460 entries the stamp step took 42 to 59 s on the runs that passed, and the runs
+of 2026-12-07 15:17 and 16:17 UTC timed out three times at 60 s each, so nothing was stamped
+or upgraded for two hours. Every other ledger call keeps its 60 s. The ledger's own fix (the
+pending list read in bulk, as GET /resume and GET /ledger/head already read) is separate.
 """
 import os, re, sys, json, time, socket, base64, subprocess, urllib.request, urllib.error, datetime
 
@@ -62,14 +69,14 @@ class ApiError(RuntimeError):
         self.retryable = retryable
 
 
-def api(path, method="GET", body=None):
+def api(path, method="GET", body=None, timeout=60):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(LEDGER_URL + path, data=data, method=method)
     req.add_header("X-Ledger-Key", TOKEN)
     if data:
         req.add_header("content-type", "application/json")
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode())
     except urllib.error.HTTPError as ex:
         detail = ""
@@ -85,11 +92,16 @@ def api(path, method="GET", body=None):
 
 
 PENDING_WAITS = (10, 30)
+PENDING_TIMEOUT = 240
+
+
+def _get_pending(path):
+    return api(path, timeout=PENDING_TIMEOUT)
 
 
 def fetch_pending(get=None, sleep=time.sleep, waits=PENDING_WAITS):
     """GET /ledger/pending; on a timeout or a 5xx, wait and try again (len(waits) + 1 tries in all)."""
-    get = get or api
+    get = get or _get_pending
     tries = len(waits) + 1
     for i in range(tries):
         try:
@@ -196,12 +208,13 @@ def stamp_one(e):
 
 
 def main():
+    t0 = time.monotonic()
     try:
         pending = fetch_pending()
     except Exception as ex:
-        sys.stderr.write(f"cannot fetch pending entries: {ex}\n")
+        sys.stderr.write(f"cannot fetch pending entries after {time.monotonic() - t0:.0f} s: {ex}\n")
         sys.exit(1)
-    print(f"pending entries: {len(pending)}")
+    print(f"pending entries: {len(pending)} (fetched in {time.monotonic() - t0:.1f} s)")
     changed = 0
     errors = []
     moved = set()
