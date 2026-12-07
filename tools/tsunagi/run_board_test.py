@@ -302,6 +302,19 @@ t("check-payment: the author's checker at the head of its default branch runs v1
 t("check-payment: this project's reader runs v0 under --rules=v0 and v1 under its default rules",
   {r["corpus"]: r["cmd"][3:-2] for r in _pay["hs-x402-check-payment-reader"]["runs"]}
   == {"check-payment-v0": ["--checker", "reader.py", "--checker-arg", "--rules=v0"], "check-payment-v1": ["--checker", "reader.py"]})
+tsk_impls = [i for i in impls if any(r["parse"] == "batch_tasuki_referee" for r in i["runs"])]
+tsk_runs = [r for i in tsk_impls for r in i["runs"] if r["parse"] == "batch_tasuki_referee"]
+t("every tasuki-refereed run names a pinned corpus and counts all of its cases",
+  tsk_runs and all(r["corpus"] in rb.TASUKI.CORPORA and r["total"] == len(rb.TASUKI.load(r["corpus"])[0]) for r in tsk_runs))
+t("the tasuki rows are this project's two (Python and JavaScript), each saying it is not independent",
+  sorted(i["id"] for i in tsk_impls) == ["hs-tasuki-js", "hs-tasuki-python"] and all(i["ours"] for i in tsk_impls)
+  and all("not independent" in i["note"] or "not an independent" in i["note"] for i in tsk_impls))
+t("no pair counts the two tasuki rows as two people agreeing",
+  not any({p.get("a"), p.get("b")} & {"hs-tasuki-js", "hs-tasuki-python"} for p in spec.get("pairs", [])))
+t("integrity: the tasuki vectors, TASUKI.md and tasuki.mjs are guarded like the corpora",
+  os.path.join(rb.NENRIN, "tasuki-v0", "vectors", "tasuki-walk-v1.json") in rb.snapshot()
+  and os.path.join(rb.NENRIN, "tasuki-v0", "tasuki.mjs") in rb.snapshot())
+t("the tasuki walk's referee is one the board scores itself", "batch_tasuki_referee" in rb.BOARD_SCORED)
 v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",

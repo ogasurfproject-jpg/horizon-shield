@@ -1,0 +1,1707 @@
+{
+ "about": "The walk of one paid call (TASUKI.md), in no language's form. answers: URL -> {status, body (UTF-8) or body_b64}. Each case answers the URLs of over instead (null: 404 with body {\"error\":\"not_found\"}); a URL in neither is 404 with that body. now is the instant of the walk (UTC). expect.links: [link, state, follows] in the order of the walk's eleven links. Made by gen_tasuki_vectors.py from tests/fixtures/tasuki_real_20261108.json and the whole walks of tests/test_tasuki.py, run by nenrin_verify.tasuki.",
+ "answers": {
+  "https://agreement.horizonshield.dev/execution/9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610": {
+   "body": "{\"admission_ref\":[{\"action\":\"report\",\"admission_sha256\":\"7db1b3bee422c1795713d9121c2323f81cef1ffc8e6bddeeff6f4e30c7804ad1\",\"executed\":{\"action\":\"report\",\"amount\":20,\"expiry_height\":974922,\"nonce\":\"844eaf5b1c9706de39effc7968063c60\",\"target\":\"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\"}}],\"approvals\":[],\"contract_ref\":{\"contract_id\":\"ff78faf5c45d84d0fb3796ed780c0677\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"payload_digest\":\"790a669bd2c13646b70e850f2c95f532be048b3a03913426a732e6baf114a7f8\"},\"delegated_to\":[],\"nenrin_ref\":\"38c6cdd2d97281ff748b6e624a977681a6fc0e156d2fe8d65db4b809ae527d7f\",\"performed_actions\":[\"report\"],\"schema\":\"a2a-execution-v0\",\"signatures\":[{\"role\":\"contractor\",\"sig_b64\":\"FEBXFI9h1ZYkgscn52xvft4mlZmUg3ZEvvL99+T1IqbyhW279A1SeAxlL2Dpa8Ny6dpYs4MoZHeLNR6y2CX8CA==\"}]}",
+   "status": 200
+  },
+  "https://agreement.horizonshield.dev/execution/a1c7274c922302024c54c851cb7f458bf8d171dca9ef006aa16d73dcea11b58e": {
+   "body": "{\"admission_ref\":[{\"action\":\"report\",\"admission_sha256\":\"09b10519349df25576592e76d72c262e9e970a570311649f96218c2d610f5b60\",\"executed\":{\"action\":\"report\",\"amount\":20,\"expiry_height\":974875,\"nonce\":\"bc551d8ac4d3a239f114a2ddb451f3eb\",\"target\":\"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\"}}],\"approvals\":[],\"contract_ref\":{\"contract_id\":\"ff78faf5c45d84d0fb3796ed780c0677\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"payload_digest\":\"790a669bd2c13646b70e850f2c95f532be048b3a03913426a732e6baf114a7f8\"},\"delegated_to\":[],\"nenrin_ref\":\"19aeaa09e00736bae100eee7fb38386131bd19e111e08356dc7d66a099c204a4\",\"performed_actions\":[\"report\"],\"schema\":\"a2a-execution-v0\",\"signatures\":[{\"role\":\"contractor\",\"sig_b64\":\"dxDcZQMaMAA1GyeUxaOCGqZxM2A5OqHCsaW1dblgTjOlWwUROIglfEPAXVnf7+n3il5BP/NKVNVYd9XvjTjTAA==\"}]}",
+   "status": 200
+  },
+  "https://furui.horizonshield.dev/furui/day/2026-11-07/leaf/0": {
+   "body": "{\"day\":\"2026-11-07\",\"index\":0,\"n\":6,\"root\":\"1354d3be6f29ce7ee61fd8f80760deba814442508fb89cadae719df4fa62ed66\",\"leaf_sha256\":\"fbf8648c4f82c1b9774cdaea8a228127657bd54833327706b6e0ce2d060752d7\",\"envelope_sha256\":\"35fa4d9324830f2fb041df2b27377204f4e0fca79766088a4002c9cab49788a0\",\"envelope\":{\"schema\":\"furui-check-signed-v1\",\"check\":{\"schema\":\"furui-check-v1\",\"input_commit\":\"d0dd4747a8487526d79c68c3e2e65f4f050fb371b24f546aada0eecf4eff748a\",\"rules_sha256\":\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\",\"scope_sha256\":\"d1b5b582fa4efc22126d3da4a0f8e632bd3cc0d98ad39acfedfbb3d5db593f20\",\"decision\":\"pass\",\"marks\":[],\"unread\":false,\"answered\":true,\"stage_reached\":4,\"checked_at_height\":974755,\"action_binding_digest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"nonce\":\"heartbeat-2026-11-07\",\"contract_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"trace_sha256\":\"20168b2968792593d942bbeac624e3a58e1192a0384ddfb8737eaca6727cc6bd\",\"signed_at\":\"2026-11-07T03:17:52.556Z\"},\"signer\":{\"domain\":\"horizonshield.dev\",\"key_url\":\"https://ledger.horizonshield.dev/.well-known/furui-check-keys.json\"},\"signatures\":[{\"domain\":\"horizonshield.dev\",\"alg\":\"ed25519\",\"key_id\":\"runner-1\",\"sig\":\"llWg/ssd5MtM2MBaLeoQZMeMsnr4KY1jieg7XNpQz9wUz/EeObaIqM6M8etDmNfWD9yNjQvIutdjqGRPt9EwCg==\"}]},\"proof\":[\"4b2d40fb58a7af76e5088d6b57463f3693c2a2c6869d49cd9aa767b7bbf5e333\",\"d8f649321a8a9c456ac9d9a8d5e7704c05efd8a866658b40d628248f1dd7f612\",\"9030129d6ac847d343b8cbb0a0018c4391db3de2176fad27d723a0f7a8f2a3ec\"],\"proof_kind\":\"rfc6962-audit-path\",\"day_record\":{\"state\":\"accepted\",\"ledger_canonical_sha256\":\"909df8904a4c2cc81c86251cf0644cff068bf44b204ee43f59b38bb90214b586\"},\"kept_until\":\"2026-11-14\"}",
+   "status": 200
+  },
+  "https://furui.horizonshield.dev/furui/day/2026-11-07/leaf/1": {
+   "body": "{\"day\":\"2026-11-07\",\"index\":1,\"n\":6,\"root\":\"1354d3be6f29ce7ee61fd8f80760deba814442508fb89cadae719df4fa62ed66\",\"leaf_sha256\":\"4b2d40fb58a7af76e5088d6b57463f3693c2a2c6869d49cd9aa767b7bbf5e333\",\"envelope_sha256\":\"b8925d0b83933271d2680a05d699f344e181b7d4805b26af397af848229aa9f7\",\"envelope\":{\"schema\":\"furui-check-signed-v1\",\"check\":{\"schema\":\"furui-check-v1\",\"input_commit\":\"16ecfebc081009f81d5a2bd4f3b6e550f8f3504c6948c5300f83054c8ed64742\",\"rules_sha256\":\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\",\"scope_sha256\":\"abf6c3e1eaa840880326ccdcfdd540d7999081c7dbf98cba7fc638d9a75402f4\",\"decision\":\"pass\",\"marks\":[],\"unread\":false,\"answered\":true,\"stage_reached\":4,\"checked_at_height\":974886,\"action_binding_digest\":\"08bb4e54006dd0a41d0f274c8fc889d5a9fe8d92bc1105f1ef64986bbfedd4d0\",\"nonce\":\"158b8ee74480081ee7e4c49d3d27318d\",\"contract_sha256\":\"d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580\",\"trace_sha256\":\"7ebd807cb10ea64577520830ce20effb21b2c9c98d8f7dcc50fcbf122dc60790\",\"signed_at\":\"2026-11-07T03:47:15.649Z\"},\"signer\":{\"domain\":\"horizonshield.dev\",\"key_url\":\"https://ledger.horizonshield.dev/.well-known/furui-check-keys.json\"},\"signatures\":[{\"domain\":\"horizonshield.dev\",\"alg\":\"ed25519\",\"key_id\":\"runner-1\",\"sig\":\"n8WW3TdYxWe8PkOZGrlYfnQsoJqhKgEo6/ufqQeK8mbIWXue2rCxzqXaS2/AguD2bijSUAMIchpLLeNPCYVhAA==\"}]},\"proof\":[\"fbf8648c4f82c1b9774cdaea8a228127657bd54833327706b6e0ce2d060752d7\",\"d8f649321a8a9c456ac9d9a8d5e7704c05efd8a866658b40d628248f1dd7f612\",\"9030129d6ac847d343b8cbb0a0018c4391db3de2176fad27d723a0f7a8f2a3ec\"],\"proof_kind\":\"rfc6962-audit-path\",\"day_record\":{\"state\":\"accepted\",\"ledger_canonical_sha256\":\"909df8904a4c2cc81c86251cf0644cff068bf44b204ee43f59b38bb90214b586\"},\"kept_until\":\"2026-11-14\"}",
+   "status": 200
+  },
+  "https://furui.horizonshield.dev/furui/day/2026-11-07/leaf/2": {
+   "body": "{\"day\":\"2026-11-07\",\"index\":2,\"n\":6,\"root\":\"1354d3be6f29ce7ee61fd8f80760deba814442508fb89cadae719df4fa62ed66\",\"leaf_sha256\":\"c7a98f32b717c03a9bf6ca6f16d1a8df0705bf0ebf1ed3955942254a51f37640\",\"envelope_sha256\":\"f25841de248e8ec3249625b332dd56aea3e308ba5871febe989896c0516b7f88\",\"envelope\":{\"schema\":\"furui-check-signed-v1\",\"check\":{\"schema\":\"furui-check-v1\",\"input_commit\":\"c0a3819090d60edfa2f8b238658ce58a27170b5e30e98cd26aab3d98c1374735\",\"rules_sha256\":\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\",\"scope_sha256\":\"3462f7742aaf0b87c3814a0185b1024bc535016b01860a0fb181a307955f617b\",\"decision\":\"stop\",\"marks\":[],\"unread\":false,\"answered\":true,\"stage_reached\":3,\"checked_at_height\":974886,\"action_binding_digest\":\"3ea1c04308f4f3c1a24d904a1255837ef0b4904cde5b7e4b25638c08f766a84f\",\"nonce\":\"69de6dadfd198ba2e2ea29fbfd1b2b9c\",\"contract_sha256\":\"d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580\",\"trace_sha256\":\"85bf1b2b234dee401c65ce009960edf01b96aab1587e3d545cbb461a78dab3d7\",\"signed_at\":\"2026-11-07T03:47:27.801Z\"},\"signer\":{\"domain\":\"horizonshield.dev\",\"key_url\":\"https://ledger.horizonshield.dev/.well-known/furui-check-keys.json\"},\"signatures\":[{\"domain\":\"horizonshield.dev\",\"alg\":\"ed25519\",\"key_id\":\"runner-1\",\"sig\":\"Z5yDed3QLYKcmNi0hgU5n9d08UZJesaWQglqTWaNFbBAwjnb/rICxYouP3tSEcbw5PQu8QEYj9lPTrxTdLLbBw==\"}]},\"proof\":[\"5f75b29ddaf97e88882d5d064d6204b7a55601218b6a418dfab48d0fbf365c27\",\"f079604f543b067415d746b170cf745ba983cffc6865b8f99b42e5fef9d78546\",\"9030129d6ac847d343b8cbb0a0018c4391db3de2176fad27d723a0f7a8f2a3ec\"],\"proof_kind\":\"rfc6962-audit-path\",\"day_record\":{\"state\":\"accepted\",\"ledger_canonical_sha256\":\"909df8904a4c2cc81c86251cf0644cff068bf44b204ee43f59b38bb90214b586\"},\"kept_until\":\"2026-11-14\"}",
+   "status": 200
+  },
+  "https://furui.horizonshield.dev/furui/day/2026-11-07/leaf/3": {
+   "body": "{\"day\":\"2026-11-07\",\"index\":3,\"n\":6,\"root\":\"1354d3be6f29ce7ee61fd8f80760deba814442508fb89cadae719df4fa62ed66\",\"leaf_sha256\":\"5f75b29ddaf97e88882d5d064d6204b7a55601218b6a418dfab48d0fbf365c27\",\"envelope_sha256\":\"1b98fbfc8e755c6b50ab85ef8387b9631488aab1fda665e41ec6097f4b358e3f\",\"envelope\":{\"schema\":\"furui-check-signed-v1\",\"check\":{\"schema\":\"furui-check-v1\",\"input_commit\":\"e45d3d45b2360a7aaa1cf61913f943cd8ec21a632ac8ec5818e990a6ca3467ff\",\"rules_sha256\":\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\",\"scope_sha256\":\"7338918cf6df4dab0d1e583ccd72f78d4f0562041458d5a16f1c24d7910d7183\",\"decision\":\"pass\",\"marks\":[],\"unread\":false,\"answered\":true,\"stage_reached\":4,\"checked_at_height\":974904,\"action_binding_digest\":\"a5e36fdf1ad1dea9c1e85c19233cc1c9f4b8ddcf39e5421bf3f08e802e496862\",\"nonce\":\"e287bd110f27eebb9d34d158d4677e98\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"trace_sha256\":\"d1daa7ef58208661a08a32fc8c84ab34567b5eaa0058156922775e0bd75ce3eb\",\"signed_at\":\"2026-11-07T07:13:44.499Z\"},\"signer\":{\"domain\":\"horizonshield.dev\",\"key_url\":\"https://ledger.horizonshield.dev/.well-known/furui-check-keys.json\"},\"signatures\":[{\"domain\":\"horizonshield.dev\",\"alg\":\"ed25519\",\"key_id\":\"runner-1\",\"sig\":\"nvX03hDMkgoNviWsDoMzzmxOGC2O/ERRTEwqJgtfZZ9OKlMiwqeHXWyu6W0TT+VYUFSDOrKvMLCKqu0l7+3bCQ==\"}]},\"proof\":[\"c7a98f32b717c03a9bf6ca6f16d1a8df0705bf0ebf1ed3955942254a51f37640\",\"f079604f543b067415d746b170cf745ba983cffc6865b8f99b42e5fef9d78546\",\"9030129d6ac847d343b8cbb0a0018c4391db3de2176fad27d723a0f7a8f2a3ec\"],\"proof_kind\":\"rfc6962-audit-path\",\"day_record\":{\"state\":\"accepted\",\"ledger_canonical_sha256\":\"909df8904a4c2cc81c86251cf0644cff068bf44b204ee43f59b38bb90214b586\"},\"kept_until\":\"2026-11-14\"}",
+   "status": 200
+  },
+  "https://furui.horizonshield.dev/furui/day/2026-11-07/leaf/4": {
+   "body": "{\"day\":\"2026-11-07\",\"index\":4,\"n\":6,\"root\":\"1354d3be6f29ce7ee61fd8f80760deba814442508fb89cadae719df4fa62ed66\",\"leaf_sha256\":\"603fa6e204fc710a92e0d5ed2414bf8c11134c3931b95c03f67d29bbf30e0b83\",\"envelope_sha256\":\"92a38b0b71817a4ed9be0b448f72eaceaaaf3bb54aa5509f0020d25485a6c1a8\",\"envelope\":{\"schema\":\"furui-check-signed-v1\",\"check\":{\"schema\":\"furui-check-v1\",\"input_commit\":\"39a1ec402ad8f0e61318cde36d655e69798880cd60c9aa1b08d5c7add12d27fd\",\"rules_sha256\":\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\",\"scope_sha256\":\"7338918cf6df4dab0d1e583ccd72f78d4f0562041458d5a16f1c24d7910d7183\",\"decision\":\"pass\",\"marks\":[],\"unread\":false,\"answered\":true,\"stage_reached\":4,\"checked_at_height\":974904,\"action_binding_digest\":\"d1f07984767347f95067e31224247faf7279153bd3f6657af060dcd7297eae44\",\"nonce\":\"460dd154be3f7e754b83138f15d94a44\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"trace_sha256\":\"58b9f98404469dec8ddfdb557c04844afe5185fc4a3f7421228cfb50c40f3a47\",\"signed_at\":\"2026-11-07T07:13:57.663Z\"},\"signer\":{\"domain\":\"horizonshield.dev\",\"key_url\":\"https://ledger.horizonshield.dev/.well-known/furui-check-keys.json\"},\"signatures\":[{\"domain\":\"horizonshield.dev\",\"alg\":\"ed25519\",\"key_id\":\"runner-1\",\"sig\":\"3hU9kPwPgN9AicBKI3qWjKYlDrUF6UQ4AQjCMxE2Nm5c1eAePTT/AdAkt9DWlVcNR7MIg/Z2ljETKcx/dxGOCA==\"}]},\"proof\":[\"48844b455b9b6cee35efe6361e7ba2665fd3cc61ab0d08af69431c82845f1e8e\",\"94226feb0ab7fcd76448b89dbf706b5aa7c44ae64561404b61453c4cedd50fb5\"],\"proof_kind\":\"rfc6962-audit-path\",\"day_record\":{\"state\":\"accepted\",\"ledger_canonical_sha256\":\"909df8904a4c2cc81c86251cf0644cff068bf44b204ee43f59b38bb90214b586\"},\"kept_until\":\"2026-11-14\"}",
+   "status": 200
+  },
+  "https://furui.horizonshield.dev/furui/day/2026-11-07/leaf/5": {
+   "body": "{\"day\":\"2026-11-07\",\"index\":5,\"n\":6,\"root\":\"1354d3be6f29ce7ee61fd8f80760deba814442508fb89cadae719df4fa62ed66\",\"leaf_sha256\":\"48844b455b9b6cee35efe6361e7ba2665fd3cc61ab0d08af69431c82845f1e8e\",\"envelope_sha256\":\"882a6f7175a8adfa0260009fe57e28d021ebcc792332b3173e89349a73e96b75\",\"envelope\":{\"schema\":\"furui-check-signed-v1\",\"check\":{\"schema\":\"furui-check-v1\",\"input_commit\":\"87164e31edc05a3845d9b31d64e0cabef0dc1162fcf50a72fe3bc6ca5523639a\",\"rules_sha256\":\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\",\"scope_sha256\":\"7338918cf6df4dab0d1e583ccd72f78d4f0562041458d5a16f1c24d7910d7183\",\"decision\":\"pass\",\"marks\":[],\"unread\":false,\"answered\":true,\"stage_reached\":4,\"checked_at_height\":974904,\"action_binding_digest\":\"c93488a4c5b7aedd25886afe3b1f0897ceec1e280b97d56149cf39cc56233d41\",\"nonce\":\"419cfba00a37611ddc28cf3b0e828626\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"trace_sha256\":\"58b9f98404469dec8ddfdb557c04844afe5185fc4a3f7421228cfb50c40f3a47\",\"signed_at\":\"2026-11-07T07:14:03.866Z\"},\"signer\":{\"domain\":\"horizonshield.dev\",\"key_url\":\"https://ledger.horizonshield.dev/.well-known/furui-check-keys.json\"},\"signatures\":[{\"domain\":\"horizonshield.dev\",\"alg\":\"ed25519\",\"key_id\":\"runner-1\",\"sig\":\"WcPUbBDBOU9aAC/M/U1lkESHRyjJe1TuBi7lRa4NVmFYWOG43BxxtfYfCYhWCB6DfEws4v85Nv3LvbCcNom8Cw==\"}]},\"proof\":[\"603fa6e204fc710a92e0d5ed2414bf8c11134c3931b95c03f67d29bbf30e0b83\",\"94226feb0ab7fcd76448b89dbf706b5aa7c44ae64561404b61453c4cedd50fb5\"],\"proof_kind\":\"rfc6962-audit-path\",\"day_record\":{\"state\":\"accepted\",\"ledger_canonical_sha256\":\"909df8904a4c2cc81c86251cf0644cff068bf44b204ee43f59b38bb90214b586\"},\"kept_until\":\"2026-11-14\"}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/.well-known/furui-check-keys.json": {
+   "body": "{\n  \"schema\": \"furui-check-keys-v0\",\n  \"use\": \"furui-check\",\n  \"keys\": [\n    {\n      \"key_id\": \"runner-1\",\n      \"public_key_ed25519_b64\": \"OwaxB47EcLw8lxVBl3BeSjUKUbEAsdXuVW1wFOWHzYc=\",\n      \"from_height\": 0,\n      \"revoked_height\": null\n    }\n  ]\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/admission/05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed": {
+   "body": "{\n  \"canonical_sha256\": \"05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed\",\n  \"record_canonical\": \"{\\\"action_ref\\\":{\\\"action_binding_digest\\\":\\\"6db0fd964a0fe7101981b5aba8b23bbec086f2a6efb5050a7dc91087d51d7fcc\\\",\\\"nonce\\\":\\\"bc551d8ac4d3a239f114a2ddb451f3eb\\\"},\\\"admission_id\\\":\\\"241bf841-72fd-42fa-b862-9a1408fca51b\\\",\\\"chain_view\\\":{\\\"header_sha256\\\":\\\"7230c7ff6f0fc80ea792dc871709e7adae7373a5d6d1bcb4feae2f644d63db46\\\",\\\"height\\\":974857},\\\"clause\\\":\\\"grant.authorized_actions[0]\\\",\\\"contract_ref\\\":{\\\"contract_id\\\":\\\"ff78faf5c45d84d0fb3796ed780c0677\\\",\\\"contract_sha256\\\":\\\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\\\"},\\\"decision\\\":\\\"admit\\\",\\\"does_not_establish\\\":[\\\"that HS allowed or blocked anything; the relying party ran the function at its own door\\\",\\\"that the agent is who it claims to be beyond what the presented signatures and keys on its own domain show\\\",\\\"when a revocation without an anchor was issued, or that no revocation exists beyond those in revocations_seen; a revocation the principal signed is obeyed with or without an anchor, and its time is not proven until it is anchored\\\",\\\"that the action was lawful, safe or wise; only that it was inside or outside the signed grant\\\",\\\"that this record is a legal authorization or determines liability\\\"],\\\"establishes\\\":[\\\"that the relying party named here ran admit() over this contract, this action digest and this chain view, and signed the result\\\",\\\"that the decision and reasons are what the shared clause evaluator (rules.evaluator_sha256) returns for those inputs; anyone holding them can recompute it\\\"],\\\"presentation_ref\\\":[{\\\"adapter\\\":\\\"musubi-native\\\",\\\"sha256\\\":\\\"29e3ff7ff0eb3b8bc06807771af885d4b8cbbfc477defa89afadbe5673d6f718\\\",\\\"verified\\\":true}],\\\"publication\\\":\\\"public\\\",\\\"reasons\\\":[\\\"within_grant\\\"],\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.the-horizons-innovation.com\\\",\\\"key_url\\\":\\\"https://shield.the-horizons-innovation.com/keys/seki-door.json\\\"},\\\"revocations_seen\\\":[],\\\"rules\\\":{\\\"admit\\\":\\\"a2a-admission-v0\\\",\\\"evaluator_sha256\\\":\\\"fee48c3a66c28fe14ecbb8e2aea03a062fbe7be22810d3ca94332b36f660bed0\\\",\\\"version\\\":\\\"0.1\\\"},\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"signatures\\\":[{\\\"alg\\\":\\\"ed25519\\\",\\\"domain\\\":\\\"shield.the-horizons-innovation.com\\\",\\\"sig\\\":\\\"Spaj4Ea7SVn3Z2Nic61iM8/dAsRkURRqzuwEkorQX1YndP/45b0VfjPrdG184JYLztNho361sa9rwslFSPd8BA==\\\"}]}\",\n  \"report\": {\n    \"record_schema\": \"a2a-admission-v0\",\n    \"verdict\": \"accepted\",\n    \"canonical_sha256\": \"05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed\",\n    \"admission_sha256\": \"09b10519349df25576592e76d72c262e9e970a570311649f96218c2d610f5b60\",\n    \"relying_party\": \"shield.the-horizons-innovation.com\",\n    \"decision\": \"admit\",\n    \"admit_version\": \"0.1\",\n    \"verifier_version\": \"admission-intake 0.4.0\",\n    \"checked\": [\n      \"canonical bytes\",\n      \"closed lists for decision and reasons\",\n      \"the stated limits are unaltered\",\n      \"key_url on the relying party's own domain\",\n      \"Ed25519 signature under the key that key_url serves\",\n      \"signed consent to publication\"\n    ],\n    \"not_checked\": [\n      \"the decision itself; this intake does not run admit() and does not hold the contract\"\n    ]\n  },\n  \"status\": \"anchored\",\n  \"ledger_entry\": 263,\n  \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/263\",\n  \"submitted_at\": \"2026-11-06T21:18:39.118Z\"\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/admission/44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097": {
+   "body": "{\n  \"canonical_sha256\": \"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\",\n  \"record_canonical\": \"{\\\"action_ref\\\":{\\\"action_binding_digest\\\":\\\"a5e36fdf1ad1dea9c1e85c19233cc1c9f4b8ddcf39e5421bf3f08e802e496862\\\",\\\"nonce\\\":\\\"844eaf5b1c9706de39effc7968063c60\\\"},\\\"admission_id\\\":\\\"2ff05542-28f2-4210-88f8-755154b15a1c\\\",\\\"chain_view\\\":{\\\"header_sha256\\\":\\\"790eea8c178c8e4c50074e509fff80c4462f2851303515a50bd4323a61c98855\\\",\\\"height\\\":974904},\\\"clause\\\":\\\"grant.authorized_actions[0]\\\",\\\"content\\\":{\\\"answered\\\":true,\\\"check_sha256\\\":\\\"cae12d30e96086780f3d844997148ce74ed84b593c73f5552bc57b0ce8fb8fcb\\\",\\\"checked\\\":true,\\\"decision\\\":\\\"pass\\\",\\\"input_commit\\\":\\\"e45d3d45b2360a7aaa1cf61913f943cd8ec21a632ac8ec5818e990a6ca3467ff\\\",\\\"marks\\\":[],\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"rules_sha256\\\":\\\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\\\",\\\"scope_sha256\\\":\\\"7338918cf6df4dab0d1e583ccd72f78d4f0562041458d5a16f1c24d7910d7183\\\",\\\"unread\\\":false},\\\"contract_ref\\\":{\\\"contract_id\\\":\\\"ff78faf5c45d84d0fb3796ed780c0677\\\",\\\"contract_sha256\\\":\\\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\\\"},\\\"decision\\\":\\\"admit\\\",\\\"does_not_establish\\\":[\\\"that HS allowed or blocked anything; the relying party ran the function at its own door\\\",\\\"that the agent is who it claims to be beyond what the presented signatures and keys on its own domain show\\\",\\\"when a revocation without an anchor was issued, or that no revocation exists beyond those in revocations_seen; a revocation the principal signed is obeyed with or without an anchor, and its time is not proven until it is anchored\\\",\\\"that the action was lawful, safe or wise; only that it was inside or outside the signed grant\\\",\\\"that this record is a legal authorization or determines liability\\\",\\\"that the immune rules stopped every harmful act; a clear verdict says only that no rule in the contract's immune terms fired on the request as presented, and the values it read are not in this record\\\",\\\"that any content check ran, or that the same check would answer the same way again; the record carries a salted commitment to the bytes the relying party says it checked (only a holder of the bytes and the salt can recompute it), the digest of the check it says it read, the identifier of the rule set, the decision and the marks, and nothing else about the content\\\",\\\"that the rates measured for the named rule set hold on this contract's scope; they were measured on the scopes of public datasets, not on a scope rendered from a contract\\\"],\\\"establishes\\\":[\\\"that the relying party named here ran admit() over this contract, this action digest and this chain view, and signed the result\\\",\\\"that the decision and reasons are what the shared clause evaluator (rules.evaluator_sha256) returns for those inputs; anyone holding them can recompute it\\\"],\\\"immune\\\":{\\\"codes\\\":[],\\\"evaluator_sha256\\\":\\\"6e1f6f5da9ae831663c0e669a83345a9c3965339deccece721641d71e785b94b\\\",\\\"evidence_sha256\\\":\\\"4fe3828dad4a7b8af64309a5343ce813cc3a413067942aa62aa8ad4b38dcad77\\\",\\\"rules\\\":\\\"a2a-immune-v0\\\",\\\"second_signal\\\":null,\\\"terms_sha256\\\":null,\\\"verdict\\\":\\\"not_run\\\"},\\\"presentation_ref\\\":[{\\\"adapter\\\":\\\"musubi-native\\\",\\\"sha256\\\":\\\"29e3ff7ff0eb3b8bc06807771af885d4b8cbbfc477defa89afadbe5673d6f718\\\",\\\"verified\\\":true}],\\\"publication\\\":\\\"public\\\",\\\"reasons\\\":[\\\"within_grant\\\"],\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.the-horizons-innovation.com\\\",\\\"key_url\\\":\\\"https://shield.the-horizons-innovation.com/keys/seki-door.json\\\"},\\\"revocations_seen\\\":[],\\\"rules\\\":{\\\"admit\\\":\\\"a2a-admission-v0\\\",\\\"evaluator_sha256\\\":\\\"fee48c3a66c28fe14ecbb8e2aea03a062fbe7be22810d3ca94332b36f660bed0\\\",\\\"version\\\":\\\"0.4\\\"},\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"signatures\\\":[{\\\"alg\\\":\\\"ed25519\\\",\\\"domain\\\":\\\"shield.the-horizons-innovation.com\\\",\\\"sig\\\":\\\"WRj1Fe7wIFGyBlUWSMWpEVRHeL1wrDgFH6EvK/2X7cX/g8CyyutlLtI65LUUzgPxM/FrgVQwA5MyYRyStGgmCw==\\\"}]}\",\n  \"report\": {\n    \"record_schema\": \"a2a-admission-v0\",\n    \"verdict\": \"accepted\",\n    \"canonical_sha256\": \"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\",\n    \"admission_sha256\": \"7db1b3bee422c1795713d9121c2323f81cef1ffc8e6bddeeff6f4e30c7804ad1\",\n    \"relying_party\": \"shield.the-horizons-innovation.com\",\n    \"decision\": \"admit\",\n    \"admit_version\": \"0.4\",\n    \"verifier_version\": \"admission-intake 0.4.0\",\n    \"checked\": [\n      \"canonical bytes\",\n      \"closed lists for decision and reasons\",\n      \"the stated limits are unaltered\",\n      \"key_url on the relying party's own domain\",\n      \"the immune block's shape and its agreement with the decision and reasons (not the immune rules themselves)\",\n      \"the content block's shape and its nine rules against the decision and reasons (a salted commitment, digests, the decision and the marks; the content is not sent here)\",\n      \"Ed25519 signature under the key that key_url serves\",\n      \"signed consent to publication\"\n    ],\n    \"not_checked\": [\n      \"the decision itself; this intake does not run admit() and does not hold the contract\"\n    ]\n  },\n  \"status\": \"anchored\",\n  \"ledger_entry\": 268,\n  \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/268\",\n  \"submitted_at\": \"2026-11-07T07:13:45.570Z\"\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/furui-check-day/909df8904a4c2cc81c86251cf0644cff068bf44b204ee43f59b38bb90214b586": {
+   "body": "{\n  \"canonical_sha256\": \"909df8904a4c2cc81c86251cf0644cff068bf44b204ee43f59b38bb90214b586\",\n  \"record_canonical\": \"{\\\"clock_skew\\\":0,\\\"day\\\":\\\"2026-11-07\\\",\\\"first_height\\\":974755,\\\"last_height\\\":974904,\\\"late\\\":0,\\\"leaf\\\":\\\"sha256(0x00 || musubi-canonical-v0(envelope))\\\",\\\"n\\\":6,\\\"publication\\\":\\\"public\\\",\\\"root\\\":\\\"1354d3be6f29ce7ee61fd8f80760deba814442508fb89cadae719df4fa62ed66\\\",\\\"schema\\\":\\\"furui-check-day-v0\\\",\\\"signatures\\\":[{\\\"alg\\\":\\\"ed25519\\\",\\\"domain\\\":\\\"horizonshield.dev\\\",\\\"key_id\\\":\\\"runner-1\\\",\\\"sig\\\":\\\"VHR2jb/zdenW0cSXisYanQvudZqRcFKGPLRqO00o8uFfqasK3sPeij3RPTexW9Ct1GW0TPSVtNmQXQlJzSADAQ==\\\"}],\\\"signer\\\":{\\\"domain\\\":\\\"horizonshield.dev\\\",\\\"key_url\\\":\\\"https://ledger.horizonshield.dev/.well-known/furui-check-keys.json\\\"},\\\"tree\\\":\\\"rfc6962-sha256\\\"}\",\n  \"report\": {\n    \"record_schema\": \"furui-check-day-v0\",\n    \"verdict\": \"accepted\",\n    \"canonical_sha256\": \"909df8904a4c2cc81c86251cf0644cff068bf44b204ee43f59b38bb90214b586\",\n    \"signer\": \"horizonshield.dev\",\n    \"day\": \"2026-11-07\",\n    \"n\": 6,\n    \"verifier_version\": \"furui-check-day-intake 0.2.0\",\n    \"checked\": [\n      \"canonical bytes\",\n      \"the closed shape\",\n      \"the key the ledger serves for furui-check, inside its heights\",\n      \"Ed25519 signature\",\n      \"one record per runner per day\"\n    ],\n    \"not_checked\": [\n      \"any envelope, content or check behind the root; only the runner holds the leaves\"\n    ]\n  },\n  \"status\": \"pending_anchor\",\n  \"ledger_entry\": null,\n  \"ledger_url\": null,\n  \"submitted_at\": \"2026-11-08T00:47:45.375Z\"\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/261?format=json": {
+   "body": "{\n  \"n\": 261,\n  \"work\": \"NENRIN outward witness: invinoveritas.dev invinoveritas-slot-log 2026-11-03\",\n  \"claim_sha256\": \"8d5383fa5b1f26ff8482dad1e6c975d63e8e63a3c2ad77be5b3a59f95101681a\",\n  \"record_canonical\": \"{\\\"anchor\\\":{\\\"block_hash\\\":\\\"0000000000000000000065766a642abc431348076cbf86c62090fda3d9f37186\\\",\\\"block_height\\\":974459},\\\"kind\\\":\\\"outside-record\\\",\\\"limits\\\":[\\\"only the steps listed in recomputed were recomputed here; this answer does not say the record is complete or that its content is true\\\",\\\"the bytes are what record_url served to this vantage at observed_at; what it served to others or at other times is not covered\\\",\\\"the Bitcoin block, when named, was checked against two public block explorers that agreed; no node of our own was run\\\"],\\\"observed_at\\\":\\\"2026-11-06T14:42:47Z\\\",\\\"recomputed\\\":[\\\"bytes_sha256\\\",\\\"entries_parse\\\",\\\"merkle_root\\\",\\\"prev_root_chain\\\",\\\"ots_anchor\\\"],\\\"record_kind\\\":\\\"invinoveritas-slot-log\\\",\\\"record_sha256\\\":\\\"6902203cc27b960b25255da16b701825fd6b241046516786a827f51389eadd4d\\\",\\\"record_url\\\":\\\"https://invinoveritas.dev/decision-receipt/slots/log/2026-11-03\\\",\\\"schema\\\":\\\"witness-answer-v0.1\\\",\\\"signature\\\":{\\\"alg\\\":\\\"ed25519\\\",\\\"key_id\\\":\\\"ed25519:b90df3ccd6740c50\\\",\\\"sig\\\":\\\"YlwYGasYlapujOz3wrTkI0lJ3FIIOdLLK8IDBaZv2L7GoHH4P6FFgVZ4UXphwXyCGhvKhWJpbzes2Bp+U/UhBg==\\\"},\\\"subject_domain\\\":\\\"invinoveritas.dev\\\",\\\"tool\\\":\\\"tools/outward/outward_witness.py sha256:a6fb68ad37e959b287f0553f49425b5de5064efc84ec45b01acf549a1e35c603\\\",\\\"witness\\\":{\\\"key_id\\\":\\\"ed25519:b90df3ccd6740c50\\\",\\\"key_url\\\":\\\"https://horizonshield.dev/.well-known/nenrin-witness-key.json\\\",\\\"name\\\":\\\"horizonshield.dev\\\"}}\",\n  \"schema\": \"v0\",\n  \"created_at\": \"2026-11-06T14:59:33.425Z\",\n  \"ots_status\": \"confirmed\",\n  \"bitcoin_block\": 974819,\n  \"block_time\": \"2026-11-06 15:17 UTC\",\n  \"stamped_at\": \"2026-11-06T16:18:28.578Z\"\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/262?format=json": {
+   "body": "{\n  \"n\": 262,\n  \"work\": \"NENRIN witness batch (4 records)\",\n  \"claim_sha256\": \"4047962ba4d3d6f30ac330194b0a89486341e588889c5abeffe2dbd5a1df9929\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-witness-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-07T00:30:30.683Z\\\",\\\"count\\\":4,\\\"ledger_head\\\":{\\\"chain\\\":\\\"jidec-chain-v1\\\",\\\"n\\\":261,\\\"entry_sha256\\\":\\\"996b090299d7d6024b4ebd670213277fee48cba46c384ac890cb2241483df224\\\"},\\\"records\\\":[{\\\"sha\\\":\\\"15bda1cbf248c44e5e54ebb2cae41484c000aba838b1251b3bb215650539f479\\\",\\\"purpose\\\":\\\"a2a-conduct-walk-v1: https://mcp.horizonshield.dev/mcp\\\",\\\"witness_name\\\":\\\"kuangmi-bit\\\",\\\"vantage\\\":\\\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\\\",\\\"signed\\\":true,\\\"signed_domain\\\":\\\"kuangmi-bit.github.io\\\"},{\\\"sha\\\":\\\"913cbcff2ed4466a6baffb3f0553f9d30050324633079d2337f0e21f4c41ee98\\\",\\\"purpose\\\":\\\"a2a-conduct-walk-v1: https://gate.horizonshield.dev/mcp\\\",\\\"witness_name\\\":\\\"kuangmi-bit\\\",\\\"vantage\\\":\\\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\\\",\\\"signed\\\":true,\\\"signed_domain\\\":\\\"kuangmi-bit.github.io\\\"},{\\\"sha\\\":\\\"a7885868367acc571bb06092c2afc44a73528b9fc690e743c7b2af8239a048d4\\\",\\\"purpose\\\":\\\"nenrin-instant-commitment-v1: w2967\\\",\\\"witness_name\\\":\\\"gate-az.horizonshield.dev\\\",\\\"vantage\\\":\\\"azure-functions\\\",\\\"signed\\\":false,\\\"mode\\\":\\\"commitment\\\"},{\\\"sha\\\":\\\"b0ce92dee77d6d8fcae1b2f5521ffa4da28cbaccf04206118b2844ef624a001a\\\",\\\"purpose\\\":\\\"nenrin-instant-commitment-v1: w2966\\\",\\\"witness_name\\\":\\\"gate-az.horizonshield.dev\\\",\\\"vantage\\\":\\\"azure-functions\\\",\\\"signed\\\":false,\\\"mode\\\":\\\"commitment\\\"}]}\",\n  \"schema\": \"v0-plain\",\n  \"created_at\": \"2026-11-07T00:30:30.723Z\",\n  \"ots_status\": \"confirmed\",\n  \"bitcoin_block\": 974877,\n  \"block_time\": \"2026-11-07 01:59 UTC\",\n  \"stamped_at\": \"2026-11-07T03:18:28.826Z\",\n  \"anchored_by\": \"schedule\"\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/263/ots": {
+   "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIT/U7zfWEmoAqtxFsgVc63TMIOCF2eKUN8T4wU0tEtlfwENXjlEJUbJtkFnTlYwoLqN4I//AInfhyyMx4YRcI8CCHu21Hxz/QbGFDY7NqSQRpBiA9ZmzIhrNazRB+i/pwEQjwEAO1cGWAFLlCle2LGzK5/DgI8SCnzbL4NzkLRWWpg2xtz7eSYCNd8IaTT1aIAsFHxachjAjxBGrudlXwCNdxQpRtr33A/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZwjxIB7EYUrpDB6QhBaY/6cHRWrbkKaGUmYoetP5ZQsX06YHCPAgacIoOwoZQpoGRVvoTCCQ2xNbVjFfu+dhvqQ4Z3xqjB0I8CCLjzUFlPWv7dVAV2iXscZlMWZuEJyYzp7nGjNzrDvVngjxIFxB/wmvShYPXnr5VVEztdWrtGQOnDQGrsWi3SPq5N+UCPEgYjj38sxxplkKTaJl8y/68+TJwA2ix+KCHlsOP0vs3KEI8SDEbgoH8SIX/+gQM/ZgtQG90YMLFoXk1Py8D/0qjQHXjgjwILCraYN+zlmun7qWTeCkWNdiBg9Ps7wCiopT+ygpEfhRCPEgqzXKPHm9AYzIt0UTTVK1WCSBavloBJHGyFLJDACNyREI8SAaxo/YYw5tZC3vShsNTqwjwUt2Pbu3/DAvFDLCvt6cPQjxIJKIvzNsJBqolpIHYc0Phm9ksRN1V1OQV9eP1UIm1PPLCPAgIwxm+jqP3BPe7iXD7xdThulmNZhBG63RXdQsA1wZUMgI8SCCiN9loP4jvfI7tVFhpmoluLnSZszoSqdsP5Tn97+w/AjwIMuNfs17iLxjDt63mWgDPDBpyM7jtD55ZBLnfWXjHCOOCPEgSid0YodJ51RYpE5QAd8z6DjzSzyc1S8JTMQdJ1MTu8sI8VkBAAAAAXVS/n2DlDEQk2oGnw9XYTVNae4hyqCTKhOKi3JcJNrlAAAAAAD+////ApxXAAAAAAAAFgAUlSvKeMLy6o3DCsckxsa683oVixQAAAAAAAAAACJqIPAEGeAOAAgI8CASb8m6TtqOAqSnrbxzP02cQ7wPt12Ipu/AwArAs/NH2AgI8SAfVwnFuwrMr8BkCEOnVrsdRCEW00agPFVjNOtPXIQLKwgI8CDMPbwTBcbFozWEp7T7U03pN70kYxPBzmVl4EZbT50uIggI8CB1ePpAR3wruew1Mc+npN9lycZF6rodJuOeY9aY3/me1ggI8SDc8ts2bUSHk/Amy1syDqdO+lBnDx73jESK6eByh+OHVwgI8CACujP3PEQfRmtqS4jaFLFj/NR8+m4Oq/hUz5a0wMvpNQgI8CDhskR0d0WP7IqPlWE/xdxP8CXnMAdLUzHWMvkua4TZNggI8CCezVhucTpd+w2G2pP/iy+2aS8FaiWIUvt9uallOghF1wgI8SAZhk+HqTlp8mKf8W1NofZBQH62u+tAZD//6ZtuNTsFPQgI8SBmuRR8NPwlGY4baq+atXkUJaqFhLRQNd0VOEZUHjBAbAgI8SCahNW9rBxdFhBJ9Z/zxzFcDR3FF/T4yob1Wxb02lZHlwgIAAWIlg1z1xkBA53AO//wEK/m+7JwDcOQbuUYxz045N8I8SDGVDWl1r84+XOprii10dCzu1gPxlH+CL/mZfpC5KNeEwjwIAlF5HpG6dQqSA9aPaS4njPUrEcO9Z0HeRnOOXPO0IYTCPAgTqpqCOQz8sL2QW6x6l31qz2+Zb7GZSoov0ckQXuayD0I8CBPSTC9ZfRO/LY9lrZzqIpXu1Lsliz2wV3z05ld/xta1wjxBGrudlbwCG5H3BdanVKwAIPf4w0u+QyOKShodHRwczovL2Zpbm5leS5jYWxlbmRhci5ldGVybml0eXdhbGwuY29t8BDPpdMgingqeDQ8QkidIh3lCPEEau52VfAI/0PABlWhTooAg9/jDS75DI4jImh0dHBzOi8vYnRjLmNhbGVuZGFyLmNhdGFsbGF4eS5jb20=",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/263?format=json": {
+   "body": "{\n  \"n\": 263,\n  \"work\": \"NENRIN agreement batch (7 records)\",\n  \"claim_sha256\": \"4ff53bcdf5849a802ab7116c81573add330838217678a50df13e30534b44b657\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-07T00:30:32.209Z\\\",\\\"count\\\":7,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"213d6111f877be870fe37783dce3996b4bbfaacfbb28e04f3d307c716a3d44de\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"45c32b71b4f66a4a35084931d15a91030ea808b5b513c6fc55be1cd5fe1d76f5\\\",\\\"record_schema\\\":\\\"furui-check-day-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"furui-check-day-intake 0.2.0\\\"},{\\\"canonical_sha256\\\":\\\"525256c77e48b5b88dd09cedbcacafa682a1d10a125ff25d384f7959d798cdbf\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"a52f0b3e590a1b747f6eb8368c32c1e3836e344f9ee575e449cf6e655b94c088\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"cde849276e4535070b91605725a9b4e393f594cea3da330d9b08769414c62229\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"df3cddd16b4f66f48d4d43297e438f9f27c08c1d27f80e04c5f0f341d131dec0\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n  \"schema\": \"v0-plain\",\n  \"created_at\": \"2026-11-07T00:30:32.241Z\",\n  \"ots_status\": \"confirmed\",\n  \"bitcoin_block\": 974877,\n  \"block_time\": \"2026-11-07 01:59 UTC\",\n  \"stamped_at\": \"2026-11-07T03:18:31.620Z\",\n  \"anchored_by\": \"schedule\"\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/264?format=json": {
+   "body": "{\n  \"n\": 264,\n  \"work\": \"NENRIN slot witness batch (2 observations)\",\n  \"claim_sha256\": \"db6bdbd117aa4b0ead228c8ecde8f46d3b3db2d550eed9ccb500b7c7b9e0e223\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-slot-witness-batch-v0\\\",\\\"anchored_at\\\":\\\"2026-11-07T00:30:36.856Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"sha\\\":\\\"6874b4a80b2da47110ddcba25699ba554ac950b373f5c542cce323978f690e40\\\",\\\"request_slot\\\":\\\"1343edffe85ba9bd26e7bb3b5a58776625dd4b7cd12a758c1418bc69f030377b\\\",\\\"receipt_event_id\\\":\\\"8f3ca2eccf690d2221345f151196bff838f673ac02f6bbafcad12b8f30fd67fa\\\",\\\"verdict\\\":\\\"unique\\\",\\\"observed_at\\\":\\\"2026-11-07T00:30:33Z\\\",\\\"response_sha256\\\":\\\"22b9b1715f03d88cc44eda6d87a1150bde8480ce1176e7fcd50ba48ec09ce845\\\"},{\\\"sha\\\":\\\"d935be0ba0cd63a73c587f15692fafb0886f306c9fe8b1048c445b186ec8c071\\\",\\\"request_slot\\\":null,\\\"receipt_event_id\\\":null,\\\"verdict\\\":\\\"slot_log_copy\\\",\\\"observed_at\\\":\\\"2026-11-07T00:30:33Z\\\",\\\"response_sha256\\\":\\\"c8cd53c0ba39a60d41766bfbe53b969afb63a4c46e15f9bec58e8a329f04238a\\\"}]}\",\n  \"schema\": \"v0-plain\",\n  \"created_at\": \"2026-11-07T00:30:36.856Z\",\n  \"ots_status\": \"confirmed\",\n  \"bitcoin_block\": 974877,\n  \"block_time\": \"2026-11-07 01:59 UTC\",\n  \"stamped_at\": \"2026-11-07T03:18:34.590Z\",\n  \"anchored_by\": \"schedule\"\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/265?format=json": {
+   "body": "{\n  \"n\": 265,\n  \"work\": \"NENRIN head checkpoint (entries 1..261)\",\n  \"claim_sha256\": \"dc61e5ca4664e75fa4b2dbb6d5b6213a917939632fe14e073bea27afd10984bb\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-head-checkpoint-v1\\\",\\\"anchored_at\\\":\\\"2026-11-07T00:30:37.611Z\\\",\\\"ledger_head\\\":{\\\"chain\\\":\\\"jidec-chain-v1\\\",\\\"n\\\":261,\\\"entry_sha256\\\":\\\"996b090299d7d6024b4ebd670213277fee48cba46c384ac890cb2241483df224\\\",\\\"marker_sha256\\\":\\\"244d8862754d5d8c61d3d4d2a6271382ff14d2bcfec85e96995908274d214559\\\"},\\\"note\\\":\\\"the jidec-chain-v1 head of entries 1..n and the hash of the bound jidec-head-v1 end marker at n; this entry's claim_sha256 is stamped to Bitcoin, which bounds both from above\\\"}\",\n  \"schema\": \"v0-plain\",\n  \"created_at\": \"2026-11-07T00:30:37.653Z\",\n  \"ots_status\": \"confirmed\",\n  \"bitcoin_block\": 974877,\n  \"block_time\": \"2026-11-07 01:59 UTC\",\n  \"stamped_at\": \"2026-11-07T03:18:38.473Z\",\n  \"anchored_by\": \"schedule\"\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/266/ots": {
+   "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIhx9EcarxlDVad7JXH5Eb7m9XoFhweuMGsf+58nWWVNTwEFxVkJgZTl531voF1l6uw5gI//AQXjB2KrOV5ilzjqEumC84bQjxIFyeglPccqjwwsWyHv4cWnyZXk9KM8/L8TI7mYmg6u4OCPEEau52X/AIRjww9WZEtjUAg9/jDS75DI4jImh0dHBzOi8vYnRjLmNhbGVuZGFyLmNhdGFsbGF4eS5jb23/8Ah2vdAw4GmdLwjwEFNR1mYMHnAmCU+5qLFCrGkI8CAMz9Ey/NJmjSbabGi9sgxW7YXz4JolYnwCEBvPPkJ0MQjwIJhiGYr4jUDA8XbBTfHvom2ZxGLp8fAVtKb9mKjQJ76BCPEEau52X/AIfDOmYj8gIN7/AIPf4w0u+QyOLCtodHRwczovL2JvYi5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3JnCPEgbsUXjsW2TR8Pzpkn2I+eQPf4tOa8rLlpanonnF3mKv4I8SD3Q/R4Ck/Z1ecv7tmt9FDS6dqzmahOVgL6sWALTKF3JQjwIKc+XtnNIF2zwwJb4HaLOwes9u59VY5bwwKOBKfxFs+ECPAgmHb8rD3bPhcjswAEGVic4rEAfjuxAC4zH6sjC17CqlEI8CAt+w41W/AVGN8ivkokOaQO+ttpDRKc6lCLKygZDpZidAjwIMayMKHD0N4rWpFTtWuaJZZpv+G6ctJUw2V6/BTU1PWaCPEgC4ZhD+NSw4TGVgXyElG8PqhyD8Iw+z28i1tAhCHSXM0I8SCrNco8eb0BjMi3RRNNUrVYJIFq+WgEkcbIUskMAI3JEQjxIBrGj9hjDm1kLe9KGw1OrCPBS3Y9u7f8MC8UMsK+3pw9CPEgkoi/M2wkGqiWkgdhzQ+Gb2SxE3VXU5BX14/VQibU88sI8CAjDGb6Oo/cE97uJcPvF1OG6WY1mEEbrdFd1CwDXBlQyAjxIIKI32Wg/iO98ju1UWGmaiW4udJmzOhKp2w/lOf3v7D8CPAgy41+zXuIvGMO3reZaAM8MGnIzuO0PnlkEud9ZeMcI44I8SBKJ3Rih0nnVFikTlAB3zPoOPNLPJzVLwlMxB0nUxO7ywjxWQEAAAABdVL+fYOUMRCTagafD1dhNU1p7iHKoJMqE4qLclwk2uUAAAAAAP7///8CnFcAAAAAAAAWABSVK8p4wvLqjcMKxyTGxrrzehWLFAAAAAAAAAAAImog8AQZ4A4ACAjwIBJvybpO2o4CpKetvHM/TZxDvA+3XYim78DACsCz80fYCAjxIB9XCcW7CsyvwGQIQ6dWux1EIRbTRqA8VWM0609chAsrCAjwIMw9vBMFxsWjNYSntPtTTek3vSRjE8HOZWXgRltPnS4iCAjwIHV4+kBHfCu57DUxz6ek32XJxkXquh0m455j1pjf+Z7WCAjxINzy2zZtRIeT8CbLWzIOp076UGcPHveMRIrp4HKH44dXCAjwIAK6M/c8RB9Ga2pLiNoUsWP81Hz6bg6r+FTPlrTAy+k1CAjwIOGyRHR3RY/sio+VYT/F3E/wJecwB0tTMdYy+S5rhNk2CAjwIJ7NWG5xOl37DYbak/+LL7ZpLwVqJYhS+325qWU6CEXXCAjxIBmGT4epOWnyYp/xbU2h9kFAfra760BkP//pm241OwU9CAjxIGa5FHw0/CUZjhtqr5q1eRQlqoWEtFA13RU4RlQeMEBsCAjxIJqE1b2sHF0WEEn1n/PHMVwNHcUX9PjKhvVbFvTaVkeXCAgABYiWDXPXGQEDncA78BCRtdOfwij52Ao3ClQH3D3LCPAglSQWAzUdHfSOtdGU1xpdEm4ahK8fyOTKXVPeLwhq44AI8SC5CBsTTxLQ4f4C61k8Ci3ZpJWKowTq82HEX+qF17VDLQjwIKl9ipbPCgz8JupjlgvAIOIIgqJmwuugO6YK+D7gVte4CPEEau52X/AIKAwr7Vbe5koAg9/jDS75DI4pKGh0dHBzOi8vZmlubmV5LmNhbGVuZGFyLmV0ZXJuaXR5d2FsbC5jb20=",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/266?format=json": {
+   "body": "{\n  \"n\": 266,\n  \"work\": \"NENRIN agreement batch (4)\",\n  \"claim_sha256\": \"871f4471aaf194355a77b2571f911bee6f57a058707ae306b1ffb9f2759654d4\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-07T00:45:42Z\\\",\\\"count\\\":4,\\\"kinds\\\":{\\\"execution\\\":4},\\\"records\\\":[{\\\"sha\\\":\\\"4c0973d4e5dfbbced18880fda45656cc38eea350f2cb9f93a267aa6ccab36692\\\",\\\"kind\\\":\\\"execution\\\",\\\"schema\\\":\\\"a2a-execution-v0\\\",\\\"parties\\\":[\\\"shield.the-horizons-innovation.com\\\"],\\\"bytes_url\\\":\\\"https://agreement.horizonshield.dev/execution/4c0973d4e5dfbbced18880fda45656cc38eea350f2cb9f93a267aa6ccab36692\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"contract_sha256\\\":\\\"d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580\\\"},{\\\"sha\\\":\\\"a1c7274c922302024c54c851cb7f458bf8d171dca9ef006aa16d73dcea11b58e\\\",\\\"kind\\\":\\\"execution\\\",\\\"schema\\\":\\\"a2a-execution-v0\\\",\\\"parties\\\":[\\\"shield.the-horizons-innovation.com\\\"],\\\"bytes_url\\\":\\\"https://agreement.horizonshield.dev/execution/a1c7274c922302024c54c851cb7f458bf8d171dca9ef006aa16d73dcea11b58e\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"contract_sha256\\\":\\\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\\\"},{\\\"sha\\\":\\\"d373acbe494a4d4ea9376adf30d73b72e6734b958489e6f5b3ff87bbe0f5522a\\\",\\\"kind\\\":\\\"execution\\\",\\\"schema\\\":\\\"a2a-execution-v0\\\",\\\"parties\\\":[\\\"shield.the-horizons-innovation.com\\\"],\\\"bytes_url\\\":\\\"https://agreement.horizonshield.dev/execution/d373acbe494a4d4ea9376adf30d73b72e6734b958489e6f5b3ff87bbe0f5522a\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"contract_sha256\\\":\\\"d6703b32b7690290e553d1162a0abc1f1e316df5654dcf21ee9b67cd12c6d4f6\\\"},{\\\"sha\\\":\\\"dfb8705d75fbfbc56240a9e0b8d0176f055b78fa253378d2c506a2480730d98d\\\",\\\"kind\\\":\\\"execution\\\",\\\"schema\\\":\\\"a2a-execution-v0\\\",\\\"parties\\\":[\\\"shield.the-horizons-innovation.com\\\"],\\\"bytes_url\\\":\\\"https://agreement.horizonshield.dev/execution/dfb8705d75fbfbc56240a9e0b8d0176f055b78fa253378d2c506a2480730d98d\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"contract_sha256\\\":\\\"1de810fb546193dac26920dbf31381d04c2602a85411b568218c8e03c2cab830\\\"}],\\\"intake_version\\\":\\\"0.4.0\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"verifier_sha256\\\":\\\"27b5492cbd3612be8db7f084a2b0f8384c3b912388496247e08016efa03aa61c\\\",\\\"note\\\":\\\"NENRIN batch: each sha names the exact bytes of a record this intake accepted, an a2a-agreement (two party agreement, public verifier), an a2a-contract-v0 (MUSUBI terms, both parties signed, keys served) or an a2a-execution-v0 (evidence under a filed contract, signed by the contractor). Bytes at each record's bytes_url. This entry's Bitcoin anchor bounds every record in it from above; it settles nothing.\\\"}\",\n  \"schema\": \"v0\",\n  \"created_at\": \"2026-11-07T00:45:42.858Z\",\n  \"ots_status\": \"confirmed\",\n  \"bitcoin_block\": 974877,\n  \"block_time\": \"2026-11-07 01:59 UTC\",\n  \"stamped_at\": \"2026-11-07T03:18:43.118Z\"\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/267?format=json": {
+   "body": "{\n  \"n\": 267,\n  \"work\": \"NENRIN witness batch (2 records)\",\n  \"claim_sha256\": \"463230999b32eb4c2795a6a9757ec6a64ffea0dd110cc79c04ab9b047c1af59d\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-witness-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-08T00:30:30.712Z\\\",\\\"count\\\":2,\\\"ledger_head\\\":{\\\"chain\\\":\\\"jidec-chain-v1\\\",\\\"n\\\":266,\\\"entry_sha256\\\":\\\"79a01a275bde1dacdfa7039235276c46292a575788f8738afe35347ce6e22f90\\\"},\\\"records\\\":[{\\\"sha\\\":\\\"617ae71a23d6f457cbe56c588be306153e8c95e208c684a55f51a0a3fd4245b2\\\",\\\"purpose\\\":\\\"a2a-conduct-walk-v1: https://gate.horizonshield.dev/mcp\\\",\\\"witness_name\\\":\\\"kuangmi-bit\\\",\\\"vantage\\\":\\\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\\\",\\\"signed\\\":true,\\\"signed_domain\\\":\\\"kuangmi-bit.github.io\\\"},{\\\"sha\\\":\\\"d72ed67b8123b6be31fad0e36c7b128627219a17c8cac980e72e4c13e68dd106\\\",\\\"purpose\\\":\\\"a2a-conduct-walk-v1: https://mcp.horizonshield.dev/mcp\\\",\\\"witness_name\\\":\\\"kuangmi-bit\\\",\\\"vantage\\\":\\\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\\\",\\\"signed\\\":true,\\\"signed_domain\\\":\\\"kuangmi-bit.github.io\\\"}]}\",\n  \"schema\": \"v0-plain\",\n  \"created_at\": \"2026-11-08T00:30:30.743Z\",\n  \"ots_status\": \"pending\",\n  \"bitcoin_block\": null,\n  \"block_time\": null,\n  \"stamped_at\": \"2026-11-08T00:42:50.180Z\",\n  \"anchored_by\": \"schedule\",\n  \"pending_stage\": \"fresh\",\n  \"pending_hours\": 0,\n  \"pending_stale_after_hours\": 6\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/268?format=json": {
+   "body": "{\n  \"n\": 268,\n  \"work\": \"NENRIN agreement batch (7 records)\",\n  \"claim_sha256\": \"175de69c2eb182a90df10eecbe3c84fdc5f1a7ca0da44756120d1a5466146563\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-08T00:30:31.841Z\\\",\\\"count\\\":7,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"12685ab23eaa8210f852d4fb7c1fbc4a773e952cb80ab088784ad0b495db42fc\\\",\\\"record_schema\\\":\\\"furui-check-day-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"furui-check-day-intake 0.2.0\\\"},{\\\"canonical_sha256\\\":\\\"370cae08b70cdb3366836b15eb810a839545e99cb295437c34d709d3ab646da7\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"38270d2a7d2a3cdc4cff96c9b825ead74837ab873be4785d48338b0ddb800e5a\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"474f6c8640a3ea5eba01c37a9be8e72759ffe97db50b23c4eed1f4c70924d589\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"7ea5e3ddc724110b320fd2a3ede303eaeac246e0cd9ea662e4bb9e7e2a825763\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"a2d7c15178a9042ac44af7a1df04d1a5a9296de67bd0a288f3c5dcd3e8d49267\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n  \"schema\": \"v0-plain\",\n  \"created_at\": \"2026-11-08T00:30:31.872Z\",\n  \"ots_status\": \"pending\",\n  \"bitcoin_block\": null,\n  \"block_time\": null,\n  \"stamped_at\": \"2026-11-08T00:42:52.221Z\",\n  \"anchored_by\": \"schedule\",\n  \"pending_stage\": \"fresh\",\n  \"pending_hours\": 0,\n  \"pending_stale_after_hours\": 6\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/269?format=json": {
+   "body": "{\n  \"n\": 269,\n  \"work\": \"NENRIN slot witness batch (2 observations)\",\n  \"claim_sha256\": \"0792ffb4e5ace745fcfbd9c1549317e6b410448dbd1d9801bd143f722fbf7bc6\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-slot-witness-batch-v0\\\",\\\"anchored_at\\\":\\\"2026-11-08T00:30:36.413Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"sha\\\":\\\"06f5879af29b24605ca14c63f95f25fa16d46bfff50a78a9c53567af4816d960\\\",\\\"request_slot\\\":\\\"1343edffe85ba9bd26e7bb3b5a58776625dd4b7cd12a758c1418bc69f030377b\\\",\\\"receipt_event_id\\\":\\\"8f3ca2eccf690d2221345f151196bff838f673ac02f6bbafcad12b8f30fd67fa\\\",\\\"verdict\\\":\\\"unique\\\",\\\"observed_at\\\":\\\"2026-11-08T00:30:32Z\\\",\\\"response_sha256\\\":\\\"d7c401e84202cd3e7279a87a6b22d5d9090cbe990a506d55a6a51a5ad23647e7\\\"},{\\\"sha\\\":\\\"ccb291504f407d911df5e29a4b57eda1fbfdb0db47e75015dffa43bf286745ba\\\",\\\"request_slot\\\":null,\\\"receipt_event_id\\\":null,\\\"verdict\\\":\\\"slot_log_copy\\\",\\\"observed_at\\\":\\\"2026-11-08T00:30:33Z\\\",\\\"response_sha256\\\":\\\"02a9bab6ea1357b33f1d2fb5cbaf91da229389495c43b6b4e9a098465111db9e\\\"}]}\",\n  \"schema\": \"v0-plain\",\n  \"created_at\": \"2026-11-08T00:30:36.413Z\",\n  \"ots_status\": \"pending\",\n  \"bitcoin_block\": null,\n  \"block_time\": null,\n  \"stamped_at\": \"2026-11-08T00:42:54.146Z\",\n  \"anchored_by\": \"schedule\",\n  \"pending_stage\": \"fresh\",\n  \"pending_hours\": 0,\n  \"pending_stale_after_hours\": 6\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/270?format=json": {
+   "body": "{\n  \"n\": 270,\n  \"work\": \"NENRIN head checkpoint (entries 1..266)\",\n  \"claim_sha256\": \"07e146756ac051532e9e17dfb88824a0584257de3975e9586b26a5554efb6031\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-head-checkpoint-v1\\\",\\\"anchored_at\\\":\\\"2026-11-08T00:30:37.126Z\\\",\\\"ledger_head\\\":{\\\"chain\\\":\\\"jidec-chain-v1\\\",\\\"n\\\":266,\\\"entry_sha256\\\":\\\"79a01a275bde1dacdfa7039235276c46292a575788f8738afe35347ce6e22f90\\\",\\\"marker_sha256\\\":\\\"98e6e4271ac9f85a7e3e8c439723f79efc8a60d5ecba50995ba8d21926cd4056\\\"},\\\"note\\\":\\\"the jidec-chain-v1 head of entries 1..n and the hash of the bound jidec-head-v1 end marker at n; this entry's claim_sha256 is stamped to Bitcoin, which bounds both from above\\\"}\",\n  \"schema\": \"v0-plain\",\n  \"created_at\": \"2026-11-08T00:30:37.162Z\",\n  \"ots_status\": \"pending\",\n  \"bitcoin_block\": null,\n  \"block_time\": null,\n  \"stamped_at\": \"2026-11-08T00:42:56.083Z\",\n  \"anchored_by\": \"schedule\",\n  \"pending_stage\": \"fresh\",\n  \"pending_hours\": 0,\n  \"pending_stale_after_hours\": 6\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/271?format=json": {
+   "body": "{\n  \"n\": 271,\n  \"work\": \"NENRIN agreement batch (4)\",\n  \"claim_sha256\": \"b382b1c051a33edbb52321794540dbd13c8e8cfd5cdd83902b463c2e97890fa6\",\n  \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-08T00:45:43Z\\\",\\\"count\\\":4,\\\"kinds\\\":{\\\"execution\\\":4},\\\"records\\\":[{\\\"sha\\\":\\\"51448e1980090c2639f5e7bcd9f43271d7ba320f90451cd70d780a08c3df7a67\\\",\\\"kind\\\":\\\"execution\\\",\\\"schema\\\":\\\"a2a-execution-v0\\\",\\\"parties\\\":[\\\"shield.the-horizons-innovation.com\\\"],\\\"bytes_url\\\":\\\"https://agreement.horizonshield.dev/execution/51448e1980090c2639f5e7bcd9f43271d7ba320f90451cd70d780a08c3df7a67\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"contract_sha256\\\":\\\"d6703b32b7690290e553d1162a0abc1f1e316df5654dcf21ee9b67cd12c6d4f6\\\"},{\\\"sha\\\":\\\"85ce2faa49d2ed68ebfd52e818e1e3ed65af63cb29dfda2354824c9e1c52c818\\\",\\\"kind\\\":\\\"execution\\\",\\\"schema\\\":\\\"a2a-execution-v0\\\",\\\"parties\\\":[\\\"shield.the-horizons-innovation.com\\\"],\\\"bytes_url\\\":\\\"https://agreement.horizonshield.dev/execution/85ce2faa49d2ed68ebfd52e818e1e3ed65af63cb29dfda2354824c9e1c52c818\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"contract_sha256\\\":\\\"d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580\\\"},{\\\"sha\\\":\\\"9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610\\\",\\\"kind\\\":\\\"execution\\\",\\\"schema\\\":\\\"a2a-execution-v0\\\",\\\"parties\\\":[\\\"shield.the-horizons-innovation.com\\\"],\\\"bytes_url\\\":\\\"https://agreement.horizonshield.dev/execution/9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"contract_sha256\\\":\\\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\\\"},{\\\"sha\\\":\\\"caa2c42b6bf794f5900030414469ea78c4fc254a35939f180aff18f15a741f5a\\\",\\\"kind\\\":\\\"execution\\\",\\\"schema\\\":\\\"a2a-execution-v0\\\",\\\"parties\\\":[\\\"shield.the-horizons-innovation.com\\\"],\\\"bytes_url\\\":\\\"https://agreement.horizonshield.dev/execution/caa2c42b6bf794f5900030414469ea78c4fc254a35939f180aff18f15a741f5a\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"contract_sha256\\\":\\\"1de810fb546193dac26920dbf31381d04c2602a85411b568218c8e03c2cab830\\\"}],\\\"intake_version\\\":\\\"0.4.0\\\",\\\"musubi_version\\\":\\\"0.3.0\\\",\\\"verifier_sha256\\\":\\\"27b5492cbd3612be8db7f084a2b0f8384c3b912388496247e08016efa03aa61c\\\",\\\"note\\\":\\\"NENRIN batch: each sha names the exact bytes of a record this intake accepted, an a2a-agreement (two party agreement, public verifier), an a2a-contract-v0 (MUSUBI terms, both parties signed, keys served) or an a2a-execution-v0 (evidence under a filed contract, signed by the contractor). Bytes at each record's bytes_url. This entry's Bitcoin anchor bounds every record in it from above; it settles nothing.\\\"}\",\n  \"schema\": \"v0\",\n  \"created_at\": \"2026-11-08T00:45:43.479Z\",\n  \"ots_status\": \"unstamped\",\n  \"bitcoin_block\": null,\n  \"block_time\": null,\n  \"stamped_at\": null,\n  \"pending_stage\": \"fresh\",\n  \"pending_hours\": 0,\n  \"pending_stale_after_hours\": 6\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/ledger/head": {
+   "body": "{\n  \"schema\": \"jidec-head-v1\",\n  \"n\": 271,\n  \"head\": \"0b732e0f6a6ffd47138da825c64059192626f05985c59bacdd8b0b4dd09468c5\",\n  \"root\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n  \"chain\": \"jidec-chain-v1\",\n  \"prev_entry_sha256\": \"0b732e0f6a6ffd47138da825c64059192626f05985c59bacdd8b0b4dd09468c5\",\n  \"entry_sha256\": \"3df4f49fd58fd16c8731fafcac277743d26d40ba01e257f4ad25426d09ab3721\",\n  \"recipe\": \"entry_sha256 = sha256(canon({n, schema, claim_sha256, created_at, prev_entry_sha256})); canon = keys sorted, separators , and : without spaces, non-ASCII escaped (json.dumps sort_keys=True, separators=(',',':'), ensure_ascii=True); an absent schema or created_at is omitted, never null; entry 1 links to 64 zeros\",\n  \"fields\": [\n    \"n\",\n    \"schema\",\n    \"claim_sha256\",\n    \"created_at\",\n    \"prev_entry_sha256\"\n  ],\n  \"marker_recipe\": \"marker entry_sha256 = sha256(canon({n, schema: \\\"jidec-head-v1\\\", prev_entry_sha256: head, head})), the same canon as entries; prev_entry_sha256 and head are both the last entry_sha256\",\n  \"marker_fields\": [\n    \"n\",\n    \"schema\",\n    \"prev_entry_sha256\",\n    \"head\"\n  ],\n  \"export\": \"https://ledger.horizonshield.dev/ledger/export.jsonl\",\n  \"anchored_in\": \"the head as it stood is written into each daily nenrin-witness-batch-v1 entry (ledger_head) and, at the end of any daily run that added entries, into a nenrin-head-checkpoint-v1 entry with the end marker hash; their claim_sha256 are stamped to Bitcoin; compare a head you hold with the one a stamped entry carries\",\n  \"does_not_establish\": [\n    \"that every submission the ledger received was appended; the chain covers what was appended\",\n    \"that the head served now equals a head you did not obtain independently; hold one, or read one from a stamped batch\"\n  ]\n}",
+   "status": 200
+  },
+  "https://ledger.horizonshield.dev/witness/pending": {
+   "body": "{\n  \"count\": 0,\n  \"counted\": 0,\n  \"stored_not_counted\": 0,\n  \"pending\": [],\n  \"caps\": {\n    \"daily_global\": 500,\n    \"daily_per_ip\": 5,\n    \"daily_per_domain\": 50\n  },\n  \"note\": \"public pool; bundled into a ledger entry daily at 00:30 UTC by schedule when not empty; the Bitcoin stamp follows on the operator's stamping run; counted false means a second record from the same witness for the same endpoint on the same day: stored, anchored, not counted by the ring\"\n}",
+   "status": 200
+  },
+  "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/musubi-v0/run0003/contract.json": {
+   "body": "{\"agreed_at\":\"2026-10-10T04:33:59Z\",\"bond\":null,\"contract_id\":\"ff78faf5c45d84d0fb3796ed780c0677\",\"does_not_establish\":[\"that anyone enforced any of this at runtime beyond the relying party's own door; the grant is proved against the records afterwards\",\"that the contractor obeyed the grant, only that its recorded acts match or deviate from it\",\"that anyone judges liability or fault; the verdict is a function anyone recomputes from the contract, the records and the headers\",\"that a prohibited action was impossible, only that performing one is a provable deviation\",\"that this is a legal contract or determines legal responsibility\",\"when either signature was produced; agreed_at is the declared drafting time, not a proven signing time\",\"that the parties are independent: a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; this contract shows the SEKI door working on a live paid path and is not an arm's-length agreement\"],\"establishes\":[\"that both parties signed these grant bytes\"],\"expiry\":null,\"grant\":{\"authorized_actions\":[\"report\",\"audit\"],\"conditional\":[],\"delegation\":{\"allowed\":[]},\"expiry_height\":1023275,\"finality\":{\"depth\":6,\"max_target_bits\":\"17080000\"},\"limits\":{\"audit\":{\"max_amount\":25,\"unit\":\"ticket\"},\"report\":{\"max_amount\":20,\"unit\":\"ticket\"}},\"privacy\":\"public_record\",\"prohibited_actions\":[\"compare\"],\"revocation\":{\"effective_at\":\"anchor\"},\"witnesses\":[]},\"liability_boundary\":[\"contractor: the action requests and execution records it signs\",\"relying party: the admissions its door signs and the tickets hs-gateway spends only on admit\"],\"lower_bound\":{\"hash\":\"00000000000000000000c9e52c9ebe1a7297ae19b908c05d6679ea55acfeff03\",\"height\":970715,\"kind\":\"bitcoin_block\"},\"nonce\":\"1bd86a29a0f09ac3a7ee4e3c6b712b52\",\"parent_contract\":null,\"parties\":[{\"domain\":\"the-horizons-innovation.com\",\"key_url\":\"https://shield.the-horizons-innovation.com/keys/seki-principal.json\",\"public_key_ed25519_b64\":\"gZ14sr2tMoViNtlpoJcPdTQduM2fCeISzdzbnvvPbM8=\",\"role\":\"principal\"},{\"domain\":\"shield.the-horizons-innovation.com\",\"key_url\":\"https://shield.the-horizons-innovation.com/keys/seki-agent.json\",\"public_key_ed25519_b64\":\"loNPCGFrNDfOi4CY9H1kG6SWCxaKCD/OkFgTupG7E8U=\",\"role\":\"contractor\"}],\"requirements\":{\"admission\":\"required_before_execution\",\"evidence\":\"nenrin_required\",\"recovery\":\"n/a\"},\"schema\":\"a2a-contract-v0\",\"selection_provenance\":{\"basis\":\"a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; this contract shows the SEKI door working on a live paid path and is not an arm's-length agreement\",\"task_document\":{\"note\":\"a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; this contract shows the SEKI door working on a live paid path and is not an arm's-length agreement\",\"schema\":\"seki-demo-task-v0\",\"services\":{\"audit\":30,\"compare\":50,\"report\":20},\"store\":\"hs-seki-demo\",\"target\":\"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\",\"tool\":\"hs-gateway /report\",\"unit\":\"ticket\"}},\"signatures\":[{\"alg\":\"ed25519\",\"domain\":\"the-horizons-innovation.com\",\"signature\":\"/Dx8lJRxO/ltTE1RDcR/xx4e3HvBpjScYW1GwPE9SgJrnZXFHWeXEMm7rfVTm85Ardxogyi/PrsKA/cQ2Ax6BA==\"},{\"alg\":\"ed25519\",\"domain\":\"shield.the-horizons-innovation.com\",\"signature\":\"+5ub0jo313rzdQoSa59PhNglBSBeGb5azWFWEYPfYw2USShD9j5OoSvQgF54gnUVtOR7ENMfkHRV2wsTxEkEDg==\"}],\"task\":{\"payload_digest\":\"790a669bd2c13646b70e850f2c95f532be048b3a03913426a732e6baf114a7f8\",\"purpose\":\"the contractor may buy reports from hs-gateway /report for the store hs-seki-demo within grant.limits, asking the relying party's SEKI door before each call; a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; this contract shows the SEKI door working on a live paid path and is not an arm's-length agreement\"}}",
+   "status": 200
+  },
+  "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-06/RUN.json": {
+   "body": "{\n  \"schema\": \"seki-heartbeat-run-v0\",\n  \"note\": \"a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; the door is exercised every day on its own paid path; this is not an arm's-length agreement and the pilot's tickets carry no monetary value\",\n  \"date\": \"2026-11-06\",\n  \"day_rule\": \"utc-date-of-start-minus-6h\",\n  \"contract_sha256\": \"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\n  \"store\": \"hs-seki-demo\",\n  \"target\": \"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\",\n  \"door_public_key_ed25519_b64\": \"wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=\",\n  \"gateway\": \"https://hs-gateway.oga-surf-project.workers.dev\",\n  \"balance_before\": 560,\n  \"ran_at\": \"2026-11-06T21:18:34Z\",\n  \"calls\": [\n    {\n      \"service\": \"report\",\n      \"tickets\": 20,\n      \"request_sha256\": \"1192df4b64d695c8cf48d5df1cc2ef7a7796b9933f20e0bc70ae7ad385ee8eae\",\n      \"nonce\": \"bc551d8ac4d3a239f114a2ddb451f3eb\",\n      \"status\": 200,\n      \"decision\": \"admit\",\n      \"admission_sha256\": \"09b10519349df25576592e76d72c262e9e970a570311649f96218c2d610f5b60\",\n      \"record_sha256\": \"05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed\",\n      \"published\": \"accepted\",\n      \"tickets_spent\": \"20\",\n      \"report_sha256\": \"19aeaa09e00736bae100eee7fb38386131bd19e111e08356dc7d66a099c204a4\",\n      \"ledger_url\": \"https://ledger.horizonshield.dev/admission/05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed\",\n      \"execution_sha256\": \"a1c7274c922302024c54c851cb7f458bf8d171dca9ef006aa16d73dcea11b58e\",\n      \"execution_url\": \"https://agreement.horizonshield.dev/execution/a1c7274c922302024c54c851cb7f458bf8d171dca9ef006aa16d73dcea11b58e\"\n    },\n    {\n      \"service\": \"audit\",\n      \"tickets\": 30,\n      \"request_sha256\": \"a6e885e404be04c0c822abb80f7e3b9321f53db0fea60023017486869331df3c\",\n      \"nonce\": \"fc865159696bdb7b4159aa5878606e4a\",\n      \"status\": 403,\n      \"decision\": \"refuse\",\n      \"admission_sha256\": \"24203bdd47ce5cdff789e528b399aa8fe40cd3d7ab02edc88678ba84e5c11fb5\",\n      \"record_sha256\": \"525256c77e48b5b88dd09cedbcacafa682a1d10a125ff25d384f7959d798cdbf\",\n      \"published\": \"accepted\",\n      \"tickets_spent\": null,\n      \"ledger_url\": \"https://ledger.horizonshield.dev/admission/525256c77e48b5b88dd09cedbcacafa682a1d10a125ff25d384f7959d798cdbf\"\n    },\n    {\n      \"service\": \"compare\",\n      \"tickets\": 50,\n      \"request_sha256\": \"ef0c1a5fabe7415e60bb2e697dc7311f6e1e39b5c1b5267b06ae72783aa3de2c\",\n      \"nonce\": \"88967a8b9a635173036ff29ab63979e0\",\n      \"status\": 403,\n      \"decision\": \"refuse\",\n      \"admission_sha256\": \"71b360323dff8f458dc9d37c2e1a90fc684aca77b86631915dd480dec1e0fe6c\",\n      \"record_sha256\": \"cde849276e4535070b91605725a9b4e393f594cea3da330d9b08769414c62229\",\n      \"published\": \"accepted\",\n      \"tickets_spent\": null,\n      \"ledger_url\": \"https://ledger.horizonshield.dev/admission/cde849276e4535070b91605725a9b4e393f594cea3da330d9b08769414c62229\"\n    }\n  ],\n  \"tip_height_at_request\": 974857,\n  \"result\": \"as expected\"\n}\n",
+   "status": 200
+  },
+  "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-06/SETTLED.json": {
+   "body": "{\n  \"schema\": \"seki-heartbeat-settled-v0\",\n  \"settle\": \"v1.15 (v1.12 agrees on the verdict)\",\n  \"verdict\": \"within_grant\",\n  \"status\": \"final\",\n  \"view\": {\n    \"from\": 970715,\n    \"to\": 974904\n  },\n  \"ledger_entries\": [\n    263,\n    266\n  ],\n  \"settlement_sha256\": \"e90a3f3a627796f2ad43d15f9b7e42197f7e50dc2933e7d7750f85dbeba885db\",\n  \"recompute\": \"anchor_compose.py for each record against its ledger entry (?format=raw and /ots), header_view_fetch.py --to 974904 (from runs/<date>/, the tools are in ../../../musubi-v0), then settle_v1_15.py --settle ../../../musubi-v0/run0003/contract.json --event execution_report.anchored.json --admission admission_*.anchored.json --relying-key shield.the-horizons-innovation.com=<keys/seki-door.json> --view view.json\"\n}\n",
+   "status": 200
+  },
+  "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-06/execution_report.anchored.json": {
+   "body": "{\"admission_ref\":[{\"action\":\"report\",\"admission_sha256\":\"09b10519349df25576592e76d72c262e9e970a570311649f96218c2d610f5b60\",\"executed\":{\"action\":\"report\",\"amount\":20,\"expiry_height\":974875,\"nonce\":\"bc551d8ac4d3a239f114a2ddb451f3eb\",\"target\":\"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\"}}],\"anchor\":{\"block_hash\":\"000000000000000000005764c9cf0e1aa1f163edfe35b2134e0f94f3fdf107db\",\"height\":974877,\"proof\":[{\"op\":\"hexlify\"},{\"hex\":\"7b22736368656d61223a226e656e72696e2d61677265656d656e742d62617463682d7631222c22616e63686f7265645f6174223a22323032362d31312d30375430303a34353a34325a222c22636f756e74223a342c226b696e6473223a7b22657865637574696f6e223a347d2c227265636f726473223a5b7b22736861223a2234633039373364346535646662626365643138383830666461343536353663633338656561333530663263623966393361323637616136636361623336363932222c226b696e64223a22657865637574696f6e222c22736368656d61223a226132612d657865637574696f6e2d7630222c2270617274696573223a5b22736869656c642e7468652d686f72697a6f6e732d696e6e6f766174696f6e2e636f6d225d2c2262797465735f75726c223a2268747470733a2f2f61677265656d656e742e686f72697a6f6e736869656c642e6465762f657865637574696f6e2f34633039373364346535646662626365643138383830666461343536353663633338656561333530663263623966393361323637616136636361623336363932222c226d75737562695f76657273696f6e223a22302e332e30222c22636f6e74726163745f736861323536223a2264386632386538313238386634356432666363303766303035333266313962363761656562396232383733656535613439366363383861646238653530353830227d2c7b22736861223a22\",\"op\":\"prepend\"},{\"hex\":\"222c226b696e64223a22657865637574696f6e222c22736368656d61223a226132612d657865637574696f6e2d7630222c2270617274696573223a5b22736869656c642e7468652d686f72697a6f6e732d696e6e6f766174696f6e2e636f6d225d2c2262797465735f75726c223a2268747470733a2f2f61677265656d656e742e686f72697a6f6e736869656c642e6465762f657865637574696f6e2f61316337323734633932323330323032346335346338353163623766343538626638643137316463613965663030366161313664373364636561313162353865222c226d75737562695f76657273696f6e223a22302e332e30222c22636f6e74726163745f736861323536223a2265316661343761303439613934666437323565666166613061316436303365353161313631353863353864323633386434633930353263313332393130396338227d2c7b22736861223a2264333733616362653439346134643465613933373661646633306437336237326536373334623935383438396536663562336666383762626530663535323261222c226b696e64223a22657865637574696f6e222c22736368656d61223a226132612d657865637574696f6e2d7630222c2270617274696573223a5b22736869656c642e7468652d686f72697a6f6e732d696e6e6f766174696f6e2e636f6d225d2c2262797465735f75726c223a2268747470733a2f2f61677265656d656e742e686f72697a6f6e736869656c642e6465762f657865637574696f6e2f64333733616362653439346134643465613933373661646633306437336237326536373334623935383438396536663562336666383762626530663535323261222c226d75737562695f76657273696f6e223a22302e332e30222c22636f6e74726163745f736861323536223a2264363730336233326237363930323930653535336431313632613061626331663165333136646635363534646366323165653962363763643132633664346636227d2c7b22736861223a2264666238373035643735666266626335363234306139653062386430313736663035356237386661323533333738643263353036613234383037333064393864222c226b696e64223a22657865637574696f6e222c22736368656d61223a226132612d657865637574696f6e2d7630222c2270617274696573223a5b22736869656c642e7468652d686f72697a6f6e732d696e6e6f766174696f6e2e636f6d225d2c2262797465735f75726c223a2268747470733a2f2f61677265656d656e742e686f72697a6f6e736869656c642e6465762f657865637574696f6e2f64666238373035643735666266626335363234306139653062386430313736663035356237386661323533333738643263353036613234383037333064393864222c226d75737562695f76657273696f6e223a22302e332e30222c22636f6e74726163745f736861323536223a2231646538313066623534363139336461633236393230646266333133383164303463323630326138353431316235363832313863386530336332636162383330227d5d2c22696e74616b655f76657273696f6e223a22302e342e30222c226d75737562695f76657273696f6e223a22302e332e30222c2276657269666965725f736861323536223a2232376235343932636264333631326265386462376630383461326230663833383463336239313233383834393632343765303830313665666130336161363163222c226e6f7465223a224e454e52494e2062617463683a206561636820736861206e616d657320746865206578616374206279746573206f662061207265636f7264207468697320696e74616b652061636365707465642c20616e206132612d61677265656d656e74202874776f2070617274792061677265656d656e742c207075626c6963207665726966696572292c20616e206132612d636f6e74726163742d763020284d5553554249207465726d732c20626f74682070617274696573207369676e65642c206b6579732073657276656429206f7220616e206132612d657865637574696f6e2d7630202865766964656e636520756e64657220612066696c656420636f6e74726163742c207369676e65642062792074686520636f6e74726163746f72292e2042797465732061742065616368207265636f726427732062797465735f75726c2e205468697320656e747279277320426974636f696e20616e63686f7220626f756e6473206576657279207265636f726420696e2069742066726f6d2061626f76653b20697420736574746c6573206e6f7468696e672e227d\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"5c559098194e5e77d6fa05d65eaec398\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"76bdd030e0699d2f\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"5351d6660c1e7026094fb9a8b142ac69\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"0ccfd132fcd2668d26da6c68bdb20c56ed85f3e09a25627c02101bcf3e427431\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"9862198af88d40c0f176c14df1efa26d99c462e9f1f015b4a6fd98a8d027be81\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"6aee765f\",\"op\":\"prepend\"},{\"hex\":\"7c33a6623f2020de\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"6ec5178ec5b64d1f0fce9927d88f9e40f7f8b4e6bcacb9696a7a279c5de62afe\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"hex\":\"f743f4780a4fd9d5e72feed9adf450d2e9dab399a84e5602fab1600b4ca17725\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"hex\":\"a73e5ed9cd205db3c3025be0768b3b07acf6ee7d558e5bc3028e04a7f116cf84\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"9876fcac3ddb3e1723b3000419589ce2b1007e3bb1002e331fab230b5ec2aa51\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"2dfb0e355bf01518df22be4a2439a40efadb690d129cea508b2b28190e966274\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"c6b230a1c3d0de2b5a9153b56b9a259669bfe1ba72d254c3657afc14d4d4f59a\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"0b86610fe352c384c65605f21251bc3ea8720fc230fb3dbc8b5b408421d25ccd\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"hex\":\"ab35ca3c79bd018cc8b745134d52b55824816af9680491c6c852c90c008dc911\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"hex\":\"1ac68fd8630e6d642def4a1b0d4eac23c14b763dbbb7fc302f1432c2bede9c3d\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"hex\":\"9288bf336c241aa896920761cd0f866f64b1137557539057d78fd54226d4f3cb\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"hex\":\"230c66fa3a8fdc13deee25c3ef175386e9663598411badd15dd42c035c1950c8\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"8288df65a0fe23bdf23bb55161a66a25b8b9d266cce84aa76c3f94e7f7bfb0fc\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"hex\":\"cb8d7ecd7b88bc630edeb79968033c3069c8cee3b43e796412e77d65e31c238e\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"hex\":\"4a2774628749e75458a44e5001df33e838f34b3c9cd52f094cc41d275313bbcb\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"hex\":\"01000000017552fe7d83943110936a069f0f5761354d69ee21caa0932a138a8b725c24dae50000000000feffffff029c57000000000000160014952bca78c2f2ea8dc30ac724c6c6baf37a158b140000000000000000226a20\",\"op\":\"prepend\"},{\"hex\":\"19e00e00\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"126fc9ba4eda8e02a4a7adbc733f4d9c43bc0fb75d88a6efc0c00ac0b3f347d8\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"1f5709c5bb0accafc0640843a756bb1d442116d346a03c556334eb4f5c840b2b\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"cc3dbc1305c6c5a33584a7b4fb534de937bd246313c1ce6565e0465b4f9d2e22\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"7578fa40477c2bb9ec3531cfa7a4df65c9c645eaba1d26e39e63d698dff99ed6\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"dcf2db366d448793f026cb5b320ea74efa50670f1ef78c448ae9e07287e38757\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"02ba33f73c441f466b6a4b88da14b163fcd47cfa6e0eabf854cf96b4c0cbe935\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"e1b2447477458fec8a8f95613fc5dc4ff025e730074b5331d632f92e6b84d936\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"9ecd586e713a5dfb0d86da93ff8b2fb6692f056a258852fb7db9a9653a0845d7\",\"op\":\"append\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"19864f87a93969f2629ff16d4da1f641407eb6bbeb40643fffe99b6e353b053d\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"66b9147c34fc25198e1b6aaf9ab5791425aa8584b45035dd153846541e30406c\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"},{\"hex\":\"9a84d5bdac1c5d161049f59ff3c7315c0d1dc517f4f8ca86f55b16f4da564797\",\"op\":\"prepend\"},{\"op\":\"sha256\"},{\"op\":\"sha256\"}]},\"approvals\":[],\"contract_ref\":{\"contract_id\":\"ff78faf5c45d84d0fb3796ed780c0677\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"payload_digest\":\"790a669bd2c13646b70e850f2c95f532be048b3a03913426a732e6baf114a7f8\"},\"delegated_to\":[],\"nenrin_ref\":\"19aeaa09e00736bae100eee7fb38386131bd19e111e08356dc7d66a099c204a4\",\"performed_actions\":[\"report\"],\"schema\":\"a2a-execution-v0\",\"signatures\":[{\"role\":\"contractor\",\"sig_b64\":\"dxDcZQMaMAA1GyeUxaOCGqZxM2A5OqHCsaW1dblgTjOlWwUROIglfEPAXVnf7+n3il5BP/NKVNVYd9XvjTjTAA==\"}]}",
+   "status": 200
+  },
+  "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-06/settlement.json": {
+   "body": "{\"admission_gate\":{\"admissions_read\":[{\"action\":\"report\",\"admission_sha256\":\"09b10519349df25576592e76d72c262e9e970a570311649f96218c2d610f5b60\",\"decision\":\"admit\",\"record_sha256\":\"cc9a3088bebc033a32bb730d9a3815aa3b4de34611dade405234458a2092c4df\",\"relying_party\":\"shield.the-horizons-innovation.com\"}],\"counts\":{\"admission_after_execution\":0,\"admitted_out_of_grant\":0,\"executed_after_refusal\":0,\"executed_other_than_admitted\":0,\"unadmitted_execution\":0},\"evaluator_sha256\":\"fee48c3a66c28fe14ecbb8e2aea03a062fbe7be22810d3ca94332b36f660bed0\",\"required\":true,\"requirement\":\"required_before_execution\",\"rule\":\"a2a-settlement-v1.11\"},\"anchor_rule\":\"a proof that uses hexlify must start with it, and the batch rebuilt from its operands up to the first sha256 must list the record as exactly one records[i].sha of a known batch schema, with matching kind and schema (anchor_compose.batch_leg_check); a proof without hexlify is a merkle path and is unchanged\",\"approval_gate\":{\"reading\":\"approval_self_asserted\",\"required\":false},\"approval_rule\":\"a2a-approval-v2: signed by the principal over contract_sha256, action, valid_until_height, nonce, single_use; label_bound and other_terms approvals are listed and never counted; unscoped approvals are refused\",\"approvals\":{\"counted\":[],\"label_bound\":[],\"other_terms\":[]},\"authoritative_event_set\":[{\"height\":974877,\"kind\":\"execution\",\"sha256\":\"cc9a3088bebc033a32bb730d9a3815aa3b4de34611dade405234458a2092c4df\"}],\"binding\":{\"bound\":[\"cc9a3088bebc033a32bb730d9a3815aa3b4de34611dade405234458a2092c4df\"],\"foreign\":[],\"inconsistent\":[],\"unbound\":[]},\"binding_mode\":\"strict\",\"bond_outcome\":\"n/a\",\"bound_by_label_only\":false,\"chain_tip\":{\"block_hash\":\"000000000000000000000aed21d127158894c8b0ae284526df2b034ec9b00234\",\"height\":974904},\"contract_id\":\"ff78faf5c45d84d0fb3796ed780c0677\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"convergence_gate\":{\"required\":false},\"deviations\":[],\"does_not_establish\":[\"full Bitcoin consensus validity; only linkage, work above the checkpoint, the difficulty floor and the checkpoint\",\"that no key was stolen\",\"that acts nobody recorded did not happen\",\"that a label_bound or other_terms approval is false; only that it does not bind to these terms, so it is not counted\",\"that HS judged this; the verdict is recomputable by anyone from the same bytes and headers\",\"that a relying party which published no admission refused nothing; only that no admission was presented\",\"that HS allowed or blocked anything; the relying party ran admit() at its own door\",\"who is at fault when an admission and the grant disagree; the signatures show who signed what\",\"that the amount an execution record states is the amount that moved; only that it is the amount the record states and the admission's digest binds\",\"that an approval lifted a limit; a limit is a cap no approval lifts\",\"that a settler older than v1.14 reads only the walk's records for the admission and limit rules; v1.11 and v1.12 read every signed copy\",\"that the walk itself (settle v1.7) treats two records with the same signed bytes and different signatures lists as one; its own clauses can still count such a copy twice\"],\"duplicate_anchorings\":[],\"establishes\":[\"that every settled record and every counted approval names these terms by contract_sha256, recomputed here from the contract bytes\",\"that every accepted anchor whose proof passes through a batch listing names this record as exactly one records[i] of a batch schema this verifier reads, with matching kind and schema, and that hexlify appears only as the first operation\",\"that the contract terms are settleable (verified, no undeclared grant key, explicit authority, distinct keys, ungrindable ties, bounded revocation, no unscoped approvals)\",\"that on the verified header view pinned here, the authenticated, proof-checked records stay within the grant\",\"that this settlement is final under the grant's finality depth\",\"that the contract carries no requirements.spine, so finality here is the grant check alone (settle v1.7)\",\"that the contract states no requirements.convergence, so the measurers were not drawn (settle v1.8)\",\"that the grant pins no approver, so a conditional action is approved by the principal's signature, a party to the contract (settle v1.6)\",\"that every executed action was read against the relying party's signed admission named in the execution record, under the rule in a2a-settlement-v1.11\",\"that each admission's decision was recomputed here with the clause evaluator the admission names (admission_gate.evaluator_sha256)\",\"that the amount each execution record states for a limited action was read against grant.limits, under the rule in a2a-settlement-v1.12\",\"that the admission, limit and amount rules were read over the execution records the walk accepted, each the copy whose anchor it verified, plus party-signed records with an inconsistent binding whose anchor verifies, one per signed body, under the rule in a2a-settlement-v1.14\"],\"finality_horizon\":{\"block_hash\":\"0000000000000000000068c3044557689419790b4b86160ffeb7d19595457102\",\"height\":974899},\"ignored\":[],\"limit_gate\":{\"admission_required\":true,\"amounts_read\":[{\"action\":\"report\",\"amount\":20,\"max_amount\":20,\"over\":false,\"record_sha256\":\"cc9a3088bebc033a32bb730d9a3815aa3b4de34611dade405234458a2092c4df\",\"unit\":\"ticket\"}],\"counts\":{\"admitted_out_of_grant\":0,\"amount_over_limit\":0},\"evaluator_sha256\":\"fee48c3a66c28fe14ecbb8e2aea03a062fbe7be22810d3ca94332b36f660bed0\",\"limits\":{\"audit\":{\"max_amount\":25,\"unit\":\"ticket\"},\"report\":{\"max_amount\":20,\"unit\":\"ticket\"}},\"rule\":\"a2a-settlement-v1.12\"},\"ordering_rule\":\"anchor height; within a block by type: authority ends first, authority is granted only from an earlier block or the same record\",\"orphaned\":[],\"pinned_blocks\":[{\"block_hash\":\"000000000000000000005764c9cf0e1aa1f163edfe35b2134e0f94f3fdf107db\",\"height\":974877}],\"predates_contract\":[],\"rejected\":[],\"revocations\":[],\"schema\":\"a2a-settlement-v1.14\",\"settled_under\":\"a2a-settlement-v1.12\",\"signatures\":[],\"spine_gate\":{\"required\":false},\"status\":\"final\",\"underspecified\":[],\"verdict\":\"within_grant\",\"view_rules\":{\"checkpoint\":{\"hash\":\"00000000000000000000c9e52c9ebe1a7297ae19b908c05d6679ea55acfeff03\",\"height\":970715},\"max_target_bits\":\"17080000\"}}",
+   "status": 200
+  },
+  "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-07/RUN.json": {
+   "body": "{\n  \"schema\": \"seki-heartbeat-run-v0\",\n  \"note\": \"a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; the door is exercised every day on its own paid path; this is not an arm's-length agreement and the pilot's tickets carry no monetary value\",\n  \"date\": \"2026-11-07\",\n  \"day_rule\": \"utc-date-of-start-minus-6h\",\n  \"contract_sha256\": \"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\n  \"store\": \"hs-seki-demo\",\n  \"target\": \"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\",\n  \"door_public_key_ed25519_b64\": \"wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=\",\n  \"gateway\": \"https://hs-gateway.oga-surf-project.workers.dev\",\n  \"balance_before\": 540,\n  \"door_furui_required\": true,\n  \"ran_at\": \"2026-11-07T07:13:28Z\",\n  \"calls\": [\n    {\n      \"service\": \"report\",\n      \"tickets\": 20,\n      \"request_sha256\": \"d7b1f4e785f2e7bdbe9af7e81c6cf62fa30bf44a8e3dbb0877ae50606c9e8c86\",\n      \"nonce\": \"844eaf5b1c9706de39effc7968063c60\",\n      \"status\": 200,\n      \"decision\": \"admit\",\n      \"admission_sha256\": \"7db1b3bee422c1795713d9121c2323f81cef1ffc8e6bddeeff6f4e30c7804ad1\",\n      \"record_sha256\": \"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\",\n      \"published\": \"accepted\",\n      \"tickets_spent\": \"20\",\n      \"door_furui_required\": true,\n      \"report_sha256\": \"38c6cdd2d97281ff748b6e624a977681a6fc0e156d2fe8d65db4b809ae527d7f\",\n      \"content_check_sha256\": \"cae12d30e96086780f3d844997148ce74ed84b593c73f5552bc57b0ce8fb8fcb\",\n      \"ledger_url\": \"https://ledger.horizonshield.dev/admission/44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\",\n      \"execution_sha256\": \"9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610\",\n      \"execution_url\": \"https://agreement.horizonshield.dev/execution/9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610\"\n    },\n    {\n      \"service\": \"audit\",\n      \"tickets\": 30,\n      \"request_sha256\": \"44724b685a1942eb2a086a24d8cefaa66c19cb7122772a27ecda71d4fe89ee65\",\n      \"nonce\": \"348078570dbad588c1e7d64f99b834f4\",\n      \"status\": 403,\n      \"decision\": \"refuse\",\n      \"admission_sha256\": \"509637468d383d0c577ed68a88a244dbebb9919bad2f2fb00774f447daf42090\",\n      \"record_sha256\": \"474f6c8640a3ea5eba01c37a9be8e72759ffe97db50b23c4eed1f4c70924d589\",\n      \"published\": \"accepted\",\n      \"tickets_spent\": null,\n      \"door_furui_required\": true,\n      \"content_check_sha256\": \"a0595a667d7a0ca2f8cc206442860c860b84d0151e6f215281c14c6327398f93\",\n      \"ledger_url\": \"https://ledger.horizonshield.dev/admission/474f6c8640a3ea5eba01c37a9be8e72759ffe97db50b23c4eed1f4c70924d589\"\n    },\n    {\n      \"service\": \"compare\",\n      \"tickets\": 50,\n      \"request_sha256\": \"a5ad07746c031abdea13337258558bdc8dd60936c12a3edf5b6ea91f7b3e50ea\",\n      \"nonce\": \"55188bbdf40c1d3ac383a4c1b31ef6cc\",\n      \"status\": 403,\n      \"decision\": \"refuse\",\n      \"admission_sha256\": \"15c44ccb8df70cfa60ff2b4a25f0dad057fe9502f35ce9dd6607333776aea273\",\n      \"record_sha256\": \"370cae08b70cdb3366836b15eb810a839545e99cb295437c34d709d3ab646da7\",\n      \"published\": \"accepted\",\n      \"tickets_spent\": null,\n      \"door_furui_required\": true,\n      \"content_check_sha256\": \"9fb0cd1299ccf69ead28e3ed6cd5426d475afa669d72f7d22133bb31c40e7393\",\n      \"ledger_url\": \"https://ledger.horizonshield.dev/admission/370cae08b70cdb3366836b15eb810a839545e99cb295437c34d709d3ab646da7\"\n    }\n  ],\n  \"tip_height_at_request\": 974904,\n  \"result\": \"as expected\"\n}\n",
+   "status": 200
+  },
+  "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-07/SETTLED.json": {
+   "body": "404: Not Found",
+   "status": 404
+  },
+  "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/view-chunks/974715-975714.json": {
+   "body": "404: Not Found",
+   "status": 404
+  },
+  "https://shield.the-horizons-innovation.com/keys/seki-door.json": {
+   "body": "{\n  \"public_key_ed25519_b64\": \"wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=\",\n  \"alg\": \"ed25519\",\n  \"domain\": \"shield.the-horizons-innovation.com\",\n  \"key_url\": \"https://shield.the-horizons-innovation.com/keys/seki-door.json\",\n  \"role\": \"the relying party's door in front of hs-gateway /report (signs a2a-admission-v0)\",\n  \"operator\": \"The HORIZONs Co., Ltd.\",\n  \"note\": \"a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; this contract shows the SEKI door working on a live paid path and is not an arm's-length agreement\"\n}\n",
+   "status": 200
+  }
+ },
+ "cases": [
+  {
+   "about": "the heartbeat's report call of 2026-11-07 as the public answered on 2026-11-08",
+   "expect": {
+    "causes": [
+     "day->entry",
+     "exec->settle",
+     "entry->ots",
+     "day->witness"
+    ],
+    "exit": 3,
+    "links": [
+     [
+      "adm->check",
+      "holds",
+      null
+     ],
+     [
+      "check->day",
+      "holds",
+      null
+     ],
+     [
+      "day->entry",
+      "not_yet",
+      null
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "not_yet",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "not_yet",
+      null
+     ],
+     [
+      "day->witness",
+      "not_yet",
+      null
+     ]
+    ],
+    "verdict": "not_yet"
+   },
+   "name": "frozen-1107",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {},
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the heartbeat's report call of 2026-11-06 (rules 0.4 with no content block; its view chunk not written yet)",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "settle->recompute"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "holds",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      null
+     ],
+     [
+      "entry->ots",
+      "holds",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "frozen-1106",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {},
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  },
+  {
+   "about": "the walk at 23:59 UTC of the day of the call: the runner day closes at 00:47 UTC the next day",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "exec->settle",
+     "entry->ots"
+    ],
+    "exit": 3,
+    "links": [
+     [
+      "adm->check",
+      "not_yet",
+      null
+     ],
+     [
+      "check->day",
+      "not_yet",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "not_yet",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "not_yet",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "not_yet",
+      null
+     ],
+     [
+      "day->witness",
+      "not_yet",
+      "check->day"
+     ]
+    ],
+    "verdict": "not_yet"
+   },
+   "name": "1107-before-day-close",
+   "now": "2026-11-07T23:59:45Z",
+   "over": {},
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the relying party's key_url serves another key: the admission is refused (bad_signature)",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "adm->entry",
+     "adm->exec"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "missing",
+      null
+     ],
+     [
+      "adm->exec",
+      "missing",
+      null
+     ],
+     [
+      "exec->result",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->entry",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->settle",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "settle->recompute",
+      "missing",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "missing",
+      "day->entry"
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1107-another-key",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://shield.the-horizons-innovation.com/keys/seki-door.json": {
+     "body": "{\"public_key_ed25519_b64\": \"KqULR8kjQt3aHcy3dOUOSX11ljLbLDqLhrManXN/gVE=\"}",
+     "status": 200
+    }
+   },
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the relying party's key_url answers 404 with the key in its body: the key is read only from a 200 answer",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "adm->entry",
+     "adm->exec"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "missing",
+      null
+     ],
+     [
+      "adm->exec",
+      "missing",
+      null
+     ],
+     [
+      "exec->result",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->entry",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->settle",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "settle->recompute",
+      "missing",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "missing",
+      "day->entry"
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1107-key-url-404",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://shield.the-horizons-innovation.com/keys/seki-door.json": {
+     "body": "{\n  \"public_key_ed25519_b64\": \"wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=\",\n  \"alg\": \"ed25519\",\n  \"domain\": \"shield.the-horizons-innovation.com\",\n  \"key_url\": \"https://shield.the-horizons-innovation.com/keys/seki-door.json\",\n  \"role\": \"the relying party's door in front of hs-gateway /report (signs a2a-admission-v0)\",\n  \"operator\": \"The HORIZONs Co., Ltd.\",\n  \"note\": \"a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; this contract shows the SEKI door working on a live paid path and is not an arm's-length agreement\"\n}\n",
+     "status": 404
+    }
+   },
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the call's row in the store's day file carries scene null: a row with scene absent or falsy is the call",
+   "expect": {
+    "causes": [
+     "day->entry",
+     "exec->settle",
+     "entry->ots",
+     "day->witness"
+    ],
+    "exit": 3,
+    "links": [
+     [
+      "adm->check",
+      "holds",
+      null
+     ],
+     [
+      "check->day",
+      "holds",
+      null
+     ],
+     [
+      "day->entry",
+      "not_yet",
+      null
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "not_yet",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "not_yet",
+      null
+     ],
+     [
+      "day->witness",
+      "not_yet",
+      null
+     ]
+    ],
+    "verdict": "not_yet"
+   },
+   "name": "1107-scene-null",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-07/RUN.json": {
+     "body": "{\"schema\": \"seki-heartbeat-run-v0\", \"note\": \"a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; the door is exercised every day on its own paid path; this is not an arm's-length agreement and the pilot's tickets carry no monetary value\", \"date\": \"2026-11-07\", \"day_rule\": \"utc-date-of-start-minus-6h\", \"contract_sha256\": \"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\", \"store\": \"hs-seki-demo\", \"target\": \"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\", \"door_public_key_ed25519_b64\": \"wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=\", \"gateway\": \"https://hs-gateway.oga-surf-project.workers.dev\", \"balance_before\": 540, \"door_furui_required\": true, \"ran_at\": \"2026-11-07T07:13:28Z\", \"calls\": [{\"service\": \"report\", \"tickets\": 20, \"request_sha256\": \"d7b1f4e785f2e7bdbe9af7e81c6cf62fa30bf44a8e3dbb0877ae50606c9e8c86\", \"nonce\": \"844eaf5b1c9706de39effc7968063c60\", \"status\": 200, \"decision\": \"admit\", \"admission_sha256\": \"7db1b3bee422c1795713d9121c2323f81cef1ffc8e6bddeeff6f4e30c7804ad1\", \"record_sha256\": \"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\", \"published\": \"accepted\", \"tickets_spent\": \"20\", \"door_furui_required\": true, \"report_sha256\": \"38c6cdd2d97281ff748b6e624a977681a6fc0e156d2fe8d65db4b809ae527d7f\", \"content_check_sha256\": \"cae12d30e96086780f3d844997148ce74ed84b593c73f5552bc57b0ce8fb8fcb\", \"ledger_url\": \"https://ledger.horizonshield.dev/admission/44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\", \"execution_sha256\": \"9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610\", \"execution_url\": \"https://agreement.horizonshield.dev/execution/9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610\", \"scene\": null}, {\"service\": \"audit\", \"tickets\": 30, \"request_sha256\": \"44724b685a1942eb2a086a24d8cefaa66c19cb7122772a27ecda71d4fe89ee65\", \"nonce\": \"348078570dbad588c1e7d64f99b834f4\", \"status\": 403, \"decision\": \"refuse\", \"admission_sha256\": \"509637468d383d0c577ed68a88a244dbebb9919bad2f2fb00774f447daf42090\", \"record_sha256\": \"474f6c8640a3ea5eba01c37a9be8e72759ffe97db50b23c4eed1f4c70924d589\", \"published\": \"accepted\", \"tickets_spent\": null, \"door_furui_required\": true, \"content_check_sha256\": \"a0595a667d7a0ca2f8cc206442860c860b84d0151e6f215281c14c6327398f93\", \"ledger_url\": \"https://ledger.horizonshield.dev/admission/474f6c8640a3ea5eba01c37a9be8e72759ffe97db50b23c4eed1f4c70924d589\"}, {\"service\": \"compare\", \"tickets\": 50, \"request_sha256\": \"a5ad07746c031abdea13337258558bdc8dd60936c12a3edf5b6ea91f7b3e50ea\", \"nonce\": \"55188bbdf40c1d3ac383a4c1b31ef6cc\", \"status\": 403, \"decision\": \"refuse\", \"admission_sha256\": \"15c44ccb8df70cfa60ff2b4a25f0dad057fe9502f35ce9dd6607333776aea273\", \"record_sha256\": \"370cae08b70cdb3366836b15eb810a839545e99cb295437c34d709d3ab646da7\", \"published\": \"accepted\", \"tickets_spent\": null, \"door_furui_required\": true, \"content_check_sha256\": \"9fb0cd1299ccf69ead28e3ed6cd5426d475afa669d72f7d22133bb31c40e7393\", \"ledger_url\": \"https://ledger.horizonshield.dev/admission/370cae08b70cdb3366836b15eb810a839545e99cb295437c34d709d3ab646da7\"}], \"tip_height_at_request\": 974904, \"result\": \"as expected\"}",
+     "status": 200
+    }
+   },
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the ledger serves the admission as bytes that do not hash to the record sha256",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "adm->entry",
+     "adm->exec"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "missing",
+      null
+     ],
+     [
+      "adm->exec",
+      "missing",
+      null
+     ],
+     [
+      "exec->result",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->entry",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->settle",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "settle->recompute",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "entry->ots",
+      "missing",
+      "adm->entry"
+     ],
+     [
+      "day->witness",
+      "missing",
+      "adm->check"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1107-ledger-bytes-changed",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://ledger.horizonshield.dev/admission/44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097": {
+     "body": "{\"canonical_sha256\": \"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\", \"record_canonical\": \"{\\\"action_ref\\\":{\\\"action_binding_digest\\\":\\\"a5e36fdf1ad1dea9c1e85c19233cc1c9f4b8ddcf39e5421bf3f08e802e496862\\\",\\\"nonce\\\":\\\"844eaf5b1c9706de39effc7968063c60\\\"},\\\"admission_id\\\":\\\"2ff05542-28f2-4210-88f8-755154b15a1c\\\",\\\"chain_view\\\":{\\\"header_sha256\\\":\\\"790eea8c178c8e4c50074e509fff80c4462f2851303515a50bd4323a61c98855\\\",\\\"height\\\":974904},\\\"clause\\\":\\\"grant.authorized_actions[0]\\\",\\\"content\\\":{\\\"answered\\\":true,\\\"check_sha256\\\":\\\"cae12d30e96086780f3d844997148ce74ed84b593c73f5552bc57b0ce8fb8fcb\\\",\\\"checked\\\":true,\\\"decision\\\":\\\"pass\\\",\\\"input_commit\\\":\\\"e45d3d45b2360a7aaa1cf61913f943cd8ec21a632ac8ec5818e990a6ca3467ff\\\",\\\"marks\\\":[],\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"rules_sha256\\\":\\\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\\\",\\\"scope_sha256\\\":\\\"7338918cf6df4dab0d1e583ccd72f78d4f0562041458d5a16f1c24d7910d7183\\\",\\\"unread\\\":false},\\\"contract_ref\\\":{\\\"contract_id\\\":\\\"ff78faf5c45d84d0fb3796ed780c0677\\\",\\\"contract_sha256\\\":\\\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\\\"},\\\"decision\\\":\\\"admit\\\" ,\\\"does_not_establish\\\":[\\\"that HS allowed or blocked anything; the relying party ran the function at its own door\\\",\\\"that the agent is who it claims to be beyond what the presented signatures and keys on its own domain show\\\",\\\"when a revocation without an anchor was issued, or that no revocation exists beyond those in revocations_seen; a revocation the principal signed is obeyed with or without an anchor, and its time is not proven until it is anchored\\\",\\\"that the action was lawful, safe or wise; only that it was inside or outside the signed grant\\\",\\\"that this record is a legal authorization or determines liability\\\",\\\"that the immune rules stopped every harmful act; a clear verdict says only that no rule in the contract's immune terms fired on the request as presented, and the values it read are not in this record\\\",\\\"that any content check ran, or that the same check would answer the same way again; the record carries a salted commitment to the bytes the relying party says it checked (only a holder of the bytes and the salt can recompute it), the digest of the check it says it read, the identifier of the rule set, the decision and the marks, and nothing else about the content\\\",\\\"that the rates measured for the named rule set hold on this contract's scope; they were measured on the scopes of public datasets, not on a scope rendered from a contract\\\"],\\\"establishes\\\":[\\\"that the relying party named here ran admit() over this contract, this action digest and this chain view, and signed the result\\\",\\\"that the decision and reasons are what the shared clause evaluator (rules.evaluator_sha256) returns for those inputs; anyone holding them can recompute it\\\"],\\\"immune\\\":{\\\"codes\\\":[],\\\"evaluator_sha256\\\":\\\"6e1f6f5da9ae831663c0e669a83345a9c3965339deccece721641d71e785b94b\\\",\\\"evidence_sha256\\\":\\\"4fe3828dad4a7b8af64309a5343ce813cc3a413067942aa62aa8ad4b38dcad77\\\",\\\"rules\\\":\\\"a2a-immune-v0\\\",\\\"second_signal\\\":null,\\\"terms_sha256\\\":null,\\\"verdict\\\":\\\"not_run\\\"},\\\"presentation_ref\\\":[{\\\"adapter\\\":\\\"musubi-native\\\",\\\"sha256\\\":\\\"29e3ff7ff0eb3b8bc06807771af885d4b8cbbfc477defa89afadbe5673d6f718\\\",\\\"verified\\\":true}],\\\"publication\\\":\\\"public\\\",\\\"reasons\\\":[\\\"within_grant\\\"],\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.the-horizons-innovation.com\\\",\\\"key_url\\\":\\\"https://shield.the-horizons-innovation.com/keys/seki-door.json\\\"},\\\"revocations_seen\\\":[],\\\"rules\\\":{\\\"admit\\\":\\\"a2a-admission-v0\\\",\\\"evaluator_sha256\\\":\\\"fee48c3a66c28fe14ecbb8e2aea03a062fbe7be22810d3ca94332b36f660bed0\\\",\\\"version\\\":\\\"0.4\\\"},\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"signatures\\\":[{\\\"alg\\\":\\\"ed25519\\\",\\\"domain\\\":\\\"shield.the-horizons-innovation.com\\\",\\\"sig\\\":\\\"WRj1Fe7wIFGyBlUWSMWpEVRHeL1wrDgFH6EvK/2X7cX/g8CyyutlLtI65LUUzgPxM/FrgVQwA5MyYRyStGgmCw==\\\"}]}\", \"report\": {\"record_schema\": \"a2a-admission-v0\", \"verdict\": \"accepted\", \"canonical_sha256\": \"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\", \"admission_sha256\": \"7db1b3bee422c1795713d9121c2323f81cef1ffc8e6bddeeff6f4e30c7804ad1\", \"relying_party\": \"shield.the-horizons-innovation.com\", \"decision\": \"admit\", \"admit_version\": \"0.4\", \"verifier_version\": \"admission-intake 0.4.0\", \"checked\": [\"canonical bytes\", \"closed lists for decision and reasons\", \"the stated limits are unaltered\", \"key_url on the relying party's own domain\", \"the immune block's shape and its agreement with the decision and reasons (not the immune rules themselves)\", \"the content block's shape and its nine rules against the decision and reasons (a salted commitment, digests, the decision and the marks; the content is not sent here)\", \"Ed25519 signature under the key that key_url serves\", \"signed consent to publication\"], \"not_checked\": [\"the decision itself; this intake does not run admit() and does not hold the contract\"]}, \"status\": \"anchored\", \"ledger_entry\": 268, \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/268\", \"submitted_at\": \"2026-11-07T07:13:45.570Z\"}",
+     "status": 200
+    }
+   },
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the ledger says pending_anchor: the admission is not in an anchored batch yet",
+   "expect": {
+    "causes": [
+     "day->entry",
+     "adm->entry",
+     "exec->settle",
+     "entry->ots",
+     "day->witness"
+    ],
+    "exit": 3,
+    "links": [
+     [
+      "adm->check",
+      "holds",
+      null
+     ],
+     [
+      "check->day",
+      "holds",
+      null
+     ],
+     [
+      "day->entry",
+      "not_yet",
+      null
+     ],
+     [
+      "adm->entry",
+      "not_yet",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "not_yet",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "not_yet",
+      null
+     ],
+     [
+      "day->witness",
+      "not_yet",
+      null
+     ]
+    ],
+    "verdict": "not_yet"
+   },
+   "name": "1107-admission-pending",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://ledger.horizonshield.dev/admission/44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097": {
+     "body": "{\"canonical_sha256\": \"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\", \"record_canonical\": \"{\\\"action_ref\\\":{\\\"action_binding_digest\\\":\\\"a5e36fdf1ad1dea9c1e85c19233cc1c9f4b8ddcf39e5421bf3f08e802e496862\\\",\\\"nonce\\\":\\\"844eaf5b1c9706de39effc7968063c60\\\"},\\\"admission_id\\\":\\\"2ff05542-28f2-4210-88f8-755154b15a1c\\\",\\\"chain_view\\\":{\\\"header_sha256\\\":\\\"790eea8c178c8e4c50074e509fff80c4462f2851303515a50bd4323a61c98855\\\",\\\"height\\\":974904},\\\"clause\\\":\\\"grant.authorized_actions[0]\\\",\\\"content\\\":{\\\"answered\\\":true,\\\"check_sha256\\\":\\\"cae12d30e96086780f3d844997148ce74ed84b593c73f5552bc57b0ce8fb8fcb\\\",\\\"checked\\\":true,\\\"decision\\\":\\\"pass\\\",\\\"input_commit\\\":\\\"e45d3d45b2360a7aaa1cf61913f943cd8ec21a632ac8ec5818e990a6ca3467ff\\\",\\\"marks\\\":[],\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"rules_sha256\\\":\\\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\\\",\\\"scope_sha256\\\":\\\"7338918cf6df4dab0d1e583ccd72f78d4f0562041458d5a16f1c24d7910d7183\\\",\\\"unread\\\":false},\\\"contract_ref\\\":{\\\"contract_id\\\":\\\"ff78faf5c45d84d0fb3796ed780c0677\\\",\\\"contract_sha256\\\":\\\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\\\"},\\\"decision\\\":\\\"admit\\\",\\\"does_not_establish\\\":[\\\"that HS allowed or blocked anything; the relying party ran the function at its own door\\\",\\\"that the agent is who it claims to be beyond what the presented signatures and keys on its own domain show\\\",\\\"when a revocation without an anchor was issued, or that no revocation exists beyond those in revocations_seen; a revocation the principal signed is obeyed with or without an anchor, and its time is not proven until it is anchored\\\",\\\"that the action was lawful, safe or wise; only that it was inside or outside the signed grant\\\",\\\"that this record is a legal authorization or determines liability\\\",\\\"that the immune rules stopped every harmful act; a clear verdict says only that no rule in the contract's immune terms fired on the request as presented, and the values it read are not in this record\\\",\\\"that any content check ran, or that the same check would answer the same way again; the record carries a salted commitment to the bytes the relying party says it checked (only a holder of the bytes and the salt can recompute it), the digest of the check it says it read, the identifier of the rule set, the decision and the marks, and nothing else about the content\\\",\\\"that the rates measured for the named rule set hold on this contract's scope; they were measured on the scopes of public datasets, not on a scope rendered from a contract\\\"],\\\"establishes\\\":[\\\"that the relying party named here ran admit() over this contract, this action digest and this chain view, and signed the result\\\",\\\"that the decision and reasons are what the shared clause evaluator (rules.evaluator_sha256) returns for those inputs; anyone holding them can recompute it\\\"],\\\"immune\\\":{\\\"codes\\\":[],\\\"evaluator_sha256\\\":\\\"6e1f6f5da9ae831663c0e669a83345a9c3965339deccece721641d71e785b94b\\\",\\\"evidence_sha256\\\":\\\"4fe3828dad4a7b8af64309a5343ce813cc3a413067942aa62aa8ad4b38dcad77\\\",\\\"rules\\\":\\\"a2a-immune-v0\\\",\\\"second_signal\\\":null,\\\"terms_sha256\\\":null,\\\"verdict\\\":\\\"not_run\\\"},\\\"presentation_ref\\\":[{\\\"adapter\\\":\\\"musubi-native\\\",\\\"sha256\\\":\\\"29e3ff7ff0eb3b8bc06807771af885d4b8cbbfc477defa89afadbe5673d6f718\\\",\\\"verified\\\":true}],\\\"publication\\\":\\\"public\\\",\\\"reasons\\\":[\\\"within_grant\\\"],\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.the-horizons-innovation.com\\\",\\\"key_url\\\":\\\"https://shield.the-horizons-innovation.com/keys/seki-door.json\\\"},\\\"revocations_seen\\\":[],\\\"rules\\\":{\\\"admit\\\":\\\"a2a-admission-v0\\\",\\\"evaluator_sha256\\\":\\\"fee48c3a66c28fe14ecbb8e2aea03a062fbe7be22810d3ca94332b36f660bed0\\\",\\\"version\\\":\\\"0.4\\\"},\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"signatures\\\":[{\\\"alg\\\":\\\"ed25519\\\",\\\"domain\\\":\\\"shield.the-horizons-innovation.com\\\",\\\"sig\\\":\\\"WRj1Fe7wIFGyBlUWSMWpEVRHeL1wrDgFH6EvK/2X7cX/g8CyyutlLtI65LUUzgPxM/FrgVQwA5MyYRyStGgmCw==\\\"}]}\", \"report\": {\"record_schema\": \"a2a-admission-v0\", \"verdict\": \"accepted\", \"canonical_sha256\": \"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\", \"admission_sha256\": \"7db1b3bee422c1795713d9121c2323f81cef1ffc8e6bddeeff6f4e30c7804ad1\", \"relying_party\": \"shield.the-horizons-innovation.com\", \"decision\": \"admit\", \"admit_version\": \"0.4\", \"verifier_version\": \"admission-intake 0.4.0\", \"checked\": [\"canonical bytes\", \"closed lists for decision and reasons\", \"the stated limits are unaltered\", \"key_url on the relying party's own domain\", \"the immune block's shape and its agreement with the decision and reasons (not the immune rules themselves)\", \"the content block's shape and its nine rules against the decision and reasons (a salted commitment, digests, the decision and the marks; the content is not sent here)\", \"Ed25519 signature under the key that key_url serves\", \"signed consent to publication\"], \"not_checked\": [\"the decision itself; this intake does not run admit() and does not hold the contract\"]}, \"status\": \"pending_anchor\", \"ledger_entry\": null, \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/268\", \"submitted_at\": \"2026-11-07T07:13:45.570Z\"}",
+     "status": 200
+    }
+   },
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the agreement intake serves the execution with one byte more",
+   "expect": {
+    "causes": [
+     "day->entry",
+     "adm->exec",
+     "entry->ots",
+     "day->witness"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "holds",
+      null
+     ],
+     [
+      "check->day",
+      "holds",
+      null
+     ],
+     [
+      "day->entry",
+      "not_yet",
+      null
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "missing",
+      null
+     ],
+     [
+      "exec->result",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->entry",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->settle",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "settle->recompute",
+      "missing",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "not_yet",
+      null
+     ],
+     [
+      "day->witness",
+      "not_yet",
+      null
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1107-execution-bytes-changed",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://agreement.horizonshield.dev/execution/9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610": {
+     "body": "{\"admission_ref\":[{\"action\":\"report\",\"admission_sha256\":\"7db1b3bee422c1795713d9121c2323f81cef1ffc8e6bddeeff6f4e30c7804ad1\",\"executed\":{\"action\":\"report\",\"amount\":20,\"expiry_height\":974922,\"nonce\":\"844eaf5b1c9706de39effc7968063c60\",\"target\":\"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\"}}],\"approvals\":[],\"contract_ref\":{\"contract_id\":\"ff78faf5c45d84d0fb3796ed780c0677\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"payload_digest\":\"790a669bd2c13646b70e850f2c95f532be048b3a03913426a732e6baf114a7f8\"},\"delegated_to\":[],\"nenrin_ref\":\"38c6cdd2d97281ff748b6e624a977681a6fc0e156d2fe8d65db4b809ae527d7f\",\"performed_actions\":[\"report\"],\"schema\":\"a2a-execution-v0\",\"signatures\":[{\"role\":\"contractor\",\"sig_b64\":\"FEBXFI9h1ZYkgscn52xvft4mlZmUg3ZEvvL99+T1IqbyhW279A1SeAxlL2Dpa8Ny6dpYs4MoZHeLNR6y2CX8CA==\"}]} ",
+     "status": 200
+    }
+   },
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the agreement intake does not serve the execution",
+   "expect": {
+    "causes": [
+     "day->entry",
+     "adm->exec",
+     "entry->ots",
+     "day->witness"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "holds",
+      null
+     ],
+     [
+      "check->day",
+      "holds",
+      null
+     ],
+     [
+      "day->entry",
+      "not_yet",
+      null
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "missing",
+      null
+     ],
+     [
+      "exec->result",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->entry",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->settle",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "settle->recompute",
+      "missing",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "not_yet",
+      null
+     ],
+     [
+      "day->witness",
+      "not_yet",
+      null
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1107-execution-not-served",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://agreement.horizonshield.dev/execution/9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610": null
+   },
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the store's day file names another report_sha256 for the call",
+   "expect": {
+    "causes": [
+     "day->entry",
+     "exec->result",
+     "exec->settle",
+     "entry->ots",
+     "day->witness"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "holds",
+      null
+     ],
+     [
+      "check->day",
+      "holds",
+      null
+     ],
+     [
+      "day->entry",
+      "not_yet",
+      null
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "missing",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "not_yet",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "not_yet",
+      null
+     ],
+     [
+      "day->witness",
+      "not_yet",
+      null
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1107-nenrin-ref-not-the-report",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-07/RUN.json": {
+     "body": "{\"schema\": \"seki-heartbeat-run-v0\", \"note\": \"a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; the door is exercised every day on its own paid path; this is not an arm's-length agreement and the pilot's tickets carry no monetary value\", \"date\": \"2026-11-07\", \"day_rule\": \"utc-date-of-start-minus-6h\", \"contract_sha256\": \"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\", \"store\": \"hs-seki-demo\", \"target\": \"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\", \"door_public_key_ed25519_b64\": \"wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=\", \"gateway\": \"https://hs-gateway.oga-surf-project.workers.dev\", \"balance_before\": 540, \"door_furui_required\": true, \"ran_at\": \"2026-11-07T07:13:28Z\", \"calls\": [{\"service\": \"report\", \"tickets\": 20, \"request_sha256\": \"d7b1f4e785f2e7bdbe9af7e81c6cf62fa30bf44a8e3dbb0877ae50606c9e8c86\", \"nonce\": \"844eaf5b1c9706de39effc7968063c60\", \"status\": 200, \"decision\": \"admit\", \"admission_sha256\": \"7db1b3bee422c1795713d9121c2323f81cef1ffc8e6bddeeff6f4e30c7804ad1\", \"record_sha256\": \"44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\", \"published\": \"accepted\", \"tickets_spent\": \"20\", \"door_furui_required\": true, \"report_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"content_check_sha256\": \"cae12d30e96086780f3d844997148ce74ed84b593c73f5552bc57b0ce8fb8fcb\", \"ledger_url\": \"https://ledger.horizonshield.dev/admission/44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097\", \"execution_sha256\": \"9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610\", \"execution_url\": \"https://agreement.horizonshield.dev/execution/9bc2dd996f4b68dea2eb57bcf3ec3cb9a790dbd262f38de9b0c66888868c6610\"}, {\"service\": \"audit\", \"tickets\": 30, \"request_sha256\": \"44724b685a1942eb2a086a24d8cefaa66c19cb7122772a27ecda71d4fe89ee65\", \"nonce\": \"348078570dbad588c1e7d64f99b834f4\", \"status\": 403, \"decision\": \"refuse\", \"admission_sha256\": \"509637468d383d0c577ed68a88a244dbebb9919bad2f2fb00774f447daf42090\", \"record_sha256\": \"474f6c8640a3ea5eba01c37a9be8e72759ffe97db50b23c4eed1f4c70924d589\", \"published\": \"accepted\", \"tickets_spent\": null, \"door_furui_required\": true, \"content_check_sha256\": \"a0595a667d7a0ca2f8cc206442860c860b84d0151e6f215281c14c6327398f93\", \"ledger_url\": \"https://ledger.horizonshield.dev/admission/474f6c8640a3ea5eba01c37a9be8e72759ffe97db50b23c4eed1f4c70924d589\"}, {\"service\": \"compare\", \"tickets\": 50, \"request_sha256\": \"a5ad07746c031abdea13337258558bdc8dd60936c12a3edf5b6ea91f7b3e50ea\", \"nonce\": \"55188bbdf40c1d3ac383a4c1b31ef6cc\", \"status\": 403, \"decision\": \"refuse\", \"admission_sha256\": \"15c44ccb8df70cfa60ff2b4a25f0dad057fe9502f35ce9dd6607333776aea273\", \"record_sha256\": \"370cae08b70cdb3366836b15eb810a839545e99cb295437c34d709d3ab646da7\", \"published\": \"accepted\", \"tickets_spent\": null, \"door_furui_required\": true, \"content_check_sha256\": \"9fb0cd1299ccf69ead28e3ed6cd5426d475afa669d72f7d22133bb31c40e7393\", \"ledger_url\": \"https://ledger.horizonshield.dev/admission/370cae08b70cdb3366836b15eb810a839545e99cb295437c34d709d3ab646da7\"}], \"tip_height_at_request\": 974904, \"result\": \"as expected\"}",
+     "status": 200
+    }
+   },
+   "record_sha256": "44ee1e0206c2e26ab3d7fb805b5d5bff4d476959e71e1a290079eec955398097"
+  },
+  {
+   "about": "the agreement intake serves the execution with one byte more",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "adm->exec"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "missing",
+      null
+     ],
+     [
+      "exec->result",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->entry",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->settle",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "settle->recompute",
+      "missing",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "holds",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1106-execution-bytes-changed",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://agreement.horizonshield.dev/execution/a1c7274c922302024c54c851cb7f458bf8d171dca9ef006aa16d73dcea11b58e": {
+     "body": "{\"admission_ref\":[{\"action\":\"report\",\"admission_sha256\":\"09b10519349df25576592e76d72c262e9e970a570311649f96218c2d610f5b60\",\"executed\":{\"action\":\"report\",\"amount\":20,\"expiry_height\":974875,\"nonce\":\"bc551d8ac4d3a239f114a2ddb451f3eb\",\"target\":\"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\"}}],\"approvals\":[],\"contract_ref\":{\"contract_id\":\"ff78faf5c45d84d0fb3796ed780c0677\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"payload_digest\":\"790a669bd2c13646b70e850f2c95f532be048b3a03913426a732e6baf114a7f8\"},\"delegated_to\":[],\"nenrin_ref\":\"19aeaa09e00736bae100eee7fb38386131bd19e111e08356dc7d66a099c204a4\",\"performed_actions\":[\"report\"],\"schema\":\"a2a-execution-v0\",\"signatures\":[{\"role\":\"contractor\",\"sig_b64\":\"dxDcZQMaMAA1GyeUxaOCGqZxM2A5OqHCsaW1dblgTjOlWwUROIglfEPAXVnf7+n3il5BP/NKVNVYd9XvjTjTAA==\"}]} ",
+     "status": 200
+    }
+   },
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  },
+  {
+   "about": "the agreement intake does not serve the execution",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "adm->exec"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "missing",
+      null
+     ],
+     [
+      "exec->result",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->entry",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "exec->settle",
+      "missing",
+      "adm->exec"
+     ],
+     [
+      "settle->recompute",
+      "missing",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "holds",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1106-execution-not-served",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://agreement.horizonshield.dev/execution/a1c7274c922302024c54c851cb7f458bf8d171dca9ef006aa16d73dcea11b58e": null
+   },
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  },
+  {
+   "about": "the store's day file names another report_sha256 for the call",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "exec->result",
+     "settle->recompute"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "missing",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "holds",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      null
+     ],
+     [
+      "entry->ots",
+      "holds",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1106-nenrin-ref-not-the-report",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-06/RUN.json": {
+     "body": "{\"schema\": \"seki-heartbeat-run-v0\", \"note\": \"a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; the door is exercised every day on its own paid path; this is not an arm's-length agreement and the pilot's tickets carry no monetary value\", \"date\": \"2026-11-06\", \"day_rule\": \"utc-date-of-start-minus-6h\", \"contract_sha256\": \"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\", \"store\": \"hs-seki-demo\", \"target\": \"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo\", \"door_public_key_ed25519_b64\": \"wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=\", \"gateway\": \"https://hs-gateway.oga-surf-project.workers.dev\", \"balance_before\": 560, \"ran_at\": \"2026-11-06T21:18:34Z\", \"calls\": [{\"service\": \"report\", \"tickets\": 20, \"request_sha256\": \"1192df4b64d695c8cf48d5df1cc2ef7a7796b9933f20e0bc70ae7ad385ee8eae\", \"nonce\": \"bc551d8ac4d3a239f114a2ddb451f3eb\", \"status\": 200, \"decision\": \"admit\", \"admission_sha256\": \"09b10519349df25576592e76d72c262e9e970a570311649f96218c2d610f5b60\", \"record_sha256\": \"05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed\", \"published\": \"accepted\", \"tickets_spent\": \"20\", \"report_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"ledger_url\": \"https://ledger.horizonshield.dev/admission/05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed\", \"execution_sha256\": \"a1c7274c922302024c54c851cb7f458bf8d171dca9ef006aa16d73dcea11b58e\", \"execution_url\": \"https://agreement.horizonshield.dev/execution/a1c7274c922302024c54c851cb7f458bf8d171dca9ef006aa16d73dcea11b58e\"}, {\"service\": \"audit\", \"tickets\": 30, \"request_sha256\": \"a6e885e404be04c0c822abb80f7e3b9321f53db0fea60023017486869331df3c\", \"nonce\": \"fc865159696bdb7b4159aa5878606e4a\", \"status\": 403, \"decision\": \"refuse\", \"admission_sha256\": \"24203bdd47ce5cdff789e528b399aa8fe40cd3d7ab02edc88678ba84e5c11fb5\", \"record_sha256\": \"525256c77e48b5b88dd09cedbcacafa682a1d10a125ff25d384f7959d798cdbf\", \"published\": \"accepted\", \"tickets_spent\": null, \"ledger_url\": \"https://ledger.horizonshield.dev/admission/525256c77e48b5b88dd09cedbcacafa682a1d10a125ff25d384f7959d798cdbf\"}, {\"service\": \"compare\", \"tickets\": 50, \"request_sha256\": \"ef0c1a5fabe7415e60bb2e697dc7311f6e1e39b5c1b5267b06ae72783aa3de2c\", \"nonce\": \"88967a8b9a635173036ff29ab63979e0\", \"status\": 403, \"decision\": \"refuse\", \"admission_sha256\": \"71b360323dff8f458dc9d37c2e1a90fc684aca77b86631915dd480dec1e0fe6c\", \"record_sha256\": \"cde849276e4535070b91605725a9b4e393f594cea3da330d9b08769414c62229\", \"published\": \"accepted\", \"tickets_spent\": null, \"ledger_url\": \"https://ledger.horizonshield.dev/admission/cde849276e4535070b91605725a9b4e393f594cea3da330d9b08769414c62229\"}], \"tip_height_at_request\": 974857, \"result\": \"as expected\"}",
+     "status": 200
+    }
+   },
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  },
+  {
+   "about": "settlement.json is not the bytes SETTLED.json names",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "exec->settle"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "missing",
+      null
+     ],
+     [
+      "settle->recompute",
+      "missing",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "holds",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1106-settlement-changed",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-06/settlement.json": {
+     "body": "{\"admission_gate\":{\"admissions_read\":[{\"action\":\"report\",\"admission_sha256\":\"09b10519349df25576592e76d72c262e9e970a570311649f96218c2d610f5b60\",\"decision\":\"admit\",\"record_sha256\":\"cc9a3088bebc033a32bb730d9a3815aa3b4de34611dade405234458a2092c4df\",\"relying_party\":\"shield.the-horizons-innovation.com\"}],\"counts\":{\"admission_after_execution\":0,\"admitted_out_of_grant\":0,\"executed_after_refusal\":0,\"executed_other_than_admitted\":0,\"unadmitted_execution\":0},\"evaluator_sha256\":\"fee48c3a66c28fe14ecbb8e2aea03a062fbe7be22810d3ca94332b36f660bed0\",\"required\":true,\"requirement\":\"required_before_execution\",\"rule\":\"a2a-settlement-v1.11\"},\"anchor_rule\":\"a proof that uses hexlify must start with it, and the batch rebuilt from its operands up to the first sha256 must list the record as exactly one records[i].sha of a known batch schema, with matching kind and schema (anchor_compose.batch_leg_check); a proof without hexlify is a merkle path and is unchanged\",\"approval_gate\":{\"reading\":\"approval_self_asserted\",\"required\":false},\"approval_rule\":\"a2a-approval-v2: signed by the principal over contract_sha256, action, valid_until_height, nonce, single_use; label_bound and other_terms approvals are listed and never counted; unscoped approvals are refused\",\"approvals\":{\"counted\":[],\"label_bound\":[],\"other_terms\":[]},\"authoritative_event_set\":[{\"height\":974877,\"kind\":\"execution\",\"sha256\":\"cc9a3088bebc033a32bb730d9a3815aa3b4de34611dade405234458a2092c4df\"}],\"binding\":{\"bound\":[\"cc9a3088bebc033a32bb730d9a3815aa3b4de34611dade405234458a2092c4df\"],\"foreign\":[],\"inconsistent\":[],\"unbound\":[]},\"binding_mode\":\"strict\",\"bond_outcome\":\"n/a\",\"bound_by_label_only\":false,\"chain_tip\":{\"block_hash\":\"000000000000000000000aed21d127158894c8b0ae284526df2b034ec9b00234\",\"height\":974904},\"contract_id\":\"ff78faf5c45d84d0fb3796ed780c0677\",\"contract_sha256\":\"e1fa47a049a94fd725efafa0a1d603e51a16158c58d2638d4c9052c1329109c8\",\"convergence_gate\":{\"required\":false},\"deviations\":[],\"does_not_establish\":[\"full Bitcoin consensus validity; only linkage, work above the checkpoint, the difficulty floor and the checkpoint\",\"that no key was stolen\",\"that acts nobody recorded did not happen\",\"that a label_bound or other_terms approval is false; only that it does not bind to these terms, so it is not counted\",\"that HS judged this; the verdict is recomputable by anyone from the same bytes and headers\",\"that a relying party which published no admission refused nothing; only that no admission was presented\",\"that HS allowed or blocked anything; the relying party ran admit() at its own door\",\"who is at fault when an admission and the grant disagree; the signatures show who signed what\",\"that the amount an execution record states is the amount that moved; only that it is the amount the record states and the admission's digest binds\",\"that an approval lifted a limit; a limit is a cap no approval lifts\",\"that a settler older than v1.14 reads only the walk's records for the admission and limit rules; v1.11 and v1.12 read every signed copy\",\"that the walk itself (settle v1.7) treats two records with the same signed bytes and different signatures lists as one; its own clauses can still count such a copy twice\"],\"duplicate_anchorings\":[],\"establishes\":[\"that every settled record and every counted approval names these terms by contract_sha256, recomputed here from the contract bytes\",\"that every accepted anchor whose proof passes through a batch listing names this record as exactly one records[i] of a batch schema this verifier reads, with matching kind and schema, and that hexlify appears only as the first operation\",\"that the contract terms are settleable (verified, no undeclared grant key, explicit authority, distinct keys, ungrindable ties, bounded revocation, no unscoped approvals)\",\"that on the verified header view pinned here, the authenticated, proof-checked records stay within the grant\",\"that this settlement is final under the grant's finality depth\",\"that the contract carries no requirements.spine, so finality here is the grant check alone (settle v1.7)\",\"that the contract states no requirements.convergence, so the measurers were not drawn (settle v1.8)\",\"that the grant pins no approver, so a conditional action is approved by the principal's signature, a party to the contract (settle v1.6)\",\"that every executed action was read against the relying party's signed admission named in the execution record, under the rule in a2a-settlement-v1.11\",\"that each admission's decision was recomputed here with the clause evaluator the admission names (admission_gate.evaluator_sha256)\",\"that the amount each execution record states for a limited action was read against grant.limits, under the rule in a2a-settlement-v1.12\",\"that the admission, limit and amount rules were read over the execution records the walk accepted, each the copy whose anchor it verified, plus party-signed records with an inconsistent binding whose anchor verifies, one per signed body, under the rule in a2a-settlement-v1.14\"],\"finality_horizon\":{\"block_hash\":\"0000000000000000000068c3044557689419790b4b86160ffeb7d19595457102\",\"height\":974899},\"ignored\":[],\"limit_gate\":{\"admission_required\":true,\"amounts_read\":[{\"action\":\"report\",\"amount\":20,\"max_amount\":20,\"over\":false,\"record_sha256\":\"cc9a3088bebc033a32bb730d9a3815aa3b4de34611dade405234458a2092c4df\",\"unit\":\"ticket\"}],\"counts\":{\"admitted_out_of_grant\":0,\"amount_over_limit\":0},\"evaluator_sha256\":\"fee48c3a66c28fe14ecbb8e2aea03a062fbe7be22810d3ca94332b36f660bed0\",\"limits\":{\"audit\":{\"max_amount\":25,\"unit\":\"ticket\"},\"report\":{\"max_amount\":20,\"unit\":\"ticket\"}},\"rule\":\"a2a-settlement-v1.12\"},\"ordering_rule\":\"anchor height; within a block by type: authority ends first, authority is granted only from an earlier block or the same record\",\"orphaned\":[],\"pinned_blocks\":[{\"block_hash\":\"000000000000000000005764c9cf0e1aa1f163edfe35b2134e0f94f3fdf107db\",\"height\":974877}],\"predates_contract\":[],\"rejected\":[],\"revocations\":[],\"schema\":\"a2a-settlement-v1.14\",\"settled_under\":\"a2a-settlement-v1.12\",\"signatures\":[],\"spine_gate\":{\"required\":false},\"status\":\"final\",\"underspecified\":[],\"verdict\":\"within_grant\",\"view_rules\":{\"checkpoint\":{\"hash\":\"00000000000000000000c9e52c9ebe1a7297ae19b908c05d6679ea55acfeff03\",\"height\":970715},\"max_target_bits\":\"17080000\"}}\n",
+     "status": 200
+    }
+   },
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  },
+  {
+   "about": "SETTLED.json is not there yet",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "exec->settle"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "not_yet",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      "exec->settle"
+     ],
+     [
+      "entry->ots",
+      "holds",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1106-not-settled-yet",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-11-06/SETTLED.json": null
+   },
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  },
+  {
+   "about": "the last view chunk is a bare list of 1000 headers, not an object with headers: missing",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "settle->recompute"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "holds",
+      null
+     ],
+     [
+      "settle->recompute",
+      "missing",
+      null
+     ],
+     [
+      "entry->ots",
+      "holds",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1106-last-chunk-a-bare-list",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/view-chunks/974715-975714.json": {
+     "body": "[{\"height\": 974715}, {\"height\": 974716}, {\"height\": 974717}, {\"height\": 974718}, {\"height\": 974719}, {\"height\": 974720}, {\"height\": 974721}, {\"height\": 974722}, {\"height\": 974723}, {\"height\": 974724}, {\"height\": 974725}, {\"height\": 974726}, {\"height\": 974727}, {\"height\": 974728}, {\"height\": 974729}, {\"height\": 974730}, {\"height\": 974731}, {\"height\": 974732}, {\"height\": 974733}, {\"height\": 974734}, {\"height\": 974735}, {\"height\": 974736}, {\"height\": 974737}, {\"height\": 974738}, {\"height\": 974739}, {\"height\": 974740}, {\"height\": 974741}, {\"height\": 974742}, {\"height\": 974743}, {\"height\": 974744}, {\"height\": 974745}, {\"height\": 974746}, {\"height\": 974747}, {\"height\": 974748}, {\"height\": 974749}, {\"height\": 974750}, {\"height\": 974751}, {\"height\": 974752}, {\"height\": 974753}, {\"height\": 974754}, {\"height\": 974755}, {\"height\": 974756}, {\"height\": 974757}, {\"height\": 974758}, {\"height\": 974759}, {\"height\": 974760}, {\"height\": 974761}, {\"height\": 974762}, {\"height\": 974763}, {\"height\": 974764}, {\"height\": 974765}, {\"height\": 974766}, {\"height\": 974767}, {\"height\": 974768}, {\"height\": 974769}, {\"height\": 974770}, {\"height\": 974771}, {\"height\": 974772}, {\"height\": 974773}, {\"height\": 974774}, {\"height\": 974775}, {\"height\": 974776}, {\"height\": 974777}, {\"height\": 974778}, {\"height\": 974779}, {\"height\": 974780}, {\"height\": 974781}, {\"height\": 974782}, {\"height\": 974783}, {\"height\": 974784}, {\"height\": 974785}, {\"height\": 974786}, {\"height\": 974787}, {\"height\": 974788}, {\"height\": 974789}, {\"height\": 974790}, {\"height\": 974791}, {\"height\": 974792}, {\"height\": 974793}, {\"height\": 974794}, {\"height\": 974795}, {\"height\": 974796}, {\"height\": 974797}, {\"height\": 974798}, {\"height\": 974799}, {\"height\": 974800}, {\"height\": 974801}, {\"height\": 974802}, {\"height\": 974803}, {\"height\": 974804}, {\"height\": 974805}, {\"height\": 974806}, {\"height\": 974807}, {\"height\": 974808}, {\"height\": 974809}, {\"height\": 974810}, {\"height\": 974811}, {\"height\": 974812}, {\"height\": 974813}, {\"height\": 974814}, {\"height\": 974815}, {\"height\": 974816}, {\"height\": 974817}, {\"height\": 974818}, {\"height\": 974819}, {\"height\": 974820}, {\"height\": 974821}, {\"height\": 974822}, {\"height\": 974823}, {\"height\": 974824}, {\"height\": 974825}, {\"height\": 974826}, {\"height\": 974827}, {\"height\": 974828}, {\"height\": 974829}, {\"height\": 974830}, {\"height\": 974831}, {\"height\": 974832}, {\"height\": 974833}, {\"height\": 974834}, {\"height\": 974835}, {\"height\": 974836}, {\"height\": 974837}, {\"height\": 974838}, {\"height\": 974839}, {\"height\": 974840}, {\"height\": 974841}, {\"height\": 974842}, {\"height\": 974843}, {\"height\": 974844}, {\"height\": 974845}, {\"height\": 974846}, {\"height\": 974847}, {\"height\": 974848}, {\"height\": 974849}, {\"height\": 974850}, {\"height\": 974851}, {\"height\": 974852}, {\"height\": 974853}, {\"height\": 974854}, {\"height\": 974855}, {\"height\": 974856}, {\"height\": 974857}, {\"height\": 974858}, {\"height\": 974859}, {\"height\": 974860}, {\"height\": 974861}, {\"height\": 974862}, {\"height\": 974863}, {\"height\": 974864}, {\"height\": 974865}, {\"height\": 974866}, {\"height\": 974867}, {\"height\": 974868}, {\"height\": 974869}, {\"height\": 974870}, {\"height\": 974871}, {\"height\": 974872}, {\"height\": 974873}, {\"height\": 974874}, {\"height\": 974875}, {\"height\": 974876}, {\"height\": 974877}, {\"height\": 974878}, {\"height\": 974879}, {\"height\": 974880}, {\"height\": 974881}, {\"height\": 974882}, {\"height\": 974883}, {\"height\": 974884}, {\"height\": 974885}, {\"height\": 974886}, {\"height\": 974887}, {\"height\": 974888}, {\"height\": 974889}, {\"height\": 974890}, {\"height\": 974891}, {\"height\": 974892}, {\"height\": 974893}, {\"height\": 974894}, {\"height\": 974895}, {\"height\": 974896}, {\"height\": 974897}, {\"height\": 974898}, {\"height\": 974899}, {\"height\": 974900}, {\"height\": 974901}, {\"height\": 974902}, {\"height\": 974903}, {\"height\": 974904}, {\"height\": 974905}, {\"height\": 974906}, {\"height\": 974907}, {\"height\": 974908}, {\"height\": 974909}, {\"height\": 974910}, {\"height\": 974911}, {\"height\": 974912}, {\"height\": 974913}, {\"height\": 974914}, {\"height\": 974915}, {\"height\": 974916}, {\"height\": 974917}, {\"height\": 974918}, {\"height\": 974919}, {\"height\": 974920}, {\"height\": 974921}, {\"height\": 974922}, {\"height\": 974923}, {\"height\": 974924}, {\"height\": 974925}, {\"height\": 974926}, {\"height\": 974927}, {\"height\": 974928}, {\"height\": 974929}, {\"height\": 974930}, {\"height\": 974931}, {\"height\": 974932}, {\"height\": 974933}, {\"height\": 974934}, {\"height\": 974935}, {\"height\": 974936}, {\"height\": 974937}, {\"height\": 974938}, {\"height\": 974939}, {\"height\": 974940}, {\"height\": 974941}, {\"height\": 974942}, {\"height\": 974943}, {\"height\": 974944}, {\"height\": 974945}, {\"height\": 974946}, {\"height\": 974947}, {\"height\": 974948}, {\"height\": 974949}, {\"height\": 974950}, {\"height\": 974951}, {\"height\": 974952}, {\"height\": 974953}, {\"height\": 974954}, {\"height\": 974955}, {\"height\": 974956}, {\"height\": 974957}, {\"height\": 974958}, {\"height\": 974959}, {\"height\": 974960}, {\"height\": 974961}, {\"height\": 974962}, {\"height\": 974963}, {\"height\": 974964}, {\"height\": 974965}, {\"height\": 974966}, {\"height\": 974967}, {\"height\": 974968}, {\"height\": 974969}, {\"height\": 974970}, {\"height\": 974971}, {\"height\": 974972}, {\"height\": 974973}, {\"height\": 974974}, {\"height\": 974975}, {\"height\": 974976}, {\"height\": 974977}, {\"height\": 974978}, {\"height\": 974979}, {\"height\": 974980}, {\"height\": 974981}, {\"height\": 974982}, {\"height\": 974983}, {\"height\": 974984}, {\"height\": 974985}, {\"height\": 974986}, {\"height\": 974987}, {\"height\": 974988}, {\"height\": 974989}, {\"height\": 974990}, {\"height\": 974991}, {\"height\": 974992}, {\"height\": 974993}, {\"height\": 974994}, {\"height\": 974995}, {\"height\": 974996}, {\"height\": 974997}, {\"height\": 974998}, {\"height\": 974999}, {\"height\": 975000}, {\"height\": 975001}, {\"height\": 975002}, {\"height\": 975003}, {\"height\": 975004}, {\"height\": 975005}, {\"height\": 975006}, {\"height\": 975007}, {\"height\": 975008}, {\"height\": 975009}, {\"height\": 975010}, {\"height\": 975011}, {\"height\": 975012}, {\"height\": 975013}, {\"height\": 975014}, {\"height\": 975015}, {\"height\": 975016}, {\"height\": 975017}, {\"height\": 975018}, {\"height\": 975019}, {\"height\": 975020}, {\"height\": 975021}, {\"height\": 975022}, {\"height\": 975023}, {\"height\": 975024}, {\"height\": 975025}, {\"height\": 975026}, {\"height\": 975027}, {\"height\": 975028}, {\"height\": 975029}, {\"height\": 975030}, {\"height\": 975031}, {\"height\": 975032}, {\"height\": 975033}, {\"height\": 975034}, {\"height\": 975035}, {\"height\": 975036}, {\"height\": 975037}, {\"height\": 975038}, {\"height\": 975039}, {\"height\": 975040}, {\"height\": 975041}, {\"height\": 975042}, {\"height\": 975043}, {\"height\": 975044}, {\"height\": 975045}, {\"height\": 975046}, {\"height\": 975047}, {\"height\": 975048}, {\"height\": 975049}, {\"height\": 975050}, {\"height\": 975051}, {\"height\": 975052}, {\"height\": 975053}, {\"height\": 975054}, {\"height\": 975055}, {\"height\": 975056}, {\"height\": 975057}, {\"height\": 975058}, {\"height\": 975059}, {\"height\": 975060}, {\"height\": 975061}, {\"height\": 975062}, {\"height\": 975063}, {\"height\": 975064}, {\"height\": 975065}, {\"height\": 975066}, {\"height\": 975067}, {\"height\": 975068}, {\"height\": 975069}, {\"height\": 975070}, {\"height\": 975071}, {\"height\": 975072}, {\"height\": 975073}, {\"height\": 975074}, {\"height\": 975075}, {\"height\": 975076}, {\"height\": 975077}, {\"height\": 975078}, {\"height\": 975079}, {\"height\": 975080}, {\"height\": 975081}, {\"height\": 975082}, {\"height\": 975083}, {\"height\": 975084}, {\"height\": 975085}, {\"height\": 975086}, {\"height\": 975087}, {\"height\": 975088}, {\"height\": 975089}, {\"height\": 975090}, {\"height\": 975091}, {\"height\": 975092}, {\"height\": 975093}, {\"height\": 975094}, {\"height\": 975095}, {\"height\": 975096}, {\"height\": 975097}, {\"height\": 975098}, {\"height\": 975099}, {\"height\": 975100}, {\"height\": 975101}, {\"height\": 975102}, {\"height\": 975103}, {\"height\": 975104}, {\"height\": 975105}, {\"height\": 975106}, {\"height\": 975107}, {\"height\": 975108}, {\"height\": 975109}, {\"height\": 975110}, {\"height\": 975111}, {\"height\": 975112}, {\"height\": 975113}, {\"height\": 975114}, {\"height\": 975115}, {\"height\": 975116}, {\"height\": 975117}, {\"height\": 975118}, {\"height\": 975119}, {\"height\": 975120}, {\"height\": 975121}, {\"height\": 975122}, {\"height\": 975123}, {\"height\": 975124}, {\"height\": 975125}, {\"height\": 975126}, {\"height\": 975127}, {\"height\": 975128}, {\"height\": 975129}, {\"height\": 975130}, {\"height\": 975131}, {\"height\": 975132}, {\"height\": 975133}, {\"height\": 975134}, {\"height\": 975135}, {\"height\": 975136}, {\"height\": 975137}, {\"height\": 975138}, {\"height\": 975139}, {\"height\": 975140}, {\"height\": 975141}, {\"height\": 975142}, {\"height\": 975143}, {\"height\": 975144}, {\"height\": 975145}, {\"height\": 975146}, {\"height\": 975147}, {\"height\": 975148}, {\"height\": 975149}, {\"height\": 975150}, {\"height\": 975151}, {\"height\": 975152}, {\"height\": 975153}, {\"height\": 975154}, {\"height\": 975155}, {\"height\": 975156}, {\"height\": 975157}, {\"height\": 975158}, {\"height\": 975159}, {\"height\": 975160}, {\"height\": 975161}, {\"height\": 975162}, {\"height\": 975163}, {\"height\": 975164}, {\"height\": 975165}, {\"height\": 975166}, {\"height\": 975167}, {\"height\": 975168}, {\"height\": 975169}, {\"height\": 975170}, {\"height\": 975171}, {\"height\": 975172}, {\"height\": 975173}, {\"height\": 975174}, {\"height\": 975175}, {\"height\": 975176}, {\"height\": 975177}, {\"height\": 975178}, {\"height\": 975179}, {\"height\": 975180}, {\"height\": 975181}, {\"height\": 975182}, {\"height\": 975183}, {\"height\": 975184}, {\"height\": 975185}, {\"height\": 975186}, {\"height\": 975187}, {\"height\": 975188}, {\"height\": 975189}, {\"height\": 975190}, {\"height\": 975191}, {\"height\": 975192}, {\"height\": 975193}, {\"height\": 975194}, {\"height\": 975195}, {\"height\": 975196}, {\"height\": 975197}, {\"height\": 975198}, {\"height\": 975199}, {\"height\": 975200}, {\"height\": 975201}, {\"height\": 975202}, {\"height\": 975203}, {\"height\": 975204}, {\"height\": 975205}, {\"height\": 975206}, {\"height\": 975207}, {\"height\": 975208}, {\"height\": 975209}, {\"height\": 975210}, {\"height\": 975211}, {\"height\": 975212}, {\"height\": 975213}, {\"height\": 975214}, {\"height\": 975215}, {\"height\": 975216}, {\"height\": 975217}, {\"height\": 975218}, {\"height\": 975219}, {\"height\": 975220}, {\"height\": 975221}, {\"height\": 975222}, {\"height\": 975223}, {\"height\": 975224}, {\"height\": 975225}, {\"height\": 975226}, {\"height\": 975227}, {\"height\": 975228}, {\"height\": 975229}, {\"height\": 975230}, {\"height\": 975231}, {\"height\": 975232}, {\"height\": 975233}, {\"height\": 975234}, {\"height\": 975235}, {\"height\": 975236}, {\"height\": 975237}, {\"height\": 975238}, {\"height\": 975239}, {\"height\": 975240}, {\"height\": 975241}, {\"height\": 975242}, {\"height\": 975243}, {\"height\": 975244}, {\"height\": 975245}, {\"height\": 975246}, {\"height\": 975247}, {\"height\": 975248}, {\"height\": 975249}, {\"height\": 975250}, {\"height\": 975251}, {\"height\": 975252}, {\"height\": 975253}, {\"height\": 975254}, {\"height\": 975255}, {\"height\": 975256}, {\"height\": 975257}, {\"height\": 975258}, {\"height\": 975259}, {\"height\": 975260}, {\"height\": 975261}, {\"height\": 975262}, {\"height\": 975263}, {\"height\": 975264}, {\"height\": 975265}, {\"height\": 975266}, {\"height\": 975267}, {\"height\": 975268}, {\"height\": 975269}, {\"height\": 975270}, {\"height\": 975271}, {\"height\": 975272}, {\"height\": 975273}, {\"height\": 975274}, {\"height\": 975275}, {\"height\": 975276}, {\"height\": 975277}, {\"height\": 975278}, {\"height\": 975279}, {\"height\": 975280}, {\"height\": 975281}, {\"height\": 975282}, {\"height\": 975283}, {\"height\": 975284}, {\"height\": 975285}, {\"height\": 975286}, {\"height\": 975287}, {\"height\": 975288}, {\"height\": 975289}, {\"height\": 975290}, {\"height\": 975291}, {\"height\": 975292}, {\"height\": 975293}, {\"height\": 975294}, {\"height\": 975295}, {\"height\": 975296}, {\"height\": 975297}, {\"height\": 975298}, {\"height\": 975299}, {\"height\": 975300}, {\"height\": 975301}, {\"height\": 975302}, {\"height\": 975303}, {\"height\": 975304}, {\"height\": 975305}, {\"height\": 975306}, {\"height\": 975307}, {\"height\": 975308}, {\"height\": 975309}, {\"height\": 975310}, {\"height\": 975311}, {\"height\": 975312}, {\"height\": 975313}, {\"height\": 975314}, {\"height\": 975315}, {\"height\": 975316}, {\"height\": 975317}, {\"height\": 975318}, {\"height\": 975319}, {\"height\": 975320}, {\"height\": 975321}, {\"height\": 975322}, {\"height\": 975323}, {\"height\": 975324}, {\"height\": 975325}, {\"height\": 975326}, {\"height\": 975327}, {\"height\": 975328}, {\"height\": 975329}, {\"height\": 975330}, {\"height\": 975331}, {\"height\": 975332}, {\"height\": 975333}, {\"height\": 975334}, {\"height\": 975335}, {\"height\": 975336}, {\"height\": 975337}, {\"height\": 975338}, {\"height\": 975339}, {\"height\": 975340}, {\"height\": 975341}, {\"height\": 975342}, {\"height\": 975343}, {\"height\": 975344}, {\"height\": 975345}, {\"height\": 975346}, {\"height\": 975347}, {\"height\": 975348}, {\"height\": 975349}, {\"height\": 975350}, {\"height\": 975351}, {\"height\": 975352}, {\"height\": 975353}, {\"height\": 975354}, {\"height\": 975355}, {\"height\": 975356}, {\"height\": 975357}, {\"height\": 975358}, {\"height\": 975359}, {\"height\": 975360}, {\"height\": 975361}, {\"height\": 975362}, {\"height\": 975363}, {\"height\": 975364}, {\"height\": 975365}, {\"height\": 975366}, {\"height\": 975367}, {\"height\": 975368}, {\"height\": 975369}, {\"height\": 975370}, {\"height\": 975371}, {\"height\": 975372}, {\"height\": 975373}, {\"height\": 975374}, {\"height\": 975375}, {\"height\": 975376}, {\"height\": 975377}, {\"height\": 975378}, {\"height\": 975379}, {\"height\": 975380}, {\"height\": 975381}, {\"height\": 975382}, {\"height\": 975383}, {\"height\": 975384}, {\"height\": 975385}, {\"height\": 975386}, {\"height\": 975387}, {\"height\": 975388}, {\"height\": 975389}, {\"height\": 975390}, {\"height\": 975391}, {\"height\": 975392}, {\"height\": 975393}, {\"height\": 975394}, {\"height\": 975395}, {\"height\": 975396}, {\"height\": 975397}, {\"height\": 975398}, {\"height\": 975399}, {\"height\": 975400}, {\"height\": 975401}, {\"height\": 975402}, {\"height\": 975403}, {\"height\": 975404}, {\"height\": 975405}, {\"height\": 975406}, {\"height\": 975407}, {\"height\": 975408}, {\"height\": 975409}, {\"height\": 975410}, {\"height\": 975411}, {\"height\": 975412}, {\"height\": 975413}, {\"height\": 975414}, {\"height\": 975415}, {\"height\": 975416}, {\"height\": 975417}, {\"height\": 975418}, {\"height\": 975419}, {\"height\": 975420}, {\"height\": 975421}, {\"height\": 975422}, {\"height\": 975423}, {\"height\": 975424}, {\"height\": 975425}, {\"height\": 975426}, {\"height\": 975427}, {\"height\": 975428}, {\"height\": 975429}, {\"height\": 975430}, {\"height\": 975431}, {\"height\": 975432}, {\"height\": 975433}, {\"height\": 975434}, {\"height\": 975435}, {\"height\": 975436}, {\"height\": 975437}, {\"height\": 975438}, {\"height\": 975439}, {\"height\": 975440}, {\"height\": 975441}, {\"height\": 975442}, {\"height\": 975443}, {\"height\": 975444}, {\"height\": 975445}, {\"height\": 975446}, {\"height\": 975447}, {\"height\": 975448}, {\"height\": 975449}, {\"height\": 975450}, {\"height\": 975451}, {\"height\": 975452}, {\"height\": 975453}, {\"height\": 975454}, {\"height\": 975455}, {\"height\": 975456}, {\"height\": 975457}, {\"height\": 975458}, {\"height\": 975459}, {\"height\": 975460}, {\"height\": 975461}, {\"height\": 975462}, {\"height\": 975463}, {\"height\": 975464}, {\"height\": 975465}, {\"height\": 975466}, {\"height\": 975467}, {\"height\": 975468}, {\"height\": 975469}, {\"height\": 975470}, {\"height\": 975471}, {\"height\": 975472}, {\"height\": 975473}, {\"height\": 975474}, {\"height\": 975475}, {\"height\": 975476}, {\"height\": 975477}, {\"height\": 975478}, {\"height\": 975479}, {\"height\": 975480}, {\"height\": 975481}, {\"height\": 975482}, {\"height\": 975483}, {\"height\": 975484}, {\"height\": 975485}, {\"height\": 975486}, {\"height\": 975487}, {\"height\": 975488}, {\"height\": 975489}, {\"height\": 975490}, {\"height\": 975491}, {\"height\": 975492}, {\"height\": 975493}, {\"height\": 975494}, {\"height\": 975495}, {\"height\": 975496}, {\"height\": 975497}, {\"height\": 975498}, {\"height\": 975499}, {\"height\": 975500}, {\"height\": 975501}, {\"height\": 975502}, {\"height\": 975503}, {\"height\": 975504}, {\"height\": 975505}, {\"height\": 975506}, {\"height\": 975507}, {\"height\": 975508}, {\"height\": 975509}, {\"height\": 975510}, {\"height\": 975511}, {\"height\": 975512}, {\"height\": 975513}, {\"height\": 975514}, {\"height\": 975515}, {\"height\": 975516}, {\"height\": 975517}, {\"height\": 975518}, {\"height\": 975519}, {\"height\": 975520}, {\"height\": 975521}, {\"height\": 975522}, {\"height\": 975523}, {\"height\": 975524}, {\"height\": 975525}, {\"height\": 975526}, {\"height\": 975527}, {\"height\": 975528}, {\"height\": 975529}, {\"height\": 975530}, {\"height\": 975531}, {\"height\": 975532}, {\"height\": 975533}, {\"height\": 975534}, {\"height\": 975535}, {\"height\": 975536}, {\"height\": 975537}, {\"height\": 975538}, {\"height\": 975539}, {\"height\": 975540}, {\"height\": 975541}, {\"height\": 975542}, {\"height\": 975543}, {\"height\": 975544}, {\"height\": 975545}, {\"height\": 975546}, {\"height\": 975547}, {\"height\": 975548}, {\"height\": 975549}, {\"height\": 975550}, {\"height\": 975551}, {\"height\": 975552}, {\"height\": 975553}, {\"height\": 975554}, {\"height\": 975555}, {\"height\": 975556}, {\"height\": 975557}, {\"height\": 975558}, {\"height\": 975559}, {\"height\": 975560}, {\"height\": 975561}, {\"height\": 975562}, {\"height\": 975563}, {\"height\": 975564}, {\"height\": 975565}, {\"height\": 975566}, {\"height\": 975567}, {\"height\": 975568}, {\"height\": 975569}, {\"height\": 975570}, {\"height\": 975571}, {\"height\": 975572}, {\"height\": 975573}, {\"height\": 975574}, {\"height\": 975575}, {\"height\": 975576}, {\"height\": 975577}, {\"height\": 975578}, {\"height\": 975579}, {\"height\": 975580}, {\"height\": 975581}, {\"height\": 975582}, {\"height\": 975583}, {\"height\": 975584}, {\"height\": 975585}, {\"height\": 975586}, {\"height\": 975587}, {\"height\": 975588}, {\"height\": 975589}, {\"height\": 975590}, {\"height\": 975591}, {\"height\": 975592}, {\"height\": 975593}, {\"height\": 975594}, {\"height\": 975595}, {\"height\": 975596}, {\"height\": 975597}, {\"height\": 975598}, {\"height\": 975599}, {\"height\": 975600}, {\"height\": 975601}, {\"height\": 975602}, {\"height\": 975603}, {\"height\": 975604}, {\"height\": 975605}, {\"height\": 975606}, {\"height\": 975607}, {\"height\": 975608}, {\"height\": 975609}, {\"height\": 975610}, {\"height\": 975611}, {\"height\": 975612}, {\"height\": 975613}, {\"height\": 975614}, {\"height\": 975615}, {\"height\": 975616}, {\"height\": 975617}, {\"height\": 975618}, {\"height\": 975619}, {\"height\": 975620}, {\"height\": 975621}, {\"height\": 975622}, {\"height\": 975623}, {\"height\": 975624}, {\"height\": 975625}, {\"height\": 975626}, {\"height\": 975627}, {\"height\": 975628}, {\"height\": 975629}, {\"height\": 975630}, {\"height\": 975631}, {\"height\": 975632}, {\"height\": 975633}, {\"height\": 975634}, {\"height\": 975635}, {\"height\": 975636}, {\"height\": 975637}, {\"height\": 975638}, {\"height\": 975639}, {\"height\": 975640}, {\"height\": 975641}, {\"height\": 975642}, {\"height\": 975643}, {\"height\": 975644}, {\"height\": 975645}, {\"height\": 975646}, {\"height\": 975647}, {\"height\": 975648}, {\"height\": 975649}, {\"height\": 975650}, {\"height\": 975651}, {\"height\": 975652}, {\"height\": 975653}, {\"height\": 975654}, {\"height\": 975655}, {\"height\": 975656}, {\"height\": 975657}, {\"height\": 975658}, {\"height\": 975659}, {\"height\": 975660}, {\"height\": 975661}, {\"height\": 975662}, {\"height\": 975663}, {\"height\": 975664}, {\"height\": 975665}, {\"height\": 975666}, {\"height\": 975667}, {\"height\": 975668}, {\"height\": 975669}, {\"height\": 975670}, {\"height\": 975671}, {\"height\": 975672}, {\"height\": 975673}, {\"height\": 975674}, {\"height\": 975675}, {\"height\": 975676}, {\"height\": 975677}, {\"height\": 975678}, {\"height\": 975679}, {\"height\": 975680}, {\"height\": 975681}, {\"height\": 975682}, {\"height\": 975683}, {\"height\": 975684}, {\"height\": 975685}, {\"height\": 975686}, {\"height\": 975687}, {\"height\": 975688}, {\"height\": 975689}, {\"height\": 975690}, {\"height\": 975691}, {\"height\": 975692}, {\"height\": 975693}, {\"height\": 975694}, {\"height\": 975695}, {\"height\": 975696}, {\"height\": 975697}, {\"height\": 975698}, {\"height\": 975699}, {\"height\": 975700}, {\"height\": 975701}, {\"height\": 975702}, {\"height\": 975703}, {\"height\": 975704}, {\"height\": 975705}, {\"height\": 975706}, {\"height\": 975707}, {\"height\": 975708}, {\"height\": 975709}, {\"height\": 975710}, {\"height\": 975711}, {\"height\": 975712}, {\"height\": 975713}, {\"height\": 975714}]",
+     "status": 200
+    }
+   },
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  },
+  {
+   "about": "the last view chunk is written and the first is not: not_yet",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "settle->recompute"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "holds",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      null
+     ],
+     [
+      "entry->ots",
+      "holds",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1106-first-chunk-not-written",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/view-chunks/974715-975714.json": {
+     "body": "{\"headers\": [{\"height\": 974715}, {\"height\": 974716}, {\"height\": 974717}, {\"height\": 974718}, {\"height\": 974719}, {\"height\": 974720}, {\"height\": 974721}, {\"height\": 974722}, {\"height\": 974723}, {\"height\": 974724}, {\"height\": 974725}, {\"height\": 974726}, {\"height\": 974727}, {\"height\": 974728}, {\"height\": 974729}, {\"height\": 974730}, {\"height\": 974731}, {\"height\": 974732}, {\"height\": 974733}, {\"height\": 974734}, {\"height\": 974735}, {\"height\": 974736}, {\"height\": 974737}, {\"height\": 974738}, {\"height\": 974739}, {\"height\": 974740}, {\"height\": 974741}, {\"height\": 974742}, {\"height\": 974743}, {\"height\": 974744}, {\"height\": 974745}, {\"height\": 974746}, {\"height\": 974747}, {\"height\": 974748}, {\"height\": 974749}, {\"height\": 974750}, {\"height\": 974751}, {\"height\": 974752}, {\"height\": 974753}, {\"height\": 974754}, {\"height\": 974755}, {\"height\": 974756}, {\"height\": 974757}, {\"height\": 974758}, {\"height\": 974759}, {\"height\": 974760}, {\"height\": 974761}, {\"height\": 974762}, {\"height\": 974763}, {\"height\": 974764}, {\"height\": 974765}, {\"height\": 974766}, {\"height\": 974767}, {\"height\": 974768}, {\"height\": 974769}, {\"height\": 974770}, {\"height\": 974771}, {\"height\": 974772}, {\"height\": 974773}, {\"height\": 974774}, {\"height\": 974775}, {\"height\": 974776}, {\"height\": 974777}, {\"height\": 974778}, {\"height\": 974779}, {\"height\": 974780}, {\"height\": 974781}, {\"height\": 974782}, {\"height\": 974783}, {\"height\": 974784}, {\"height\": 974785}, {\"height\": 974786}, {\"height\": 974787}, {\"height\": 974788}, {\"height\": 974789}, {\"height\": 974790}, {\"height\": 974791}, {\"height\": 974792}, {\"height\": 974793}, {\"height\": 974794}, {\"height\": 974795}, {\"height\": 974796}, {\"height\": 974797}, {\"height\": 974798}, {\"height\": 974799}, {\"height\": 974800}, {\"height\": 974801}, {\"height\": 974802}, {\"height\": 974803}, {\"height\": 974804}, {\"height\": 974805}, {\"height\": 974806}, {\"height\": 974807}, {\"height\": 974808}, {\"height\": 974809}, {\"height\": 974810}, {\"height\": 974811}, {\"height\": 974812}, {\"height\": 974813}, {\"height\": 974814}, {\"height\": 974815}, {\"height\": 974816}, {\"height\": 974817}, {\"height\": 974818}, {\"height\": 974819}, {\"height\": 974820}, {\"height\": 974821}, {\"height\": 974822}, {\"height\": 974823}, {\"height\": 974824}, {\"height\": 974825}, {\"height\": 974826}, {\"height\": 974827}, {\"height\": 974828}, {\"height\": 974829}, {\"height\": 974830}, {\"height\": 974831}, {\"height\": 974832}, {\"height\": 974833}, {\"height\": 974834}, {\"height\": 974835}, {\"height\": 974836}, {\"height\": 974837}, {\"height\": 974838}, {\"height\": 974839}, {\"height\": 974840}, {\"height\": 974841}, {\"height\": 974842}, {\"height\": 974843}, {\"height\": 974844}, {\"height\": 974845}, {\"height\": 974846}, {\"height\": 974847}, {\"height\": 974848}, {\"height\": 974849}, {\"height\": 974850}, {\"height\": 974851}, {\"height\": 974852}, {\"height\": 974853}, {\"height\": 974854}, {\"height\": 974855}, {\"height\": 974856}, {\"height\": 974857}, {\"height\": 974858}, {\"height\": 974859}, {\"height\": 974860}, {\"height\": 974861}, {\"height\": 974862}, {\"height\": 974863}, {\"height\": 974864}, {\"height\": 974865}, {\"height\": 974866}, {\"height\": 974867}, {\"height\": 974868}, {\"height\": 974869}, {\"height\": 974870}, {\"height\": 974871}, {\"height\": 974872}, {\"height\": 974873}, {\"height\": 974874}, {\"height\": 974875}, {\"height\": 974876}, {\"height\": 974877}, {\"height\": 974878}, {\"height\": 974879}, {\"height\": 974880}, {\"height\": 974881}, {\"height\": 974882}, {\"height\": 974883}, {\"height\": 974884}, {\"height\": 974885}, {\"height\": 974886}, {\"height\": 974887}, {\"height\": 974888}, {\"height\": 974889}, {\"height\": 974890}, {\"height\": 974891}, {\"height\": 974892}, {\"height\": 974893}, {\"height\": 974894}, {\"height\": 974895}, {\"height\": 974896}, {\"height\": 974897}, {\"height\": 974898}, {\"height\": 974899}, {\"height\": 974900}, {\"height\": 974901}, {\"height\": 974902}, {\"height\": 974903}, {\"height\": 974904}, {\"height\": 974905}, {\"height\": 974906}, {\"height\": 974907}, {\"height\": 974908}, {\"height\": 974909}, {\"height\": 974910}, {\"height\": 974911}, {\"height\": 974912}, {\"height\": 974913}, {\"height\": 974914}, {\"height\": 974915}, {\"height\": 974916}, {\"height\": 974917}, {\"height\": 974918}, {\"height\": 974919}, {\"height\": 974920}, {\"height\": 974921}, {\"height\": 974922}, {\"height\": 974923}, {\"height\": 974924}, {\"height\": 974925}, {\"height\": 974926}, {\"height\": 974927}, {\"height\": 974928}, {\"height\": 974929}, {\"height\": 974930}, {\"height\": 974931}, {\"height\": 974932}, {\"height\": 974933}, {\"height\": 974934}, {\"height\": 974935}, {\"height\": 974936}, {\"height\": 974937}, {\"height\": 974938}, {\"height\": 974939}, {\"height\": 974940}, {\"height\": 974941}, {\"height\": 974942}, {\"height\": 974943}, {\"height\": 974944}, {\"height\": 974945}, {\"height\": 974946}, {\"height\": 974947}, {\"height\": 974948}, {\"height\": 974949}, {\"height\": 974950}, {\"height\": 974951}, {\"height\": 974952}, {\"height\": 974953}, {\"height\": 974954}, {\"height\": 974955}, {\"height\": 974956}, {\"height\": 974957}, {\"height\": 974958}, {\"height\": 974959}, {\"height\": 974960}, {\"height\": 974961}, {\"height\": 974962}, {\"height\": 974963}, {\"height\": 974964}, {\"height\": 974965}, {\"height\": 974966}, {\"height\": 974967}, {\"height\": 974968}, {\"height\": 974969}, {\"height\": 974970}, {\"height\": 974971}, {\"height\": 974972}, {\"height\": 974973}, {\"height\": 974974}, {\"height\": 974975}, {\"height\": 974976}, {\"height\": 974977}, {\"height\": 974978}, {\"height\": 974979}, {\"height\": 974980}, {\"height\": 974981}, {\"height\": 974982}, {\"height\": 974983}, {\"height\": 974984}, {\"height\": 974985}, {\"height\": 974986}, {\"height\": 974987}, {\"height\": 974988}, {\"height\": 974989}, {\"height\": 974990}, {\"height\": 974991}, {\"height\": 974992}, {\"height\": 974993}, {\"height\": 974994}, {\"height\": 974995}, {\"height\": 974996}, {\"height\": 974997}, {\"height\": 974998}, {\"height\": 974999}, {\"height\": 975000}, {\"height\": 975001}, {\"height\": 975002}, {\"height\": 975003}, {\"height\": 975004}, {\"height\": 975005}, {\"height\": 975006}, {\"height\": 975007}, {\"height\": 975008}, {\"height\": 975009}, {\"height\": 975010}, {\"height\": 975011}, {\"height\": 975012}, {\"height\": 975013}, {\"height\": 975014}, {\"height\": 975015}, {\"height\": 975016}, {\"height\": 975017}, {\"height\": 975018}, {\"height\": 975019}, {\"height\": 975020}, {\"height\": 975021}, {\"height\": 975022}, {\"height\": 975023}, {\"height\": 975024}, {\"height\": 975025}, {\"height\": 975026}, {\"height\": 975027}, {\"height\": 975028}, {\"height\": 975029}, {\"height\": 975030}, {\"height\": 975031}, {\"height\": 975032}, {\"height\": 975033}, {\"height\": 975034}, {\"height\": 975035}, {\"height\": 975036}, {\"height\": 975037}, {\"height\": 975038}, {\"height\": 975039}, {\"height\": 975040}, {\"height\": 975041}, {\"height\": 975042}, {\"height\": 975043}, {\"height\": 975044}, {\"height\": 975045}, {\"height\": 975046}, {\"height\": 975047}, {\"height\": 975048}, {\"height\": 975049}, {\"height\": 975050}, {\"height\": 975051}, {\"height\": 975052}, {\"height\": 975053}, {\"height\": 975054}, {\"height\": 975055}, {\"height\": 975056}, {\"height\": 975057}, {\"height\": 975058}, {\"height\": 975059}, {\"height\": 975060}, {\"height\": 975061}, {\"height\": 975062}, {\"height\": 975063}, {\"height\": 975064}, {\"height\": 975065}, {\"height\": 975066}, {\"height\": 975067}, {\"height\": 975068}, {\"height\": 975069}, {\"height\": 975070}, {\"height\": 975071}, {\"height\": 975072}, {\"height\": 975073}, {\"height\": 975074}, {\"height\": 975075}, {\"height\": 975076}, {\"height\": 975077}, {\"height\": 975078}, {\"height\": 975079}, {\"height\": 975080}, {\"height\": 975081}, {\"height\": 975082}, {\"height\": 975083}, {\"height\": 975084}, {\"height\": 975085}, {\"height\": 975086}, {\"height\": 975087}, {\"height\": 975088}, {\"height\": 975089}, {\"height\": 975090}, {\"height\": 975091}, {\"height\": 975092}, {\"height\": 975093}, {\"height\": 975094}, {\"height\": 975095}, {\"height\": 975096}, {\"height\": 975097}, {\"height\": 975098}, {\"height\": 975099}, {\"height\": 975100}, {\"height\": 975101}, {\"height\": 975102}, {\"height\": 975103}, {\"height\": 975104}, {\"height\": 975105}, {\"height\": 975106}, {\"height\": 975107}, {\"height\": 975108}, {\"height\": 975109}, {\"height\": 975110}, {\"height\": 975111}, {\"height\": 975112}, {\"height\": 975113}, {\"height\": 975114}, {\"height\": 975115}, {\"height\": 975116}, {\"height\": 975117}, {\"height\": 975118}, {\"height\": 975119}, {\"height\": 975120}, {\"height\": 975121}, {\"height\": 975122}, {\"height\": 975123}, {\"height\": 975124}, {\"height\": 975125}, {\"height\": 975126}, {\"height\": 975127}, {\"height\": 975128}, {\"height\": 975129}, {\"height\": 975130}, {\"height\": 975131}, {\"height\": 975132}, {\"height\": 975133}, {\"height\": 975134}, {\"height\": 975135}, {\"height\": 975136}, {\"height\": 975137}, {\"height\": 975138}, {\"height\": 975139}, {\"height\": 975140}, {\"height\": 975141}, {\"height\": 975142}, {\"height\": 975143}, {\"height\": 975144}, {\"height\": 975145}, {\"height\": 975146}, {\"height\": 975147}, {\"height\": 975148}, {\"height\": 975149}, {\"height\": 975150}, {\"height\": 975151}, {\"height\": 975152}, {\"height\": 975153}, {\"height\": 975154}, {\"height\": 975155}, {\"height\": 975156}, {\"height\": 975157}, {\"height\": 975158}, {\"height\": 975159}, {\"height\": 975160}, {\"height\": 975161}, {\"height\": 975162}, {\"height\": 975163}, {\"height\": 975164}, {\"height\": 975165}, {\"height\": 975166}, {\"height\": 975167}, {\"height\": 975168}, {\"height\": 975169}, {\"height\": 975170}, {\"height\": 975171}, {\"height\": 975172}, {\"height\": 975173}, {\"height\": 975174}, {\"height\": 975175}, {\"height\": 975176}, {\"height\": 975177}, {\"height\": 975178}, {\"height\": 975179}, {\"height\": 975180}, {\"height\": 975181}, {\"height\": 975182}, {\"height\": 975183}, {\"height\": 975184}, {\"height\": 975185}, {\"height\": 975186}, {\"height\": 975187}, {\"height\": 975188}, {\"height\": 975189}, {\"height\": 975190}, {\"height\": 975191}, {\"height\": 975192}, {\"height\": 975193}, {\"height\": 975194}, {\"height\": 975195}, {\"height\": 975196}, {\"height\": 975197}, {\"height\": 975198}, {\"height\": 975199}, {\"height\": 975200}, {\"height\": 975201}, {\"height\": 975202}, {\"height\": 975203}, {\"height\": 975204}, {\"height\": 975205}, {\"height\": 975206}, {\"height\": 975207}, {\"height\": 975208}, {\"height\": 975209}, {\"height\": 975210}, {\"height\": 975211}, {\"height\": 975212}, {\"height\": 975213}, {\"height\": 975214}, {\"height\": 975215}, {\"height\": 975216}, {\"height\": 975217}, {\"height\": 975218}, {\"height\": 975219}, {\"height\": 975220}, {\"height\": 975221}, {\"height\": 975222}, {\"height\": 975223}, {\"height\": 975224}, {\"height\": 975225}, {\"height\": 975226}, {\"height\": 975227}, {\"height\": 975228}, {\"height\": 975229}, {\"height\": 975230}, {\"height\": 975231}, {\"height\": 975232}, {\"height\": 975233}, {\"height\": 975234}, {\"height\": 975235}, {\"height\": 975236}, {\"height\": 975237}, {\"height\": 975238}, {\"height\": 975239}, {\"height\": 975240}, {\"height\": 975241}, {\"height\": 975242}, {\"height\": 975243}, {\"height\": 975244}, {\"height\": 975245}, {\"height\": 975246}, {\"height\": 975247}, {\"height\": 975248}, {\"height\": 975249}, {\"height\": 975250}, {\"height\": 975251}, {\"height\": 975252}, {\"height\": 975253}, {\"height\": 975254}, {\"height\": 975255}, {\"height\": 975256}, {\"height\": 975257}, {\"height\": 975258}, {\"height\": 975259}, {\"height\": 975260}, {\"height\": 975261}, {\"height\": 975262}, {\"height\": 975263}, {\"height\": 975264}, {\"height\": 975265}, {\"height\": 975266}, {\"height\": 975267}, {\"height\": 975268}, {\"height\": 975269}, {\"height\": 975270}, {\"height\": 975271}, {\"height\": 975272}, {\"height\": 975273}, {\"height\": 975274}, {\"height\": 975275}, {\"height\": 975276}, {\"height\": 975277}, {\"height\": 975278}, {\"height\": 975279}, {\"height\": 975280}, {\"height\": 975281}, {\"height\": 975282}, {\"height\": 975283}, {\"height\": 975284}, {\"height\": 975285}, {\"height\": 975286}, {\"height\": 975287}, {\"height\": 975288}, {\"height\": 975289}, {\"height\": 975290}, {\"height\": 975291}, {\"height\": 975292}, {\"height\": 975293}, {\"height\": 975294}, {\"height\": 975295}, {\"height\": 975296}, {\"height\": 975297}, {\"height\": 975298}, {\"height\": 975299}, {\"height\": 975300}, {\"height\": 975301}, {\"height\": 975302}, {\"height\": 975303}, {\"height\": 975304}, {\"height\": 975305}, {\"height\": 975306}, {\"height\": 975307}, {\"height\": 975308}, {\"height\": 975309}, {\"height\": 975310}, {\"height\": 975311}, {\"height\": 975312}, {\"height\": 975313}, {\"height\": 975314}, {\"height\": 975315}, {\"height\": 975316}, {\"height\": 975317}, {\"height\": 975318}, {\"height\": 975319}, {\"height\": 975320}, {\"height\": 975321}, {\"height\": 975322}, {\"height\": 975323}, {\"height\": 975324}, {\"height\": 975325}, {\"height\": 975326}, {\"height\": 975327}, {\"height\": 975328}, {\"height\": 975329}, {\"height\": 975330}, {\"height\": 975331}, {\"height\": 975332}, {\"height\": 975333}, {\"height\": 975334}, {\"height\": 975335}, {\"height\": 975336}, {\"height\": 975337}, {\"height\": 975338}, {\"height\": 975339}, {\"height\": 975340}, {\"height\": 975341}, {\"height\": 975342}, {\"height\": 975343}, {\"height\": 975344}, {\"height\": 975345}, {\"height\": 975346}, {\"height\": 975347}, {\"height\": 975348}, {\"height\": 975349}, {\"height\": 975350}, {\"height\": 975351}, {\"height\": 975352}, {\"height\": 975353}, {\"height\": 975354}, {\"height\": 975355}, {\"height\": 975356}, {\"height\": 975357}, {\"height\": 975358}, {\"height\": 975359}, {\"height\": 975360}, {\"height\": 975361}, {\"height\": 975362}, {\"height\": 975363}, {\"height\": 975364}, {\"height\": 975365}, {\"height\": 975366}, {\"height\": 975367}, {\"height\": 975368}, {\"height\": 975369}, {\"height\": 975370}, {\"height\": 975371}, {\"height\": 975372}, {\"height\": 975373}, {\"height\": 975374}, {\"height\": 975375}, {\"height\": 975376}, {\"height\": 975377}, {\"height\": 975378}, {\"height\": 975379}, {\"height\": 975380}, {\"height\": 975381}, {\"height\": 975382}, {\"height\": 975383}, {\"height\": 975384}, {\"height\": 975385}, {\"height\": 975386}, {\"height\": 975387}, {\"height\": 975388}, {\"height\": 975389}, {\"height\": 975390}, {\"height\": 975391}, {\"height\": 975392}, {\"height\": 975393}, {\"height\": 975394}, {\"height\": 975395}, {\"height\": 975396}, {\"height\": 975397}, {\"height\": 975398}, {\"height\": 975399}, {\"height\": 975400}, {\"height\": 975401}, {\"height\": 975402}, {\"height\": 975403}, {\"height\": 975404}, {\"height\": 975405}, {\"height\": 975406}, {\"height\": 975407}, {\"height\": 975408}, {\"height\": 975409}, {\"height\": 975410}, {\"height\": 975411}, {\"height\": 975412}, {\"height\": 975413}, {\"height\": 975414}, {\"height\": 975415}, {\"height\": 975416}, {\"height\": 975417}, {\"height\": 975418}, {\"height\": 975419}, {\"height\": 975420}, {\"height\": 975421}, {\"height\": 975422}, {\"height\": 975423}, {\"height\": 975424}, {\"height\": 975425}, {\"height\": 975426}, {\"height\": 975427}, {\"height\": 975428}, {\"height\": 975429}, {\"height\": 975430}, {\"height\": 975431}, {\"height\": 975432}, {\"height\": 975433}, {\"height\": 975434}, {\"height\": 975435}, {\"height\": 975436}, {\"height\": 975437}, {\"height\": 975438}, {\"height\": 975439}, {\"height\": 975440}, {\"height\": 975441}, {\"height\": 975442}, {\"height\": 975443}, {\"height\": 975444}, {\"height\": 975445}, {\"height\": 975446}, {\"height\": 975447}, {\"height\": 975448}, {\"height\": 975449}, {\"height\": 975450}, {\"height\": 975451}, {\"height\": 975452}, {\"height\": 975453}, {\"height\": 975454}, {\"height\": 975455}, {\"height\": 975456}, {\"height\": 975457}, {\"height\": 975458}, {\"height\": 975459}, {\"height\": 975460}, {\"height\": 975461}, {\"height\": 975462}, {\"height\": 975463}, {\"height\": 975464}, {\"height\": 975465}, {\"height\": 975466}, {\"height\": 975467}, {\"height\": 975468}, {\"height\": 975469}, {\"height\": 975470}, {\"height\": 975471}, {\"height\": 975472}, {\"height\": 975473}, {\"height\": 975474}, {\"height\": 975475}, {\"height\": 975476}, {\"height\": 975477}, {\"height\": 975478}, {\"height\": 975479}, {\"height\": 975480}, {\"height\": 975481}, {\"height\": 975482}, {\"height\": 975483}, {\"height\": 975484}, {\"height\": 975485}, {\"height\": 975486}, {\"height\": 975487}, {\"height\": 975488}, {\"height\": 975489}, {\"height\": 975490}, {\"height\": 975491}, {\"height\": 975492}, {\"height\": 975493}, {\"height\": 975494}, {\"height\": 975495}, {\"height\": 975496}, {\"height\": 975497}, {\"height\": 975498}, {\"height\": 975499}, {\"height\": 975500}, {\"height\": 975501}, {\"height\": 975502}, {\"height\": 975503}, {\"height\": 975504}, {\"height\": 975505}, {\"height\": 975506}, {\"height\": 975507}, {\"height\": 975508}, {\"height\": 975509}, {\"height\": 975510}, {\"height\": 975511}, {\"height\": 975512}, {\"height\": 975513}, {\"height\": 975514}, {\"height\": 975515}, {\"height\": 975516}, {\"height\": 975517}, {\"height\": 975518}, {\"height\": 975519}, {\"height\": 975520}, {\"height\": 975521}, {\"height\": 975522}, {\"height\": 975523}, {\"height\": 975524}, {\"height\": 975525}, {\"height\": 975526}, {\"height\": 975527}, {\"height\": 975528}, {\"height\": 975529}, {\"height\": 975530}, {\"height\": 975531}, {\"height\": 975532}, {\"height\": 975533}, {\"height\": 975534}, {\"height\": 975535}, {\"height\": 975536}, {\"height\": 975537}, {\"height\": 975538}, {\"height\": 975539}, {\"height\": 975540}, {\"height\": 975541}, {\"height\": 975542}, {\"height\": 975543}, {\"height\": 975544}, {\"height\": 975545}, {\"height\": 975546}, {\"height\": 975547}, {\"height\": 975548}, {\"height\": 975549}, {\"height\": 975550}, {\"height\": 975551}, {\"height\": 975552}, {\"height\": 975553}, {\"height\": 975554}, {\"height\": 975555}, {\"height\": 975556}, {\"height\": 975557}, {\"height\": 975558}, {\"height\": 975559}, {\"height\": 975560}, {\"height\": 975561}, {\"height\": 975562}, {\"height\": 975563}, {\"height\": 975564}, {\"height\": 975565}, {\"height\": 975566}, {\"height\": 975567}, {\"height\": 975568}, {\"height\": 975569}, {\"height\": 975570}, {\"height\": 975571}, {\"height\": 975572}, {\"height\": 975573}, {\"height\": 975574}, {\"height\": 975575}, {\"height\": 975576}, {\"height\": 975577}, {\"height\": 975578}, {\"height\": 975579}, {\"height\": 975580}, {\"height\": 975581}, {\"height\": 975582}, {\"height\": 975583}, {\"height\": 975584}, {\"height\": 975585}, {\"height\": 975586}, {\"height\": 975587}, {\"height\": 975588}, {\"height\": 975589}, {\"height\": 975590}, {\"height\": 975591}, {\"height\": 975592}, {\"height\": 975593}, {\"height\": 975594}, {\"height\": 975595}, {\"height\": 975596}, {\"height\": 975597}, {\"height\": 975598}, {\"height\": 975599}, {\"height\": 975600}, {\"height\": 975601}, {\"height\": 975602}, {\"height\": 975603}, {\"height\": 975604}, {\"height\": 975605}, {\"height\": 975606}, {\"height\": 975607}, {\"height\": 975608}, {\"height\": 975609}, {\"height\": 975610}, {\"height\": 975611}, {\"height\": 975612}, {\"height\": 975613}, {\"height\": 975614}, {\"height\": 975615}, {\"height\": 975616}, {\"height\": 975617}, {\"height\": 975618}, {\"height\": 975619}, {\"height\": 975620}, {\"height\": 975621}, {\"height\": 975622}, {\"height\": 975623}, {\"height\": 975624}, {\"height\": 975625}, {\"height\": 975626}, {\"height\": 975627}, {\"height\": 975628}, {\"height\": 975629}, {\"height\": 975630}, {\"height\": 975631}, {\"height\": 975632}, {\"height\": 975633}, {\"height\": 975634}, {\"height\": 975635}, {\"height\": 975636}, {\"height\": 975637}, {\"height\": 975638}, {\"height\": 975639}, {\"height\": 975640}, {\"height\": 975641}, {\"height\": 975642}, {\"height\": 975643}, {\"height\": 975644}, {\"height\": 975645}, {\"height\": 975646}, {\"height\": 975647}, {\"height\": 975648}, {\"height\": 975649}, {\"height\": 975650}, {\"height\": 975651}, {\"height\": 975652}, {\"height\": 975653}, {\"height\": 975654}, {\"height\": 975655}, {\"height\": 975656}, {\"height\": 975657}, {\"height\": 975658}, {\"height\": 975659}, {\"height\": 975660}, {\"height\": 975661}, {\"height\": 975662}, {\"height\": 975663}, {\"height\": 975664}, {\"height\": 975665}, {\"height\": 975666}, {\"height\": 975667}, {\"height\": 975668}, {\"height\": 975669}, {\"height\": 975670}, {\"height\": 975671}, {\"height\": 975672}, {\"height\": 975673}, {\"height\": 975674}, {\"height\": 975675}, {\"height\": 975676}, {\"height\": 975677}, {\"height\": 975678}, {\"height\": 975679}, {\"height\": 975680}, {\"height\": 975681}, {\"height\": 975682}, {\"height\": 975683}, {\"height\": 975684}, {\"height\": 975685}, {\"height\": 975686}, {\"height\": 975687}, {\"height\": 975688}, {\"height\": 975689}, {\"height\": 975690}, {\"height\": 975691}, {\"height\": 975692}, {\"height\": 975693}, {\"height\": 975694}, {\"height\": 975695}, {\"height\": 975696}, {\"height\": 975697}, {\"height\": 975698}, {\"height\": 975699}, {\"height\": 975700}, {\"height\": 975701}, {\"height\": 975702}, {\"height\": 975703}, {\"height\": 975704}, {\"height\": 975705}, {\"height\": 975706}, {\"height\": 975707}, {\"height\": 975708}, {\"height\": 975709}, {\"height\": 975710}, {\"height\": 975711}, {\"height\": 975712}, {\"height\": 975713}, {\"height\": 975714}]}",
+     "status": 200
+    }
+   },
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  },
+  {
+   "about": "a ledger entry found is not confirmed in Bitcoin yet",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "settle->recompute",
+     "entry->ots"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "holds",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      null
+     ],
+     [
+      "entry->ots",
+      "not_yet",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1106-entry-unconfirmed",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://ledger.horizonshield.dev/ledger/263?format=json": {
+     "body": "{\"n\": 263, \"work\": \"NENRIN agreement batch (7 records)\", \"claim_sha256\": \"4ff53bcdf5849a802ab7116c81573add330838217678a50df13e30534b44b657\", \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-07T00:30:32.209Z\\\",\\\"count\\\":7,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"213d6111f877be870fe37783dce3996b4bbfaacfbb28e04f3d307c716a3d44de\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"45c32b71b4f66a4a35084931d15a91030ea808b5b513c6fc55be1cd5fe1d76f5\\\",\\\"record_schema\\\":\\\"furui-check-day-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"furui-check-day-intake 0.2.0\\\"},{\\\"canonical_sha256\\\":\\\"525256c77e48b5b88dd09cedbcacafa682a1d10a125ff25d384f7959d798cdbf\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"a52f0b3e590a1b747f6eb8368c32c1e3836e344f9ee575e449cf6e655b94c088\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"cde849276e4535070b91605725a9b4e393f594cea3da330d9b08769414c62229\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"},{\\\"canonical_sha256\\\":\\\"df3cddd16b4f66f48d4d43297e438f9f27c08c1d27f80e04c5f0f341d131dec0\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\", \"schema\": \"v0-plain\", \"created_at\": \"2026-11-07T00:30:32.241Z\", \"ots_status\": \"pending\", \"bitcoin_block\": 974877, \"block_time\": \"2026-11-07 01:59 UTC\", \"stamped_at\": \"2026-11-07T03:18:31.620Z\", \"anchored_by\": \"schedule\"}",
+     "status": 200
+    }
+   },
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  },
+  {
+   "about": "the OpenTimestamps proof commits other bytes (one bit of the stamped digest)",
+   "expect": {
+    "causes": [
+     "adm->check",
+     "settle->recompute",
+     "entry->ots"
+    ],
+    "exit": 1,
+    "links": [
+     [
+      "adm->check",
+      "missing",
+      null
+     ],
+     [
+      "check->day",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "day->entry",
+      "missing",
+      "adm->check"
+     ],
+     [
+      "adm->entry",
+      "holds",
+      null
+     ],
+     [
+      "adm->exec",
+      "holds",
+      null
+     ],
+     [
+      "exec->result",
+      "holds",
+      null
+     ],
+     [
+      "exec->entry",
+      "holds",
+      null
+     ],
+     [
+      "exec->settle",
+      "holds",
+      null
+     ],
+     [
+      "settle->recompute",
+      "not_yet",
+      null
+     ],
+     [
+      "entry->ots",
+      "missing",
+      null
+     ],
+     [
+      "day->witness",
+      "missing",
+      "check->day"
+     ]
+    ],
+    "verdict": "missing"
+   },
+   "name": "1106-proof-for-other-bytes",
+   "now": "2026-11-08T00:52:01Z",
+   "over": {
+    "https://ledger.horizonshield.dev/ledger/263/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEITvU7zfWEmoAqtxFsgVc63TMIOCF2eKUN8T4wU0tEtlfwENXjlEJUbJtkFnTlYwoLqN4I//AInfhyyMx4YRcI8CCHu21Hxz/QbGFDY7NqSQRpBiA9ZmzIhrNazRB+i/pwEQjwEAO1cGWAFLlCle2LGzK5/DgI8SCnzbL4NzkLRWWpg2xtz7eSYCNd8IaTT1aIAsFHxachjAjxBGrudlXwCNdxQpRtr33A/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZwjxIB7EYUrpDB6QhBaY/6cHRWrbkKaGUmYoetP5ZQsX06YHCPAgacIoOwoZQpoGRVvoTCCQ2xNbVjFfu+dhvqQ4Z3xqjB0I8CCLjzUFlPWv7dVAV2iXscZlMWZuEJyYzp7nGjNzrDvVngjxIFxB/wmvShYPXnr5VVEztdWrtGQOnDQGrsWi3SPq5N+UCPEgYjj38sxxplkKTaJl8y/68+TJwA2ix+KCHlsOP0vs3KEI8SDEbgoH8SIX/+gQM/ZgtQG90YMLFoXk1Py8D/0qjQHXjgjwILCraYN+zlmun7qWTeCkWNdiBg9Ps7wCiopT+ygpEfhRCPEgqzXKPHm9AYzIt0UTTVK1WCSBavloBJHGyFLJDACNyREI8SAaxo/YYw5tZC3vShsNTqwjwUt2Pbu3/DAvFDLCvt6cPQjxIJKIvzNsJBqolpIHYc0Phm9ksRN1V1OQV9eP1UIm1PPLCPAgIwxm+jqP3BPe7iXD7xdThulmNZhBG63RXdQsA1wZUMgI8SCCiN9loP4jvfI7tVFhpmoluLnSZszoSqdsP5Tn97+w/AjwIMuNfs17iLxjDt63mWgDPDBpyM7jtD55ZBLnfWXjHCOOCPEgSid0YodJ51RYpE5QAd8z6DjzSzyc1S8JTMQdJ1MTu8sI8VkBAAAAAXVS/n2DlDEQk2oGnw9XYTVNae4hyqCTKhOKi3JcJNrlAAAAAAD+////ApxXAAAAAAAAFgAUlSvKeMLy6o3DCsckxsa683oVixQAAAAAAAAAACJqIPAEGeAOAAgI8CASb8m6TtqOAqSnrbxzP02cQ7wPt12Ipu/AwArAs/NH2AgI8SAfVwnFuwrMr8BkCEOnVrsdRCEW00agPFVjNOtPXIQLKwgI8CDMPbwTBcbFozWEp7T7U03pN70kYxPBzmVl4EZbT50uIggI8CB1ePpAR3wruew1Mc+npN9lycZF6rodJuOeY9aY3/me1ggI8SDc8ts2bUSHk/Amy1syDqdO+lBnDx73jESK6eByh+OHVwgI8CACujP3PEQfRmtqS4jaFLFj/NR8+m4Oq/hUz5a0wMvpNQgI8CDhskR0d0WP7IqPlWE/xdxP8CXnMAdLUzHWMvkua4TZNggI8CCezVhucTpd+w2G2pP/iy+2aS8FaiWIUvt9uallOghF1wgI8SAZhk+HqTlp8mKf8W1NofZBQH62u+tAZD//6ZtuNTsFPQgI8SBmuRR8NPwlGY4baq+atXkUJaqFhLRQNd0VOEZUHjBAbAgI8SCahNW9rBxdFhBJ9Z/zxzFcDR3FF/T4yob1Wxb02lZHlwgIAAWIlg1z1xkBA53AO//wEK/m+7JwDcOQbuUYxz045N8I8SDGVDWl1r84+XOprii10dCzu1gPxlH+CL/mZfpC5KNeEwjwIAlF5HpG6dQqSA9aPaS4njPUrEcO9Z0HeRnOOXPO0IYTCPAgTqpqCOQz8sL2QW6x6l31qz2+Zb7GZSoov0ckQXuayD0I8CBPSTC9ZfRO/LY9lrZzqIpXu1Lsliz2wV3z05ld/xta1wjxBGrudlbwCG5H3BdanVKwAIPf4w0u+QyOKShodHRwczovL2Zpbm5leS5jYWxlbmRhci5ldGVybml0eXdhbGwuY29t8BDPpdMgingqeDQ8QkidIh3lCPEEau52VfAI/0PABlWhTooAg9/jDS75DI4jImh0dHBzOi8vYnRjLmNhbGVuZGFyLmNhdGFsbGF4eS5jb20=",
+     "status": 200
+    }
+   },
+   "record_sha256": "05190272dead70a220af89a22c828897b386a10f1a7453483a3b2cbef863c5ed"
+  }
+ ],
+ "exit": {
+  "holds": 0,
+  "missing": 1,
+  "not_yet": 3
+ },
+ "links": [
+  "adm->check",
+  "check->day",
+  "day->entry",
+  "adm->entry",
+  "adm->exec",
+  "exec->result",
+  "exec->entry",
+  "exec->settle",
+  "settle->recompute",
+  "entry->ots",
+  "day->witness"
+ ],
+ "schema": "nenrin-tasuki-walk-vectors-v1"
+}
