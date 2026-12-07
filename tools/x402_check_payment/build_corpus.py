@@ -13,11 +13,18 @@ transaction hash, every RPC answer check_payment.py reads for it as recorded on 
 has them the verdict that reviewed it and the buyer's bound args. A checker answers two things for each: settled
 (VERIFIED, INVALID or UNVERIFIABLE) and reviewed (VERIFIED, NOT REVIEWED or INVALID, and in v1 also UNSCOPED).
 
+check-payment-v1 also holds two refuse cases that are this project's, not the author's (DERIVED below): one for each of
+the two readings the author adopted at b2f7257 after this project raised them on 2026-12-06 (a settlement outside the
+bound validity window; a receipt with more than one AuthorizationUsed and Transfer), added to v1 with the author's
+agreement on 2026-12-08. Both are built here, from the pinned bytes of accept-onesource-reviewed-with-args, by the one
+change written in DERIVED; no new recorded bytes are stored for them.
+
 The answers in the corpus are this project's reader's (reader.py, with --rules v0 for v0 and v1 for v1), which shares no
 code with check_payment.py. The build
-stops unless the reader's answer for every case is the one the author wrote in the case's expected.json, and unless each
-case the author built to be refused is refused for the reason it is aimed at; a disagreement is the author's to see
-before anything is pinned. expected.json itself is not given to checkers: the batch carries only the case's inputs.
+stops unless the reader's answer for every case is the one the author wrote in the case's expected.json (for a derived
+case, the answer DERIVED names), and unless each case built to be refused is refused for the reason it is aimed at; a
+disagreement is the author's to see before anything is pinned. expected.json itself is not given to checkers: the batch
+carries only the case's inputs.
 """
 import hashlib
 import importlib.util
@@ -80,6 +87,85 @@ AIMED = {
     "refuse-bound-args-edited": "action_binding_args_hash",
 }
 INPUTS = ("tx.txt", "rpc.json", "verdict.json", "args.json")
+# The two refuse cases of v1 that are this project's (agreed with the author on 2026-12-08). Each is the author's
+# accept-onesource-reviewed-with-args, the four input files as pinned, with one change to its recorded RPC answers, made
+# by derive() below: "edit" names it, "want" is the answer (settled, reviewed), "aimed" the reason the refusal must name.
+DERIVED_FROM = "accept-onesource-reviewed-with-args"
+SECOND_NONCE = "0x" + hashlib.sha256(b"check-payment-v1: a second authorization from the same payer in the same transaction").hexdigest()
+DERIVED = {
+    "refuse-settled-at-valid-before": {
+        "edit": "at_valid_before",
+        "want": ("VERIFIED", "INVALID"),
+        "aimed": "not before the bound valid_before",
+        "what": "The OneSource payment, its verdict and the buyer's bound args, with the recorded block time (and the receipt "
+                "logs' copies of it) set to the bound valid_before. EIP-3009 accepts an authorization only while block time "
+                "< validBefore, so the payment these args bind cannot have settled in that block: reviewed INVALID. Settled "
+                "stays VERIFIED, because the window is part of the bound terms, not of the receipt.",
+    },
+    "refuse-two-authorizations-in-one-receipt": {
+        "edit": "second_authorization",
+        "want": ("INVALID", None),
+        "aimed": "not exactly one",
+        "what": "The OneSource payment, its verdict and the buyer's bound args, with a second AuthorizationUsed (another nonce "
+                "from the same payer) and a second Transfer (the same payer, payee and amount) appended to the recorded "
+                "receipt, as one transaction settling two authorizations would carry, and the receipt's and the block's "
+                "logsBloom recomputed to match. Which pair is the payment would depend on log order: settled INVALID. A "
+                "checker that takes the first of each reads the reviewed payment and accepts.",
+    },
+}
+DERIVED_NOTE = ("this project's case, derived by build_corpus.py from the author's accept-onesource-reviewed-with-args "
+                "(the files pinned above) by the one change its what describes; the author agreed on 2026-12-08 to have it in v1")
+
+
+def _bloom_add(bloom, value):
+    """Set the three bits of one log value (an address or a topic, as hex) in a 2048-bit logs bloom (Ethereum yellow paper)."""
+    h = R.X.keccak256(bytes.fromhex(value[2:]))
+    for i in (0, 2, 4):
+        bit = ((h[i] << 8) | h[i + 1]) & 2047
+        bloom[255 - bit // 8] |= 1 << (bit % 8)
+
+
+def bloom_of(logs):
+    b = bytearray(256)
+    for lg in logs:
+        _bloom_add(b, lg["address"])
+        for t in lg["topics"]:
+            _bloom_add(b, t)
+    return "0x" + b.hex()
+
+
+def derive(edit, files):
+    """The inputs of a derived case: files (the base case's, as text) with rpc.json changed by edit, written the way the
+    author's --record writes it (indent 1, keys sorted, no newline at the end), which gives back the base file's bytes."""
+    rpc = json.loads(files["rpc.json"])
+    if json.dumps(rpc, indent=1, sort_keys=True) != files["rpc.json"]:
+        raise SystemExit("rpc.json of %s is not written the way derive() writes it" % DERIVED_FROM)
+    tx = files["tx.txt"].strip().lower()
+    rc = rpc[R._key("eth_getTransactionReceipt", [tx])]
+    blk = rpc[R._key("eth_getBlockByNumber", [rc["blockNumber"], False])]
+    if bloom_of(rc["logs"]) != rc["logsBloom"]:
+        raise SystemExit("the receipt's recorded logsBloom is not the bloom of its logs; derive() would not match it")
+    if edit == "at_valid_before":
+        t = int(json.loads(files["args.json"])["valid_before"])
+        ms = t * 1000 + int(blk["timestampMs"], 16) % 1000
+        blk["timestamp"], blk["timestampMs"] = hex(t), hex(ms)
+        for lg in rc["logs"]:
+            lg["blockTimestamp"], lg["blockTimestampMs"] = hex(t), hex(ms)
+    elif edit == "second_authorization":
+        au = [lg for lg in rc["logs"] if lg["topics"][0] == R.T_AUTH_USED]
+        tr = [lg for lg in rc["logs"] if lg["topics"][0] == R.T_TRANSFER]
+        if len(au) != 1 or len(tr) != 1:
+            raise SystemExit("the base receipt does not hold exactly one AuthorizationUsed and one Transfer")
+        last = max(int(lg["logIndex"], 16) for lg in rc["logs"])
+        au2, tr2 = json.loads(json.dumps(au[0])), json.loads(json.dumps(tr[0]))
+        au2["topics"][2], au2["logIndex"], tr2["logIndex"] = SECOND_NONCE, hex(last + 1), hex(last + 2)
+        rc["logs"] += [au2, tr2]
+        rc["logsBloom"] = bloom_of(rc["logs"])
+        merged = bytearray(a | b for a, b in zip(bytes.fromhex(blk["logsBloom"][2:]), bytes.fromhex(rc["logsBloom"][2:])))
+        blk["logsBloom"] = "0x" + merged.hex()
+    else:
+        raise ValueError("unknown edit %r" % edit)
+    return dict(files, **{"rpc.json": json.dumps(rpc, indent=1, sort_keys=True)})
 
 
 def _reader():
@@ -100,8 +186,11 @@ WHAT = {
     "check-payment-v1": "The seven payments of check-payment-v0, as the author published them at b2f7257, with the author's rule since "
                         "7d7acd8: a verdict that holds but is checked without the buyer's bound args is reviewed UNSCOPED (it came "
                         "first, but nothing shows it was for these terms). Only accept-variable-price-reviewed changes answer "
-                        "(VERIFIED in v0). The answers are those of HORIZON SHIELD's reader (tools/x402_check_payment/reader.py, "
-                        "rules v1), which shares no code with the author's check_payment.py; they agree with the author's expected.json.",
+                        "(VERIFIED in v0). Two refuse cases follow that are HORIZON SHIELD's, derived from the OneSource case and "
+                        "added with the author's agreement on 2026-12-08: a settlement at the bound valid_before, and a receipt "
+                        "with two AuthorizationUsed and two Transfer logs. The answers are those of HORIZON SHIELD's reader "
+                        "(tools/x402_check_payment/reader.py, rules v1), which shares no code with the author's check_payment.py; "
+                        "on the seven they agree with the author's expected.json.",
 }
 REVIEWED_WORDS = {"check-payment-v0": ["VERIFIED", "NOT REVIEWED", "INVALID", None],
                   "check-payment-v1": ["VERIFIED", "UNSCOPED", "NOT REVIEWED", "INVALID", None]}
@@ -141,6 +230,19 @@ def build(corpus="check-payment-v0"):
         cases.append({"name": name, "settled": r["settled"], "reviewed": r["reviewed"], "what": theirs.get("why", ""),
                       "from": "the author's expected.json (answers agree with this project's reader)",
                       "reader_why": r["why"], "files": files})
+    if corpus == "check-payment-v1":
+        base = next(c["files"] for c in cases if c["name"] == DERIVED_FROM)
+        for name, d in DERIVED.items():
+            files = derive(d["edit"], base)
+            r = R.read_case(json.loads(files["rpc.json"]), files["tx.txt"], json.loads(files["verdict.json"]),
+                            json.loads(files["args.json"]), rules=rules)
+            if (r["settled"], r["reviewed"]) != d["want"]:
+                problems.append("%s: the reader answers settled %s reviewed %s, not %s %s"
+                                % ((name, r["settled"], r["reviewed"]) + d["want"]))
+            if not any(d["aimed"] in w for w in r["why"]):
+                problems.append("%s: refused, but not for the reason it is aimed at (%s): %s" % (name, d["aimed"], r["why"]))
+            cases.append({"name": name, "settled": r["settled"], "reviewed": r["reviewed"], "what": d["what"],
+                          "from": DERIVED_NOTE, "reader_why": r["why"], "files": files})
     if problems:
         raise SystemExit("not built:\n  " + "\n  ".join(problems))
     corpus_doc = {
