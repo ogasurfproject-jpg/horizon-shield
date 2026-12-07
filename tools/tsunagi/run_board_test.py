@@ -336,6 +336,42 @@ r = rb.score_canonical(ccases, result, 38)
 t("canonical: this project's reader, run through its adapter as the board runs it, reproduces 38/38", code == 0 and r["reproduced"] == 38)
 cf.run(t, ccases, cbatch, rb.score_canonical)
 
+# ---- the A2A Task Evidence evidenceId under each candidate rule (2026-12-07, workers/a2a-task-evidence/canon-v0) ----
+gv = _by_path("te_gen_vectors", "workers/a2a-task-evidence/canon-v0/gen_vectors.py")
+TEC = {k: rb.load_canonical_corpus("a2a-task-evidence-canon-v0/" + k) for k in ("reference", "rfc8785")}
+t("task evidence corpora: 7 cases each from the pinned files, the same names and inputs, and the batch carries no answer",
+  all(len(c) == 7 and all(set(b) == {"name", "input"} for b in bt) for c, bt in TEC.values())
+  and TEC["reference"][1] == TEC["rfc8785"][1])
+t("task evidence corpora: the pinned files are byte for byte what gen_vectors.py writes from vectors.json",
+  all(open(p, "rb").read() == data for p, data in gv.outputs_to_write().items()))
+for k, (tc, _) in TEC.items():
+    r = rb.score_canonical(tc, {n: dict(v) for n, v in tc.items()}, 7)
+    t("task evidence referee (%s): the expectations themselves are 7/7, scored by the board" % k,
+      r["reproduced"] == 7 and r["scored_by"] == "board")
+r = rb.score_canonical(TEC["reference"][0], {n: dict(v) for n, v in TEC["rfc8785"][0].items()}, 7)
+t("task evidence referee: the RFC 8785 bytes reproduce only TE-00 of the reference corpus (the ASCII-only payload)",
+  r["reproduced"] == 1 and r["per_vector"]["TE-00"]["ok"])
+t("task evidence referee: TE-00 of both corpora is the evidenceId the reference implementation published",
+  all(rb._bytes_id(tc["TE-00"]["canonical_hex"]) == "sha256:" + gv.SOURCE["evidenceId"] for tc, _ in TEC.values()))
+for k, (tc, bt) in TEC.items():
+    code, result, secs, tail = rb.run_batch(bt, ["python3", "-I", "te_canon_batch.py", k, "@in", "@out"],
+                                            os.path.join(rb.HERE, "adapters"), {}, None, {})
+    r = rb.score_canonical(tc, result, 7)
+    t("task evidence: this project's serialization, run through its adapter as the board runs it, reproduces 7/7 (%s)" % k,
+      code == 0 and r["reproduced"] == 7)
+te_rows = {i["id"]: i for i in impls if any(r["corpus"].startswith("a2a-task-evidence-canon-v0/") for r in i["runs"])}
+ref_row = te_rows.get("action-state-group-capsule-emit-task-evidence")
+t("task evidence: the reference implementation's row runs the reference corpus through the board's adapter, after a setup "
+  "that installs only the checkout's own package into a venv in the checkout",
+  ref_row is not None and not ref_row["ours"] and [r["corpus"] for r in ref_row["runs"]] == ["a2a-task-evidence-canon-v0/reference"]
+  and ref_row["runs"][0]["cmd"][3] == "@board/adapters/capsule_emit_te_batch.py"
+  and "'-e', 'python'" in ref_row["runs"][0]["setup"][-1] and "requirements" not in ref_row["runs"][0]["setup"][-1])
+t("task evidence: this project's row runs both corpora, each with its own rule",
+  sorted((r["corpus"], r["cmd"][3]) for r in te_rows.get("hs-a2a-task-evidence-canon", {"runs": []})["runs"])
+  == [("a2a-task-evidence-canon-v0/reference", "reference"), ("a2a-task-evidence-canon-v0/rfc8785", "rfc8785")])
+t("integrity: workers/a2a-task-evidence/canon-v0 (the module this project's row runs, and the vectors) is guarded like the corpora",
+  os.path.join(rb.ROOT, "workers", "a2a-task-evidence", "canon-v0", "canon.py") in rb.snapshot())
+
 # ---- A2A Agent Card signatures refereed by the board (2026-12-06: Probity's s3 and s4 readers, the official Python SDK on s0) ----
 import copy, types
 S0, S3, S4 = "a2a-card-sign-v01/s0-control", "a2a-card-sign-v01/s3-unknown-fields (unknown-retain)", "a2a-card-sign-v01/s4-dual-name"

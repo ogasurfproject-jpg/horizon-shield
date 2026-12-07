@@ -36,7 +36,11 @@ endorsement, and a red one is written down, never hidden.
   pinned in `run_board.py`) and built from the profile's own specification. The first is
   `erc8404-rvr-canonical-json-v0`, the 38 cases of ERC-8404's `rvr-canonical-json-v0` taken from the ERC's text;
   `tools/erc8404/README.md` has the cases, the contract, a row to copy, and the readers that each break one rule and must
-  fail exactly the cases for it.
+  fail exactly the cases for it. Since 2026-12-07 also `a2a-task-evidence-canon-v0/reference` and
+  `a2a-task-evidence-canon-v0/rfc8785` (7 cases each): the evidenceId of the A2A Task Evidence proposal, whose
+  serialization is not fixed yet, with the bytes each candidate rule gives for the same inputs
+  (`workers/a2a-task-evidence/canon-v0`, where `vectors.json` also carries the other forms). Score your binding on the
+  corpus of the rule it implements.
 - **Refereed by the board, YORIAI's vectors** (`"parse": "batch_yoriai_referee"`): `yoriai-measure-v2` (111),
   `yoriai-log-v1` (424) and `yoriai-witness-v1` (72), YORIAI's own conformance vectors (github.com/ogasurfproject-jpg/yoriai,
   `vectors/`), pinned in `tools/tsunagi/expected/yoriai-ee6069c/` with the attestors file, each by sha256, as taken at
@@ -270,7 +274,8 @@ reads no secret. The result is in the job summary; the job fails unless every ca
     python3 tools/tsunagi/ci_run.py list
     python3 tools/tsunagi/ci_run.py --corpus <corpus> --command "<your command with {in} and {out}>" --impl-dir <your checkout>
 
-`list` names the corpora a single row can be scored on: the NENRIN corpora, ERC-8404's `rvr-canonical-json-v0`, the
+`list` names the corpora a single row can be scored on: the NENRIN corpora, ERC-8404's `rvr-canonical-json-v0`, the two
+A2A Task Evidence corpora, the
 a2a-approval-v2 vectors, YORIAI's vectors and the x402 delivered-resource receipt. A crosswalk compares two other checkers' saved reports and runs on the board itself. To be on
 the board every night, and in IMPLEMENTATIONS.md, add your row (below).
 

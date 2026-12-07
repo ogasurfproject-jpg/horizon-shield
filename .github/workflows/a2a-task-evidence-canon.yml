@@ -1,0 +1,91 @@
+name: a2a task evidence canon vectors
+
+# workers/a2a-task-evidence/canon-v0: variants of the A2A Task Evidence reference implementation's positive vector,
+# each with its bytes and SHA-256 under every combination of three serialization choices. Three jobs:
+#   vectors      the set is what gen_vectors.py writes, every output recomputes from its input under every form, and
+#                changed copies are refused (standard library only)
+#   independent  two RFC 8785 implementations nobody here wrote, each must give the rfc8785 output on every vector:
+#                Trail of Bits' rfc8785 (PyPI) and Samuel Erdtman's canonicalize (npm), at pinned versions
+#   reference    the reference implementation itself, from its own repository, at the commit the vectors were taken
+#                from and at the head of its default branch: its canonical_json_digest must give the reference output
+#                on every vector, and its verify_evidence_bundle must report contentBinding PASS for that output only
+# The last two run outside code, so they are allowed to fail without failing the run; their logs say what they saw.
+
+on:
+  push:
+    paths:
+      - "workers/a2a-task-evidence/**"
+      - ".github/workflows/a2a-task-evidence-canon.yml"
+  pull_request:
+    paths:
+      - "workers/a2a-task-evidence/**"
+      - ".github/workflows/a2a-task-evidence-canon.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vectors:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: the set is what the generator writes
+        run: python -I workers/a2a-task-evidence/canon-v0/gen_vectors.py --check
+      - name: every output recomputed, changed copies refused
+        run: python -I workers/a2a-task-evidence/canon-v0/check_vectors.py
+
+  independent:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: rfc8785 (Python, Trail of Bits) 0.1.4
+        run: |
+          python -m pip install --disable-pip-version-check rfc8785==0.1.4
+          python -I workers/a2a-task-evidence/canon-v0/independent/rfc8785_py.py workers/a2a-task-evidence/canon-v0/vectors.json "$RUNNER_TEMP/rfc8785_py.json"
+          python -I workers/a2a-task-evidence/canon-v0/check_vectors.py --report "$RUNNER_TEMP/rfc8785_py.json" --as rfc8785
+      - name: canonicalize (JavaScript, Samuel Erdtman) 5.1.0
+        run: |
+          mkdir -p "$RUNNER_TEMP/jcs"
+          cp workers/a2a-task-evidence/canon-v0/independent/canonicalize.mjs "$RUNNER_TEMP/jcs/"
+          cd "$RUNNER_TEMP/jcs"
+          npm install --no-save --no-audit --no-fund --ignore-scripts canonicalize@5.1.0
+          node canonicalize.mjs "$GITHUB_WORKSPACE/workers/a2a-task-evidence/canon-v0/vectors.json" "$RUNNER_TEMP/canonicalize_js.json"
+          cd "$GITHUB_WORKSPACE"
+          python -I workers/a2a-task-evidence/canon-v0/check_vectors.py --report "$RUNNER_TEMP/canonicalize_js.json" --as rfc8785
+
+  reference:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ["daff26e1776bec3919c90a32fe41c22d9a9b5f5d", "HEAD"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: the reference implementation, from its own repository
+        env:
+          REF: ${{ matrix.ref }}
+        run: |
+          git clone --quiet --filter=blob:none https://github.com/action-state-group/capsule-emit.git "$RUNNER_TEMP/capsule-emit"
+          git -C "$RUNNER_TEMP/capsule-emit" checkout --quiet "$REF"
+          echo "capsule-emit at $(git -C "$RUNNER_TEMP/capsule-emit" rev-parse HEAD)"
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check -q -r "$RUNNER_TEMP/capsule-emit/examples/a2a-task-evidence/requirements.txt" -e "$RUNNER_TEMP/capsule-emit/python"
+      - name: canonical_json_digest and verify_evidence_bundle on every vector
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -I workers/a2a-task-evidence/canon-v0/ref_capsule_emit.py "$RUNNER_TEMP/capsule-emit/examples/a2a-task-evidence" workers/a2a-task-evidence/canon-v0/vectors.json "$RUNNER_TEMP/reference.json"
+          python -I workers/a2a-task-evidence/canon-v0/check_vectors.py --report "$RUNNER_TEMP/reference.json" --as reference
