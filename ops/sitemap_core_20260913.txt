@@ -59,3 +59,6 @@
 /inspect.html
 /souba-konkyo.html
 /biz/
+# 2026-12-07 番人(個人): 週次 reach の手口の問い 5 つのうち、ぴったり答える頁が sitemap-archive.xml にしか無かった 2 つ
+/souba/kyoyaku-konjitsu-kowai/
+/souba/kaden-hoken-zero-en-sagida/
