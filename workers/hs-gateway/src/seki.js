@@ -149,8 +149,10 @@ export function contentMatch(payload) {
   return { ok: true };
 }
 
+// by_gateway: the answer is the gateway's own (no answer from a door), never a door's refusal; index.js gives it a pregate
+// receipt (src/pregate.js). A door's refusal is built below and never carries it, whatever its body says.
 function closed(status, error, why) {
-  return { ok: false, status: status, content_type: "application/json", body: { ok: false, error: error, why: why, spent: 0 } };
+  return { ok: false, by_gateway: true, status: status, content_type: "application/json", body: { ok: false, error: error, why: why, spent: 0 } };
 }
 
 // The door's answer for one call. Never throws; anything but an admit from the door is { ok: false, status, body }.

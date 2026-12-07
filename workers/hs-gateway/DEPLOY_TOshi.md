@@ -85,6 +85,39 @@ npx wrangler kv key put --namespace-id <TICKETS_KVのid> --remote 'bal:hs-partne
 その後 4 の gateway_ask を叩くと、1枚消費されてレシートに balance_before/after が入る。
 台帳トークンを入れていれば receipt.anchored が true になり entry 番号が返る。
 
+## 6. 門の前の答えに署名する鍵(2027-01-11 まで merge も deploy もしない。本番の gateway はそれまで今のまま)
+
+/report が門(SEKI)の手前で自分で返す答えに、受領証(X-HS-Pregate-Receipt)が付く。store が無い、店トークン違い、
+本文が長すぎる、JSON でない、無いサービス、守られた店の名前が正確でない、中身が合わない、チケット不足、門が繋がって
+いない・答えない・その店を持っていない、の答え。鍵を入れると署名(X-HS-Pregate-Signature)と鍵の番号
+(X-HS-Pregate-Kid)も付く。答えの本文と status は1バイトも変わらない。鍵が無くても答えは出る(受領証だけで署名なし)。
+門自身の断りと、通って走った呼び出しには付かない。中身は src/pregate.js、試験は test/pregate.test.mjs。
+
+鍵を作って、画面にもファイルにも出さずに secret へ入れる(TOshi の手で。Node 18 以上):
+```
+node -e 'const {privateKey}=require("crypto").generateKeyPairSync("ed25519");const j=privateKey.export({format:"jwk"});process.stdout.write(JSON.stringify({kty:j.kty,crv:j.crv,d:j.d,x:j.x}))' | npx wrangler secret put PREGATE_ED25519_JWK
+```
+
+deploy の後、公開鍵の文書を見る(kid が null でなければ署名が始まっている):
+```
+curl -s 'https://hs-gateway.oga-surf-project.workers.dev/.well-known/hs-gateway-pregate-key.json'
+```
+
+答えを一つ取って、gateway のコードを使わない確かめ方で確かめる(tools/verify_pregate.mjs は node:crypto だけで計算し直す)。
+この呼び出しは store が無いので 400 store_required で返り、何も使わない:
+```
+curl -sS -D a.headers -o a.body -X POST 'https://hs-gateway.oga-surf-project.workers.dev/report?service=report' -H 'Content-Type: application/json' -d '{}'
+curl -sS -o key.json 'https://hs-gateway.oga-surf-project.workers.dev/.well-known/hs-gateway-pregate-key.json'
+node tools/verify_pregate.mjs a.headers a.body key.json
+```
+最後の行が PASS なら良い。
+
+- 秘密鍵は secret の中にしか無い。失くしたら作り直す(kid が変わる)。それまでに出た答えを後から確かめるには前の
+  鍵の文書が要るので、鍵を替える前に key.json を取っておく。
+- 受領証が示すのは「この鍵の持ち主が、この答えを、この時刻に、この本文で返した」ことだけ。断ったことが正しかったかは
+  示さない。gateway 側はまだ受領証の写しを持たない(次の段)。
+- 順番: 2027-01-11 より後に merge、test、deploy、それからこの secret。それより前には入れない。
+
 ---
 
 ## 番人からの申し送り(重要・盛らない)
