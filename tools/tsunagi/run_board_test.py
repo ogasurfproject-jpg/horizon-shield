@@ -338,10 +338,10 @@ cf.run(t, ccases, cbatch, rb.score_canonical)
 
 # ---- the A2A Task Evidence evidenceId under each candidate rule (2026-12-07, workers/a2a-task-evidence/canon-v0) ----
 gv = _by_path("te_gen_vectors", "workers/a2a-task-evidence/canon-v0/gen_vectors.py")
-TEC = {k: rb.load_canonical_corpus("a2a-task-evidence-canon-v0/" + k) for k in ("reference", "rfc8785")}
+TEC = {k: rb.load_canonical_corpus("a2a-task-evidence-canon-v0/" + k) for k in ("reference", "rfc8785", "codepoint-ascii-integer")}
 t("task evidence corpora: 7 cases each from the pinned files, the same names and inputs, and the batch carries no answer",
   all(len(c) == 7 and all(set(b) == {"name", "input"} for b in bt) for c, bt in TEC.values())
-  and TEC["reference"][1] == TEC["rfc8785"][1])
+  and TEC["reference"][1] == TEC["rfc8785"][1] == TEC["codepoint-ascii-integer"][1])
 t("task evidence corpora: the pinned files are byte for byte what gen_vectors.py writes from vectors.json",
   all(open(p, "rb").read() == data for p, data in gv.outputs_to_write().items()))
 for k, (tc, _) in TEC.items():
@@ -351,8 +351,13 @@ for k, (tc, _) in TEC.items():
 r = rb.score_canonical(TEC["reference"][0], {n: dict(v) for n, v in TEC["rfc8785"][0].items()}, 7)
 t("task evidence referee: the RFC 8785 bytes reproduce only TE-00 of the reference corpus (the ASCII-only payload)",
   r["reproduced"] == 1 and r["per_vector"]["TE-00"]["ok"])
-t("task evidence referee: TE-00 of both corpora is the evidenceId the reference implementation published",
+t("task evidence referee: TE-00 of every corpus is the evidenceId the reference implementation published",
   all(rb._bytes_id(tc["TE-00"]["canonical_hex"]) == "sha256:" + gv.SOURCE["evidenceId"] for tc, _ in TEC.values()))
+r = rb.score_canonical(TEC["reference"][0], {n: dict(v) for n, v in TEC["codepoint-ascii-integer"][0].items()}, 7)
+t("task evidence referee: the codepoint-ascii-integer bytes differ from the reference corpus exactly where a number is "
+  "written with a fraction (TE-02, TE-03, M-02), and its TE-02 is the published evidenceId (0.0 written 0)",
+  r["reproduced"] == 4 and sorted(k for k, v in r["per_vector"].items() if not v["ok"]) == ["M-02", "TE-02", "TE-03"]
+  and rb._bytes_id(TEC["codepoint-ascii-integer"][0]["TE-02"]["canonical_hex"]) == "sha256:" + gv.SOURCE["evidenceId"])
 for k, (tc, bt) in TEC.items():
     code, result, secs, tail = rb.run_batch(bt, ["python3", "-I", "te_canon_batch.py", k, "@in", "@out"],
                                             os.path.join(rb.HERE, "adapters"), {}, None, {})
@@ -366,9 +371,108 @@ t("task evidence: the reference implementation's row runs the reference corpus t
   ref_row is not None and not ref_row["ours"] and [r["corpus"] for r in ref_row["runs"]] == ["a2a-task-evidence-canon-v0/reference"]
   and ref_row["runs"][0]["cmd"][3] == "@board/adapters/capsule_emit_te_batch.py"
   and "'-e', 'python'" in ref_row["runs"][0]["setup"][-1] and "requirements" not in ref_row["runs"][0]["setup"][-1])
-t("task evidence: this project's row runs both corpora, each with its own rule",
+t("task evidence: this project's row runs the three corpora, each with its own rule",
   sorted((r["corpus"], r["cmd"][3]) for r in te_rows.get("hs-a2a-task-evidence-canon", {"runs": []})["runs"])
-  == [("a2a-task-evidence-canon-v0/reference", "reference"), ("a2a-task-evidence-canon-v0/rfc8785", "rfc8785")])
+  == [("a2a-task-evidence-canon-v0/codepoint-ascii-integer", "codepoint-ascii-integer"),
+      ("a2a-task-evidence-canon-v0/reference", "reference"), ("a2a-task-evidence-canon-v0/rfc8785", "rfc8785")])
+# AER-1's conformance runners (zambodotdev/aer-1, 2026-12-08), on the corpus of their rule. The board's adapters load the
+# runners without running their corpus; here they run on stand-ins written in this file, never on the runners themselves.
+AER = {i["id"]: i for i in impls if i["id"].startswith("zambodotdev-aer-1")}
+AERC = "a2a-task-evidence-canon-v0/codepoint-ascii-integer"
+t("AER-1: two rows, its Python and JavaScript runners from its own repository at the head of the default branch, not ours, "
+  "MIT, no setup, each on the codepoint-ascii-integer corpus through the board's adapter",
+  sorted(AER) == ["zambodotdev-aer-1-js", "zambodotdev-aer-1-python"]
+  and all(not i["ours"] and i["repo"] == "https://github.com/zambodotdev/aer-1.git" and i["license"] == "MIT"
+          and "pin" not in i and len(i["runs"]) == 1 and i["runs"][0]["corpus"] == AERC and "setup" not in i["runs"][0]
+          and i["runs"][0]["cwd"] == "@impl" and i["runs"][0]["parse"] == "batch_canonical_referee" for i in AER.values())
+  and AER["zambodotdev-aer-1-python"]["runs"][0]["cmd"]
+  == ["python3", "-I", "-B", "@board/adapters/aer1_canon_batch.py", "conformance.py", "@in", "@out"]
+  and AER["zambodotdev-aer-1-js"]["runs"][0]["cmd"]
+  == ["node", "@board/adapters/aer1_canon_batch.mjs", "conformance.js", "@in", "@out"])
+t("AER-1: the pairs set this project's row against the Python runner and the two runners against each other",
+  {(p["a"], p["b"]) for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]
+   if p["corpus"] == AERC}
+  == {("hs-a2a-task-evidence-canon", "zambodotdev-aer-1-python"), ("zambodotdev-aer-1-python", "zambodotdev-aer-1-js")})
+AER_PY = '''import json
+from pathlib import Path
+HERE = Path(__file__).resolve().parent
+
+
+def _canonical_json_bytes(value):
+    def _norm(v):
+        if isinstance(v, float) and v.is_integer() and abs(v) < 2 ** 53:
+            return int(v)
+        if isinstance(v, list):
+            return [_norm(x) for x in v]
+        if isinstance(v, dict):
+            return {k: _norm(x) for k, x in v.items()}
+        return v
+    return json.dumps(_norm(value), sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def main():
+    (HERE / "RAN_MAIN").write_text("the corpus ran")
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''
+AER_JS = '''#!/usr/bin/env node
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const HERE = __dirname;
+const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
+function compareCodePoints(a, b) {
+    const aa = Array.from(a), bb = Array.from(b);
+    for (let i = 0; i < Math.min(aa.length, bb.length); i++) {
+        const d = aa[i].codePointAt(0) - bb[i].codePointAt(0);
+        if (d) return d;
+    }
+    return aa.length - bb.length;
+}
+function sortKeysDeep(v) {
+    if (Array.isArray(v)) return v.map(sortKeysDeep);
+    if (v !== null && typeof v === "object") {
+        const out = {};
+        for (const k of Object.keys(v).sort(compareCodePoints)) out[k] = sortKeysDeep(v[k]);
+        return out;
+    }
+    return v;
+}
+function ascii(s) {
+    return s.replace(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\u007F-\\uD7FF\\uE000-\\uFFFF]/g, (m) =>
+        Array.from({ length: m.length }, (_, i) => "\\\\u" + m.charCodeAt(i).toString(16).padStart(4, "0")).join(""));
+}
+function canonicalJson(value) { return ascii(JSON.stringify(sortKeysDeep(value))); }
+function main() { fs.writeFileSync(path.join(HERE, "RAN_MAIN"), "the corpus ran"); return 1; }
+
+process.exitCode = main();
+'''
+
+
+def _aer_run(row_id, name, text):
+    with tempfile.TemporaryDirectory(prefix="tsunagi-aer1-") as d:
+        with open(os.path.join(d, name), "w", encoding="utf-8") as fh:
+            fh.write(text)
+        cmd = AER[row_id]["runs"][0]["cmd"]
+        code, result, secs, tail = rb.run_batch(TEC["codepoint-ascii-integer"][1], cmd, d, {}, d, {})
+        return code, result, tail, os.path.exists(os.path.join(d, "RAN_MAIN"))
+
+
+for row_id, name, text, broken, why in (
+        ("zambodotdev-aer-1-python", "conformance.py", AER_PY, AER_PY.replace("def _canonical_json_bytes", "def _renamed"),
+         "a runner that no longer defines _canonical_json_bytes"),
+        ("zambodotdev-aer-1-js", "conformance.js", AER_JS, AER_JS.replace("process.exitCode = main();", "main();"),
+         "a runner whose last statement is no longer process.exitCode = main();")):
+    code, result, tail, ran = _aer_run(row_id, name, text)
+    r = rb.score_canonical(TEC["codepoint-ascii-integer"][0], result, 7)
+    t("AER-1 (%s): the board's adapter, on a stand-in with the runner's shape, reproduces 7/7 and never runs the "
+      "stand-in's corpus" % row_id, code == 0 and r["reproduced"] == 7 and not ran)
+    code, result, tail, ran = _aer_run(row_id, name, broken)
+    t("AER-1 (%s): on %s the adapter exits 3 and says the adapter needs updating" % (row_id, why),
+      code == 3 and "adapter needs updating" in tail and not ran)
 t("integrity: workers/a2a-task-evidence/canon-v0 (the module this project's row runs, and the vectors) is guarded like the corpora",
   os.path.join(rb.ROOT, "workers", "a2a-task-evidence", "canon-v0", "canon.py") in rb.snapshot())
 

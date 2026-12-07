@@ -17,6 +17,8 @@ compares every answer with a corpus pinned in this repository and taken from the
 is rvr-canonical-json-v0 of ERC-8404, from the ERC's text (tools/erc8404). Since 2026-12-07 also a2a-task-evidence-canon-v0
 in two corpora, /reference and /rfc8785: the evidenceId serialization the A2A Task Evidence proposal has not fixed, each
 candidate rule's bytes for the same inputs (workers/a2a-task-evidence/canon-v0); a binding is scored on its own rule's corpus.
+Since 2026-12-08 a third, /codepoint-ascii-integer, the rule of AER-1's Section 7.1, on which the board runs the serializer
+of the AER-1 conformance runners (zambodotdev/aer-1, conformance.py and conformance.js) at the head of their branch.
 
 YORIAI's vectors (parse "batch_yoriai_referee"): yoriai-measure-v2, yoriai-log-v1 and yoriai-witness-v1, from YORIAI's own
 vector files pinned in expected/yoriai-ee6069c/, and yoriai-log-v1-0.16.2 and yoriai-select-v1, from those of its tag v0.16.2
@@ -262,12 +264,16 @@ def score_crosswalk(expected, report, mode, records_dir, total, ours):
 CANONICAL_CORPORA = {
     "erc8404-rvr-canonical-json-v0": (os.path.join(HERE, "expected", "erc8404-rvr-canonical-json-v0.json"),
                                       "6eb9fb3e1d0b9411a7a353214096a77cea36c47366cb4aef0a3de582874d8db7"),
-    # 2026-12-07: the evidenceId of the A2A Task Evidence proposal, one corpus per candidate rule, both from
-    # workers/a2a-task-evidence/canon-v0/vectors.json by its gen_vectors.py (which also checks these two files).
+    # 2026-12-07: the evidenceId of the A2A Task Evidence proposal, one corpus per candidate rule, all from
+    # workers/a2a-task-evidence/canon-v0/vectors.json by its gen_vectors.py (which also checks these files). The third,
+    # codepoint-ascii-integer (2026-12-08), is the rule AER-1's conformance runners serialize with.
     "a2a-task-evidence-canon-v0/reference": (os.path.join(HERE, "expected", "a2a-task-evidence-canon-v0-reference.json"),
                                              "b32cb528fb8e60270d237381a2cd78c5413bb4fb9038def1a976522dc502da44"),
     "a2a-task-evidence-canon-v0/rfc8785": (os.path.join(HERE, "expected", "a2a-task-evidence-canon-v0-rfc8785.json"),
                                            "3555ff054235e941faec873282e0a26ea2e1e015d0014ca294756d8db5b27918"),
+    "a2a-task-evidence-canon-v0/codepoint-ascii-integer": (
+        os.path.join(HERE, "expected", "a2a-task-evidence-canon-v0-codepoint-ascii-integer.json"),
+        "f14f8d823366b6a14541fa81a2905f44a0b4440dd76b9b9c7b8fcba02e8e330a"),
 }
 _LOWER_HEX = re.compile(r"(?:[0-9a-f]{2})*")
 

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Writes vectors.json: variants of the positive vector of the A2A Task Evidence reference implementation, and minimal
-inputs, each with its bytes and SHA-256 under every serialization canon.py describes; and, from it, the two corpora the
-TSUNAGI board scores bindings on (tools/tsunagi/expected/a2a-task-evidence-canon-v0-{reference,rfc8785}.json). Python
-standard library only.
+inputs, each with its bytes and SHA-256 under every serialization canon.py describes; and, from it, the three corpora
+the TSUNAGI board scores bindings on
+(tools/tsunagi/expected/a2a-task-evidence-canon-v0-{reference,rfc8785,codepoint-ascii-integer}.json). Python standard
+library only.
 
-    python3 gen_vectors.py            # writes the three files
+    python3 gen_vectors.py            # writes the four files
     python3 gen_vectors.py --check    # exits 1 if any of them differs from what this script writes
 """
 import copy
@@ -175,7 +176,7 @@ def render(doc):
 
 
 BOARD_DIR = os.path.join(HERE, "..", "..", "..", "tools", "tsunagi", "expected")
-BOARD_RULES = ("reference", "rfc8785")
+BOARD_RULES = ("reference", "rfc8785", "codepoint-ascii-integer")
 
 
 def board_corpus(doc, vectors_bytes, rule):
