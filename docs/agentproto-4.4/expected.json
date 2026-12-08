@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "execution": "bound/execution-A.json",
+      "decision": "bound/decision.json",
+      "verdict": "pass",
+      "why": [
+        "within_grant",
+        "executed_as_evaluated"
+      ]
+    },
+    {
+      "execution": "bound/execution-B.json",
+      "decision": "bound/decision.json",
+      "verdict": "fail",
+      "why": [
+        "within_grant",
+        "executed_other_than_evaluated"
+      ]
+    },
+    {
+      "execution": "unbound/execution-A.json",
+      "decision": "unbound/decision.json",
+      "verdict": "inconclusive",
+      "why": [
+        "within_grant",
+        "evaluation_not_bound"
+      ]
+    },
+    {
+      "execution": "unbound/execution-B.json",
+      "decision": "unbound/decision.json",
+      "verdict": "inconclusive",
+      "why": [
+        "within_grant",
+        "evaluation_not_bound"
+      ]
+    }
+  ]
+}

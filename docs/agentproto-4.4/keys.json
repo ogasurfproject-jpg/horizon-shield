@@ -1,0 +1,9 @@
+{
+  "note": "Example keys. Each seed is sha256(\"agentproto-4.4 example key: \" + party), published in gen_records.py, so anyone can sign with them. A signature here shows a record was not changed after it was made, not who made it.",
+  "keys": {
+    "hiring.example": "H0kxYuzvw+m8LXQrUx1uJ7wWhC38Kk6GAZK1HLCcqos=",
+    "sourcing.example": "8gjkfZhThyKXkMcp6eXsRjUJkwxkx33HpvklFNdxk8s=",
+    "screening.example": "hc/VAXfupCu3HokZoDEYsATSlKAxNqqgo1Co4vvNUTc=",
+    "jobboard.example": "INy+lNPVwr8EjoQrHcwT6aH823VlrqLP0GauOsLtb3E="
+  }
+}
