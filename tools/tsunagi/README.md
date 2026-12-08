@@ -290,9 +290,22 @@ reads the group's cards from `{vectors}` and the test key from `{key}` (this rep
 JSON report on standard output; it takes no `{in}` or `{out}`. Name the readings your code follows with `--readings`
 (`readings:` in the workflow) for s3 and s4; s0 and a group named with its reading take theirs by themselves. A verifier
 that reads its own frozen copy of a group names it with `--upstream`, and the board checks that copy byte for byte. The
-official A2A SDKs' rows on the board are each one such call, for example
-`command: uv run -q python -I {board}/adapters/a2a_sdk_card.py {vectors} {key}` with `setup: uv sync -q --all-extras`
-and `uv-version: 0.8.22`.
+official A2A SDKs' rows on the board are each one such call, and each SDK's own CI can make it on the commit under test
+(`tsunagi-conformance-outside.yml` makes all three on a fixed commit of each SDK whenever the reusable workflow,
+`ci_run.py` or these adapters change):
+
+    Python  uv-version: "0.8.22"
+            setup: uv sync -q --all-extras
+            command: uv run -q python -I {board}/adapters/a2a_sdk_card.py {vectors} {key}
+    Go      go-version: "1.26.x"
+            setup: python3 -I -B {board}/adapters/a2a_go_card/build.py
+            command: "{impl}/.tsunagi/a2a_go_card {vectors} {key}"
+    .NET    dotnet-version: "10.0.x"
+            setup: dotnet build {board}/adapters/a2a_dotnet_card/A2aDotnetCard.csproj -c Release
+                   -o {impl}/.tsunagi/a2a_dotnet_card/out -p:ImplDir={impl} -p:TreatWarningsAsErrors=false -nologo -v q
+            command: dotnet {impl}/.tsunagi/a2a_dotnet_card/out/A2aDotnetCard.dll {vectors} {key}
+
+(The .NET setup is one line in the workflow file.)
 
 **The VATE and NENRIN S3 crosswalk** (`vate-nenrin-s3-crosswalk-v0`): your command writes its comparison report to
 `{out}`; give `--mode saved` or `--mode rerun` and `--records`, where your checkout keeps the NENRIN records it compared.
