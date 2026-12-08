@@ -18,7 +18,8 @@
 #           this registry could have made (tools/tsunagi/keep_board.py), and commits it. An implementation's code that
 #           deletes artifacts of the run cannot cost the night's board while the board fits in the outputs.
 # So code an implementation runs can change what its own job records, never another implementation's record, the
-# referee, the corpora, or the board's own files. A tape that is missing or does not match its job's log makes that
+# referee, the corpora, or the board's own files. It may be able to write caches of the run, and no workflow or action
+# in this repository restores a cache (tools/tsunagi/record_replay_test.py fails, here and on pull requests, if one does). A tape that is missing or does not match its job's log makes that
 # implementation not run, with the reason, on the board.
 #
 # A run of someone else's code that fails is written on the board as a failure, never hidden, and the workflow stays

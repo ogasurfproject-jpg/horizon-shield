@@ -6,7 +6,7 @@ Rows: hs-nenrin-pypi (this repository's PyPI port, refereed by the board on the 
 from a git repository made here (a setup step, its own count line, the differential), and a row that changes a file
 the board scores against. Every run writes a line to a log outside the repository, so the test can see what ran.
 """
-import hashlib, json, os, shutil, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tape_gate  # noqa: E402
@@ -208,6 +208,106 @@ with tempfile.TemporaryDirectory(prefix="tsunagi-rr-") as td:
       b["differential"]["status"] == "not_run")
 
 t("the guarded file is as it was before the test", open(guarded, "rb").read() == guarded_before)
+
+
+# Code an implementation runs may be able to write caches of the run (its job's runtime token), and a cache written on
+# the default branch is one every workflow on it restores. So the board's isolation also needs this: no workflow or
+# action in this repository restores a cache. Read line by line (no YAML parser on the runner's Python).
+CACHING = {"astral-sh/setup-uv", "gradle/actions/setup-gradle", "gradle/gradle-build-action", "swatinem/rust-cache",
+           "ruby/setup-ruby", "mozilla-actions/sccache-action"}
+
+
+def cache_restores(root):
+    """Every step under root (workflows, and actions this repository holds) that could restore a cache: [(file, line, why)]."""
+    files, managed = [], []
+    for d, dirs, names in os.walk(root):
+        dirs[:] = sorted(x for x in dirs if x not in (".git", "node_modules"))
+        rel = os.path.relpath(d, root)
+        for n in sorted(names):
+            p = os.path.join(d, n)
+            if n.endswith((".yml", ".yaml")) and (rel.replace(os.sep, "/").startswith(".github/workflows") or n in ("action.yml", "action.yaml")):
+                files.append(p)
+            elif n == "package.json":
+                try:
+                    pj = json.load(open(p, encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                if isinstance(pj, dict) and ("packageManager" in pj or "devEngines" in pj):
+                    managed.append(os.path.relpath(p, root))
+    found = []
+    for p in files:
+        try:
+            lines = open(p, encoding="utf-8").read().splitlines()
+        except (OSError, UnicodeError):
+            continue
+        rel = os.path.relpath(p, root)
+        for i, line in enumerate(lines):
+            if "type=gha" in line:
+                found.append((rel, i + 1, "a docker cache in the Actions cache (type=gha)"))
+            m = re.match(r"^(\s*)(-\s+)?uses:\s*['\"]?([^\s'\"#]+)", line)
+            if not m:
+                continue
+            action = m.group(3).split("@")[0].lower()
+            if m.group(2):
+                start, dash = i, len(m.group(1))
+            else:
+                start = next((k for k in range(i - 1, -1, -1) if re.match(r"^\s*-\s", lines[k])
+                              and len(lines[k]) - len(lines[k].lstrip()) < len(m.group(1))), i)
+                dash = len(lines[start]) - len(lines[start].lstrip())
+            end = next((k for k in range(start + 1, len(lines)) if lines[k].strip() and not lines[k].lstrip().startswith("#")
+                        and len(lines[k]) - len(lines[k].lstrip()) <= dash), len(lines))
+            step = "\n".join(lines[start:end])
+            cache = re.search(r"(?:^|[\s{,])cache:\s*['\"]?([^\s,}'\"#]*)", step)
+            pmc = re.search(r"package-manager-cache:\s*['\"]?([^\s,}'\"#]*)", step)
+            cache = cache.group(1).lower() if cache else None
+            if action in ("actions/cache", "actions/cache/restore"):
+                found.append((rel, i + 1, action))
+            elif action in CACHING:
+                found.append((rel, i + 1, action + " caches"))
+            elif action == "actions/setup-go" and cache != "false":
+                found.append((rel, i + 1, "setup-go caches unless cache: false"))
+            elif action in ("actions/setup-python", "actions/setup-java", "actions/setup-dotnet") and cache not in (None, "", "false"):
+                found.append((rel, i + 1, "%s with cache: %s" % (action, cache)))
+            elif action == "actions/setup-node":
+                if cache not in (None, "", "false"):
+                    found.append((rel, i + 1, "setup-node with cache: %s" % cache))
+                elif managed and not (pmc and pmc.group(1).lower() == "false"):
+                    found.append((rel, i + 1, "setup-node caches on its own when a package.json names its package manager (%s)"
+                                  % ", ".join(managed[:3])))
+    return found
+
+
+with tempfile.TemporaryDirectory(prefix="tsunagi-cache-") as cd:
+    os.makedirs(os.path.join(cd, ".github", "workflows"))
+    os.makedirs(os.path.join(cd, "act"))
+    with open(os.path.join(cd, ".github", "workflows", "w.yml"), "w") as f:
+        f.write("jobs:\n  a:\n    steps:\n"
+                "      - uses: actions/setup-go@x # v6\n        with:\n          go-version: '1'\n"         # 4: caches
+                "      - uses: actions/setup-go@x\n        with:\n          cache: false\n"                  # 7: off
+                "      - name: n\n        uses: actions/setup-node@x\n        with: { node-version: '22', cache: npm }\n"  # 11
+                "      - uses: actions/setup-node@x\n        with:\n          node-version: 24\n"         # 13
+                "      - uses: actions/cache/restore@x\n"                                                 # 16
+                "      - uses: actions/setup-python@x\n        with:\n          cache: 'pip'\n"           # 17
+                "      - uses: actions/setup-dotnet@x\n        with:\n          dotnet-version: 10\n"     # 20: no cache
+                "      - uses: astral-sh/setup-uv@x\n")                                                  # 23
+    with open(os.path.join(cd, "act", "action.yml"), "w") as f:
+        f.write("runs:\n  using: composite\n  steps:\n    - uses: actions/cache@x\n")
+    got = sorted((f, n) for f, n, _ in cache_restores(cd))
+    want = sorted([(".github/workflows/w.yml", 4), (".github/workflows/w.yml", 11), (".github/workflows/w.yml", 16),
+                   (".github/workflows/w.yml", 17), (".github/workflows/w.yml", 23), ("act/action.yml", 4)])
+    t("caches: the reader finds each step that restores a cache, and none that does not", got == want)
+    with open(os.path.join(cd, "package.json"), "w") as f:
+        f.write('{"packageManager": "npm@11.0.0"}')
+    got2 = sorted((f, n) for f, n, _ in cache_restores(cd))
+    t("caches: a package.json naming its package manager makes setup-node cache unless package-manager-cache: false",
+      got2 == sorted(want + [(".github/workflows/w.yml", 13)]))
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+restores = cache_restores(ROOT)
+for f, n, why in restores:
+    print("     %s:%d %s" % (f, n, why))
+t("caches: no workflow or action in this repository restores a cache (an implementation's job may be able to write one)",
+  restores == [])
 print()
 if FAILS:
     print("FAILED: %d" % len(FAILS))
