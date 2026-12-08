@@ -41,6 +41,12 @@ is signed over its schema name, a newline, and its canonical JSON without `signa
 UTF-8, integers only). Other records name it by the sha256 of those same bytes. `MANIFEST.sha256` holds the sha256 of
 each file.
 
+The decision carries the request's `nonce` in the clear. Anyone who holds G2, which lists the three candidates, can
+therefore find the evaluated target from the decision alone, by computing the digest for each. Here every party knows
+the target. Where a decision travels further than the parties who may know it, the nonce would have to stay out of the
+decision and be taken from the execution when the binding is checked. That changes the signed records, and this
+example does not do it.
+
 ## The four readings
 
 | execution | records | reading |
@@ -142,7 +148,9 @@ It reads eight things:
   and carries proof of work within the difficulty floor the contract sets;
 - the block the admission names as the chain tip it saw (`chain_view`). Its header is in the view;
 - each record's anchor: a proof of sha256, hexlify, append and prepend steps, from the sha256 of the record's
-  canonical bytes to the merkle root in the header of the block that holds it.
+  canonical bytes to the merkle root in the header of the block that holds it. These are the canonical bytes of the
+  whole record, signatures included. They are not the signed bytes the records name each other by
+  (`contract_ref.contract_sha256`, `admission_ref[].admission_sha256`), so the anchor starts from another digest.
 
     the contract both records name                   d9599ee00f4aacbd...
     the door's signature on the admission            verifies
