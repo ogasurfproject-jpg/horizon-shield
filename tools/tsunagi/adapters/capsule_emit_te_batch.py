@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""TSUNAGI batch adapter for the A2A Task Evidence reference implementation (action-state-group/capsule-emit,
-examples/a2a-task-evidence), on the corpus a2a-task-evidence-canon-v0/reference.
+"""TSUNAGI batch adapter for the A2A Task Evidence reference implementation (action-state-group/capsule-evidence,
+formerly capsule-emit; examples/a2a-task-evidence), on the corpus a2a-task-evidence-canon-v0/reference.
 
     cd <capsule-emit checkout> && .tsunagi-venv/bin/python -I -B capsule_emit_te_batch.py \\
         examples/a2a-task-evidence <in.json> <out.json>
