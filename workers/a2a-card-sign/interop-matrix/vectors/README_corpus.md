@@ -139,6 +139,8 @@ Canonical bytes were produced by two independent RFC 8785 implementations, which
 
 Spec text: a2aproject/A2A `specification/specification.md` at `173695755607` (v1.0.0). REQUIRED set: the
 `field_behavior` annotations of `a2a.proto` (details in `MANIFEST.json` under `spec_provenance`).
+The section's worked example was replaced on 2026-10-12 (a2aproject/A2A#2319); the cases here are unchanged.
+`MANIFEST.json` records the new example's forms under `spec_provenance.text_since` (`spec_text_since.py`).
 
 Generator: `workers/a2a-card-sign/interop-matrix/vectors.py` in ogasurfproject-jpg/horizon-shield, with
 `vectors_check.mjs` beside it, an independent WebCrypto check of every hash and signature.
