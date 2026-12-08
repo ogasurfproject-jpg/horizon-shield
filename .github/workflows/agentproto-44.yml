@@ -1,12 +1,16 @@
 name: agentproto 4.4 example
 
-# The worked example for draft-ietf-agentproto-usecases-requirements, Section 4.4 (docs/agentproto-4.4). Two jobs:
+# The worked example for draft-ietf-agentproto-usecases-requirements, Section 4.4 (docs/agentproto-4.4). Three jobs:
 #   offline    check.py --selftest, the four cases, and the live pair (a MUSUBI admission and execution of 2026-12-07)
 #              against the header view kept in docs/agentproto-4.4/live, with no network. The live reading runs the
 #              clause evaluator the admission names by sha256 (musubi-v0/clause_eval_v0.py) and reads the records and
 #              the contract in place, so a change to any of them starts this workflow too.
 #   explorers  fetch_headers.py reads the same height range from two block explorers and prints it. When the header
 #              view is in the directory, the job fails unless the explorers serve exactly those headers.
+#   outside-reader  Konrad Gruszka's reader (outside/reader_4_4.py, b7n0de, MIT, kept byte for byte), written outside
+#              our company from the README alone. The job checks its sha256, runs it on the repository with pyca/
+#              cryptography, and outside/judge.py reads its output: the reader exits 0 whatever it finds, so the
+#              result is its lines, not its exit status (outside/README.md).
 # It writes nothing to the repository or to an issue.
 
 on:
@@ -90,3 +94,28 @@ jobs:
           else
             python3 -I -B live/fetch_headers.py --from "$LO" --to "$HI"
           fi
+
+  outside-reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: the reader is the file its author sent
+        run: echo "ac1d84f0746e1de83bf85a5759972a097daf4c9924c92264ecbbaa26b80d37f8  docs/agentproto-4.4/outside/reader_4_4.py" | sha256sum -c -
+      - name: how the job reads the reader's output, offline
+        run: python3 -I -B docs/agentproto-4.4/outside/judge_test.py
+      - name: what the reader needs (pinned)
+        run: python -m pip install --disable-pip-version-check "cryptography==46.0.7"
+      - name: the outside reader on this repository, read line by line
+        run: |
+          set +e
+          python3 -I -B docs/agentproto-4.4/outside/reader_4_4.py . > reader_out.txt 2> reader_err.txt
+          RC=$?
+          tail -20 reader_err.txt
+          python3 -I -B docs/agentproto-4.4/outside/judge.py reader_out.txt "$RC" docs/agentproto-4.4 | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"

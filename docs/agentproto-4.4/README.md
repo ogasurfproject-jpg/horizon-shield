@@ -78,6 +78,10 @@ is not in hand. A decision may be a refusal or be signed by another party. A chi
 parent, outlive it, or drop the evaluation it requires. `python3 gen_records.py` makes every record again, byte for
 byte.
 
+`outside/reader_4_4.py` is a reader of this example written outside our company, by Konrad Gruszka (b7n0de), from this
+README and `ADMISSION.md`. It runs on every change to the example, and `outside/judge.py` reads its output line by
+line (`outside/README.md`).
+
 ## What a pass shows, and what it does not
 
 A pass shows four things. The grant chain verifies and narrows at each hop. The execution is within the last grant.
