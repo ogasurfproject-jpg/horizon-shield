@@ -1,0 +1,71 @@
+name: interop go-shapes
+
+# go-shapes (workers/a2a-card-sign/interop-matrix/go-shapes, by kuangmi-bit, #172 and #174): the s3 group of the corpus
+# a2a-card-sign-v01 through a2a-go at its two public entry points, each column scored with score.py.
+#   go-served-bytes   Verifier.Verify on the served bytes, what a2aclient/agentcard.Resolver does
+#   go-parsed-card    parse into a2a.AgentCard, marshal, verify
+# By hand only. It writes nothing to the repository and nothing to an issue: the scores go to the job summary and an
+# artifact. a2a-go is the version pinned in go-shapes/go.mod. The interop watch takes the same steps once this is green.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: interop-go-shapes
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: workers/a2a-card-sign/interop-matrix
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: workers/a2a-card-sign/interop-matrix/go-shapes/go.mod
+          cache: false
+
+      - name: Build go-shapes
+        run: |
+          cd go-shapes
+          go version
+          go build -o go-shapes .
+
+      - name: Both entry points over the corpus
+        run: |
+          cd go-shapes
+          ./go-shapes --corpus ../vectors/a2a-card-sign-v01 --jwks ../testkey_jwks.json --out out
+          ls -l out
+
+      - name: Score
+        run: |
+          python3 -I score.py vectors/a2a-card-sign-v01 go-shapes/out/go-served-bytes.json go-shapes/out/go-parsed-card.json | tee score.txt
+          {
+            echo "## go-shapes: a2a-go at two entry points (by kuangmi-bit)"
+            echo
+            echo "a2a-go as pinned in go-shapes/go.mod: $(grep -m1 'a2aproject/a2a-go' go-shapes/go.mod | tr -s ' ')"
+            echo
+            echo '```'
+            cat score.txt
+            echo '```'
+            echo
+            echo "Each column is a verdict file in the shape score.py reads; the readings are the corpus' own. Which reading section 8.4.1 should settle on is not decided here (a2aproject/A2A#2122)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-shapes-s3
+          path: |
+            workers/a2a-card-sign/interop-matrix/go-shapes/out/
+            workers/a2a-card-sign/interop-matrix/score.txt
+          retention-days: 30
