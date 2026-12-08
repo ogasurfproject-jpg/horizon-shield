@@ -849,6 +849,68 @@ t("board markdown: the ledger section is there when the board ran it, and only t
   and "Tonight: not run: the checker wheel could not be fetched (HTTP 503)" in rb.to_md(dict(base, ledger_vlc=row), h)
   and "## The ledger" not in rb.to_md(base, h))
 
+# FROM_TEAM_811c H5: an outside row that writes its answers in many-byte characters must not push the board past the six
+# job outputs the score job hands it on in (plan_board.py --parts 6), or the keep job falls back to an artifact.
+import json, random, time
+import plan_board as pb
+t("fit: the budget leaves room in the score job's six outputs (with board_sha256 and the file's last line)",
+  rb.BOARD_PACKED_BUDGET + 2000 <= 6 * pb.PART_CHARS)
+cjk = random.Random(811).choices([chr(c) for c in range(0x4E00, 0x9FA5)], k=90000)
+wide = rb.tidy({"runs": [{"implementation": "x", "ours": False, "per_vector": {"c1": {"ok": True, "result": "".join(cjk)[:1999], "want": "w"},
+                                                                         **{"k%d" % i: {"result": "".join(cjk[i * 1900:(i + 1) * 1900])} for i in range(1, 47)}}}],
+                "implementations": {}})
+t("tidy: a per_vector is measured in bytes, so 90,000 three-byte characters (270 KB) are past PER_RUN_KEEP",
+  set(wide["runs"][0]["per_vector"]) == {"..."} and "bytes" in wide["runs"][0]["per_vector"]["..."])
+
+
+def honest_rows(n):
+    return [{"implementation": "ours-%d" % i, "corpus": "c", "ours": True, "passed": True,
+             "per_vector": {"v%03d" % j: {"ok": True, "result": "accepted [] [x]", "want": "accepted [] [x]"} for j in range(200)}}
+            for i in range(n)]
+
+
+def hostile_row(name, seed):
+    chars = random.Random(seed).choices([chr(c) for c in range(0x4E00, 0x9FA5)], k=84000)   # about 252 KB: under PER_RUN_KEEP
+    return {"implementation": name, "corpus": "c", "ours": False, "passed": True, "reproduced": 3, "of": 3,
+            "per_vector": {"".join(chars[i:i + 200]): {"ok": True, "result": "".join(chars[i + 200:i + 400])} for i in range(0, 83600, 400)}}
+
+
+small = {"schema": "hs-tsunagi-board-v1", "runs": honest_rows(3), "implementations": {}, "pairs": [], "differential": None}
+before = json.dumps(small, sort_keys=True)
+t("fit: a board that packs within the budget is left exactly as it was", json.dumps(rb.fit(small), sort_keys=True) == before)
+t("fit: one such row is within what tidy lets a row keep (PER_RUN_KEEP, in bytes)",
+  len(json.dumps(hostile_row("evil-0", 0)["per_vector"], ensure_ascii=False).encode()) <= rb.PER_RUN_KEEP)
+big = {"schema": "hs-tsunagi-board-v1", "runs": honest_rows(20) + [hostile_row("evil-1", 1), hostile_row("evil-2", 2), hostile_row("evil-3", 3)],
+       "implementations": {}, "pairs": [], "differential": None}
+honest_before = json.dumps([r for r in big["runs"] if r["ours"]], sort_keys=True)
+t("fit: three outside rows of random many-byte answers would not fit by themselves", rb.packed_len(big) > rb.BOARD_PACKED_BUDGET)
+fitted = rb.fit(big, rb.BOARD_PACKED_BUDGET)
+t("fit: after fit the board packs within the budget", rb.packed_len(fitted) <= rb.BOARD_PACKED_BUDGET)
+t("fit: rows of this project are never cut", json.dumps([r for r in fitted["runs"] if r["ours"]], sort_keys=True) == honest_before)
+cut = [r for r in fitted["runs"] if not r["ours"] and set(r["per_vector"]) == {"..."}]
+t("fit: only outside answers are cut, to a note that says so, and each row's counts stay",
+  cut and all("cut so the board fits" in r["per_vector"]["..."] and r["reproduced"] == 3 and r["passed"] for r in cut))
+t("fit: it cuts no more than it must (largest first, stops once the board fits)",
+  len(cut) < 3 or rb.packed_len({**fitted, "runs": [r for r in fitted["runs"] if r["ours"]]}) > rb.BOARD_PACKED_BUDGET)
+ours_only = {"schema": "hs-tsunagi-board-v1", "runs": honest_rows(2), "implementations": {}, "pairs": [], "differential": None}
+t("fit: a board of only our rows is never cut, even past a tiny budget (it then travels as the artifact)",
+  json.dumps(rb.fit(ours_only, 10), sort_keys=True) == json.dumps(ours_only, sort_keys=True))
+packed_text, _ = pb.pack(rb.board_bytes(fitted))
+t("fit: packed_len is the length plan_board.py --pack gives the same bytes", rb.packed_len(fitted) == len(packed_text))
+
+# score-job time: the fetches of commits whose files the board reads share one budget
+ok_, why_ = rb.fetch_commit("https://github.com/a/b", "/nonexistent-tsunagi-test", "a" * 40, timeout=0)
+t("fetch: a fetch with no time left is refused before git runs, with the reason", not ok_ and "ran out of the 0 seconds" in why_)
+saved = (rb.TAPES, rb.REPLAY_DEADLINE, rb.HEADS)
+rb.TAPES = {"far": {"head": {"commit": "b" * 40}}}
+rb.HEADS = None
+rb.REPLAY_DEADLINE = time.monotonic() - 1
+info = {}
+got = rb._replay_clone({"id": "far", "repo": "https://github.com/a/b", "pin": "b" * 40, "runs": [{"upstream": "x"}]}, "/nonexistent-tsunagi-test", info)
+t("replay: past the scoring job's fetch budget a row that needs its files is not run, with the reason, and nothing is fetched",
+  got is None and "used its 30 minutes" in (info.get("clone_error") or "") and "far" in rb.REPLAY_REASON)
+rb.TAPES, rb.REPLAY_DEADLINE, rb.HEADS = saved
+
 print("")
 if fail:
     print("FAIL %d (tsunagi)" % fail); sys.exit(1)

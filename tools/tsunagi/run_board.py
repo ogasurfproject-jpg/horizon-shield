@@ -738,7 +738,7 @@ def tidy(board):
         for k in ("per_vector", "findings"):
             if k in r:
                 r[k] = bounded(r[k])
-                size = len(json.dumps(r[k], ensure_ascii=False))
+                size = len(json.dumps(r[k], ensure_ascii=False).encode("utf-8"))   # bytes, not characters
                 if size > PER_RUN_KEEP:   # the largest honest per_vector so far is 97 KB
                     r[k] = {"...": "the answers were larger than the board keeps (%d bytes)" % size}
         for k in ("extra", "missing", "extra_cases", "readings_seen"):
@@ -777,6 +777,46 @@ def tidy(board):
     return board
 
 
+# The nightly score job hands board.json to the keep job as its own job outputs, six parts of 100,000 characters of the
+# file's bytes gzip'd and base64'd (plan_board.py --pack board_json ... --parts 6), because code an implementation runs
+# may be able to delete artifacts of the run, never change a job output. So what outside rows wrote must never push the
+# board past that: fit() cuts the largest answers an outside row wrote (per_vector, findings), largest first, to a note
+# saying so, until the board packed that way is at most BOARD_PACKED_BUDGET characters. It runs after every count and
+# pair is made, so it changes no result, only how much of an outside row's answers the board keeps. Rows of this
+# project are never cut; an honest board that outgrows the budget by itself travels as the artifact, as before.
+BOARD_PACKED_BUDGET = 540000
+
+
+def board_bytes(board):
+    """board.json as it is written."""
+    return (json.dumps(board, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
+def packed_len(board):
+    """Characters of board.json gzip'd and base64'd, as plan_board.py --pack carries it."""
+    return 4 * ((len(gzip.compress(board_bytes(board), 9, mtime=0)) + 2) // 3)
+
+
+def fit(board, budget=BOARD_PACKED_BUDGET):
+    """The board with the largest outside answers cut to a note, largest first, until it packs to at most budget."""
+    if packed_len(board) <= budget:
+        return board
+    cut = []
+    for r in board.get("runs") or []:
+        if r.get("ours"):
+            continue
+        for k in ("per_vector", "findings"):
+            v = r.get(k)
+            if v is None or (isinstance(v, dict) and set(v) == {"..."}):
+                continue
+            cut.append((len(json.dumps(v, ensure_ascii=False).encode("utf-8")), r["implementation"], r.get("corpus") or "", k, r))
+    for size, _, _, k, r in sorted(cut, key=lambda x: (-x[0], x[1], x[2], x[3])):
+        r[k] = {"...": "the answers were cut so the board fits what the nightly run carries (%d bytes)" % size}
+        if packed_len(board) <= budget:
+            break
+    return board
+
+
 # ---- record and replay: the board is scored where no outside code runs ---------------------------------------------
 # Nightly, each implementation runs in a job of its own with --record: every call to its code goes through outside(),
 # which runs it and writes down what came back (exit code, output, the output file's bytes). The scoring job runs with
@@ -791,6 +831,11 @@ GEN_PATH = None
 HEADS = None      # --heads: the commit of every row with a repository, resolved once by the run's plan job
 REFUSED = {}      # why a tape was left out (tape_gate.py's _refused.json, or load_tapes)
 REPLAY_REASON = set()   # rows whose clone_error is replay's own reason (no tape, another commit), not git's
+# The scoring job's fetches of the commits whose files the board reads (a2a upstream vectors, crosswalk records) share
+# one budget, so no row's repository can use up the job's 60 minutes and cost the night's board: past it, a row that
+# still needs its files is not run, with the reason, and the board is written.
+REPLAY_FETCH_BUDGET = 30 * 60
+REPLAY_DEADLINE = None
 NO_TAPE = "no record of this run from the implementation's own job"
 TAPE_CHUNK = 1000        # the tape goes into the implementation's own job log, gzip and base64, in lines of this many
 TAPE_GZ_MAX = 8 << 20    # a tape larger than this, compressed, is not printed: the board reads that row as not run
@@ -989,18 +1034,22 @@ def clone(repo, dest, pin=None, what="pinned commit"):
     return True, ""
 
 
-def fetch_commit(repo, dest, commit):
+def fetch_commit(repo, dest, commit, timeout=600):
     """Exactly one commit of a repository, for the scoring job to read files from: no branch head is checked out on the
     way, and a symlink in it is checked out as a plain file holding its target's name, so nothing read through it can
-    reach outside the checkout. Nothing in it runs."""
+    reach outside the checkout. Nothing in it runs. timeout bounds the three git commands together."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit or ""):
         return False, "not a full 40-hex commit sha"
     env = {"GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1"}
     steps = [["git", "init", "-q", dest],
              ["git", "-C", dest, "-c", "core.symlinks=false", "fetch", "-q", "--depth", "1", "--no-tags", repo, commit],
              ["git", "-C", dest, "-c", "core.symlinks=false", "-c", "core.hooksPath=/dev/null", "checkout", "-q", "--detach", commit]]
+    end = time.monotonic() + timeout
     for argv in steps:
-        code, out, err, _ = sh(argv, env=env, timeout=600)
+        left = end - time.monotonic()
+        if left < 1:
+            return False, "the fetch ran out of the %d seconds it had" % timeout
+        code, out, err, _ = sh(argv, env=env, timeout=round(left, 1))
         if code != 0:
             return False, plain(err or out, 200)
     if head(dest) != commit:
@@ -1196,7 +1245,12 @@ def _replay_clone(impl, ext_dir, info):
         info["commit"] = commit
         return None
     impl_dir = os.path.join(ext_dir, impl["id"])
-    ok, err = fetch_commit(impl["repo"], impl_dir, commit)
+    left = REPLAY_DEADLINE - time.monotonic() if REPLAY_DEADLINE is not None else 600
+    if left < 30:
+        REPLAY_REASON.add(impl["id"])
+        info["clone_error"] = "the scoring job had used its %d minutes for fetching files before this row's turn" % (REPLAY_FETCH_BUDGET // 60)
+        return None
+    ok, err = fetch_commit(impl["repo"], impl_dir, commit, timeout=min(600, left))
     if not ok:
         info["clone_error"] = "the commit its own job ran could not be fetched here: " + plain(err, 200)
         return None
@@ -1703,7 +1757,7 @@ def main():
                     help="the commit of every row with a repository, resolved once by the run's plan (plan_board.py): "
                          "a row is cloned at that commit, and replay refuses a tape that ran another")
     a = ap.parse_args()
-    global KEEP_REPORTS, TAPE_MODE, RECORDING, TAPES, GEN_PATH, HEADS, REFUSED
+    global KEEP_REPORTS, TAPE_MODE, RECORDING, TAPES, GEN_PATH, HEADS, REFUSED, REPLAY_DEADLINE
     KEEP_REPORTS = os.path.abspath(a.keep_reports) if a.keep_reports else None
     GEN_PATH = os.path.abspath(a.gen) if a.gen else None
     if a.heads:
@@ -1734,6 +1788,7 @@ def main():
         RECORDING = {"schema": TAPE_SCHEMA, "implementation": a.only, "repository_commit": head(ROOT), "head": {}, "steps": {}}
     if a.replay:
         TAPE_MODE = "replay"
+        REPLAY_DEADLINE = time.monotonic() + REPLAY_FETCH_BUDGET
         TAPES, REFUSED = load_tapes(a.replay, head(ROOT))
         print("replay: %d tapes read%s" % (len(TAPES), "".join("; %s left out (%s)" % (k, v) for k, v in sorted(REFUSED.items()))))
     if a.only:
@@ -1795,7 +1850,7 @@ def main():
                          "not_run": sum(1 for r in rows if r.get("status") != "ran")}}
     if ledger is not None:
         board["ledger_vlc"] = ledger
-    board = clean(tidy(board))
+    board = fit(clean(tidy(board)))
     board["board_sha256"] = hashlib.sha256(canonical({k: v for k, v in board.items() if k != "board_sha256"}).encode()).hexdigest()
     os.makedirs(a.out, exist_ok=True)
     hist = update_history(prev, board)
