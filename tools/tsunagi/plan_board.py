@@ -15,6 +15,13 @@ base64-encoded, with the sha256 of its bytes.
 --unpack DIR, in a later job, writes them back as files (ids.json, heads.json, gen.json) from the environment
 (PLAN_IDS, PLAN_HEADS, PLAN_GEN, PLAN_GEN_SHA256), and the ledger's row too when LEDGER_ROW is set, after checking
 each sha256 it was given. --pack NAME FILE prints FILE as an output line pair NAME=..., NAME_sha256=....
+
+The score job hands the keep job the board the same way, as job outputs, because code an implementation runs may be
+able to delete artifacts of the run, never change a job output. One environment variable holds at most 128 KiB on Linux
+(MAX_ARG_STRLEN), and the board is larger than that, so --pack NAME FILE --parts K cuts it into the outputs NAME_1 to
+NAME_K of at most PART_CHARS characters each, and --unpack-parts NAME FILE --parts K joins them back from the
+environment (NAME_1 ... NAME_K, NAME_SHA256) after checking the sha256. A board that needs more than K parts is not put
+in the outputs at all (every part empty), and the keep job reads it from the score job's artifact instead.
 """
 import argparse, base64, gzip, hashlib, importlib.util, json, os, re, subprocess, sys, tempfile
 
@@ -23,6 +30,8 @@ SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,120}")
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 REPO = re.compile(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?")
+PART_CHARS = 100000   # one output part, read back as one environment variable (Linux holds at most 131072 bytes in one)
+MAX_PARTS = 16
 
 
 def _run_board():
@@ -48,6 +57,26 @@ def unpack(text, sha, limit=32 << 20):
     if len(raw) > limit or hashlib.sha256(raw).hexdigest() != sha:
         return None
     return raw
+
+
+def pack_parts(raw, parts, size=PART_CHARS):
+    """Bytes as `parts` output values of at most `size` characters each (pack(), cut in order, the unused ones empty), and
+    the sha256 of the bytes; every value empty and no sha256 when they need more than `parts` of them."""
+    text, sha = pack(raw)
+    if len(text) > parts * size:
+        return [""] * parts, ""
+    cut = [text[i:i + size] for i in range(0, len(text), size)]
+    return cut + [""] * (parts - len(cut)), sha
+
+
+def unpack_parts(values, sha, limit=64 << 20):
+    """The bytes back from pack_parts(): the values up to the first empty one, joined in order. None when there are none,
+    when a value after an empty one is set (a part went missing), or when they do not decode to bytes with that sha256."""
+    values = list(values)
+    n = next((i for i, v in enumerate(values) if not v), len(values))
+    if n == 0 or any(values[n:]):
+        return None
+    return unpack("".join(values[:n]), sha, limit)
 
 
 def ls_remote(repo, timeout=120):
@@ -117,7 +146,13 @@ def main(argv=None):
     ap.add_argument("--github-output", metavar="FILE", help="append ids, heads, gen and gen_sha256 to FILE (GITHUB_OUTPUT)")
     ap.add_argument("--unpack", metavar="DIR", help="write ids.json, heads.json, gen.json (and ledger-row.json) from the environment")
     ap.add_argument("--pack", nargs=2, metavar=("NAME", "FILE"), help="print FILE as the output lines NAME=... and NAME_sha256=...")
+    ap.add_argument("--parts", type=int, metavar="K",
+                    help="with --pack: print NAME_1 ... NAME_K and NAME_sha256 instead; with --unpack-parts: read that many")
+    ap.add_argument("--unpack-parts", nargs=2, metavar=("NAME", "FILE"),
+                    help="write FILE from the environment's NAME_1 ... NAME_K and NAME_SHA256 (exit 3 when they are empty)")
     a = ap.parse_args(argv)
+    if a.parts is not None and not 1 <= a.parts <= MAX_PARTS:
+        ap.error("--parts: 1 to %d" % MAX_PARTS)
     if a.pack:
         name, path = a.pack
         if not re.fullmatch(r"[a-z_]{1,40}", name):
@@ -125,10 +160,36 @@ def main(argv=None):
         try:
             raw = open(path, "rb").read()
         except OSError:
-            print("%s=\n%s_sha256=" % (name, name))
+            raw = None
+        if a.parts is None:
+            if raw is None:
+                print("%s=\n%s_sha256=" % (name, name))
+                return 0
+            text, sha = pack(raw)
+            print("%s=%s\n%s_sha256=%s" % (name, text, name, sha))
             return 0
-        text, sha = pack(raw)
-        print("%s=%s\n%s_sha256=%s" % (name, text, name, sha))
+        values, sha = pack_parts(raw, a.parts) if raw is not None else ([""] * a.parts, "")
+        if raw is not None and not sha:
+            sys.stderr.write("%s: %d bytes need more than %d parts of %d characters, so they are not in the outputs\n"
+                             % (name, len(raw), a.parts, PART_CHARS))
+        print("\n".join("%s_%d=%s" % (name, i + 1, v) for i, v in enumerate(values)) + "\n%s_sha256=%s" % (name, sha))
+        return 0
+    if a.unpack_parts:
+        name, path = a.unpack_parts
+        if not re.fullmatch(r"[a-z_]{1,40}", name) or a.parts is None:
+            ap.error("--unpack-parts: NAME is [a-z_], and --parts is given")
+        env = name.upper()
+        values = [os.environ.get("%s_%d" % (env, i + 1), "") for i in range(a.parts)]
+        if not any(values):
+            print("%s: not in the outputs" % name)
+            return 3
+        raw = unpack_parts(values, os.environ.get(env + "_SHA256", ""))
+        if raw is None:
+            print("%s: the outputs do not rebuild bytes with the sha256 they came with" % name)
+            return 1
+        with open(path, "wb") as f:
+            f.write(raw)
+        print("%s: %d bytes from %d parts, sha256 %s" % (name, len(raw), sum(1 for v in values if v), os.environ[env + "_SHA256"][:16]))
         return 0
     if a.unpack:
         os.makedirs(a.unpack, exist_ok=True)

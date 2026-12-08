@@ -103,6 +103,57 @@ with tempfile.TemporaryDirectory(prefix="tsunagi-plan-") as td:
                        capture_output=True, text=True)
     t("pack: a file that is not there packs as empty outputs", p.stdout == "row=\nrow_sha256=\n")
 
+    # The board, from the score job to the keep job, in parts: one environment variable holds at most 128 KiB on Linux.
+    big = os.urandom(150000)   # does not compress: about 200000 characters of base64, three parts of 100000 at most
+    values, bsha = pb.pack_parts(big, 4)
+    t("parts: bytes are cut into parts of at most PART_CHARS characters, in order, the unused ones empty",
+      len(values) == 4 and all(len(v) <= pb.PART_CHARS for v in values) and values[-1] == "" and all(values[:2])
+      and "".join(values) == pb.pack(big)[0] and bsha == pb.pack(big)[1])
+    t("parts: one environment variable can hold every part (128 KiB, with its name)",
+      all(len("BOARD_JSON_16=" + v) < 131072 for v in values))
+    t("parts: they join back to the same bytes", pb.unpack_parts(values, bsha) == big)
+    t("parts: bytes that need more parts than there are go in none of them, with no sha256",
+      pb.pack_parts(big, 1) == ([""], ""))
+    gap = list(values)
+    gap[0] = ""
+    t("parts: a part that went missing before one that is set is refused, never joined around",
+      pb.unpack_parts(gap, bsha) is None)
+    swapped = [values[1], values[0]] + values[2:]
+    t("parts: parts out of order are refused (the sha256 of the bytes)", pb.unpack_parts(swapped, bsha) is None)
+    t("parts: no parts at all, or a sha256 that is not the bytes', are refused",
+      pb.unpack_parts(["", "", "", ""], bsha) is None and pb.unpack_parts(values, "0" * 64) is None)
+    bigfile = os.path.join(td, "board.json")
+    with open(bigfile, "wb") as f:
+        f.write(big)
+    p = subprocess.run([sys.executable, os.path.join(HERE, "plan_board.py"), "--pack", "board_json", bigfile, "--parts", "4"],
+                       capture_output=True, text=True)
+    outs = dict(line.split("=", 1) for line in p.stdout.splitlines())
+    t("pack --parts: prints NAME_1 ... NAME_K and NAME_sha256, one line each",
+      p.returncode == 0 and sorted(outs) == ["board_json_1", "board_json_2", "board_json_3", "board_json_4", "board_json_sha256"]
+      and [outs["board_json_%d" % i] for i in range(1, 5)] == values and outs["board_json_sha256"] == bsha)
+    p = subprocess.run([sys.executable, os.path.join(HERE, "plan_board.py"), "--pack", "board_json", bigfile, "--parts", "1"],
+                       capture_output=True, text=True)
+    t("pack --parts: bytes too large for the parts print every part empty, and say so on stderr",
+      p.returncode == 0 and p.stdout == "board_json_1=\nboard_json_sha256=\n" and "not in the outputs" in p.stderr)
+    kenv = dict(os.environ, **{"BOARD_JSON_%d" % (i + 1): v for i, v in enumerate(values)}, BOARD_JSON_SHA256=bsha)
+    back = os.path.join(td, "back.json")
+    p = subprocess.run([sys.executable, os.path.join(HERE, "plan_board.py"), "--unpack-parts", "board_json", back, "--parts", "4"],
+                       env=kenv, capture_output=True, text=True)
+    t("unpack-parts: the keep job rebuilds the board's bytes from the parts in its environment",
+      p.returncode == 0 and open(back, "rb").read() == big)
+    back2 = os.path.join(td, "back2.json")
+    p = subprocess.run([sys.executable, os.path.join(HERE, "plan_board.py"), "--unpack-parts", "board_json", back2, "--parts", "4"],
+                       env=dict(kenv, BOARD_JSON_SHA256="0" * 64), capture_output=True, text=True)
+    t("unpack-parts: parts that do not match their sha256 end with 1 and write nothing",
+      p.returncode == 1 and not os.path.exists(back2))
+    p = subprocess.run([sys.executable, os.path.join(HERE, "plan_board.py"), "--unpack-parts", "board_json", back2, "--parts", "4"],
+                       env=dict(os.environ, BOARD_JSON_SHA256=""), capture_output=True, text=True)
+    t("unpack-parts: no parts (the board was too large for them) end with 3, so the keep job reads the artifact",
+      p.returncode == 3 and not os.path.exists(back2))
+    p = subprocess.run([sys.executable, os.path.join(HERE, "plan_board.py"), "--unpack-parts", "board_json", back2],
+                       env=kenv, capture_output=True, text=True)
+    t("unpack-parts: without --parts it is refused", p.returncode == 2 and not os.path.exists(back2))
+
 print()
 if FAILS:
     print("FAILED: %d" % len(FAILS))
