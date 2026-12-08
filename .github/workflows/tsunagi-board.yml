@@ -128,7 +128,7 @@ jobs:
     needs: plan
     name: impl (${{ matrix.id }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 60   # each command has its own 15 minutes (run_board.py TIMEOUT); a job held past this is not run
     # One implementation failing its own job (a crash, a hang, code that ends the runner) is that implementation's
     # finding on the board (not run: no record), never a red workflow.
     continue-on-error: true

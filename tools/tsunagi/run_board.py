@@ -620,16 +620,69 @@ def canonical(obj):
 
 
 PLAIN_UNSAFE = frozenset("|[]<>`\\")
+# Characters a page does not show, or that reorder what it shows (soft hyphen, zero width, bidi controls and isolates,
+# line and paragraph separators, BOM), C1 controls, and halves of surrogate pairs: all become ?.
+INVISIBLE = frozenset([0xAD, 0x61C, 0x180E, 0xFEFF] + list(range(0x80, 0xA0)) + list(range(0x200B, 0x2010))
+                      + list(range(0x2028, 0x202F)) + list(range(0x2060, 0x206A)) + list(range(0xD800, 0xE000)))
+# What GitHub's Markdown turns into a link with no brackets at all (GFM autolinks): a scheme with ://, a word that
+# starts www., and an e-mail address.
+LINKY = re.compile(r"://|(?<![A-Za-z0-9_.-])www\.|(?<=[A-Za-z0-9._%+-])@(?=[A-Za-z0-9_-])", re.I)
 
 
-def plain(text, cap=300):
+def unlink(s):
+    """Text with no autolink left in it: :// becomes :??, www. becomes www?, the @ of an address becomes ?."""
+    return LINKY.sub(lambda m: ":??" if m.group(0) == "://" else (m.group(0)[:3] + "?" if m.group(0)[:3].lower() == "www" else "?"), s)
+
+
+def plain(text, cap=300, links=False):
     """Text that outside code wrote (an error, a tail of its output), as the board keeps it: one line, the last cap
-    characters, and none of | [ ] < > ` \\ or control characters (each becomes ?). BOARD.md and IMPLEMENTATIONS.md show
-    it as words; it can never become a link, a tag, a code fence or a broken table. keep_board.py refuses a board whose
-    outside text is not in this form."""
-    s = "".join(" " if c in "\r\n\t" else ("?" if (c in PLAIN_UNSAFE or ord(c) < 32 or ord(c) == 127) else c)
+    characters, none of | [ ] < > ` \\, no control or invisible character (each becomes ?), and no autolink (unlink).
+    BOARD.md and IMPLEMENTATIONS.md show it as words; it can never become a link, a tag, a code fence, a broken table
+    or text that reads in another order. keep_board.py refuses a board whose outside text is not in this form.
+    links=True keeps :// and www. (keep_board.py renders the registry's own links with it, nothing outside)."""
+    s = "".join(" " if c in "\r\n\t" else ("?" if (c in PLAIN_UNSAFE or ord(c) < 32 or ord(c) == 127 or ord(c) in INVISIBLE) else c)
                 for c in str(text)).strip()
+    if not links:
+        s = unlink(s)
     return s if len(s) <= cap else s[-cap:]
+
+
+def plain_head(text, cap=600):
+    """plain(), keeping the first cap characters (a problem's start says what it is)."""
+    s = plain(str(text)[:cap * 2], cap * 2 + 8)
+    return s[:cap]
+
+
+def tidy(board):
+    """Every text field on the board that outside code could have written, through plain() once more: a reason, a
+    stderr tail, a problem, a clone error, a differential's answers. Idempotent for text that already went through it,
+    so the board is the form keep_board.py checks by construction, whatever path a text took to get here."""
+    for h in (board.get("implementations") or {}).values():
+        if isinstance(h.get("clone_error"), str):
+            h["clone_error"] = plain_head(h["clone_error"])
+    for r in board.get("runs") or []:
+        for k in ("reason", "problem"):
+            if isinstance(r.get(k), str):
+                r[k] = plain_head(r[k])
+        if isinstance(r.get("stderr_tail"), str):
+            r["stderr_tail"] = plain(r["stderr_tail"], 600)
+        if isinstance(r.get("problems"), list):
+            r["problems"] = [plain_head(x, 300) for x in r["problems"]]
+        if isinstance(r.get("tampered_with"), list):
+            r["tampered_with"] = [plain_head(x, 300) for x in r["tampered_with"]]
+    for p in board.get("pairs") or []:
+        if isinstance(p.get("differ"), list):
+            p["differ"] = [plain_head(x, 200) for x in p["differ"]]
+    d = board.get("differential")
+    if isinstance(d, dict):
+        if isinstance(d.get("reason"), str):
+            d["reason"] = plain_head(d["reason"])
+        if isinstance(d.get("skipped"), dict):
+            d["skipped"] = {k: plain_head(v) for k, v in d["skipped"].items()}
+        for x in d.get("disagreements") or []:
+            if isinstance(x.get("by"), dict):
+                x["by"] = {k: plain_head(v, 200) for k, v in x["by"].items()}
+    return board
 
 
 # ---- record and replay: the board is scored where no outside code runs ---------------------------------------------
@@ -974,7 +1027,7 @@ def run_batch(cases_batch, cmd, cwd, env, impl_dir, vectors, iid=None, key=None)
         code, data, secs, tail = run_batch_raw(cases_batch, cmd, cwd, env, impl_dir, vectors)
     else:
         code, data, secs, tail = outside(iid, key, lambda: run_batch_raw(cases_batch, cmd, cwd, env, impl_dir, vectors))
-    return code, read_back(data), secs, tail
+    return code, read_back(data), secs, plain(tail)
 
 
 def refereed(corpus, code, result, total, cases=None):
@@ -1258,9 +1311,11 @@ def run_board(spec, ext_dir, local=None, providers=None):
 
 
 def _cell(v):
+    """One implementation's answer to one fresh bundle, as plain words (refusals and findings are its own strings)."""
     sig = REFEREE.signature(v)
     if sig is not None:
-        return REFEREE.short(sig)
+        return plain_head("%s; refusals %s; findings %s" % (sig["verdict"], ",".join(sig["refusals"]) or "none",
+                                                            ",".join(sig["findings"]) or "none"), 200)
     if isinstance(v, dict) and "error" in v:
         return "error: " + plain(str(v.get("error"))[:120], 120)
     return "missing" if v is None else "not a verdict signature"
@@ -1593,7 +1648,7 @@ def main():
                          "not_run": sum(1 for r in rows if r.get("status") != "ran")}}
     if ledger is not None:
         board["ledger_vlc"] = ledger
-    board = clean(board)
+    board = tidy(clean(board))
     board["board_sha256"] = hashlib.sha256(canonical({k: v for k, v in board.items() if k != "board_sha256"}).encode()).hexdigest()
     os.makedirs(a.out, exist_ok=True)
     hist = update_history(prev, board)
