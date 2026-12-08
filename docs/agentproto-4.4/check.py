@@ -468,8 +468,8 @@ def header_time(raw):
 
 
 def chain_view_digest(raw):
-    """How an admission names the chain tip it saw (chain_view.header_sha256)."""
-    return CHAIN_VIEW_DIGEST(raw)
+    """How an admission names the chain tip it saw: chain_view.header_sha256 is the sha256 of the 80 byte header."""
+    return hashlib.sha256(raw).hexdigest()
 
 
 def read_live(adm, adm_anchored, exe, exe_anchored, contract, door_key_b64, view):
@@ -690,6 +690,29 @@ def selftest():
     hard = h1[:72] + struct.pack("<I", 0x1d00ffff) + h1[76:]
     t("live: proof of work that fails its own target", "proof of work" in read_headers({"headers": [{"height": 1, "hex": hard.hex()}]}, "207fffff")[1])
     t("live: the target of 1d00ffff", bits_to_target(0x1d00ffff) == 0xffff << 208)
+
+    # the live pair itself, when this directory sits in a clone of the repository
+    cfg_path = os.path.join(HERE, "live", "LIVE.json")
+    cfg = read_json(cfg_path) if os.path.exists(cfg_path) else None
+    run = os.path.join(HERE, cfg["run"]) if cfg else None
+    if cfg and os.path.isdir(run) and os.path.exists(os.path.join(HERE, cfg["headers"])):
+        args = [read_json(os.path.join(run, cfg[k])) for k in ("admission", "admission_anchored", "execution", "execution_anchored")]
+        contract, view = read_json(os.path.join(HERE, cfg["contract"])), read_json(os.path.join(HERE, cfg["headers"]))
+        door = cfg["door_key"]["public_key_ed25519_b64"]
+        t("live pair: pass", read_live(*args, contract, door, view)[1] == "pass")
+        other = [p.get("public_key_ed25519_b64") for p in contract.get("parties") or [] if p.get("role") == "contractor"][0]
+        t("live pair: another key for the door", read_live(*args, contract, other, view)[1] == "fail")
+        v = copy.deepcopy(view)
+        v["headers"] = v["headers"][1:]
+        t("live pair: a view without the block the admission names", read_live(*args, contract, door, v)[1] == "fail")
+        v = copy.deepcopy(view)
+        v["headers"][-1]["hex"] = v["headers"][-1]["hex"][:72] + "00" * 32 + v["headers"][-1]["hex"][136:]
+        t("live pair: a header with another merkle root", read_live(*args, contract, door, v)[1] == "fail")
+        v = copy.deepcopy(view)
+        v["headers"] = v["headers"][:-1]
+        t("live pair: a view that stops before the anchor block", read_live(*args, contract, door, v)[1] == "fail")
+    else:
+        print("selftest: the live pair is not in this copy; its tests are skipped")
 
     print("selftest: %d of %d pass%s" % (n - len(bad), n, "" if not bad else "; failed: " + "; ".join(bad)))
     return 0 if not bad else 1

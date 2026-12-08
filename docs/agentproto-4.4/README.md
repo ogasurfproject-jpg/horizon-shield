@@ -91,7 +91,7 @@ It does not show:
 The live pair in the last section is read the same way, and there the second and fourth limits fall: its signers are
 named by keys their own domains serve, and its times are bounded by Bitcoin.
 
-## What the use cases document could carry
+## A wording, and where it belongs
 
 Requirement numbers here are those of the working group's
 [editor's copy](https://github.com/ietf-wg-agentproto/agentic-ai-usecases-requirements) at commit 4648bde
@@ -133,13 +133,24 @@ It reads seven things:
   https://shield.the-horizons-innovation.com/keys/seki-door.json;
 - the contractor's signature on the execution, under the key the contract names;
 - the binding: the executed values give the digest the door admitted;
-- a header view of blocks FROM_H to TO_H (`live/header_view.json`). Each header names the hash of the one before it
+- a header view of blocks 979198 to 979227 (`live/header_view.json`). Each header names the hash of the one before it
   and carries proof of work within the difficulty floor the contract sets;
 - the block the admission names as the chain tip it saw (`chain_view`). Its header is in the view;
 - each record's anchor: a proof of sha256, hexlify, append and prepend steps, from the sha256 of the record's
   canonical bytes to the merkle root in the header of the block that holds it.
 
-LIVE_OUTPUT
+    the contract both records name                   d9599ee00f4aacbd...
+    the door's signature on the admission            verifies
+    the contractor's signature on the execution      verifies (key in the contract)
+    the executed values give the admitted digest     yes
+    the header view                                  979198 to 979227: 30 headers, each naming the one before, each with proof of work within the contract's floor 17080000
+    the admission names block 979198                 its header, mined 2026-12-07T21:13:22Z
+    the admission is anchored                        in block 979227, mined 2026-12-08T02:37:27Z
+    the execution is anchored                        in block 979227, mined 2026-12-08T02:37:27Z
+    reading: pass
+    The decision was made after block 979198 was mined (2026-12-07T21:13:22Z), because it names that block's header,
+    and it was in Bitcoin by block 979227 (2026-12-08T02:37:27Z). The execution record names the decision, so it was
+    made after it, and it was in Bitcoin by block 979227 (2026-12-08T02:37:27Z).
 
 The decision names a block header, so it was made after that block was mined. The execution record names the
 decision, so it was made after the decision. Both records reached the merkle root of a later block, so both existed
