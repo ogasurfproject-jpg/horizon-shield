@@ -91,8 +91,18 @@ runs them, and they do not change any cell.
 
 Writes board.json (the whole result, canonical JSON, with its own sha256) and BOARD.md (the table people read).
 The cloning and running part needs no token and no secret; the workflow runs it with a read-only token.
+
+Nightly, no implementation runs where the board is scored (since 2026-12-08). Each implementation runs in a job of its
+own with --record: every call to its code (a setup step, a command, a batch, the differential's batch) goes through
+outside(), which runs it and writes what came back to a tape, at the commit the run's plan resolved (--heads), on the
+fresh bundles the plan made once (--gen). The scoring job runs with --replay: the same calls are answered from the tapes
+that tape_gate.py found to be each implementation's own job's record, and nothing outside runs there, so code an
+implementation runs can change its own answers, never the referee, the corpora, the board's files or another
+implementation's answers. A tape that is missing, made at another commit, or that ran another commit than the plan's
+makes its rows not run, with the reason. Without --record or --replay, every call runs in place, as before (local runs,
+ci_run.py, the pull request preview).
 """
-import argparse, hashlib, importlib.util, json, os, re, shutil, signal, subprocess, sys, tempfile, time
+import argparse, base64, copy, gzip, hashlib, importlib.util, json, os, re, shutil, signal, stat, subprocess, sys, tempfile, time, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -227,10 +237,7 @@ def score_crosswalk(expected, report, mode, records_dir, total, ours):
         got = by.get(case)
         theirs = None
         if records_dir:
-            try:
-                theirs = open(os.path.join(records_dir, case, rec["file"]), "rb").read()
-            except OSError:
-                theirs = None
+            theirs = read_small(os.path.join(records_dir, case, rec["file"]))
         r = "identical" if theirs is not None and theirs == ours[case] else ("missing" if theirs is None else "different bytes")
         f = {"records": {"ok": r == "identical", "result": r, "want": "identical"}}
         if got is not None:
@@ -443,10 +450,7 @@ def score_a2a_card(cases, key, report, readings, upstream, total):
     if extra:
         problems.append("cases not in this repository's copy: " + ", ".join(extra[:10]))
     if upstream:
-        try:
-            theirs = open(os.path.join(upstream, A2A_CARD_KEY), "rb").read()
-        except OSError:
-            theirs = None
+        theirs = read_small(os.path.join(upstream, A2A_CARD_KEY))
         if theirs != key:
             problems.append("the test key in the copy the run read is " + ("missing" if theirs is None else "not byte for byte this repository's"))
     single = len(readings) == 1
@@ -454,10 +458,7 @@ def score_a2a_card(cases, key, report, readings, upstream, total):
         c, got = cases[cid], by.get(cid)
         f = {}
         if upstream:
-            try:
-                theirs = open(os.path.join(upstream, c["file"]), "rb").read()
-            except OSError:
-                theirs = None
+            theirs = read_small(os.path.join(upstream, c["file"]))
             st = "identical" if theirs == c["raw"] else ("missing" if theirs is None else "different bytes")
             f["bytes"] = {"ok": st == "identical", "result": st, "want": "identical"}
         admitted = False
@@ -522,6 +523,29 @@ def restore_if_changed(snap):
                 fh.write(data)
             changed.append(os.path.relpath(path, ROOT))
     return changed
+
+
+READ_CAP = 4 << 20
+
+
+def read_small(path, cap=READ_CAP):
+    """A file in an implementation's repository, read as the board reads it: a regular file (never a symlink, a device or
+    a fifo), at most cap bytes. None when it is not there; a marker that equals no expected bytes when it is larger."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return None
+    if not stat.S_ISREG(st.st_mode):
+        return b"<not a regular file>"
+    if st.st_size > cap:
+        return b"<larger than the board reads>"
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        data = f.read(cap + 1)
+    return data if len(data) <= cap else b"<larger than the board reads>"
 
 
 def _referee():
@@ -610,16 +634,307 @@ def canonical(obj):
 
 
 PLAIN_UNSAFE = frozenset("|[]<>`\\")
+# Characters a page does not show, or that reorder what it shows (soft hyphen, zero width, bidi controls and isolates,
+# line and paragraph separators, BOM), C1 controls, and halves of surrogate pairs: all become ?.
+INVISIBLE = frozenset([0xAD, 0x61C, 0x180E, 0xFEFF] + list(range(0x80, 0xA0)) + list(range(0x200B, 0x2010))
+                      + list(range(0x2028, 0x202F)) + list(range(0x2060, 0x206A)) + list(range(0xD800, 0xE000)))
+# What GitHub's Markdown turns into a link with no brackets at all (GFM autolinks): a scheme with ://, a word that
+# starts www., and an e-mail address.
+LINKY = re.compile(r"://|(?<![A-Za-z0-9_.-])www\.|(?<=[A-Za-z0-9._%+-])@(?=[A-Za-z0-9_-])", re.I)
 
 
-def plain(text, cap=300):
+def unlink(s):
+    """Text with no autolink left in it: :// becomes :??, www. becomes www?, the @ of an address becomes ?."""
+    return LINKY.sub(lambda m: ":??" if m.group(0) == "://" else (m.group(0)[:3] + "?" if m.group(0)[:3].lower() == "www" else "?"), s)
+
+
+def plain(text, cap=300, links=False):
     """Text that outside code wrote (an error, a tail of its output), as the board keeps it: one line, the last cap
-    characters, and none of | [ ] < > ` \\ or control characters (each becomes ?). BOARD.md and IMPLEMENTATIONS.md show
-    it as words; it can never become a link, a tag, a code fence or a broken table. keep_board.py refuses a board whose
-    outside text is not in this form."""
-    s = "".join(" " if c in "\r\n\t" else ("?" if (c in PLAIN_UNSAFE or ord(c) < 32 or ord(c) == 127) else c)
+    characters, none of | [ ] < > ` \\, no control or invisible character (each becomes ?), and no autolink (unlink).
+    BOARD.md and IMPLEMENTATIONS.md show it as words; it can never become a link, a tag, a code fence, a broken table
+    or text that reads in another order. keep_board.py refuses a board whose outside text is not in this form.
+    links=True keeps :// and www. (keep_board.py renders the registry's own links with it, nothing outside)."""
+    s = "".join(" " if c in "\r\n\t" else ("?" if (c in PLAIN_UNSAFE or ord(c) < 32 or ord(c) == 127 or ord(c) in INVISIBLE) else c)
                 for c in str(text)).strip()
+    if not links:
+        s = unlink(s)
     return s if len(s) <= cap else s[-cap:]
+
+
+def plain_head(text, cap=600):
+    """plain(), keeping the first cap characters (a problem's start says what it is)."""
+    s = plain(str(text)[:cap * 2], cap * 2 + 8)
+    return s[:cap]
+
+
+def bounded(v, depth=0):
+    """A value an implementation wrote, as the board keeps it: at most 8 levels, 5000 entries at the top (no corpus is
+    near that) and 500 below, 2000 characters per string, integers within 64 bits. What is cut says so. No answer can
+    make the board deep, huge or unwritable; every honest board so far is kept unchanged."""
+    if isinstance(v, str):
+        return v if len(v) <= 2000 else v[:2000] + "...(%d characters)" % len(v)
+    if isinstance(v, bool) or v is None:
+        return v
+    if isinstance(v, int):
+        return v if -(1 << 63) <= v < (1 << 63) else "<an integer past 64 bits>"
+    if isinstance(v, float):
+        return v
+    if depth >= 8:
+        return "<nested deeper than the board keeps>"
+    cap = 5000 if depth == 0 else 500
+    if isinstance(v, dict):
+        items = list(v.items())
+        out = {str(k)[:200]: bounded(x, depth + 1) for k, x in items[:cap]}
+        if len(items) > cap:
+            out["..."] = "%d more entries" % (len(items) - cap)
+        return out
+    if isinstance(v, (list, tuple)):
+        out = [bounded(x, depth + 1) for x in list(v)[:cap]]
+        if len(v) > cap:
+            out.append("%d more entries" % (len(v) - cap))
+        return out
+    return "<%s>" % type(v).__name__
+
+
+PER_RUN_KEEP = 256 << 10
+
+
+def ledger_text(s):
+    """Text in the ledger's row that its checker wrote: one line, no invisible character, no autolink, at most 4000."""
+    s = "".join(" " if c in "\r\n\t" else ("?" if (ord(c) < 32 or ord(c) == 127 or ord(c) in INVISIBLE) else c) for c in s)
+    return unlink(s)[:4000]
+
+
+def _tidy_ledger(o, path=""):
+    if isinstance(o, dict):
+        for k in list(o):
+            if path == "" and k in ("checker", "adapter"):
+                continue
+            if path == ".export" and k == "url":
+                continue
+            v = o[k]
+            if isinstance(v, str):
+                o[k] = ledger_text(v)
+            else:
+                _tidy_ledger(v, path + "." + k)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str):
+                o[i] = ledger_text(v)
+            else:
+                _tidy_ledger(v, path + "[]")
+
+
+def tidy(board):
+    """Every text field on the board that outside code could have written, through plain() once more: a reason, a
+    stderr tail, a problem, a clone error, a differential's answers. Idempotent for text that already went through it,
+    so the board is the form keep_board.py checks by construction, whatever path a text took to get here. The values an
+    implementation wrote that the board keeps as data (per_vector, extra, missing) are bounded, and the ledger's text is
+    one line with no link."""
+    for r in board.get("runs") or []:
+        for k in list(r):   # any field a scorer may fill from an answer: bounded first, then the known ones below
+            if k not in ("per_vector", "findings", "extra", "missing", "extra_cases", "readings_seen"):
+                r[k] = bounded(r[k])
+        for k in ("per_vector", "findings"):
+            if k in r:
+                r[k] = bounded(r[k])
+                size = len(json.dumps(r[k], ensure_ascii=False))
+                if size > PER_RUN_KEEP:   # the largest honest per_vector so far is 97 KB
+                    r[k] = {"...": "the answers were larger than the board keeps (%d bytes)" % size}
+        for k in ("extra", "missing", "extra_cases", "readings_seen"):
+            if isinstance(r.get(k), list):
+                r[k] = [plain_head(x, 200) if isinstance(x, str) else bounded(x, 7) for x in r[k][:100]] + (
+                    ["%d more" % (len(r[k]) - 100)] if len(r[k]) > 100 else [])
+            elif k in r:
+                r[k] = bounded(r[k], 7)
+    if isinstance(board.get("ledger_vlc"), dict):
+        _tidy_ledger(board["ledger_vlc"])
+    for h in (board.get("implementations") or {}).values():
+        if isinstance(h.get("clone_error"), str):
+            h["clone_error"] = plain_head(h["clone_error"])
+    for r in board.get("runs") or []:
+        for k in ("reason", "problem"):
+            if isinstance(r.get(k), str):
+                r[k] = plain_head(r[k])
+        if isinstance(r.get("stderr_tail"), str):
+            r["stderr_tail"] = plain(r["stderr_tail"], 600)
+        if isinstance(r.get("problems"), list):
+            r["problems"] = [plain_head(x, 300) for x in r["problems"]]
+        if isinstance(r.get("tampered_with"), list):
+            r["tampered_with"] = [plain_head(x, 300) for x in r["tampered_with"]]
+    for p in board.get("pairs") or []:
+        if isinstance(p.get("differ"), list):
+            p["differ"] = [plain_head(x, 200) for x in p["differ"]]
+    d = board.get("differential")
+    if isinstance(d, dict):
+        if isinstance(d.get("reason"), str):
+            d["reason"] = plain_head(d["reason"])
+        if isinstance(d.get("skipped"), dict):
+            d["skipped"] = {k: plain_head(v) for k, v in d["skipped"].items()}
+        for x in d.get("disagreements") or []:
+            if isinstance(x.get("by"), dict):
+                x["by"] = {k: plain_head(v, 200) for k, v in x["by"].items()}
+    return board
+
+
+# ---- record and replay: the board is scored where no outside code runs ---------------------------------------------
+# Nightly, each implementation runs in a job of its own with --record: every call to its code goes through outside(),
+# which runs it and writes down what came back (exit code, output, the output file's bytes). The scoring job runs with
+# --replay: the same calls are answered from those tapes and nothing outside runs there, so the referee, the corpora,
+# the other implementations' answers and the board's own files are out of every implementation's reach. Without
+# either flag, outside() runs the code in place, as one job always did (local runs, ci_run.py).
+TAPE_SCHEMA = "hs-tsunagi-tape-v1"
+TAPE_MODE = None
+RECORDING = None
+TAPES = {}
+GEN_PATH = None
+HEADS = None      # --heads: the commit of every row with a repository, resolved once by the run's plan job
+REFUSED = {}      # why a tape was left out (tape_gate.py's _refused.json, or load_tapes)
+REPLAY_REASON = set()   # rows whose clone_error is replay's own reason (no tape, another commit), not git's
+NO_TAPE = "no record of this run from the implementation's own job"
+TAPE_CHUNK = 1000        # the tape goes into the implementation's own job log, gzip and base64, in lines of this many
+TAPE_GZ_MAX = 8 << 20    # a tape larger than this, compressed, is not printed: the board reads that row as not run
+
+
+def no_tape(iid):
+    """The reason a row reads when replay has no answer from the implementation's own job."""
+    why = REFUSED.get(iid)
+    return NO_TAPE + (": " + plain(why, 200) if isinstance(why, str) and why else "")
+
+
+class NoTape(Exception):
+    """Replay asked for a call that no tape from the implementation's own job holds (why: None), or holds in a shape
+    the board does not read (why: the reason)."""
+    def __init__(self, key, why=None):
+        super().__init__(key)
+        self.why = why
+
+
+def _num(x, lo, hi):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and lo <= x <= hi
+
+
+def _text(x):
+    return isinstance(x, str) and not any(0xD800 <= ord(c) <= 0xDFFF for c in x)
+
+
+def step_ok(key, val):
+    """Whether a tape's answer to one call has the shape that call returns: (exit, stdout, stderr, seconds) for a
+    command or a setup step, plus the report file for a crosswalk, (exit, output file, seconds, tail) for a batch."""
+    if not isinstance(val, list):
+        return False
+    kind = key.split("|", 1)[0]
+    code_ok = lambda c: isinstance(c, int) and not isinstance(c, bool) and -(1 << 31) <= c < (1 << 31)  # noqa: E731
+    if kind in ("setup", "cmd"):
+        return len(val) == 4 and code_ok(val[0]) and _text(val[1]) and _text(val[2]) and _num(val[3], 0, 86400)
+    if kind == "crosswalk":
+        return (len(val) == 5 and code_ok(val[0]) and _text(val[1]) and _text(val[2]) and _num(val[3], 0, 86400)
+                and (val[4] is None or _text(val[4])))
+    if kind in ("batch", "diff"):
+        return len(val) == 4 and code_ok(val[0]) and (val[1] is None or _text(val[1])) and _num(val[2], 0, 86400) and _text(val[3])
+    return False
+
+
+def clean(obj):
+    """The board as JSON every reader can read: a string half of a surrogate pair becomes U+FFFD, a number that is
+    not finite becomes null. Nothing an implementation wrote can then stop the board from being written."""
+    if isinstance(obj, str):
+        return "".join("\ufffd" if 0xD800 <= ord(c) <= 0xDFFF else c for c in obj) if any(0xD800 <= ord(c) <= 0xDFFF for c in obj) else obj
+    if isinstance(obj, float):
+        return obj if obj == obj and obj not in (float("inf"), float("-inf")) else None
+    if isinstance(obj, dict):
+        return {clean(k): clean(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [clean(v) for v in obj]
+    return obj
+
+
+def outside(iid, key, fn):
+    """One call to an implementation's code. Record: run it and keep its answer under key. Replay: return the kept
+    answer and run nothing. Otherwise: run it. Answers are lists of JSON values, so a tape is plain JSON."""
+    if TAPE_MODE == "record":
+        val = list(fn())
+        RECORDING["steps"][key] = val
+        return val
+    if TAPE_MODE == "replay":
+        tape = TAPES.get(iid)
+        if not isinstance(tape, dict) or key not in tape.get("steps", {}):
+            raise NoTape(key)
+        val = tape["steps"][key]
+        if not step_ok(key, val):
+            raise NoTape(key, "its record of this call is not in the shape the board reads")
+        return val
+    return list(fn())
+
+
+def after_outside(iid, key, snap):
+    """Put back any guarded file an outside run changed and return the paths it changed. Record: kept in the tape with
+    the call, so the scoring job marks the cell as the implementation's own job saw it. Replay: read from the tape."""
+    changed = restore_if_changed(snap) if snap is not None else []
+    if TAPE_MODE == "record":
+        RECORDING.setdefault("tampered", {})[key] = changed[:20]
+    elif TAPE_MODE == "replay":
+        kept = ((TAPES.get(iid) or {}).get("tampered") or {})
+        kept = kept.get(key) if isinstance(kept, dict) else None
+        if isinstance(kept, list):
+            changed = changed + [plain(x, 200) for x in kept[:20] if isinstance(x, str)]
+    return changed
+
+
+def planned_commit(impl):
+    """The commit this run's plan resolved for a row with a repository: (commit, None), or (None, why not)."""
+    h = (HEADS or {}).get(impl["id"])
+    if isinstance(h, str) and re.fullmatch(r"[0-9a-f]{40}", h):
+        return h, None
+    if isinstance(h, dict) and isinstance(h.get("error"), str):
+        return None, "its default branch head could not be read: " + plain(h["error"], 200)
+    return None, "this run's plan resolved no commit for it"
+
+
+def ledger_not_run(reason):
+    """The ledger row, in ledger_vlc.run's shape, for a night it was not graded."""
+    c = LEDGER_VLC.CHECKER
+    return {"schema": LEDGER_VLC.SCHEMA, "status": "not_run", "ok": False, "reason": reason,
+            "checker": {k: c[k] for k in ("name", "version", "author", "license", "url", "sha256", "module", "module_sha256") if k in c},
+            "adapter": dict(LEDGER_VLC.ADAPTER), "export": None, "checkpoint": None, "stamped_heads": None, "anchor": None,
+            "cut": None, "grade": None, "controls": None, "earlier": None, "seconds": 0.0}
+
+
+def _no_constant(name):
+    raise ValueError("%s is not JSON" % name)
+
+
+def load_tapes(tape_dir, commit):
+    """Tapes from implementations' own jobs, one file per implementation id. A tape made at another commit of this
+    repository, or not in the tape schema, is left out: the board then reads that implementation as not run."""
+    tapes, refused = {}, {}
+    gate = os.path.join(tape_dir or "", "_refused.json")
+    if tape_dir and os.path.isfile(gate):
+        try:
+            g = json.load(open(gate, encoding="utf-8"))
+            refused.update({k: v for k, v in g.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(g, dict) else {})
+        except (OSError, ValueError):
+            pass
+    for name in sorted(os.listdir(tape_dir)) if tape_dir and os.path.isdir(tape_dir) else []:
+        if not name.endswith(".json") or name.startswith("_"):
+            continue
+        iid = name[:-5]
+        try:
+            with open(os.path.join(tape_dir, name), "rb") as f:
+                t = json.loads(f.read().decode("utf-8"), parse_constant=_no_constant)
+            json.dumps(t, ensure_ascii=False).encode("utf-8")   # a lone surrogate anywhere: not a tape a record job writes
+        except (OSError, ValueError, RecursionError, UnicodeError):
+            refused[iid] = "not JSON the board reads"; continue
+        if not isinstance(t, dict) or t.get("schema") != TAPE_SCHEMA or t.get("implementation") != iid:
+            refused[iid] = "not a tape of this implementation"; continue
+        if t.get("repository_commit") != commit:
+            refused[iid] = "made at another commit of this repository"; continue
+        if not isinstance(t.get("steps"), dict) or not isinstance(t.get("head"), dict):
+            refused[iid] = "no steps or head"; continue
+        if not all(isinstance(v, list) for v in t["steps"].values()):
+            refused[iid] = "a step that is not a list"; continue
+        tapes[iid] = t
+    return tapes, refused
 
 
 def _end_group(pgid):
@@ -638,7 +953,7 @@ def sh(cmd, cwd=None, env=None, timeout=TIMEOUT):
     t0 = time.time()
     try:
         p = subprocess.Popen(cmd, cwd=cwd, env=e, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                             start_new_session=True)
+                             errors="replace", start_new_session=True)   # bytes that are not UTF-8 never stop the board
     except FileNotFoundError as x:
         return 127, "", str(x), 0.0
     try:
@@ -654,7 +969,7 @@ def sh(cmd, cwd=None, env=None, timeout=TIMEOUT):
     return p.returncode, out, err, round(time.time() - t0, 1)
 
 
-def clone(repo, dest, pin=None):
+def clone(repo, dest, pin=None, what="pinned commit"):
     """Clone the default branch head, or, when the row names a pin, exactly that commit (a full 40-hex sha agreed with
     the author). A pin that cannot be fetched, or that does not resolve to itself, is a clone error, never a quiet
     fallback to the head."""
@@ -667,10 +982,29 @@ def clone(repo, dest, pin=None):
             return False, "pin must be a full 40-hex commit sha"
         code, out, err, _ = sh(["git", "-C", dest, "fetch", "-q", "--depth", "1", "origin", pin], timeout=600)
         if code != 0:
-            return False, ("pinned commit %s could not be fetched: " % pin) + plain(err, 200)
+            return False, ("%s %s could not be fetched: " % (what, pin)) + plain(err, 200)
         code, out, err, _ = sh(["git", "-C", dest, "checkout", "-q", "--detach", pin])
         if code != 0 or head(dest) != pin:
-            return False, "pinned commit %s could not be checked out" % pin
+            return False, "%s %s could not be checked out" % (what, pin)
+    return True, ""
+
+
+def fetch_commit(repo, dest, commit):
+    """Exactly one commit of a repository, for the scoring job to read files from: no branch head is checked out on the
+    way, and a symlink in it is checked out as a plain file holding its target's name, so nothing read through it can
+    reach outside the checkout. Nothing in it runs."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit or ""):
+        return False, "not a full 40-hex commit sha"
+    env = {"GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1"}
+    steps = [["git", "init", "-q", dest],
+             ["git", "-C", dest, "-c", "core.symlinks=false", "fetch", "-q", "--depth", "1", "--no-tags", repo, commit],
+             ["git", "-C", dest, "-c", "core.symlinks=false", "-c", "core.hooksPath=/dev/null", "checkout", "-q", "--detach", commit]]
+    for argv in steps:
+        code, out, err, _ = sh(argv, env=env, timeout=600)
+        if code != 0:
+            return False, plain(err or out, 200)
+    if head(dest) != commit:
+        return False, "the fetched commit is not %s" % commit
     return True, ""
 
 
@@ -680,8 +1014,12 @@ def head(dest):
 
 
 # ---- parsing what each implementation prints ------------------------------------------------------------------
+OUT_TAIL = 1 << 16   # counts are read from the last 64 KiB of what an implementation printed
+MAX_COUNT = 100000   # no corpus is near this; keep_board.py refuses a count past it
+
+
 def parse_count_line(out):
-    m = re.findall(r"(\d+)/(\d+) verdict signatures reproduced", out)
+    m = re.findall(r"(\d{1,9})/(\d{1,9}) verdict signatures reproduced", out[-OUT_TAIL:])
     return (int(m[-1][0]), int(m[-1][1]), None) if m else (None, None, None)
 
 
@@ -691,11 +1029,12 @@ def parse_all_pass(out, total):
 
 def parse_approval_lines(out):
     per = {}
+    out = out[-OUT_TAIL:]
     for line in out.splitlines():
         m = re.match(r"^(ok|NG)\s+(\S+)\s+(\S+)\s*(\S*)\s*$", line)
         if m:
             per[m.group(2)] = {"ok": m.group(1) == "ok", "result": m.group(3), "reason": m.group(4) or None}
-    m = re.findall(r"(\d+)/(\d+) agree", out)
+    m = re.findall(r"(\d{1,9})/(\d{1,9}) agree", out)
     n, t = (int(m[-1][0]), int(m[-1][1])) if m else (sum(v["ok"] for v in per.values()), len(per))
     return n, t, per or None
 
@@ -703,16 +1042,18 @@ def parse_approval_lines(out):
 def parse_json_results(out):
     try:
         d = json.loads(out[out.index("{"):])
-    except (ValueError, json.JSONDecodeError):
+        res = d.get("results") or []
+        per = {str(r["id"])[:200]: {"ok": bool(r.get("matches")), "canonical_sha256": None if r.get("canonical_sha256") is None else str(r.get("canonical_sha256"))[:200]}
+               for r in res[:10000] if isinstance(r, dict) and "id" in r}
+    except Exception:   # not JSON, too deep, numbers past the limit, not the shape: no count
         return None, None, None
-    res = d.get("results") or []
-    per = {r["id"]: {"ok": bool(r.get("matches")), "canonical_sha256": r.get("canonical_sha256")} for r in res if "id" in r}
     return sum(v["ok"] for v in per.values()), len(per), per
 
 
 def parse_pytest(out):
-    p = re.findall(r"(\d+) passed", out)
-    f = re.findall(r"(\d+) failed", out)
+    out = out[-OUT_TAIL:]
+    p = re.findall(r"(\d{1,9}) passed", out)
+    f = re.findall(r"(\d{1,9}) failed", out)
     n = int(p[-1]) if p else 0
     return n, n + (int(f[-1]) if f else 0), None
 
@@ -721,10 +1062,11 @@ def parse_dotnet_test(out):
     """dotnet test's summary, summed over every line: VSTest's "Passed!  - Failed: 0, Passed: 11, Skipped: 0, Total: 11"
     (one line per test assembly and framework), or the newer "Test summary: total: 11, failed: 0, succeeded: 11,
     skipped: 0". No summary is no count, never a pass."""
-    m = re.findall(r"(?:Passed|Failed)!\s+-\s+Failed:\s+(\d+),\s+Passed:\s+(\d+),\s+Skipped:\s+(\d+),\s+Total:\s+(\d+)", out)
+    out = out[-OUT_TAIL:]
+    m = re.findall(r"(?:Passed|Failed)!\s+-\s+Failed:\s+(\d{1,9}),\s+Passed:\s+(\d{1,9}),\s+Skipped:\s+(\d{1,9}),\s+Total:\s+(\d{1,9})", out)
     if m:
         return sum(int(x[1]) for x in m), sum(int(x[3]) for x in m), None
-    m = re.findall(r"[Tt]est summary: total: (\d+), failed: (\d+), succeeded: (\d+), skipped: (\d+)", out)
+    m = re.findall(r"[Tt]est summary: total: (\d{1,9}), failed: (\d{1,9}), succeeded: (\d{1,9}), skipped: (\d{1,9})", out)
     if m:
         return sum(int(x[2]) for x in m), sum(int(x[0]) for x in m), None
     return None, None, None
@@ -745,6 +1087,8 @@ def parse(kind, code, out, total):
         n, t, per = parse_dotnet_test(out)
     else:
         raise ValueError("unknown parse kind %r" % kind)
+    if (n is not None and n > MAX_COUNT) or (t is not None and t > MAX_COUNT):
+        n, t = None, None   # a count past any corpus is no count, never a pass
     passed = code == 0 and n is not None and n == t == total
     return {"reproduced": n, "of": t, "expected_total": total, "passed": passed, "per_vector": per}
 
@@ -760,8 +1104,33 @@ def expand(s, impl_dir, board_dir, vectors, io=None):
     return (s.replace("@hs", ROOT).replace("@impl", impl_dir or "/nonexistent").replace("@board", board_dir))
 
 
-def run_batch(cases_batch, cmd, cwd, env, impl_dir, vectors):
-    """Write a batch, run a batch-capable implementation on it, return (exit, out dict or None, seconds, stderr tail)."""
+def _file_b64(path):
+    """An output file's bytes for a tape: None when it is missing or larger than the referee reads."""
+    try:
+        if os.path.getsize(path) > REFEREE.MAX_OUTPUT_BYTES:
+            return None
+        with open(path, "rb") as f:
+            return base64.b64encode(f.read()).decode("ascii")
+    except OSError:
+        return None
+
+
+def read_back(data):
+    """An output file as REFEREE.read_output reads it, from the bytes a tape kept: None when absent or not JSON."""
+    if data is None:
+        return None
+    with tempfile.TemporaryDirectory(prefix="tsunagi-io-") as t:
+        path = os.path.join(t, "out.json")
+        try:
+            with open(path, "wb") as f:
+                f.write(base64.b64decode(data, validate=True))
+            return REFEREE.read_output(path)
+        except Exception:  # not base64, missing, too large, not JSON, too deep: scored as no output
+            return None
+
+
+def run_batch_raw(cases_batch, cmd, cwd, env, impl_dir, vectors):
+    """Write a batch, run a batch-capable implementation on it: [exit, output file as base64 or None, seconds, tail]."""
     with tempfile.TemporaryDirectory(prefix="tsunagi-io-") as t:
         io = {"@in": os.path.join(t, "in.json"), "@out": os.path.join(t, "out.json")}
         with open(io["@in"], "w", encoding="utf-8") as f:
@@ -771,11 +1140,17 @@ def run_batch(cases_batch, cmd, cwd, env, impl_dir, vectors):
                 json.dump(cases_batch, f, ensure_ascii=False)
         argv = [expand(x, impl_dir, HERE, vectors, io) for x in cmd]
         code, out, err, secs = sh(argv, cwd=cwd, env=env)
-        try:
-            result = REFEREE.read_output(io["@out"])
-        except Exception:  # missing, too large, not JSON, too deep: scored as no output
-            result = None
-    return code, result, secs, plain(err or out)
+        data = _file_b64(io["@out"])
+    return [code, data, secs, plain(err or out)]
+
+
+def run_batch(cases_batch, cmd, cwd, env, impl_dir, vectors, iid=None, key=None):
+    """Return (exit, out dict or None, seconds, stderr tail); through outside() when iid and key are given."""
+    if iid is None:
+        code, data, secs, tail = run_batch_raw(cases_batch, cmd, cwd, env, impl_dir, vectors)
+    else:
+        code, data, secs, tail = outside(iid, key, lambda: run_batch_raw(cases_batch, cmd, cwd, env, impl_dir, vectors))
+    return code, read_back(data), secs, plain(tail)
 
 
 def refereed(corpus, code, result, total, cases=None):
@@ -795,9 +1170,58 @@ def refereed(corpus, code, result, total, cases=None):
     return out
 
 
-def run_board(spec, ext_dir, local=None):
+def _replay_clone(impl, ext_dir, info):
+    """Replay: the commit the implementation's own job ran, from its tape. The repository is fetched here only when the
+    board reads files from it (a2a upstream vectors, crosswalk records); nothing in it runs."""
+    tape = TAPES.get(impl["id"])
+    if not isinstance(tape, dict):
+        REPLAY_REASON.add(impl["id"])
+        info["clone_error"] = no_tape(impl["id"])
+        return None
+    h = tape.get("head") or {}
+    if h.get("clone_error"):
+        info["clone_error"] = plain(h["clone_error"])
+        return None
+    commit = h.get("commit")
+    if not (isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit)):
+        REPLAY_REASON.add(impl["id"])
+        info["clone_error"] = "the tape from its own job names no commit"
+        return None
+    want = impl.get("pin") or (planned_commit(impl)[0] if HEADS is not None else None)
+    if want and commit != want:   # the commit is the one this run resolved, never one its own job names
+        REPLAY_REASON.add(impl["id"])
+        info["clone_error"] = "its own job ran commit %s, not %s, the one this run resolved" % (commit[:12], want[:12])
+        return None
+    if not any(r.get("upstream") or r.get("records") for r in impl["runs"]):
+        info["commit"] = commit
+        return None
+    impl_dir = os.path.join(ext_dir, impl["id"])
+    ok, err = fetch_commit(impl["repo"], impl_dir, commit)
+    if not ok:
+        info["clone_error"] = "the commit its own job ran could not be fetched here: " + plain(err, 200)
+        return None
+    info["commit"] = commit
+    return impl_dir
+
+
+def run_board(spec, ext_dir, local=None, providers=None):
     rows, vectors, heads, dirs = [], {}, {}, {}
     local = local or {}
+    if TAPE_MODE != "replay":
+        mine = {i["id"] for i in spec["implementations"]}
+        for prov in providers or []:
+            # a row of someone else whose vectors a row here reads (@vectors:<corpus>): cloned for its files, never run
+            if prov["id"] in mine or not prov.get("repo"):
+                continue
+            pdir = os.path.join(ext_dir, prov["id"])
+            want = prov.get("pin") or (planned_commit(prov)[0] if HEADS is not None else None)
+            if HEADS is not None and not want:
+                continue
+            ok, _ = clone(prov["repo"], pdir, want, "the commit this run resolved")
+            if ok:
+                for prun in prov["runs"]:
+                    if prun.get("vectors"):
+                        vectors[prun["corpus"]] = expand(prun["vectors"], pdir, HERE, vectors)
     corpora = {n: REFEREE.load_corpus(n, NENRIN) for n in REFEREE.CORPORA}   # read before any outside code runs
     batch_texts = {n: REFEREE.batch_text(n, NENRIN) for n in REFEREE.CORPORA}
     approval = {n: load_approval_corpus(n) for n in APPROVAL_CORPORA}
@@ -823,9 +1247,17 @@ def run_board(spec, ext_dir, local=None):
             impl_dir = os.path.abspath(local[impl["id"]])
             info["commit"] = head(impl_dir) or "local-working-copy"
             info["local"] = True
+        elif impl.get("repo") and TAPE_MODE == "replay":
+            impl_dir = _replay_clone(impl, ext_dir, info)
+            if impl.get("pin"):
+                info["pinned"] = impl["pin"]
         elif impl.get("repo"):
             impl_dir = os.path.join(ext_dir, impl["id"])
-            ok, err = clone(impl["repo"], impl_dir, impl.get("pin"))
+            if impl.get("pin") or HEADS is None:
+                want, why, what = impl.get("pin"), None, "pinned commit"
+            else:   # the commit the run's plan resolved, so every job of the run reads the same one
+                (want, why), what = planned_commit(impl), "the commit this run resolved"
+            ok, err = (False, why) if why else clone(impl["repo"], impl_dir, want, what)
             if not ok:
                 info["clone_error"] = err or "clone failed"
             else:
@@ -834,9 +1266,11 @@ def run_board(spec, ext_dir, local=None):
                 info["pinned"] = impl["pin"]
         else:
             info["commit"] = head(ROOT)
+        if TAPE_MODE == "record":
+            RECORDING["head"] = {"commit": info["commit"], "clone_error": info["clone_error"]}
         heads[impl["id"]] = info
         dirs[impl["id"]] = impl_dir
-        for run in impl["runs"]:
+        for ri, run in enumerate(impl["runs"]):
             if run.get("vectors") and impl_dir:
                 vectors[run["corpus"]] = expand(run["vectors"], impl_dir, HERE, vectors)
             row = {"implementation": impl["id"], "ours": impl["ours"], "corpus": run["corpus"], "commit": info["commit"],
@@ -846,114 +1280,147 @@ def run_board(spec, ext_dir, local=None):
             if "mode" in run:
                 row["mode_declared"] = True
             if info["clone_error"]:
-                row.update({"status": "not_run", "reason": "the repository could not be cloned: " + info["clone_error"]})
+                row.update({"status": "not_run", "reason": info["clone_error"] if impl["id"] in REPLAY_REASON
+                            else "the repository could not be cloned: " + info["clone_error"]})
                 rows.append(row); continue
-            cwd = expand(run["cwd"], impl_dir, HERE, vectors)
-            env = {k: expand(v, impl_dir, HERE, vectors) for k, v in (run.get("env") or {}).items()}
-            if run.get("setup"):
-                code, out, err, secs = sh([expand(x, impl_dir, HERE, vectors) for x in run["setup"]], cwd=cwd, env=env)
-                if code != 0:
-                    row.update({"status": "not_run", "reason": "setup failed (exit %d): %s" % (code, plain(err or out))})
-                    rows.append(row); continue
-            if run["parse"] == "a2a_card_readings":
-                cases, key = a2a_card[run["corpus"]]
-                code, out, err, secs = sh([expand(x, impl_dir, HERE, vectors) for x in run["cmd"]], cwd=cwd, env=env)
-                try:
-                    report = json.loads(out[out.index("{"):])
-                except ValueError:   # nothing that starts a JSON object, or not JSON from there on
-                    report = None
-                upstream = expand(run["upstream"], impl_dir, HERE, vectors) if run.get("upstream") else None
-                res = score_a2a_card(cases, key, report, run["readings"], upstream, run["total"])
-                row.update({"status": "ran", "exit": code, "seconds": secs, "readings": run["readings"],
-                            "stdout_sha256": hashlib.sha256(out.encode()).hexdigest(), **res})
-                if report is None or code != 0:
-                    row["stderr_tail"] = plain(err or out)
-                tampered = restore_if_changed(snap)
-                if tampered:
-                    row.update({"passed": False, "tampered_with": tampered[:20],
-                                "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
-                rows.append(row)
-                continue
-            if run["parse"] == "crosswalk_findings":
-                E, ours = crosswalk[run["corpus"]]
-                with tempfile.TemporaryDirectory(prefix="tsunagi-io-") as t:
-                    io = {"@out": os.path.join(t, "report.json")}
-                    code, out, err, secs = sh([expand(x, impl_dir, HERE, vectors, io) for x in run["cmd"]], cwd=cwd, env=env)
+            try:
+                cwd = expand(run["cwd"], impl_dir, HERE, vectors)
+                env = {k: expand(v, impl_dir, HERE, vectors) for k, v in (run.get("env") or {}).items()}
+                if run.get("setup"):
+                    skey = "setup|%d|%s" % (ri, run["corpus"])
+                    code, out, err, secs = outside(impl["id"], skey,
+                                                   lambda: sh([expand(x, impl_dir, HERE, vectors) for x in run["setup"]], cwd=cwd, env=env))
+                    if code != 0:
+                        row.update({"status": "not_run", "reason": "setup failed (exit %d): %s" % (code, plain(err or out))})
+                        tampered = after_outside(impl["id"], skey, snap)
+                        if tampered:
+                            row.update({"tampered_with": tampered[:20],
+                                        "problem": "the run changed files the board scores against; they were restored"})
+                        rows.append(row); continue
+                if run["parse"] == "a2a_card_readings":
+                    cases, key = a2a_card[run["corpus"]]
+                    step = "cmd|%d|%s" % (ri, run["corpus"])
+                    code, out, err, secs = outside(impl["id"], step,
+                                                   lambda: sh([expand(x, impl_dir, HERE, vectors) for x in run["cmd"]], cwd=cwd, env=env))
                     try:
-                        report = REFEREE.read_output(io["@out"])
-                    except Exception:  # missing, too large, not JSON: scored as no report
+                        report = json.loads(out[out.index("{"):])
+                    except (ValueError, RecursionError):   # nothing that starts a JSON object, not JSON from there on, too deep
                         report = None
+                    upstream = expand(run["upstream"], impl_dir, HERE, vectors) if run.get("upstream") else None
+                    res = score_a2a_card(cases, key, report, run["readings"], upstream, run["total"])
+                    row.update({"status": "ran", "exit": code, "seconds": secs, "readings": run["readings"],
+                                "stdout_sha256": hashlib.sha256(out.encode()).hexdigest(), **res})
+                    if report is None or code != 0:
+                        row["stderr_tail"] = plain(err or out)
+                    tampered = after_outside(impl["id"], step, snap)
+                    if tampered:
+                        row.update({"passed": False, "tampered_with": tampered[:20],
+                                    "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
+                    rows.append(row)
+                    continue
+                if run["parse"] == "crosswalk_findings":
+                    E, ours = crosswalk[run["corpus"]]
+
+                    def _crosswalk_raw(run=run, cwd=cwd, env=env, impl_dir=impl_dir):
+                        with tempfile.TemporaryDirectory(prefix="tsunagi-io-") as t:
+                            io = {"@out": os.path.join(t, "report.json")}
+                            code, out, err, secs = sh([expand(x, impl_dir, HERE, vectors, io) for x in run["cmd"]], cwd=cwd, env=env)
+                            return [code, out, err, secs, _file_b64(io["@out"])]
+                    step = "crosswalk|%d|%s|%s" % (ri, run["corpus"], run.get("mode", "rerun"))
+                    code, out, err, secs, data = outside(impl["id"], step, _crosswalk_raw)
+                    report = read_back(data)   # missing, too large, not JSON: scored as no report
                     if report is not None:
-                        raw = open(io["@out"], "rb").read()
+                        raw = base64.b64decode(data)
                         row["report_sha256"] = hashlib.sha256(raw).hexdigest()
                         if KEEP_REPORTS:
                             os.makedirs(KEEP_REPORTS, exist_ok=True)
                             with open(os.path.join(KEEP_REPORTS, "%s__%s.json" % (impl["id"], run.get("mode", "rerun"))), "wb") as fh:
                                 fh.write(raw)
-                records_dir = expand(run["records"], impl_dir, HERE, vectors) if run.get("records") else None
-                res = score_crosswalk(E, report, run.get("mode", "rerun"), records_dir, run["total"], ours)
-                row.update({"status": "ran", "exit": code, "seconds": secs, **res})
-                if report is None or code != 0:
-                    row["stderr_tail"] = plain(err or out)
-                tampered = restore_if_changed(snap)
-                if tampered:
-                    row.update({"passed": False, "tampered_with": tampered[:20],
-                                "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
-                rows.append(row)
-                continue
-            if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee",
-                                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee"):
-                if run["parse"] == "batch_referee":
-                    cases, _ = corpora[run["corpus"]]
-                    code, result, secs, tail = run_batch(batch_texts[run["corpus"]], run["cmd"], cwd, env, impl_dir, vectors)
-                    res = refereed(run["corpus"], code, result, run["total"], cases)
-                else:
-                    if run["parse"] == "batch_approval_referee":
-                        cases, batch = approval[run["corpus"]]
-                        score = score_approval
-                    elif run["parse"] == "batch_yoriai_referee":
-                        cases, batch = yoriai[run["corpus"]]
-                        score = lambda c, r, t, name=run["corpus"]: YORIAI.score(name, c, r, t)  # noqa: E731
-                    elif run["parse"] == "batch_receipt_referee":
-                        cases, batch = receipt[run["corpus"]]
-                        score = lambda c, r, t, name=run["corpus"]: RECEIPT.score(name, c, r, t)  # noqa: E731
-                    elif run["parse"] == "batch_payment_referee":
-                        cases, batch = payment[run["corpus"]]
-                        score = lambda c, r, t, name=run["corpus"]: PAYMENT.score(name, c, r, t)  # noqa: E731
-                    elif run["parse"] == "batch_tasuki_referee":
-                        cases, batch = tasuki[run["corpus"]]
-                        score = lambda c, r, t, name=run["corpus"]: TASUKI.score(name, c, r, t)  # noqa: E731
-                    elif run["parse"] == "batch_v4lab_referee":
-                        cases, batch = v4lab[run["corpus"]]
-                        score = lambda c, r, t, name=run["corpus"]: V4LAB.score(name, c, r, t)  # noqa: E731
+                    records_dir = expand(run["records"], impl_dir, HERE, vectors) if run.get("records") else None
+                    res = score_crosswalk(E, report, run.get("mode", "rerun"), records_dir, run["total"], ours)
+                    row.update({"status": "ran", "exit": code, "seconds": secs, **res})
+                    if report is None or code != 0:
+                        row["stderr_tail"] = plain(err or out)
+                    tampered = after_outside(impl["id"], step, snap)
+                    if tampered:
+                        row.update({"passed": False, "tampered_with": tampered[:20],
+                                    "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
+                    rows.append(row)
+                    continue
+                if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee",
+                                    "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee"):
+                    if run["parse"] == "batch_referee":
+                        cases, _ = corpora[run["corpus"]]
+                        step = "batch|%d|%s" % (ri, run["corpus"])
+                        code, result, secs, tail = run_batch(batch_texts[run["corpus"]], run["cmd"], cwd, env, impl_dir, vectors,
+                                                             iid=impl["id"], key=step)
+                        res = refereed(run["corpus"], code, result, run["total"], cases)
                     else:
-                        cases, batch = canon[run["corpus"]]
-                        score = score_canonical
-                    code, result, secs, tail = run_batch(batch, run["cmd"], cwd, env, impl_dir, vectors)
-                    res = score(cases, result, run["total"])
-                    res["passed"] = (code == 0 and isinstance(result, dict) and res["reproduced"] == res["of"] == run["total"]
-                                     and not res.get("extra_cases"))
-                row.update({"status": "ran", "exit": code, "seconds": secs, **res})
-                if result is None or code != 0:
-                    row["stderr_tail"] = tail
-                tampered = restore_if_changed(snap)
+                        if run["parse"] == "batch_approval_referee":
+                            cases, batch = approval[run["corpus"]]
+                            score = score_approval
+                        elif run["parse"] == "batch_yoriai_referee":
+                            cases, batch = yoriai[run["corpus"]]
+                            score = lambda c, r, t, name=run["corpus"]: YORIAI.score(name, c, r, t)  # noqa: E731
+                        elif run["parse"] == "batch_receipt_referee":
+                            cases, batch = receipt[run["corpus"]]
+                            score = lambda c, r, t, name=run["corpus"]: RECEIPT.score(name, c, r, t)  # noqa: E731
+                        elif run["parse"] == "batch_payment_referee":
+                            cases, batch = payment[run["corpus"]]
+                            score = lambda c, r, t, name=run["corpus"]: PAYMENT.score(name, c, r, t)  # noqa: E731
+                        elif run["parse"] == "batch_tasuki_referee":
+                            cases, batch = tasuki[run["corpus"]]
+                            score = lambda c, r, t, name=run["corpus"]: TASUKI.score(name, c, r, t)  # noqa: E731
+                        elif run["parse"] == "batch_v4lab_referee":
+                            cases, batch = v4lab[run["corpus"]]
+                            score = lambda c, r, t, name=run["corpus"]: V4LAB.score(name, c, r, t)  # noqa: E731
+                        else:
+                            cases, batch = canon[run["corpus"]]
+                            score = score_canonical
+                        step = "batch|%d|%s" % (ri, run["corpus"])
+                        code, result, secs, tail = run_batch(batch, run["cmd"], cwd, env, impl_dir, vectors,
+                                                             iid=impl["id"], key=step)
+                        res = score(cases, result, run["total"])
+                        res["passed"] = (code == 0 and isinstance(result, dict) and res["reproduced"] == res["of"] == run["total"]
+                                         and not res.get("extra_cases"))
+                    row.update({"status": "ran", "exit": code, "seconds": secs, **res})
+                    if result is None or code != 0:
+                        row["stderr_tail"] = tail
+                    tampered = after_outside(impl["id"], step, snap)
+                    if tampered:
+                        row.update({"passed": False, "tampered_with": tampered[:20],
+                                    "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
+                    rows.append(row)
+                    continue
+                cmd = [expand(x, impl_dir, HERE, vectors) for x in run["cmd"]]
+                step = "cmd|%d|%s" % (ri, run["corpus"])
+                code, out, err, secs = outside(impl["id"], step, lambda: sh(cmd, cwd=cwd, env=env))
+                res = parse(run["parse"], code, out, run["total"])
+                res["scored_by"] = "implementation"
+                row.update({"status": "ran", "exit": code, "seconds": secs, "stdout_sha256": hashlib.sha256(out.encode()).hexdigest(), **res})
+                if code != 0 and not out.strip():
+                    row["stderr_tail"] = plain(err)
+                tampered = after_outside(impl["id"], step, snap)
                 if tampered:
                     row.update({"passed": False, "tampered_with": tampered[:20],
                                 "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
                 rows.append(row)
-                continue
-            cmd = [expand(x, impl_dir, HERE, vectors) for x in run["cmd"]]
-            code, out, err, secs = sh(cmd, cwd=cwd, env=env)
-            res = parse(run["parse"], code, out, run["total"])
-            res["scored_by"] = "implementation"
-            row.update({"status": "ran", "exit": code, "seconds": secs, "stdout_sha256": hashlib.sha256(out.encode()).hexdigest(), **res})
-            if code != 0 and not out.strip():
-                row["stderr_tail"] = plain(err)
-            tampered = restore_if_changed(snap)
-            if tampered:
-                row.update({"passed": False, "tampered_with": tampered[:20],
-                            "problem": "the run changed files the board scores against; they were restored and the cell is not a pass"})
-            rows.append(row)
+            except NoTape as x:   # replay found no answer for this call in the tape of the implementation's own job
+                for k in ("exit", "seconds", "stdout_sha256", "report_sha256", "readings"):
+                    row.pop(k, None)
+                row.update({"status": "not_run", "reason": x.why or no_tape(impl["id"])})
+                rows.append(row)
+            except Exception as x:   # an answer the board cannot read stops this row, never the board
+                if snap is not None:
+                    restore_if_changed(snap)
+                keep = {k: row[k] for k in ("implementation", "ours", "corpus", "commit", "pinned", "mode", "scored_by",
+                                            "expected_total", "mode_declared") if k in row}
+                row.clear()
+                row.update(keep)
+                row.update({"status": "not_run", "reason": "the board could not read this run's answer (%s)" % type(x).__name__})
+                if rows and rows[-1] is row:
+                    continue
+                rows.append(row)
     pairs = []
     by = {(r["implementation"], r["corpus"], r["scored_by"]): r for r in rows}
     for p in spec.get("pairs", []):
@@ -962,6 +1429,9 @@ def run_board(spec, ext_dir, local=None):
         out = {"corpus": p["corpus"], "a": p["a"], "b": p["b"], "what": p["what"], "scored_by": sb}
         if not a or not b or a.get("status") != "ran" or b.get("status") != "ran":
             out.update({"agree": None, "reason": "one side did not run"})
+        elif not (isinstance(a.get("per_vector") or {}, dict) and isinstance(b.get("per_vector") or {}, dict)
+                  and all(isinstance(v, dict) for v in list((a.get("per_vector") or {}).values()) + list((b.get("per_vector") or {}).values()))):
+            out.update({"agree": None, "reason": "one side's answers are not in a shape the board compares"})
         elif a.get("per_vector") and b.get("per_vector"):
             ids = sorted(set(a["per_vector"]) | set(b["per_vector"]))
             same = [i for i in ids if i in a["per_vector"] and i in b["per_vector"]
@@ -978,9 +1448,11 @@ def run_board(spec, ext_dir, local=None):
 
 
 def _cell(v):
+    """One implementation's answer to one fresh bundle, as plain words (refusals and findings are its own strings)."""
     sig = REFEREE.signature(v)
     if sig is not None:
-        return REFEREE.short(sig)
+        return plain_head("%s; refusals %s; findings %s" % (sig["verdict"], ",".join(sig["refusals"]) or "none",
+                                                            ",".join(sig["findings"]) or "none"), 200)
     if isinstance(v, dict) and "error" in v:
         return "error: " + plain(str(v.get("error"))[:120], 120)
     return "missing" if v is None else "not a verdict signature"
@@ -991,31 +1463,55 @@ def differential(spec, heads, dirs, vectors, snap=None):
     d = spec.get("differential")
     if not d or not [e for e in d.get("implementations", []) if e["id"] in heads]:
         return None
-    with tempfile.TemporaryDirectory(prefix="tsunagi-gen-") as t:
-        gen = os.path.join(t, "gen.json")
-        g = d["generator"]
-        code, out, err, _ = sh([expand(x, None, HERE, vectors, {"@gen": gen}) for x in g["cmd"]], cwd=expand(g["cwd"], None, HERE, vectors))
+    g = d["generator"]
+    gen_sha = None
+    if GEN_PATH:   # made once for the whole run by the generator, so every job reads the same fresh bundles
         try:
-            batch = json.load(open(gen, encoding="utf-8"))
+            raw = open(GEN_PATH, "rb").read()
+            batch, gen_sha = json.loads(raw.decode("utf-8")), hashlib.sha256(raw).hexdigest()
         except (OSError, ValueError):
-            return {"status": "not_run", "reason": "the generator failed (exit %d): %s" % (code, plain(err or out))}
+            return {"status": "not_run", "reason": "the fresh bundles made for this run could not be read"}
+        if TAPE_MODE == "record":
+            RECORDING["gen_sha256"] = gen_sha
+        if isinstance(batch, dict) and isinstance(batch.get("error"), str):   # the plan's generator failed
+            return {"status": "not_run", "reason": plain(batch["error"])}
+    elif TAPE_MODE == "replay":
+        return {"status": "not_run", "reason": "the fresh bundles made for this run were not given to the scoring job"}
+    elif TAPE_MODE == "record":   # an implementation's own job never runs the generator: its bundles come from the plan
+        return {"status": "not_run", "reason": "the fresh bundles made for this run were not given to this job"}
+    else:
+        with tempfile.TemporaryDirectory(prefix="tsunagi-gen-") as t:
+            gen = os.path.join(t, "gen.json")
+            code, out, err, _ = sh([expand(x, None, HERE, vectors, {"@gen": gen}) for x in g["cmd"]], cwd=expand(g["cwd"], None, HERE, vectors))
+            try:
+                batch = json.load(open(gen, encoding="utf-8"))
+            except (OSError, ValueError):
+                return {"status": "not_run", "reason": "the generator failed (exit %d): %s" % (code, plain(err or out))}
+    if not isinstance(batch, list) or not all(isinstance(c, dict) and isinstance(c.get("name"), str) for c in batch):
+        return {"status": "not_run", "reason": "the fresh bundles are not a list of named cases"}
     results, skipped = {}, {}
     for entry in d["implementations"]:
         iid = entry["id"]
         if iid not in heads:
             continue
         if heads[iid].get("clone_error"):
-            skipped[iid] = "not cloned"
+            skipped[iid] = heads[iid]["clone_error"] if iid in REPLAY_REASON else "not cloned"
+            continue
+        if TAPE_MODE == "replay" and (TAPES.get(iid) or {}).get("gen_sha256") != gen_sha:
+            skipped[iid] = ("its own job read other fresh bundles than this run made" if iid in TAPES else no_tape(iid))
             continue
         impl_dir = dirs.get(iid)
         cwd = expand(entry["cwd"], impl_dir, HERE, vectors)
         env = {k: expand(v, impl_dir, HERE, vectors) for k, v in (entry.get("env") or {}).items()}
         try:
-            code, result, secs, tail = run_batch(batch, entry["cmd"], cwd, env, impl_dir, vectors)
+            code, result, secs, tail = run_batch(batch, entry["cmd"], cwd, env, impl_dir, vectors, iid=iid, key="diff")
+        except NoTape as x:
+            skipped[iid] = x.why or no_tape(iid)
+            continue
         except Exception as x:  # one implementation's failure never stops the board
             skipped[iid] = "the run failed: %s" % type(x).__name__
             continue
-        if snap is not None and restore_if_changed(snap):
+        if after_outside(iid, "diff", snap):
             skipped[iid] = "the run changed files the board scores against; they were restored and its results are not used"
             continue
         if not isinstance(result, dict):
@@ -1023,6 +1519,10 @@ def differential(spec, heads, dirs, vectors, snap=None):
             continue
         results[iid] = {c["name"]: _cell(result.get(c["name"])) for c in batch}
     ids = sorted(results)
+    if len(ids) < 2 and TAPE_MODE != "record":   # one answer agrees with nothing: there is no comparison to report
+        why = "; ".join("%s: %s" % (k, plain(v, 120)) for k, v in sorted(skipped.items()))
+        return {"status": "not_run", "reason": plain("fewer than two implementations read the fresh bundles"
+                                                     + ("; " + why[:450] if why else ""), 650)}
     dis = []
     for c in batch:
         seen = {i: results[i][c["name"]] for i in ids}
@@ -1191,10 +1691,51 @@ def main():
     ap.add_argument("--implementations", metavar="FILE",
                     help="the rows to run, in the shape of implementations.json (default: the one beside this script). "
                          "ci_run.py uses it to run one row for a checkout in someone else's CI")
+    ap.add_argument("--record", metavar="TAPE",
+                    help="run exactly one implementation (--only ID) and write every call to its code, with what came back, "
+                         "to TAPE; the scoring job replays it")
+    ap.add_argument("--replay", metavar="DIR",
+                    help="score from the tapes in DIR (<id>.json) and run no implementation's code here")
+    ap.add_argument("--gen", metavar="FILE", help="the differential's fresh bundles, made once for every job of a run")
+    ap.add_argument("--ledger-only", metavar="FILE", help="run only the ledger's VLC-1 grade and write its row to FILE")
+    ap.add_argument("--ledger-in", metavar="FILE", help="the ledger row that the ledger's own job wrote")
+    ap.add_argument("--heads", metavar="FILE",
+                    help="the commit of every row with a repository, resolved once by the run's plan (plan_board.py): "
+                         "a row is cloned at that commit, and replay refuses a tape that ran another")
     a = ap.parse_args()
-    global KEEP_REPORTS
+    global KEEP_REPORTS, TAPE_MODE, RECORDING, TAPES, GEN_PATH, HEADS, REFUSED
     KEEP_REPORTS = os.path.abspath(a.keep_reports) if a.keep_reports else None
+    GEN_PATH = os.path.abspath(a.gen) if a.gen else None
+    if a.heads:
+        HEADS = json.load(open(a.heads, encoding="utf-8"))
+        if not isinstance(HEADS, dict):
+            ap.error("--heads: not a JSON object")
     spec = json.load(open(a.implementations or os.path.join(HERE, "implementations.json"), encoding="utf-8"))
+    full = copy.deepcopy(spec)
+    if a.ledger_only:   # its own job: vlc-check is outside code too
+        prev = json.load(open(a.history_in, encoding="utf-8")) if a.history_in and os.path.exists(a.history_in) else None
+        snap = snapshot()
+        row = LEDGER_VLC.run(out_dir=os.path.join(os.path.abspath(a.out), "ledger"),
+                             earlier=prev.get("ledger_vlc") if isinstance(prev, dict) else None)
+        tampered = restore_if_changed(snap)
+        if tampered:
+            row.update({"ok": False, "tampered_with": tampered[:20],
+                        "problem": "the run changed files the board scores against; they were restored and the row is not ok"})
+        raw = (json.dumps(row, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode("utf-8")
+        with open(a.ledger_only, "wb") as f:
+            f.write(raw)
+        print(LEDGER_VLC.summary(row))
+        print("TSUNAGI_LEDGER %s" % hashlib.sha256(raw).hexdigest())
+        return 0
+    if a.record:
+        if not a.only or "," in a.only:
+            ap.error("--record runs exactly one implementation: give --only ID")
+        TAPE_MODE = "record"
+        RECORDING = {"schema": TAPE_SCHEMA, "implementation": a.only, "repository_commit": head(ROOT), "head": {}, "steps": {}}
+    if a.replay:
+        TAPE_MODE = "replay"
+        TAPES, REFUSED = load_tapes(a.replay, head(ROOT))
+        print("replay: %d tapes read%s" % (len(TAPES), "".join("; %s left out (%s)" % (k, v) for k, v in sorted(REFUSED.items()))))
     if a.only:
         keep = set(a.only.split(","))
         spec["implementations"] = [i for i in spec["implementations"] if i["id"] in keep]
@@ -1210,9 +1751,34 @@ def main():
     prev = None
     if a.history_in and os.path.exists(a.history_in):
         prev = json.load(open(a.history_in, encoding="utf-8"))   # read before any outside code runs
-    rows, pairs, heads, diff = run_board(spec, ext, local)
+    providers = [i for i in full["implementations"] if any(r.get("vectors") for r in i["runs"])] if a.only else []
+    rows, pairs, heads, diff = run_board(spec, ext, local, providers)
+    if a.record:
+        # The tape goes into this job's own log, which no other job can write: TSUNAGI_TAPE_PART lines, then one
+        # TSUNAGI_TAPE line with the sha256 of the tape itself. tape_gate.py rebuilds it from that log only.
+        raw = (json.dumps(RECORDING, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode("utf-8")
+        with open(a.record, "wb") as f:
+            f.write(raw)
+        gz = gzip.compress(raw, 9, mtime=0)
+        if len(gz) > TAPE_GZ_MAX:
+            print("TSUNAGI_TAPE_TOO_LARGE %s %d" % (a.only, len(gz)))
+        else:
+            b64 = base64.b64encode(gz).decode("ascii")
+            parts = [b64[i:i + TAPE_CHUNK] for i in range(0, len(b64), TAPE_CHUNK)]
+            for i, c in enumerate(parts, 1):
+                print("TSUNAGI_TAPE_PART %s %d/%d %s" % (a.only, i, len(parts), c))
+        print("TSUNAGI_TAPE %s %s" % (a.only, hashlib.sha256(raw).hexdigest()), flush=True)
     ledger = None
-    if not (a.only or a.no_ledger_vlc):   # after every implementation, with its own snapshot: vlc-check is outside code too
+    if a.ledger_in:   # the row the ledger's own job wrote: data here, nothing of it runs
+        try:
+            ledger = json.load(open(a.ledger_in, encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            ledger = None
+        if not isinstance(ledger, dict):
+            ledger = ledger_not_run("no record from the ledger's own job")
+    elif TAPE_MODE == "replay" and not a.no_ledger_vlc:
+        ledger = ledger_not_run("no record from the ledger's own job")
+    elif not (a.only or a.no_ledger_vlc):   # after every implementation, with its own snapshot: vlc-check is outside code too
         snap = snapshot()
         ledger = LEDGER_VLC.run(out_dir=os.path.join(os.path.abspath(a.out), "ledger"),
                                 earlier=prev.get("ledger_vlc") if isinstance(prev, dict) else None)
@@ -1229,6 +1795,7 @@ def main():
                          "not_run": sum(1 for r in rows if r.get("status") != "ran")}}
     if ledger is not None:
         board["ledger_vlc"] = ledger
+    board = clean(tidy(board))
     board["board_sha256"] = hashlib.sha256(canonical({k: v for k, v in board.items() if k != "board_sha256"}).encode()).hexdigest()
     os.makedirs(a.out, exist_ok=True)
     hist = update_history(prev, board)
