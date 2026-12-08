@@ -911,6 +911,16 @@ t("replay: past the scoring job's fetch budget a row that needs its files is not
   got is None and "used its 30 minutes" in (info.get("clone_error") or "") and "far" in rb.REPLAY_REASON)
 rb.TAPES, rb.REPLAY_DEADLINE, rb.HEADS = saved
 
+# 2026-12-09: #196 changed the a2a-card-sign-v01 s3 group, and none of these offline checks ran on it, because
+# tsunagi-preview started only on tools/tsunagi. Every corpus the board guards must start them.
+import fnmatch, re
+_wf = open(os.path.join(rb.ROOT, ".github", "workflows", "tsunagi-preview.yml"), encoding="utf-8").read()
+_paths = re.findall(r'^\s+- "([^"]+)"', _wf.split("\npermissions:")[0], re.M)
+_missing = [os.path.relpath(g, rb.ROOT).replace(os.sep, "/") for g in rb.GUARDED
+            if not any(fnmatch.fnmatch(os.path.relpath(g, rb.ROOT).replace(os.sep, "/") + "/x", p) for p in _paths)]
+t("preview: a pull request that changes any corpus the board guards runs these checks (paths cover GUARDED: %s)" % (_missing or "all"),
+  len(rb.GUARDED) > 0 and not _missing)
+
 print("")
 if fail:
     print("FAIL %d (tsunagi)" % fail); sys.exit(1)
