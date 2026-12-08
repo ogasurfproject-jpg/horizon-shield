@@ -200,6 +200,13 @@ refused("R11 a right-to-left override", lambda b: (b["runs"][0].update({"status"
 refused("R14 a self-scored run shown as scored by the board", lambda b: (b["runs"][SELF].update({"scored_by": "board"}), resum(b)),
         "scored_by is not what the registry's parse makes it")
 refused("a key the board does not have", lambda b: b.update({"note": "trust me"}), "unexpected keys")
+if "ledger_vlc" in board0:
+    bl = copy.deepcopy(board0)
+    bl["ledger_vlc"]["reason"] = "the checker wheel could not be fetched: https://files.pythonhosted.org/x\nnext line"
+    bl = reseal(RB.tidy(bl))
+    code, lines, out = run_keep(bl)
+    t("keep: a ledger row whose own text held a URL and a line break is kept, once the board has tidied it (red team 6)",
+      code == 0 and lines[0].startswith("kept board"))
 code, lines, out = run_keep(board0, now=NOW + 40 * 3600)
 t("refuse: a board measured more than 36 hours before the keep job", code == 1 and any("36 hours" in x for x in lines))
 code, lines, out = run_keep(dict(board0, summary=dict(board0["summary"])), kept_board=dict(board0, board_sha256="0" * 64))

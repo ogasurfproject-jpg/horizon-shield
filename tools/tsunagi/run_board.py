@@ -102,7 +102,7 @@ implementation's answers. A tape that is missing, made at another commit, or tha
 makes its rows not run, with the reason. Without --record or --replay, every call runs in place, as before (local runs,
 ci_run.py, the pull request preview).
 """
-import argparse, base64, copy, hashlib, importlib.util, json, os, re, shutil, signal, subprocess, sys, tempfile, time
+import argparse, base64, copy, gzip, hashlib, importlib.util, json, os, re, shutil, signal, stat, subprocess, sys, tempfile, time, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -237,10 +237,7 @@ def score_crosswalk(expected, report, mode, records_dir, total, ours):
         got = by.get(case)
         theirs = None
         if records_dir:
-            try:
-                theirs = open(os.path.join(records_dir, case, rec["file"]), "rb").read()
-            except OSError:
-                theirs = None
+            theirs = read_small(os.path.join(records_dir, case, rec["file"]))
         r = "identical" if theirs is not None and theirs == ours[case] else ("missing" if theirs is None else "different bytes")
         f = {"records": {"ok": r == "identical", "result": r, "want": "identical"}}
         if got is not None:
@@ -453,10 +450,7 @@ def score_a2a_card(cases, key, report, readings, upstream, total):
     if extra:
         problems.append("cases not in this repository's copy: " + ", ".join(extra[:10]))
     if upstream:
-        try:
-            theirs = open(os.path.join(upstream, A2A_CARD_KEY), "rb").read()
-        except OSError:
-            theirs = None
+        theirs = read_small(os.path.join(upstream, A2A_CARD_KEY))
         if theirs != key:
             problems.append("the test key in the copy the run read is " + ("missing" if theirs is None else "not byte for byte this repository's"))
     single = len(readings) == 1
@@ -464,10 +458,7 @@ def score_a2a_card(cases, key, report, readings, upstream, total):
         c, got = cases[cid], by.get(cid)
         f = {}
         if upstream:
-            try:
-                theirs = open(os.path.join(upstream, c["file"]), "rb").read()
-            except OSError:
-                theirs = None
+            theirs = read_small(os.path.join(upstream, c["file"]))
             st = "identical" if theirs == c["raw"] else ("missing" if theirs is None else "different bytes")
             f["bytes"] = {"ok": st == "identical", "result": st, "want": "identical"}
         admitted = False
@@ -532,6 +523,29 @@ def restore_if_changed(snap):
                 fh.write(data)
             changed.append(os.path.relpath(path, ROOT))
     return changed
+
+
+READ_CAP = 4 << 20
+
+
+def read_small(path, cap=READ_CAP):
+    """A file in an implementation's repository, read as the board reads it: a regular file (never a symlink, a device or
+    a fifo), at most cap bytes. None when it is not there; a marker that equals no expected bytes when it is larger."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return None
+    if not stat.S_ISREG(st.st_mode):
+        return b"<not a regular file>"
+    if st.st_size > cap:
+        return b"<larger than the board reads>"
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        data = f.read(cap + 1)
+    return data if len(data) <= cap else b"<larger than the board reads>"
 
 
 def _referee():
@@ -653,10 +667,85 @@ def plain_head(text, cap=600):
     return s[:cap]
 
 
+def bounded(v, depth=0):
+    """A value an implementation wrote, as the board keeps it: at most 8 levels, 5000 entries at the top (no corpus is
+    near that) and 500 below, 2000 characters per string, integers within 64 bits. What is cut says so. No answer can
+    make the board deep, huge or unwritable; every honest board so far is kept unchanged."""
+    if isinstance(v, str):
+        return v if len(v) <= 2000 else v[:2000] + "...(%d characters)" % len(v)
+    if isinstance(v, bool) or v is None:
+        return v
+    if isinstance(v, int):
+        return v if -(1 << 63) <= v < (1 << 63) else "<an integer past 64 bits>"
+    if isinstance(v, float):
+        return v
+    if depth >= 8:
+        return "<nested deeper than the board keeps>"
+    cap = 5000 if depth == 0 else 500
+    if isinstance(v, dict):
+        items = list(v.items())
+        out = {str(k)[:200]: bounded(x, depth + 1) for k, x in items[:cap]}
+        if len(items) > cap:
+            out["..."] = "%d more entries" % (len(items) - cap)
+        return out
+    if isinstance(v, (list, tuple)):
+        out = [bounded(x, depth + 1) for x in list(v)[:cap]]
+        if len(v) > cap:
+            out.append("%d more entries" % (len(v) - cap))
+        return out
+    return "<%s>" % type(v).__name__
+
+
+PER_RUN_KEEP = 256 << 10
+
+
+def ledger_text(s):
+    """Text in the ledger's row that its checker wrote: one line, no invisible character, no autolink, at most 4000."""
+    s = "".join(" " if c in "\r\n\t" else ("?" if (ord(c) < 32 or ord(c) == 127 or ord(c) in INVISIBLE) else c) for c in s)
+    return unlink(s)[:4000]
+
+
+def _tidy_ledger(o, path=""):
+    if isinstance(o, dict):
+        for k in list(o):
+            if path == "" and k in ("checker", "adapter"):
+                continue
+            if path == ".export" and k == "url":
+                continue
+            v = o[k]
+            if isinstance(v, str):
+                o[k] = ledger_text(v)
+            else:
+                _tidy_ledger(v, path + "." + k)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str):
+                o[i] = ledger_text(v)
+            else:
+                _tidy_ledger(v, path + "[]")
+
+
 def tidy(board):
     """Every text field on the board that outside code could have written, through plain() once more: a reason, a
     stderr tail, a problem, a clone error, a differential's answers. Idempotent for text that already went through it,
-    so the board is the form keep_board.py checks by construction, whatever path a text took to get here."""
+    so the board is the form keep_board.py checks by construction, whatever path a text took to get here. The values an
+    implementation wrote that the board keeps as data (per_vector, extra, missing) are bounded, and the ledger's text is
+    one line with no link."""
+    for r in board.get("runs") or []:
+        for k in ("per_vector", "findings"):
+            if k in r:
+                r[k] = bounded(r[k])
+                size = len(json.dumps(r[k], ensure_ascii=False))
+                if size > PER_RUN_KEEP:   # the largest honest per_vector so far is 97 KB
+                    r[k] = {"...": "the answers were larger than the board keeps (%d bytes)" % size}
+        for k in ("extra", "missing", "extra_cases", "readings_seen"):
+            if isinstance(r.get(k), list):
+                r[k] = [plain_head(x, 200) if isinstance(x, str) else bounded(x, 7) for x in r[k][:100]] + (
+                    ["%d more" % (len(r[k]) - 100)] if len(r[k]) > 100 else [])
+            elif k in r:
+                r[k] = bounded(r[k], 7)
+    if isinstance(board.get("ledger_vlc"), dict):
+        _tidy_ledger(board["ledger_vlc"])
     for h in (board.get("implementations") or {}).values():
         if isinstance(h.get("clone_error"), str):
             h["clone_error"] = plain_head(h["clone_error"])
@@ -700,6 +789,8 @@ HEADS = None      # --heads: the commit of every row with a repository, resolved
 REFUSED = {}      # why a tape was left out (tape_gate.py's _refused.json, or load_tapes)
 REPLAY_REASON = set()   # rows whose clone_error is replay's own reason (no tape, another commit), not git's
 NO_TAPE = "no record of this run from the implementation's own job"
+TAPE_CHUNK = 1000        # the tape goes into the implementation's own job log, gzip and base64, in lines of this many
+TAPE_GZ_MAX = 8 << 20    # a tape larger than this, compressed, is not printed: the board reads that row as not run
 
 
 def no_tape(iid):
@@ -895,14 +986,37 @@ def clone(repo, dest, pin=None, what="pinned commit"):
     return True, ""
 
 
+def fetch_commit(repo, dest, commit):
+    """Exactly one commit of a repository, for the scoring job to read files from: no branch head is checked out on the
+    way, and a symlink in it is checked out as a plain file holding its target's name, so nothing read through it can
+    reach outside the checkout. Nothing in it runs."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit or ""):
+        return False, "not a full 40-hex commit sha"
+    env = {"GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1"}
+    steps = [["git", "init", "-q", dest],
+             ["git", "-C", dest, "-c", "core.symlinks=false", "fetch", "-q", "--depth", "1", "--no-tags", repo, commit],
+             ["git", "-C", dest, "-c", "core.symlinks=false", "-c", "core.hooksPath=/dev/null", "checkout", "-q", "--detach", commit]]
+    for argv in steps:
+        code, out, err, _ = sh(argv, env=env, timeout=600)
+        if code != 0:
+            return False, plain(err or out, 200)
+    if head(dest) != commit:
+        return False, "the fetched commit is not %s" % commit
+    return True, ""
+
+
 def head(dest):
     code, out, _, _ = sh(["git", "-C", dest, "rev-parse", "HEAD"])
     return out.strip() if code == 0 else None
 
 
 # ---- parsing what each implementation prints ------------------------------------------------------------------
+OUT_TAIL = 1 << 16   # counts are read from the last 64 KiB of what an implementation printed
+MAX_COUNT = 100000   # no corpus is near this; keep_board.py refuses a count past it
+
+
 def parse_count_line(out):
-    m = re.findall(r"(\d+)/(\d+) verdict signatures reproduced", out)
+    m = re.findall(r"(\d{1,9})/(\d{1,9}) verdict signatures reproduced", out[-OUT_TAIL:])
     return (int(m[-1][0]), int(m[-1][1]), None) if m else (None, None, None)
 
 
@@ -912,11 +1026,12 @@ def parse_all_pass(out, total):
 
 def parse_approval_lines(out):
     per = {}
+    out = out[-OUT_TAIL:]
     for line in out.splitlines():
         m = re.match(r"^(ok|NG)\s+(\S+)\s+(\S+)\s*(\S*)\s*$", line)
         if m:
             per[m.group(2)] = {"ok": m.group(1) == "ok", "result": m.group(3), "reason": m.group(4) or None}
-    m = re.findall(r"(\d+)/(\d+) agree", out)
+    m = re.findall(r"(\d{1,9})/(\d{1,9}) agree", out)
     n, t = (int(m[-1][0]), int(m[-1][1])) if m else (sum(v["ok"] for v in per.values()), len(per))
     return n, t, per or None
 
@@ -924,16 +1039,18 @@ def parse_approval_lines(out):
 def parse_json_results(out):
     try:
         d = json.loads(out[out.index("{"):])
-    except (ValueError, json.JSONDecodeError):
+        res = d.get("results") or []
+        per = {str(r["id"])[:200]: {"ok": bool(r.get("matches")), "canonical_sha256": None if r.get("canonical_sha256") is None else str(r.get("canonical_sha256"))[:200]}
+               for r in res[:10000] if isinstance(r, dict) and "id" in r}
+    except Exception:   # not JSON, too deep, numbers past the limit, not the shape: no count
         return None, None, None
-    res = d.get("results") or []
-    per = {r["id"]: {"ok": bool(r.get("matches")), "canonical_sha256": r.get("canonical_sha256")} for r in res if "id" in r}
     return sum(v["ok"] for v in per.values()), len(per), per
 
 
 def parse_pytest(out):
-    p = re.findall(r"(\d+) passed", out)
-    f = re.findall(r"(\d+) failed", out)
+    out = out[-OUT_TAIL:]
+    p = re.findall(r"(\d{1,9}) passed", out)
+    f = re.findall(r"(\d{1,9}) failed", out)
     n = int(p[-1]) if p else 0
     return n, n + (int(f[-1]) if f else 0), None
 
@@ -942,10 +1059,11 @@ def parse_dotnet_test(out):
     """dotnet test's summary, summed over every line: VSTest's "Passed!  - Failed: 0, Passed: 11, Skipped: 0, Total: 11"
     (one line per test assembly and framework), or the newer "Test summary: total: 11, failed: 0, succeeded: 11,
     skipped: 0". No summary is no count, never a pass."""
-    m = re.findall(r"(?:Passed|Failed)!\s+-\s+Failed:\s+(\d+),\s+Passed:\s+(\d+),\s+Skipped:\s+(\d+),\s+Total:\s+(\d+)", out)
+    out = out[-OUT_TAIL:]
+    m = re.findall(r"(?:Passed|Failed)!\s+-\s+Failed:\s+(\d{1,9}),\s+Passed:\s+(\d{1,9}),\s+Skipped:\s+(\d{1,9}),\s+Total:\s+(\d{1,9})", out)
     if m:
         return sum(int(x[1]) for x in m), sum(int(x[3]) for x in m), None
-    m = re.findall(r"[Tt]est summary: total: (\d+), failed: (\d+), succeeded: (\d+), skipped: (\d+)", out)
+    m = re.findall(r"[Tt]est summary: total: (\d{1,9}), failed: (\d{1,9}), succeeded: (\d{1,9}), skipped: (\d{1,9})", out)
     if m:
         return sum(int(x[2]) for x in m), sum(int(x[0]) for x in m), None
     return None, None, None
@@ -966,6 +1084,8 @@ def parse(kind, code, out, total):
         n, t, per = parse_dotnet_test(out)
     else:
         raise ValueError("unknown parse kind %r" % kind)
+    if (n is not None and n > MAX_COUNT) or (t is not None and t > MAX_COUNT):
+        n, t = None, None   # a count past any corpus is no count, never a pass
     passed = code == 0 and n is not None and n == t == total
     return {"reproduced": n, "of": t, "expected_total": total, "passed": passed, "per_vector": per}
 
@@ -1073,7 +1193,7 @@ def _replay_clone(impl, ext_dir, info):
         info["commit"] = commit
         return None
     impl_dir = os.path.join(ext_dir, impl["id"])
-    ok, err = clone(impl["repo"], impl_dir, commit)
+    ok, err = fetch_commit(impl["repo"], impl_dir, commit)
     if not ok:
         info["clone_error"] = "the commit its own job ran could not be fetched here: " + plain(err, 200)
         return None
@@ -1287,6 +1407,17 @@ def run_board(spec, ext_dir, local=None, providers=None):
                     row.pop(k, None)
                 row.update({"status": "not_run", "reason": x.why or no_tape(impl["id"])})
                 rows.append(row)
+            except Exception as x:   # an answer the board cannot read stops this row, never the board
+                if snap is not None:
+                    restore_if_changed(snap)
+                keep = {k: row[k] for k in ("implementation", "ours", "corpus", "commit", "pinned", "mode", "scored_by",
+                                            "expected_total", "mode_declared") if k in row}
+                row.clear()
+                row.update(keep)
+                row.update({"status": "not_run", "reason": "the board could not read this run's answer (%s)" % type(x).__name__})
+                if rows and rows[-1] is row:
+                    continue
+                rows.append(row)
     pairs = []
     by = {(r["implementation"], r["corpus"], r["scored_by"]): r for r in rows}
     for p in spec.get("pairs", []):
@@ -1295,6 +1426,9 @@ def run_board(spec, ext_dir, local=None, providers=None):
         out = {"corpus": p["corpus"], "a": p["a"], "b": p["b"], "what": p["what"], "scored_by": sb}
         if not a or not b or a.get("status") != "ran" or b.get("status") != "ran":
             out.update({"agree": None, "reason": "one side did not run"})
+        elif not (isinstance(a.get("per_vector") or {}, dict) and isinstance(b.get("per_vector") or {}, dict)
+                  and all(isinstance(v, dict) for v in list((a.get("per_vector") or {}).values()) + list((b.get("per_vector") or {}).values()))):
+            out.update({"agree": None, "reason": "one side's answers are not in a shape the board compares"})
         elif a.get("per_vector") and b.get("per_vector"):
             ids = sorted(set(a["per_vector"]) | set(b["per_vector"]))
             same = [i for i in ids if i in a["per_vector"] and i in b["per_vector"]
@@ -1617,10 +1751,20 @@ def main():
     providers = [i for i in full["implementations"] if any(r.get("vectors") for r in i["runs"])] if a.only else []
     rows, pairs, heads, diff = run_board(spec, ext, local, providers)
     if a.record:
+        # The tape goes into this job's own log, which no other job can write: TSUNAGI_TAPE_PART lines, then one
+        # TSUNAGI_TAPE line with the sha256 of the tape itself. tape_gate.py rebuilds it from that log only.
         raw = (json.dumps(RECORDING, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode("utf-8")
         with open(a.record, "wb") as f:
             f.write(raw)
-        print("TSUNAGI_TAPE %s %s" % (a.only, hashlib.sha256(raw).hexdigest()))
+        gz = gzip.compress(raw, 9, mtime=0)
+        if len(gz) > TAPE_GZ_MAX:
+            print("TSUNAGI_TAPE_TOO_LARGE %s %d" % (a.only, len(gz)))
+        else:
+            b64 = base64.b64encode(gz).decode("ascii")
+            parts = [b64[i:i + TAPE_CHUNK] for i in range(0, len(b64), TAPE_CHUNK)]
+            for i, c in enumerate(parts, 1):
+                print("TSUNAGI_TAPE_PART %s %d/%d %s" % (a.only, i, len(parts), c))
+        print("TSUNAGI_TAPE %s %s" % (a.only, hashlib.sha256(raw).hexdigest()), flush=True)
     ledger = None
     if a.ledger_in:   # the row the ledger's own job wrote: data here, nothing of it runs
         try:
@@ -1648,7 +1792,7 @@ def main():
                          "not_run": sum(1 for r in rows if r.get("status") != "ran")}}
     if ledger is not None:
         board["ledger_vlc"] = ledger
-    board = tidy(clean(board))
+    board = clean(tidy(board))
     board["board_sha256"] = hashlib.sha256(canonical({k: v for k, v in board.items() if k != "board_sha256"}).encode()).hexdigest()
     os.makedirs(a.out, exist_ok=True)
     hist = update_history(prev, board)

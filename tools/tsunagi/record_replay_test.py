@@ -8,6 +8,9 @@ the board scores against. Every run writes a line to a log outside the repositor
 """
 import hashlib, json, os, shutil, subprocess, sys, tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tape_gate  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RB = os.path.join(HERE, "run_board.py")
 FAILS = []
@@ -92,16 +95,28 @@ with tempfile.TemporaryDirectory(prefix="tsunagi-rr-") as td:
       direct is not None and direct["summary"]["not_run"] == 0 and open(guarded, "rb").read() == guarded_before)
     n_direct = len(ran_lines(td))
 
-    os.makedirs(os.path.join(td, "tapes"))
-    shas = {}
-    for impl in spec["implementations"]:
+    os.makedirs(os.path.join(td, "recorded"))
+    os.makedirs(os.path.join(td, "logs"))
+    shas, jobs = {}, []
+    for n, impl in enumerate(spec["implementations"]):
         iid = impl["id"]
-        _, out = board(td, "rec-" + iid, "--record", os.path.join(td, "tapes", iid + ".json"), "--only", iid, *common)
+        _, out = board(td, "rec-" + iid, "--record", os.path.join(td, "recorded", iid + ".json"), "--only", iid, *common)
         line = [x for x in out.splitlines() if x.startswith("TSUNAGI_TAPE ")]
-        raw = open(os.path.join(td, "tapes", iid + ".json"), "rb").read()
+        raw = open(os.path.join(td, "recorded", iid + ".json"), "rb").read()
         shas[iid] = (line, hashlib.sha256(raw).hexdigest())
+        jid = str(100 + n)   # the job's log as GitHub serves it: a timestamp before every line
+        jobs.append("%s\timpl (%s)\tcompleted\tsuccess\n" % (jid, iid))
+        with open(os.path.join(td, "logs", jid + ".txt"), "w", encoding="utf-8") as f:
+            f.write("".join("2026-12-08T18:59:%02d.0000000Z %s\n" % (k % 60, x) for k, x in enumerate(out.splitlines())))
+    with open(os.path.join(td, "jobs.tsv"), "w", encoding="utf-8") as f:
+        f.write("".join(jobs))
     t("record: each run prints one line with its implementation's id and its tape's sha256",
       all(v[0] == ["TSUNAGI_TAPE %s %s" % (k, v[1])] for k, v in shas.items()))
+    ok, refused = tape_gate.gate([i["id"] for i in spec["implementations"]], tape_gate.read_jobs(os.path.join(td, "jobs.tsv")),
+                                 os.path.join(td, "logs"), os.path.join(td, "tapes"))
+    t("gate: every tape is rebuilt from its own job's log, byte for byte what the run wrote",
+      sorted(ok) == sorted(shas) and not refused
+      and all(open(os.path.join(td, "tapes", k + ".json"), "rb").read() == open(os.path.join(td, "recorded", k + ".json"), "rb").read() for k in ok))
     t("record: the guarded file the liar changed was put back after its own run", open(guarded, "rb").read() == guarded_before)
     n_recorded = len(ran_lines(td))
     tape = json.load(open(os.path.join(td, "tapes", "outside-row.json"), encoding="utf-8"))
@@ -182,6 +197,12 @@ with tempfile.TemporaryDirectory(prefix="tsunagi-rr-") as td:
     b, rows = raw_tape("deep", "[" * 100000 + "]" * 100000)
     t("forged: a tape nested past what the parser holds is refused, not a crash", b is not None and rows[0]["status"] == "not_run")
 
+    # what the red team of 12-08 sent: answers that used to stop the whole board
+    b, rows = forged("bignum", lambda tp: tp["steps"].update({"cmd|0|nenrin-interop-v0": [0, "1" * 5000 + "/5 verdict signatures reproduced", "", 0.1]}))
+    t("hostile: a 5000-digit count is no count (not a pass), and the board is written",
+      b is not None and rows[0]["status"] == "ran" and not rows[0]["passed"] and rows[0].get("reproduced") is None)
+    b, rows = forged("slow", lambda tp: tp["steps"].update({"cmd|0|nenrin-interop-v0": [0, "9" * 400000 + "/5 verdict signatures reproduced", "", 0.1]}))
+    t("hostile: a long run of digits is read in bounded time", b is not None and not rows[0]["passed"])
     b, _ = board(td, "replay-nogen", "--replay", os.path.join(td, "tapes"), "--heads", os.path.join(td, "heads.json"))
     t("replay: without the plan's fresh bundles the differential is not run (the scoring job never runs the generator)",
       b["differential"]["status"] == "not_run")

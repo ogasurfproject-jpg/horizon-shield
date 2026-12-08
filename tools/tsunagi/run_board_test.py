@@ -170,6 +170,47 @@ t("step shapes: a command's answer is (exit, stdout, stderr, seconds); a batch's
   and rb.step_ok("crosswalk|0|c|rerun", [0, "", "", 3.5, None]) and not rb.step_ok("cmd|0|c", [0, "o", "e"])
   and not rb.step_ok("cmd|0|c", [False, "o", "e", 1]) and not rb.step_ok("batch|0|c", [0, 5, 1, ""])
   and not rb.step_ok("cmd|0|c", [0, "o\ud800", "", 1]) and not rb.step_ok("other", [0, "", "", 0]))
+# ---- what the red team of 12-08 sent: answers that used to stop the whole board ----------------------------------
+t("hostile: json_results that nest past the parser, or are not the shape, are no count (no exception)",
+  rb.parse_json_results('{"a":' * 100000) == (None, None, None) and rb.parse_json_results('{"results": ["xid", 5]}') == (0, 0, {}))
+deep = {}
+cur = deep
+for _ in range(900):
+    cur["x"] = {}
+    cur = cur["x"]
+bd = rb.tidy({"runs": [{"implementation": "x", "per_vector": {"c1": {"ok": False, "result": deep, "want": "w"}},
+                        "extra": ["e" * 5000] * 500}], "implementations": {}})
+big = rb.bounded({"k%d" % i: i for i in range(6000)})
+t("hostile: 6000 answers are kept as the first 5000, saying how many more", len(big) == 5001 and big["..."] == "1000 more entries")
+bd = rb.clean(bd)
+t("hostile: an answer nested 900 deep is kept 8 deep, and the board can be written",
+  "nested deeper" in json.dumps(bd) and len(json.dumps(bd)) < 100000)
+t("hostile: a list of 500 names of 5000 characters is kept as 100 names of 200, saying how many more",
+  len(bd["runs"][0]["extra"]) == 101 and bd["runs"][0]["extra"][-1] == "400 more" and len(bd["runs"][0]["extra"][0]) == 200)
+huge = rb.tidy({"runs": [{"implementation": "x", "per_vector": {"c%d" % i: {"result": "r" * 1900} for i in range(300)}}], "implementations": {}})
+t("hostile: answers larger than the board keeps for one run are replaced by their size, never written whole",
+  list(huge["runs"][0]["per_vector"]) == ["..."] and "larger than the board keeps" in huge["runs"][0]["per_vector"]["..."])
+t("hostile: an integer past 64 bits is kept as words", rb.bounded(10 ** 30) == "<an integer past 64 bits>" and rb.bounded(5) == 5)
+lv = {"schema": "x", "reason": "the checker wheel could not be fetched: https://files.pythonhosted.org/x\nnext line \u202e",
+      "checker": {"url": "https://files.pythonhosted.org/p"}, "export": {"url": "https://ledger.horizonshield.dev/ledger/export.jsonl"}}
+rb.tidy({"runs": [], "implementations": {}, "ledger_vlc": lv})
+t("hostile: the ledger's own text keeps no link, no line break, no hidden character; its pinned URLs stay",
+  lv["reason"] == "the checker wheel could not be fetched: https:??files.pythonhosted.org/x next line ?"
+  and lv["checker"]["url"].startswith("https://") and lv["export"]["url"].startswith("https://"))
+with tempfile.TemporaryDirectory(prefix="tsunagi-read-") as td:
+    ok_f = os.path.join(td, "ok.json"); open(ok_f, "wb").write(b'{"a": 1}')
+    big_f = os.path.join(td, "big.json"); open(big_f, "wb").write(b"x" * 100)
+    os.symlink("/dev/zero", os.path.join(td, "zero.json"))
+    t("read_small: a regular file is read, a symlink is never followed, a large file is a marker, a missing one is None",
+      rb.read_small(ok_f) == b'{"a": 1}' and rb.read_small(os.path.join(td, "zero.json")) == b"<not a regular file>"
+      and rb.read_small(big_f, cap=10) == b"<larger than the board reads>" and rb.read_small(os.path.join(td, "none.json")) is None)
+    impl = os.path.join(td, "say.py"); open(impl, "w").write("print('5/5 verdict signatures reproduced')\n")
+    spec_x = {"implementations": [{"id": "x", "ours": False, "author": "a", "repo": None, "language": "Python",
+                                   "runs": [{"corpus": "nenrin-interop-v0", "cwd": td, "cmd": [sys.executable, impl],
+                                             "parse": "no-such-parse", "total": 5}]}], "pairs": []}
+    rows_x, _, _, _ = rb.run_board(spec_x, os.path.join(td, "ext"))
+    t("a row the board cannot read stops as not run with the error's name, never the board",
+      rows_x[0]["status"] == "not_run" and "ValueError" in rows_x[0]["reason"] and "passed" not in rows_x[0])
 import tempfile, subprocess
 with tempfile.TemporaryDirectory(prefix="tsunagi-pin-test-") as td:
     src = os.path.join(td, "src")
