@@ -1,0 +1,12 @@
+{
+  "n": 460,
+  "work": "outside-commitment-veronex-batchd-v1",
+  "claim_sha256": "770f3271ade7e7517277199b1856a9a9281fc5558037f5ca02fdfb24f3c49a88",
+  "record_canonical": "work: outside-commitment-veronex-batchd-v1\nparty: VeroNex VERLAG GmbH\ndocument: BlindTest_BatchD_SealedPlan_07Dec2026.txt\nsha256: 751d199da11b4041afff091562f9c052c015954a915063cc414c4290ffb1b7fd\nparty seal: VNX-DOC-1DA0F970, 2026-12-07T09:23:40Z\nreceived: 2026-12-07T09:41:10Z, by email to The HORIZONs Co., Ltd.\norders drawn by: drand round 6707726, due 2026-12-07T17:00:00Z (chain 8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce)\n\nThis entry records the sha256 that the party sent us as its commitment to the sealed plan of a blind test, before the drand round that draws the test's orders.\nEstablishes: that this sha256 was in our hands no later than the time this entry was created, and no later than the block this entry is anchored to.\nDoes not establish: what the plan says, that the test follows it, or any result. We have not seen the plan.\n",
+  "schema": "v0-plain",
+  "created_at": "2026-12-07T11:30:00.643Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 979159,
+  "block_time": "2026-12-07 13:04 UTC",
+  "stamped_at": "2026-12-07T16:46:36.861Z"
+}

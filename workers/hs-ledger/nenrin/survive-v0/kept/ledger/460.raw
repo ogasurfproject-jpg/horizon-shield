@@ -1,0 +1,11 @@
+work: outside-commitment-veronex-batchd-v1
+party: VeroNex VERLAG GmbH
+document: BlindTest_BatchD_SealedPlan_07Dec2026.txt
+sha256: 751d199da11b4041afff091562f9c052c015954a915063cc414c4290ffb1b7fd
+party seal: VNX-DOC-1DA0F970, 2026-12-07T09:23:40Z
+received: 2026-12-07T09:41:10Z, by email to The HORIZONs Co., Ltd.
+orders drawn by: drand round 6707726, due 2026-12-07T17:00:00Z (chain 8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce)
+
+This entry records the sha256 that the party sent us as its commitment to the sealed plan of a blind test, before the drand round that draws the test's orders.
+Establishes: that this sha256 was in our hands no later than the time this entry was created, and no later than the block this entry is anchored to.
+Does not establish: what the plan says, that the test follows it, or any result. We have not seen the plan.
