@@ -74,7 +74,8 @@ def rule1(obj, msg):
 
 def prune_empty(v, drop_false=False):
     """This corpus's prune-empty: empty strings, arrays and objects removed recursively, false kept. With drop_false,
-    false is removed too (the 370-byte form a2aproject/A2A#2122 reports for a2a-python 1.2.1 and a2a-js 1.3.0)."""
+    false is removed too: the 370-byte form on the new example, which a2aproject/A2A#2122 first listed for a2a-python
+    1.2.1 and a2a-js 1.3.0 and withdrew once both SDKs were run on it (each gives the printed form)."""
     gone = ("", [], {}) + ((False,) if drop_false else ())
     if isinstance(v, dict):
         r = {k: prune_empty(x, drop_false) for k, x in v.items()}
@@ -134,9 +135,11 @@ def main(argv):
         "prune_empty_note": "This corpus's prune-empty keeps false, so on the new example it gives the printed form. "
                             "S0-002 (signed by a2a-sdk 1.2.1) and S0-003 (signed by @a2a-js/sdk 1.3.0) keep an explicitly-set "
                             "capabilities.pushNotifications false in the canonical bytes those SDKs signed, as this reading "
-                            "does. a2aproject/A2A#2122 (2026-12-08) lists 370 bytes for those two SDKs on the new example, "
-                            "dropping explicitly-set false as well; that form is given here for comparison. This corpus has "
-                            "not run the SDKs on the new example.",
+                            "does. A comment in a2aproject/A2A#2122 first listed 370 bytes for those two SDKs on the new "
+                            "example, dropping explicitly-set false as well. On 2026-12-08 its author ran both SDKs on the "
+                            "example, got the printed form (431 bytes) from each, and withdrew the 370 row, which had come "
+                            "from a model of his own; that form is kept here for comparison. This corpus has not run the "
+                            "SDKs on the new example itself.",
         "cases": "The cases of this corpus were made against 173695755607 and are unchanged; S2-WE-011 keeps the pre-#2319 "
                  "example. If the s1 and s2 reading tags are regenerated from the text a2aproject/A2A#2122 settles, "
                  "spec_provenance is re-pinned with them.",
