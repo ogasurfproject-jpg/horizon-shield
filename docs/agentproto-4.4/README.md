@@ -88,6 +88,9 @@ It does not show:
 - who signed. The four keys are example keys. Their seeds are published in `gen_records.py`, so anyone can sign with
   them.
 
+The live pair in the last section is read the same way, and there the second and fourth limits fall: its signers are
+named by keys their own domains serve, and its times are bounded by Bitcoin.
+
 ## What the use cases document could carry
 
 Requirement numbers here are those of the working group's
@@ -95,16 +98,22 @@ Requirement numbers here are those of the working group's
 (2026-12-08).
 
 B2-3 (Section 4.3) requires an authorization checkpoint response to authorize only the action in the request it
-answers. Across the hops of Section 4.4, a later reader can check that only if the protocol carries the link. One
-possible wording for Section 4.4:
+answers. Across the hops of Section 4.4, a later reader can check that only if the link is carried with the executed
+action. A wording for that:
 
-> The protocol is required to carry, with each executed action, the authorization decision it relied on and a digest
-> binding the evaluated action to it. A reader can then tell whether the executed action was the one evaluated, or
-> that this cannot be determined.
+> With each executed action, the authorization decision it relied on is carried with a digest binding the evaluated
+> action to it. A reader can then tell whether the executed action was the one evaluated, or that this cannot be
+> determined.
 
 The second half follows B3-4, which already lets a cancellation report that its effect could not be determined.
 
-## The same binding in a running system
+On 2026-12-08 the editor closed two issues close to this one, [#97](https://github.com/ietf-wg-agentproto/agentic-ai-usecases-requirements/issues/97)
+and [#98](https://github.com/ietf-wg-agentproto/agentic-ai-usecases-requirements/issues/98): checking afterwards,
+outside the dialog, is auditing, and auditing is out of scope for the use cases document. So the wording above is not
+proposed for that document. It is offered to whichever work takes up auditing, such as the proposed AUDIT working
+group.
+
+## The same binding in a running system, placed in Bitcoin time
 
 MUSUBI admission and execution records carry this binding ([ADMISSION.md](../../workers/hs-ledger/nenrin/musubi-v0/ADMISSION.md)).
 The relying party signs an admission whose `action_binding_digest` covers the contract, action, target, amount, nonce
@@ -112,11 +121,35 @@ and expiry height. The execution record names the admission by sha256 and states
 `executed_other_than_admitted` when the two digests differ.
 
 A daily demonstration run admits one paid call at such a door (principal, contractor and relying party are all The
-HORIZONs Co., Ltd.; it is not an arm's-length agreement). From a clone of this repository, for the run of 2026-12-07:
+HORIZONs Co., Ltd.; it is not an arm's-length agreement). Both records of the run of 2026-12-07 are on the NENRIN
+ledger and anchored in Bitcoin. From a clone of this repository, with no network:
 
-    R=workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-12-07
-    python3 docs/agentproto-4.4/check.py --musubi $R/admission_report.json $R/execution_report.json \
-      --key wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=
+    python3 docs/agentproto-4.4/check.py --live docs/agentproto-4.4/live/LIVE.json
 
-The key is the door's, served at https://shield.the-horizons-innovation.com/keys/seki-door.json. The reading is pass:
-the door's signature verifies, and the digest recomputed from the executed values is the one the door admitted.
+It reads seven things:
+
+- the contract both records name, by the sha256 of its signed bytes;
+- the door's signature on the admission, under the key served at
+  https://shield.the-horizons-innovation.com/keys/seki-door.json;
+- the contractor's signature on the execution, under the key the contract names;
+- the binding: the executed values give the digest the door admitted;
+- a header view of blocks FROM_H to TO_H (`live/header_view.json`). Each header names the hash of the one before it
+  and carries proof of work within the difficulty floor the contract sets;
+- the block the admission names as the chain tip it saw (`chain_view`). Its header is in the view;
+- each record's anchor: a proof of sha256, hexlify, append and prepend steps, from the sha256 of the record's
+  canonical bytes to the merkle root in the header of the block that holds it.
+
+LIVE_OUTPUT
+
+The decision names a block header, so it was made after that block was mined. The execution record names the
+decision, so it was made after the decision. Both records reached the merkle root of a later block, so both existed
+before that block was mined.
+
+What this reading does not show:
+
+- that these headers are on the chain with the most work. They link and carry real proof of work, but the check sees
+  no more of the chain than the view. CI compares the view with what two block explorers serve (`live/fetch_headers.py`
+  and the explorers job of `.github/workflows/agentproto-44.yml`).
+- when the paid call itself happened. The execution record is the contractor's own statement of it.
+- the exact minute. Block times are the ones miners wrote in the headers. Bitcoin accepts a time up to two hours ahead
+  of the network's clock, and a time earlier than the block before it.
