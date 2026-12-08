@@ -80,7 +80,7 @@ jobs:
         env:
           REF: ${{ matrix.ref }}
         run: |
-          git clone --quiet --filter=blob:none https://github.com/action-state-group/capsule-emit.git "$RUNNER_TEMP/capsule-emit"
+          git clone --quiet --filter=blob:none https://github.com/action-state-group/capsule-evidence.git "$RUNNER_TEMP/capsule-emit"
           git -C "$RUNNER_TEMP/capsule-emit" checkout --quiet "$REF"
           echo "capsule-emit at $(git -C "$RUNNER_TEMP/capsule-emit" rev-parse HEAD)"
           python -m venv "$RUNNER_TEMP/venv"

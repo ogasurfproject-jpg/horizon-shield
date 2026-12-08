@@ -2259,10 +2259,10 @@
       "id": "action-state-group-capsule-emit-task-evidence",
       "ours": false,
       "author": "action-state-group",
-      "repo": "https://github.com/action-state-group/capsule-emit.git",
+      "repo": "https://github.com/action-state-group/capsule-evidence.git",
       "language": "Python",
       "license": "Apache-2.0",
-      "note": "The reference implementation of the A2A Task Evidence proposal (examples/a2a-task-evidence) at the head of the default branch, on a2a-task-evidence-canon-v0/reference: the corpus of the rule it implements, so a red cell here means the reference changed its rule or broke it. The setup makes a virtual environment in the checkout and installs the checkout's own Python package into it, the way the example's README says. The board's adapter (adapters/capsule_emit_te_batch.py) parses each input, calls canonical_json_digest and keeps the bytes it hashes, requires the digest it returns to be their SHA-256, and requires verify_evidence_bundle to report contentBinding PASS on a bundle carrying that digest; the bytes are the answer. A green cell says this code, at this commit, derives these evidenceIds; it does not say the rule is the one a profile will pick.",
+      "note": "The reference implementation of the A2A Task Evidence proposal (examples/a2a-task-evidence) at the head of the default branch, on a2a-task-evidence-canon-v0/reference: the corpus of the rule it implements, so a red cell here means the reference changed its rule or broke it. The setup makes a virtual environment in the checkout and installs the checkout's own Python package into it, the way the example's README says. The board's adapter (adapters/capsule_emit_te_batch.py) parses each input, calls canonical_json_digest and keeps the bytes it hashes, requires the digest it returns to be their SHA-256, and requires verify_evidence_bundle to report contentBinding PASS on a bundle carrying that digest; the bytes are the answer. A green cell says this code, at this commit, derives these evidenceIds; it does not say the rule is the one a profile will pick. The repository was renamed from action-state-group/capsule-emit to action-state-group/capsule-evidence; the id keeps the old name so that the row's history stays one row.",
       "runs": [
         {
           "corpus": "a2a-task-evidence-canon-v0/reference",
