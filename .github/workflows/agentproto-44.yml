@@ -73,6 +73,10 @@ jobs:
           fi
 
   explorers:
+    # Not on a push to main: the same files were read against the explorers on the pull request, and the explorers are
+    # a network dependency that can hang (2026-12-09: the push run of #199 waited on one for ten minutes and was
+    # cancelled). Pull requests and runs by hand still read them.
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
