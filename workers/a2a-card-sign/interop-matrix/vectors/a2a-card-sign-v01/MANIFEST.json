@@ -78,9 +78,9 @@
     "accept_any": 4,
     "reject_any": 1,
     "reading_dependent": 10,
-    "total": 48,
+    "total": 44,
     "absent_required": 11,
-    "unknown_fields": 17,
+    "unknown_fields": 13,
     "dual_name": 5
   },
   "groups": [
@@ -623,22 +623,6 @@
       "sha256": "d967e534ab4409acf0172f87a430e7402ebb5ff29e97789db81bf6c470e34f75"
     },
     {
-      "path": "s3-unknown-fields/S3-G-014.json",
-      "sha256": "9f3d9ce1ec7e5984b51e7effa59ec8069b8764cb7a3fa093d931b0b7a1375b6f"
-    },
-    {
-      "path": "s3-unknown-fields/S3-G-014E.json",
-      "sha256": "483566b20eda5254f31ab0232db0bc539ca0d108bb838cc27213b49cdad4fd21"
-    },
-    {
-      "path": "s3-unknown-fields/S3-G-016.json",
-      "sha256": "16444bce24857b126fd120749c4b3747dde03b364c6d6972331bd0b27609b359"
-    },
-    {
-      "path": "s3-unknown-fields/S3-G-016E.json",
-      "sha256": "4d7b2d1cdee1265a19d12044187a37ea008279f928c0f9575e23e3494d90234c"
-    },
-    {
       "path": "s4-dual-name/S4-001.json",
       "sha256": "1f269ddaef45253add108464f5a3be28cb58c0238661a21255f720a8e34bdb82"
     },
@@ -879,7 +863,6 @@
   },
   "generator_s3": "vectors_s3.py",
   "generator_s3_transition": "vectors_s3_transition.py",
-  "generator_s3_supplement": "s3-unknown-fields/make_vectors.py",
   "s4_readings": {
     "axis": "dual-name",
     "dual-name-tolerate": "The specification text at a2aproject/A2A 173695755607 (v1.0.0), which does not require refusal: canonicalize the received JSON under served scope with every member kept as served, both spellings included. Then RFC 8785.",
