@@ -1,0 +1,111 @@
+# The reusable workflow tsunagi-conformance.yml, called on outside implementations the way their own repositories would
+# call it: the official A2A Python, Go and .NET SDKs on the A2A Agent Card groups (with uv, Go and .NET at the versions the
+# nightly board uses, and one run under a declared reading), and Poke-nushi's NENRIN and VATE S3 crosswalk on its saved
+# reports (with mode and records). This repository holds none of them, so each job's setup first puts that repository,
+# at the commit the nightly board of 2026-12-07 scored, into a directory of this checkout and runs the repository's own
+# setup there (tools/tsunagi/selftest/fetch_at.py, which fetches a commit the way run_board.py does). The corpus, the
+# command and the scoring are the ones that repository's CI would use, with the directory named in the command. All must
+# pass. tsunagi-conformance-selftest covers this repository's own readers; this workflow runs when the reusable
+# workflow, ci_run.py, these adapters or this file change, and by hand.
+name: tsunagi-conformance-outside
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/tsunagi-conformance.yml"
+      - ".github/workflows/tsunagi-conformance-outside.yml"
+      - "tools/tsunagi/ci_run.py"
+      - "tools/tsunagi/selftest/**"
+      - "tools/tsunagi/adapters/a2a_sdk_card.py"
+      - "tools/tsunagi/adapters/a2a_go_card/**"
+      - "tools/tsunagi/adapters/a2a_dotnet_card/**"
+      - "tools/tsunagi/adapters/vate_crosswalk.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The official A2A Python SDK on s0-control, whose verdicts do not depend on a reading: uv 0.8.22, the SDK's own
+  # `uv sync --all-extras`, and the board's adapter run in the SDK's environment.
+  a2a-python:
+    uses: ./.github/workflows/tsunagi-conformance.yml
+    with:
+      corpus: a2a-card-sign-v01/s0-control
+      uv-version: "0.8.22"
+      setup: python3 -I -B {board}/selftest/fetch_at.py https://github.com/a2aproject/a2a-python.git 3cf42e41727d944c91c636a1139ee696f2b3172b a2a-python -- uv sync -q --all-extras
+      command: uv run -q --directory a2a-python python -I {board}/adapters/a2a_sdk_card.py {vectors} {key}
+      sparse-checkout: |
+        /tools/tsunagi/selftest/
+
+  # The same SDK on s3-unknown-fields, reading each card as its client reads a card it has fetched (resolver), under
+  # the reading that follows from that (unknown-exclude).
+  a2a-python-s3:
+    uses: ./.github/workflows/tsunagi-conformance.yml
+    with:
+      corpus: a2a-card-sign-v01/s3-unknown-fields
+      readings: unknown-exclude
+      uv-version: "0.8.22"
+      setup: python3 -I -B {board}/selftest/fetch_at.py https://github.com/a2aproject/a2a-python.git 3cf42e41727d944c91c636a1139ee696f2b3172b a2a-python -- uv sync -q --all-extras
+      command: uv run -q --directory a2a-python python -I {board}/adapters/a2a_sdk_card.py {vectors} {key} resolver
+      sparse-checkout: |
+        /tools/tsunagi/selftest/
+
+  # The official A2A Go SDK: the board's adapter copied into the SDK's module and built there, with Go 1.26.x.
+  a2a-go:
+    uses: ./.github/workflows/tsunagi-conformance.yml
+    with:
+      corpus: a2a-card-sign-v01/s0-control
+      go-version: "1.26.x"
+      setup: python3 -I -B {board}/selftest/fetch_at.py https://github.com/a2aproject/a2a-go.git 1f826801fc882c45a65dc83cc4f0e1253dfb8206 a2a-go --copy {board}/adapters/a2a_go_card/main.go tsunagi_a2a_go_card/main.go -- go build -o tsunagi_a2a_go_card/a2a_go_card ./tsunagi_a2a_go_card
+      command: "{impl}/a2a-go/tsunagi_a2a_go_card/a2a_go_card {vectors} {key}"
+      sparse-checkout: |
+        /tools/tsunagi/selftest/
+
+  # The official A2A .NET SDK: the board's adapter built against the SDK's checkout, with .NET 10.0.x.
+  a2a-dotnet:
+    uses: ./.github/workflows/tsunagi-conformance.yml
+    with:
+      corpus: a2a-card-sign-v01/s0-control
+      dotnet-version: "10.0.x"
+      setup: python3 -I -B {board}/selftest/fetch_at.py https://github.com/a2aproject/a2a-dotnet.git e30205938cf5fddabe519ea7c28fdf339ae73f1e a2a-dotnet -- dotnet build {board}/adapters/a2a_dotnet_card/A2aDotnetCard.csproj -c Release -o {impl}/a2a-dotnet/.tsunagi/a2a_dotnet_card/out -p:ImplDir={impl}/a2a-dotnet -p:TreatWarningsAsErrors=false -nologo -v q
+      command: dotnet {impl}/a2a-dotnet/.tsunagi/a2a_dotnet_card/out/A2aDotnetCard.dll {vectors} {key}
+      sparse-checkout: |
+        /tools/tsunagi/selftest/
+
+  # Poke-nushi's NENRIN and VATE S3 crosswalk at the commit agreed in VATE #84, comparing its saved reports; the board
+  # checks the NENRIN records it compared byte for byte.
+  vate-saved:
+    uses: ./.github/workflows/tsunagi-conformance.yml
+    with:
+      corpus: vate-nenrin-s3-crosswalk-v0
+      mode: saved
+      records: vate/reference/nenrin-s3-crosswalk-example/third_party/nenrin/records
+      setup: python3 -I -B {board}/selftest/fetch_at.py https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope.git 79a9f91a468be6ef238697baafb5dfe3927a365b vate
+      command: python3 -B {board}/adapters/vate_crosswalk.py run --impl {impl}/vate --mode saved --out {out}
+      sparse-checkout: |
+        /tools/tsunagi/selftest/
+
+  outside-passed:
+    needs: [a2a-python, a2a-python-s3, a2a-go, a2a-dotnet, vate-saved]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The outputs say what the jobs did
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 -I - <<'EOF'
+          import json, os, sys
+          want = {"a2a-python": 5, "a2a-python-s3": 13, "a2a-go": 5, "a2a-dotnet": 5, "vate-saved": 3}
+          needs = json.loads(os.environ["NEEDS"])
+          bad = []
+          for job, n in want.items():
+              o = (needs.get(job) or {}).get("outputs") or {}
+              print("%s: passed=%s %s/%s board %s" % (job, o.get("passed"), o.get("reproduced"), o.get("of"), o.get("board-sha256")))
+              if not (o.get("passed") == "true" and o.get("reproduced") == str(n) and o.get("of") == str(n)
+                      and len(o.get("board-sha256") or "") == 64):
+                  bad.append(job)
+          if bad:
+              print("not as expected: " + ", ".join(bad))
+              sys.exit(1)
+          EOF
