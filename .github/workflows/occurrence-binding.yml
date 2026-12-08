@@ -8,8 +8,11 @@ name: occurrence binding (#51)
 # The same pinned package then runs recorded check on the three #51 recorded sets kept under pilot51/:
 # set2/ against the digest list and bindings its corpus member hs51-set2 pins, witness-acks-set2/ and
 # witness-giskard09/ against the corpus members hs51-set2-acks and hs51-giskard09-acks, which pin the lists
-# they need (set2-acks as it was at e4ea84f5, before README.md was listed). A version bump of the
-# requirements file runs this workflow, so each release is checked against the retained bytes.
+# they need (set2-acks as it was at e4ea84f5, before README.md was listed). It also runs recorded check on the
+# FURUI day set of 2026-11-03 kept under workers/hs-ledger/nenrin/recorded-sets/, against the corpus member
+# horizon-furui-day-2026-11-03, and checks with SHA-256 alone that its leaves rebuild the root of the day record
+# (ledger entry 250). A version bump of the requirements file runs this workflow, so each release is checked
+# against the retained bytes.
 
 on:
   push:
@@ -19,6 +22,7 @@ on:
       - "workers/hs-ledger/nenrin/musubi-v0/ca2a-companion-v0/pilot51/set2/**"
       - "workers/hs-ledger/nenrin/musubi-v0/ca2a-companion-v0/pilot51/witness-acks-set2/**"
       - "workers/hs-ledger/nenrin/musubi-v0/ca2a-companion-v0/pilot51/witness-giskard09/**"
+      - "workers/hs-ledger/nenrin/recorded-sets/**"
       - ".github/requirements/agent-evidence-vectors.txt"
       - ".github/workflows/occurrence-binding.yml"
   pull_request:
@@ -28,6 +32,7 @@ on:
       - "workers/hs-ledger/nenrin/musubi-v0/ca2a-companion-v0/pilot51/set2/**"
       - "workers/hs-ledger/nenrin/musubi-v0/ca2a-companion-v0/pilot51/witness-acks-set2/**"
       - "workers/hs-ledger/nenrin/musubi-v0/ca2a-companion-v0/pilot51/witness-giskard09/**"
+      - "workers/hs-ledger/nenrin/recorded-sets/**"
       - ".github/requirements/agent-evidence-vectors.txt"
       - ".github/workflows/occurrence-binding.yml"
   workflow_dispatch:
@@ -55,3 +60,8 @@ jobs:
           agent-evidence-vectors recorded check set2 --member hs51-set2
           agent-evidence-vectors recorded check witness-acks-set2 --member hs51-set2-acks
           agent-evidence-vectors recorded check witness-giskard09 --member hs51-giskard09-acks
+      - name: "recorded check of the FURUI day set of 2026-11-03, and its leaves against the day record's root"
+        working-directory: workers/hs-ledger/nenrin/recorded-sets/horizon-furui-day-2026-11-03
+        run: |
+          agent-evidence-vectors recorded check bytes --member horizon-furui-day-2026-11-03
+          python ../furui_day_root_check.py .
