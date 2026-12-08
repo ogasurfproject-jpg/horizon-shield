@@ -269,7 +269,8 @@ commit of this repository you pin, so a pass in your CI is the same kind of fact
 Inputs: `corpus`, `command` (with `{in}` and `{out}` where the files go, and `{board}` for this repository's
 `tools/tsunagi` at the pinned commit when you use one of its adapters; split like a shell and run without one),
 `working-directory`, `setup` (a command run first in the same directory, for example `pip install -e .`),
-`sparse-checkout` (paths of your repository to check out), `python-version`, `node-version`. Outputs: `passed`,
+`sparse-checkout` (paths of your repository to check out), `python-version`, `node-version`, `dotnet-version`,
+`go-version`, `uv-version`, and for the two kinds below `readings`, `upstream`, `mode` and `records`. Outputs: `passed`,
 `reproduced`, `of`, `board-sha256`. The job checks out your repository at the commit under test and, from this one,
 only the board's tools and corpora (about 2 MB) at the commit of the workflow you pinned. Its token is read only and it
 reads no secret. The result is in the job summary; the job fails unless every case reproduces and your command exits 0.
@@ -281,8 +282,22 @@ reads no secret. The result is in the job summary; the job fails unless every ca
 
 `list` names the corpora a single row can be scored on: the NENRIN corpora, ERC-8404's `rvr-canonical-json-v0`, the three
 A2A Task Evidence corpora, the
-a2a-approval-v2 vectors, YORIAI's vectors and the x402 delivered-resource receipt. A crosswalk compares two other checkers' saved reports and runs on the board itself. To be on
-the board every night, and in IMPLEMENTATIONS.md, add your row (below).
+a2a-approval-v2 vectors, YORIAI's vectors, the x402 delivered-resource receipt, the A2A Agent Card signature groups and
+the VATE and NENRIN S3 crosswalk. To be on the board every night, and in IMPLEMENTATIONS.md, add your row (below).
+
+**A2A Agent Card signatures** (`a2a-card-sign-v01/s0-control`, `.../s3-unknown-fields`, `.../s4-dual-name`): your command
+reads the group's cards from `{vectors}` and the test key from `{key}` (this repository's pinned copies) and prints one
+JSON report on standard output; it takes no `{in}` or `{out}`. Name the readings your code follows with `--readings`
+(`readings:` in the workflow) for s3 and s4; s0 and a group named with its reading take theirs by themselves. A verifier
+that reads its own frozen copy of a group names it with `--upstream`, and the board checks that copy byte for byte. The
+official A2A SDKs' rows on the board are each one such call, for example
+`command: uv run -q python -I {board}/adapters/a2a_sdk_card.py {vectors} {key}` with `setup: uv sync -q --all-extras`
+and `uv-version: 0.8.22`.
+
+**The VATE and NENRIN S3 crosswalk** (`vate-nenrin-s3-crosswalk-v0`): your command writes its comparison report to
+`{out}`; give `--mode saved` or `--mode rerun` and `--records`, where your checkout keeps the NENRIN records it compared.
+For both kinds, as on the board, the verdicts and findings are the result and your command's exit code is recorded,
+not scored (for the crosswalk, as agreed in VATE #84). `{impl}` is your checkout's root, for a command that needs it.
 
 ## Join
 
