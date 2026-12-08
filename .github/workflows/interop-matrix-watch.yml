@@ -5,6 +5,7 @@ name: interop matrix watch
 #   毎朝、3 つの最新版を見る。前回の記録と同じなら何もしない (workflow_dispatch の force で強制可)。
 #   違えば、その版を入れて matrix.py と watch.py を回し、2026-10-01 の凍った結果から動いた所だけを書く。
 #   a2a-go は upstream の a2acrypto をその commit のまま取り直して build する (go/refresh_upstream.sh)。
+#   go-shapes (kuangmi-bit、#174) で、同じ a2a-go の commit を公開の 2 つの入口 (届いた bytes と、読んで書き直した形) から測り、comment に足す。
 # 何が正しい読み方かは決めない (a2aproject/A2A#2122)。各 SDK の検証器が今どの読み方に従うかを事実として残す。
 # repo には書かない。書くのは Issue の comment だけ。
 
@@ -97,6 +98,28 @@ jobs:
           tail -40 out_matrix.txt; tail -40 out_watch.txt 2>/dev/null
           exit 0
 
+      # go-shapes (kuangmi-bit, #174): the corpus through a2a-go at its two public entry points, on the a2a-go commit
+      # measured above. Its own Go (the version go-shapes/go.mod names) is set up after the matrix, so the matrix is
+      # measured as before. A failure here is written in the comment and does not stop the record.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.probe.outputs.run == 'yes'
+        with:
+          go-version-file: workers/a2a-card-sign/interop-matrix/go-shapes/go.mod
+          cache: false
+
+      - name: Go at two entry points (go-shapes)
+        id: goshapes
+        if: steps.probe.outputs.run == 'yes'
+        run: |
+          set +e
+          GOC="${{ steps.probe.outputs.goc }}"
+          ( cd go-shapes && go get "github.com/a2aproject/a2a-go/v2@${GOC}" && go build -o go-shapes . \
+            && ./go-shapes --corpus ../vectors/a2a-card-sign-v01 --jwks ../testkey_jwks.json --out out ) > out_goshapes.txt 2>&1 \
+            && python3 score.py vectors/a2a-card-sign-v01 go-shapes/out/go-served-bytes.json go-shapes/out/go-parsed-card.json > out_goshapes_score.txt 2>&1
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          tail -20 out_goshapes.txt; cat out_goshapes_score.txt 2>/dev/null || true
+          exit 0
+
       - name: Record on the issue
         if: steps.probe.outputs.run == 'yes'
         run: |
@@ -116,6 +139,19 @@ jobs:
               echo
               echo "<!-- watch-state {\"versions\": {\"a2a-python\": \"a2a-sdk ${{ steps.probe.outputs.pyv }}\", \"a2a-js\": \"@a2a-js/sdk ${{ steps.probe.outputs.jsv }}\", \"a2a-go\": \"a2a-go main ${GOC:0:8}\"}, \"measured\": false} -->"
             } > body.md
+          fi
+          if [ "${{ steps.goshapes.outputs.rc }}" = "0" ] && [ -s out_goshapes_score.txt ]; then
+            {
+              echo
+              echo "**Go at two entry points** (go-shapes by kuangmi-bit, #174; a2a-go main ${GOC:0:8}): \`served bytes\` is what the SDK's resolver verifies, \`parse then marshal\` is reachable through the same public API."
+              echo
+              echo '```'
+              cat out_goshapes_score.txt
+              echo '```'
+            } >> body.md
+          else
+            echo >> body.md
+            echo "Go at two entry points (go-shapes) was not measured on a2a-go main ${GOC:0:8}; the run log has why." >> body.md
           fi
           echo >> body.md
           echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} . Tools: workers/a2a-card-sign/interop-matrix (matrix.py, watch.py)." >> body.md
