@@ -78,17 +78,19 @@
     "accept_any": 4,
     "reject_any": 1,
     "reading_dependent": 10,
-    "total": 44,
+    "total": 48,
     "absent_required": 11,
     "unknown_fields": 13,
-    "dual_name": 5
+    "dual_name": 5,
+    "unknown_fields_isolated": 4
   },
   "groups": [
     "s0-control",
     "s1-default-valued",
     "s2-absent-required",
     "s3-unknown-fields",
-    "s4-dual-name"
+    "s4-dual-name",
+    "s3-unknown-isolated"
   ],
   "observed": {
     "note": "Not part of the expectations. What each SDK's own verifier returned on each served card, on the date and versions below.",
@@ -641,6 +643,22 @@
     {
       "path": "s4-dual-name/S4-REJECT-005.json",
       "sha256": "5c593379eae74b118ace438a05cad156643bfd150d9815f82a9858dc5ccc0cbf"
+    },
+    {
+      "path": "s3-unknown-isolated/S3-G-014.json",
+      "sha256": "9f3d9ce1ec7e5984b51e7effa59ec8069b8764cb7a3fa093d931b0b7a1375b6f"
+    },
+    {
+      "path": "s3-unknown-isolated/S3-G-014E.json",
+      "sha256": "483566b20eda5254f31ab0232db0bc539ca0d108bb838cc27213b49cdad4fd21"
+    },
+    {
+      "path": "s3-unknown-isolated/S3-G-016.json",
+      "sha256": "16444bce24857b126fd120749c4b3747dde03b364c6d6972331bd0b27609b359"
+    },
+    {
+      "path": "s3-unknown-isolated/S3-G-016E.json",
+      "sha256": "4d7b2d1cdee1265a19d12044187a37ea008279f928c0f9575e23e3494d90234c"
     }
   ],
   "s2_readings": {
@@ -863,6 +881,8 @@
   },
   "generator_s3": "vectors_s3.py",
   "generator_s3_transition": "vectors_s3_transition.py",
+  "generator_s3_isolated": "s3-unknown-isolated/make_vectors.py",
+  "s3_isolated_note": "Two cases asked for on a2aproject/A2A#2122, by kuangmi-bit (#172, merged as #174): one undefined top-level string (x-lease) and one undefined leaf three levels down (capabilities.extensions[0].x-ext-note), each signed over both forms. A group of its own, so that s3-unknown-fields keeps the 13 cards results were scored against (#196, reverted in #198). Same axis as s3, so score.py counts these four in its s3 table.",
   "s4_readings": {
     "axis": "dual-name",
     "dual-name-tolerate": "The specification text at a2aproject/A2A 173695755607 (v1.0.0), which does not require refusal: canonicalize the received JSON under served scope with every member kept as served, both spellings included. Then RFC 8785.",

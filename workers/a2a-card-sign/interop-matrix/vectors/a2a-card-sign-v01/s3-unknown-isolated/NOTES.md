@@ -1,8 +1,11 @@
-# Proposed s3 supplement: two cases asked for on a2aproject/A2A#2122
+# s3-unknown-isolated: two cases asked for on a2aproject/A2A#2122
 
-Two cases that the current `s3-unknown-fields` group does not isolate. This directory is
-a proposal, not part of the corpus yet: nothing here is in `vectors/a2a-card-sign-v01/MANIFEST.json`,
-and the group's counts are unchanged.
+Two cases that `s3-unknown-fields` does not isolate, by kuangmi-bit (#172, merged as #174).
+Since 2026-12-09 they are a group of their own in the corpus, beside `s3-unknown-fields`,
+which keeps its 13 cards: results outside this repository were scored against those, and the
+conformance board pins them by sha256 (#196 folded these four into that group and was reverted
+in #198 for that reason). `MANIFEST.json` lists the four under this group and counts them as
+`unknown_fields_isolated`.
 
 ## Why these two
 
@@ -56,7 +59,7 @@ byte for byte.
 
     (cd .../jcs-go && go build -o jcs .)          # or any binary that canonicalises stdin
     JCS_BIN=$PWD/.../jcs python3 refsign.py --selftest \
-        ../../a2a-card-sign-v01/s3-unknown-fields/S3-001.json
+        ../s3-unknown-fields/S3-001.json
     JCS_BIN=$PWD/.../jcs python3 make_vectors.py  # rewrites the four vectors in place
 
 `refsign.py --selftest` expects a vector signed over its served form, which is why it is
@@ -78,11 +81,12 @@ Each pair splits 1/1 between the two caller shapes, which is the point: with the
 cases a nightly column cannot report one reading as "what Go does" without saying which
 bytes it handed the verifier.
 
-## Folding them in
+## In the corpus
 
-Add the four files to `vectors/a2a-card-sign-v01/s3-unknown-fields/`, add their paths to
-`MANIFEST.json`'s `vectors` list, and raise `counts.unknown_fields` from 13 to 17 (and
-`counts.total` by 4). `score.py` needs no change: it selects the group by
-`"axis": "unknown-fields"` and derives expectations from `accept_under` / `reject_under`.
+The four files are in this directory, `MANIFEST.json` lists them with their sha256 under the
+group `s3-unknown-isolated`, `counts.unknown_fields_isolated` is 4 and `counts.total` is 48.
+`score.py` needs no change: it selects by `"axis": "unknown-fields"` and derives expectations
+from `accept_under` / `reject_under`, so its s3 table counts these four with the thirteen of
+`s3-unknown-fields`.
 No existing vector, byte or digest is touched — in particular the pairs the group already
 has stay as they are, so any published per-vector result for them still holds.

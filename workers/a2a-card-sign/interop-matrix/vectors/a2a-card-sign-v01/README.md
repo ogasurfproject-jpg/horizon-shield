@@ -139,6 +139,22 @@ above already accepts S3-D-012. S3-D-013 shows the limit: a verifier that accept
 accepts the edited card too, so the transition belongs on the signer's side, not the verifier's. The "matches" column is recorded, not assumed: `vectors_s3.py` canonicalizes every case with each SDK
 and writes which reading its bytes equal to `MANIFEST.json` under `s3_sdk_forms`.
 
+## Group s3-unknown-isolated: one undefined field on its own
+
+Added on 2026-12-09 from two cases asked for on a2aproject/A2A#2122, by kuangmi-bit (#172, merged as #174). The pairs
+of s3 move three legacy fields at once, or place an undefined field only one container below the top, so a verifier
+could pass them for the wrong reason. Here each pair differs in exactly one undefined leaf. The group is scored on the
+same axis and readings as s3 (`"axis": "unknown-fields"`). It is a group of its own so that `s3-unknown-fields` keeps
+the 13 cards that results outside this repository were scored against.
+
+| case | vector | accepted under |
+|---|---|---|
+| `x-lease`, one undefined top-level string | S3-G-014 / S3-G-014E | unknown-retain / unknown-exclude |
+| `capabilities.extensions[0].x-ext-note`, under an object, an array and an object | S3-G-016 / S3-G-016E | as above |
+
+`NOTES.md` in the group's directory gives the bytes, digests and leaf deltas of each pair. `make_vectors.py` there
+rebuilds the four files byte for byte, with gowebpki/jcs as `JCS_BIN`.
+
 ## Group s4: one field under both its JSON name and its protobuf name
 
 Added after a2aproject/A2A#2122 found that a card can carry one schema field twice, for example `defaultInputModes`
@@ -181,7 +197,8 @@ reading, how many of the 24 s0 to s2 vectors it gets right and how many signatur
 verifier that accepts under two readings at once (a transition policy) is scored the same way: on this corpus it
 cannot be conformant to any single reading, because every reading-dependent pair has one vector each reading must
 reject. A transition policy therefore has to be declared by the verifier; it cannot be inferred from conformance.
-The 13 s3 vectors are scored in a second table against `unknown-retain`, `unknown-exclude` and `unknown-reject`.
+The 13 s3 vectors and the 4 of s3-unknown-isolated are scored in a second table against `unknown-retain`,
+`unknown-exclude` and `unknown-reject`.
 
 In a2aproject/a2a-tck, `tck/conformance/card_sign.py` does the same scoring in TCK style and also runs a verifier
 directly: `uv run python -m tck.conformance.card_sign --verifier "node verify.mjs {card} {jwks}"` runs the command once
