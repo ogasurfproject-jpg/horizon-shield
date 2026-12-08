@@ -30,6 +30,10 @@ concurrency:
 env:
   SV: workers/hs-ledger/nenrin/survive-v0
   MV: workers/hs-ledger/nenrin/mirror-v0
+  # 2026-12-09: the drill reads the copy from the repository THIS run keeps into. Without it a
+  # fork kept into itself and drilled the canonical repository, and the newest proof (in the
+  # fork, not yet in the canonical copy) was reported as a copy that disagrees with itself.
+  DRILL_REPO: ${{ github.repository }}
 
 jobs:
   decide:
@@ -135,7 +139,7 @@ jobs:
         if: env.COMMITTED == '1'
         run: |
           set +e
-          curl -sS -m 60 -X POST "https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/ogasurfproject-jpg/horizon-shield/" | head -c 600
+          curl -sS -m 60 -X POST "https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/${GITHUB_REPOSITORY}/" | head -c 600
           echo
 
   chain-verdict:

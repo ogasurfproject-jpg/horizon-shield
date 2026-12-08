@@ -31,7 +31,12 @@ import argparse, datetime, email.utils, hashlib, io, json, os, socket, sys, tarf
 
 SCHEMA = "nenrin-survive-drill-v0"
 VERSION = "0.2.1"
-REPO_ORIGIN = "https://github.com/ogasurfproject-jpg/horizon-shield"
+# 2026-12-09: the copy this drill reads has to be the one THIS repository keeps. A fork that
+# runs the keep job into itself but reads the canonical repository's copy compares two
+# different ledgers: entry 469's proof was in the fork's kept/ and not yet in the
+# canonical copy, and the drill reported the copy as disagreeing with itself.
+REPO_SLUG = os.environ.get("DRILL_REPO", "ogasurfproject-jpg/horizon-shield")
+REPO_ORIGIN = "https://github.com/" + REPO_SLUG
 KEPT_PATH = "workers/hs-ledger/nenrin/survive-v0/kept"
 OPERATOR_SUFFIXES = ("horizonshield.dev", "the-horizons-innovation.com", "oga-surf-project.workers.dev")
 ALLOWED_HOSTS = ("archive.softwareheritage.org", "codeload.github.com", "blockstream.info", "mempool.space")
@@ -126,7 +131,7 @@ def _extract_subdir(tgz_bytes, want_suffix, dest):
 
 
 def copy_from_github(work):
-    url = "https://codeload.github.com/ogasurfproject-jpg/horizon-shield/tar.gz/refs/heads/main"
+    url = "https://codeload.github.com/%s/tar.gz/refs/heads/main" % REPO_SLUG
     st, body = http_get(url, timeout=180)
     d = _extract_subdir(body, KEPT_PATH, os.path.join(work, "kept"))
     return d, {"custodian": "github", "url": url, "archive_sha256": sha256hex(body),
