@@ -5,6 +5,7 @@ solving): can a later reader tell whether the action an agent executed is the ac
     python3 check.py              read the four cases in this directory and compare with expected.json
     python3 check.py --case bound/execution-B.json --decision bound/decision.json
     python3 check.py --musubi <admission.json> <execution.json> [--key <base64 Ed25519 public key>]
+    python3 check.py --live live/LIVE.json    the same binding on a live pair, with both records placed in Bitcoin time
     python3 check.py --selftest
 
 Python 3.8 or later, standard library only, no network. See README.md.
@@ -16,7 +17,9 @@ import base64
 import hashlib
 import json
 import os
+import struct
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_INT = 2 ** 53 - 1
@@ -360,6 +363,196 @@ def read_musubi(adm, exe, key_b64=None):
     return lines, verdict
 
 
+# ---------- the live pair: a MUSUBI admission and execution, both anchored in Bitcoin ----------
+
+ANCHOR_OPS = ("sha256", "hexlify", "append", "prepend")
+MAX_PROOF_OPS, MAX_OPERAND = 512, 4096
+HEX = frozenset("0123456789abcdef")
+
+
+def sha256d(b):
+    return hashlib.sha256(hashlib.sha256(b).digest()).digest()
+
+
+def block_hash(raw):
+    """The block hash as explorers show it: sha256d of the 80 byte header, bytes reversed, hex."""
+    return sha256d(raw)[::-1].hex()
+
+
+def bits_to_target(bits):
+    """Compact nBits to the target; None for a negative or zero target."""
+    exp, mant = bits >> 24, bits & 0x007fffff
+    if bits & 0x00800000 or mant == 0:
+        return None
+    return mant << (8 * (exp - 3)) if exp >= 3 else mant >> (8 * (3 - exp))
+
+
+def _is_hex(s, n=None):
+    return isinstance(s, str) and (n is None or len(s) == n) and len(s) % 2 == 0 and set(s) <= HEX
+
+
+def read_headers(view, floor_bits):
+    """{height: 80 bytes} from a header view whose heights run without a gap, where each header names the hash of the
+    one before it and meets both its own target and the floor (compact nBits as 8 hex). Returns (headers, problem)."""
+    if not _is_hex(floor_bits, 8) or bits_to_target(int(floor_bits, 16)) is None:
+        return None, "the floor is not a compact nBits of 8 lowercase hex"
+    floor = bits_to_target(int(floor_bits, 16))
+    items = view.get("headers") if isinstance(view, dict) else None
+    if not isinstance(items, list) or not items:
+        return None, "the header view holds no headers"
+    out, prev = {}, None
+    for it in items:
+        h, hx = (it.get("height"), it.get("hex")) if isinstance(it, dict) else (None, None)
+        if isinstance(h, bool) or not isinstance(h, int) or not _is_hex(hx, 160):
+            return None, "a header is not a height and 80 bytes of lowercase hex"
+        raw = bytes.fromhex(hx)
+        if prev is not None:
+            if h != prev[0] + 1:
+                return None, "the heights jump at %d" % h
+            if raw[4:36] != sha256d(prev[1]):
+                return None, "the header at %d does not name the hash of the one before it" % h
+        target = bits_to_target(struct.unpack("<I", raw[72:76])[0])
+        if target is None or target > floor:
+            return None, "the target at %d is invalid or easier than the floor %s" % (h, floor_bits)
+        if int.from_bytes(sha256d(raw), "little") > target:
+            return None, "the proof of work at %d fails" % h
+        out[h] = raw
+        prev = (h, raw)
+    return out, None
+
+
+def apply_proof(start, ops):
+    """Run an anchor proof from start. Only sha256, hexlify, append and prepend; ValueError on anything else."""
+    if not isinstance(ops, list) or len(ops) > MAX_PROOF_OPS:
+        raise ValueError("the proof is not a list of at most %d operations" % MAX_PROOF_OPS)
+    x = start
+    for op in ops:
+        name = op.get("op") if isinstance(op, dict) else None
+        if name == "sha256":
+            x = hashlib.sha256(x).digest()
+        elif name == "hexlify":
+            x = x.hex().encode("ascii")
+        elif name in ("append", "prepend"):
+            operand = op.get("hex")
+            if not _is_hex(operand) or len(operand) // 2 > MAX_OPERAND:
+                raise ValueError("an operand is not lowercase hex of at most %d bytes" % MAX_OPERAND)
+            x = x + bytes.fromhex(operand) if name == "append" else bytes.fromhex(operand) + x
+        else:
+            raise ValueError("operation %r is not one of %s" % (name, ", ".join(ANCHOR_OPS)))
+    return x
+
+
+def anchor_reading(anchored, plain, headers):
+    """The height of the block a record's anchor proof reaches, from sha256 of the record's canonical bytes to the
+    merkle root in that block's header. Returns (height, problem)."""
+    if {k: v for k, v in anchored.items() if k != "anchor"} != plain:
+        return None, "the anchored copy is not the record"
+    a = anchored.get("anchor") if isinstance(anchored.get("anchor"), dict) else {}
+    h = a.get("height")
+    raw = headers.get(h) if isinstance(h, int) and not isinstance(h, bool) else None
+    if raw is None:
+        return None, "the anchor names height %r, which the header view does not hold" % (h,)
+    if block_hash(raw) != a.get("block_hash"):
+        return None, "the anchor's block hash is not the hash of the header at %d" % h
+    try:
+        root = apply_proof(hashlib.sha256(canonical(plain)).digest(), a.get("proof"))
+    except (ValueError, TypeError) as e:
+        return None, "the anchor proof does not run: %s" % e
+    if root != raw[36:68]:
+        return None, "the anchor proof does not reach the merkle root of block %d" % h
+    return h, None
+
+
+def header_time(raw):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(struct.unpack("<I", raw[68:72])[0]))
+
+
+def chain_view_digest(raw):
+    """How an admission names the chain tip it saw: chain_view.header_sha256 is the sha256 of the 80 byte header."""
+    return hashlib.sha256(raw).hexdigest()
+
+
+def read_live(adm, adm_anchored, exe, exe_anchored, contract, door_key_b64, view):
+    """Everything a reader can check of a live pair without trusting its makers. Returns (lines, verdict, summary)."""
+    lines, problems = [], []
+
+    def line(label, value, ok=True):
+        lines.append((label, value))
+        if not ok:
+            problems.append(label + ": " + value)
+
+    body = {k: v for k, v in contract.items() if k != "signatures"}
+    c_sha = hashlib.sha256(b"a2a-contract-v0\n" + canonical(body)).hexdigest()
+    named = {(adm.get("contract_ref") or {}).get("contract_sha256"), (exe.get("contract_ref") or {}).get("contract_sha256")}
+    line("the contract both records name", c_sha[:16] + "...", named == {c_sha})
+
+    adm_body = {k: v for k, v in adm.items() if k != "signatures"}
+    sigs = adm.get("signatures") or []
+    sig = b64d(sigs[0].get("sig")) if len(sigs) == 1 and isinstance(sigs[0], dict) else None
+    pub = b64d(door_key_b64)
+    good = pub is not None and sig is not None and ed25519_verify(pub, b"a2a-admission-v0\n" + canonical(adm_body), sig)
+    line("the door's signature on the admission", "verifies" if good else "does not verify", good)
+
+    keys = {p.get("role"): p.get("public_key_ed25519_b64") for p in contract.get("parties") or [] if isinstance(p, dict)}
+    exe_body = {k: v for k, v in exe.items() if k not in ("signatures", "anchor")}
+    csigs = [x for x in exe.get("signatures") or [] if isinstance(x, dict) and x.get("role") == "contractor"]
+    cpub, csig = b64d(keys.get("contractor")), (b64d(csigs[0].get("sig_b64")) if len(csigs) == 1 else None)
+    good = cpub is not None and csig is not None and ed25519_verify(cpub, b"a2a-execution-v0\n" + canonical(exe_body), csig)
+    line("the contractor's signature on the execution", "verifies (key in the contract)" if good else "does not verify", good)
+
+    mlines, mverdict = read_musubi(adm, exe)
+    line("the executed values give the admitted digest", "yes" if mverdict == "pass" else "no", mverdict == "pass")
+
+    floor = ((contract.get("grant") or {}).get("finality") or {}).get("max_target_bits")
+    headers, problem = read_headers(view, floor)
+    if headers is None:
+        line("the header view", problem, False)
+        return lines, "fail", None
+    lo, hi = min(headers), max(headers)
+    line("the header view", "%d to %d: %d headers, each naming the one before, each with proof of work within the "
+         "contract's floor %s" % (lo, hi, len(headers), floor))
+
+    cv = adm.get("chain_view") or {}
+    raw = headers.get(cv.get("height")) if isinstance(cv.get("height"), int) else None
+    ok = raw is not None and cv.get("header_sha256") == chain_view_digest(raw)
+    line("the admission names block %s" % cv.get("height"), ("its header, mined %s" % header_time(raw)) if ok else "a header the view does not hold", ok)
+
+    placed = {}
+    for name, anchored, plain in (("admission", adm_anchored, adm), ("execution", exe_anchored, exe)):
+        h, problem = anchor_reading(anchored, plain, headers)
+        placed[name] = h
+        line("the %s is anchored" % name, ("in block %d, mined %s" % (h, header_time(headers[h]))) if h is not None else problem, h is not None)
+
+    if problems:
+        return lines, "fail", None
+    if not (cv["height"] < placed["admission"]):
+        return lines + [("order", "the admission names a block at or above its anchor")], "fail", None
+    summary = ("The decision was made after block %d was mined (%s), because it names that block's header, and it was in "
+               "Bitcoin by block %d (%s). The execution record names the decision, so it was made after it, and it was in "
+               "Bitcoin by block %d (%s)." % (cv["height"], header_time(headers[cv["height"]]), placed["admission"],
+                                              header_time(headers[placed["admission"]]), placed["execution"],
+                                              header_time(headers[placed["execution"]])))
+    return lines, "pass", summary
+
+
+def run_live(cfg_path):
+    """Paths in the file are relative to this directory."""
+    base = HERE
+    cfg = read_json(cfg_path)
+    run = os.path.join(base, cfg["run"])
+    lines, verdict, summary = read_live(
+        read_json(os.path.join(run, cfg["admission"])), read_json(os.path.join(run, cfg["admission_anchored"])),
+        read_json(os.path.join(run, cfg["execution"])), read_json(os.path.join(run, cfg["execution_anchored"])),
+        read_json(os.path.join(base, cfg["contract"])), cfg["door_key"]["public_key_ed25519_b64"],
+        read_json(os.path.join(base, cfg["headers"])))
+    for label, value in lines:
+        print("%-48s %s" % (label, value))
+    print("reading: " + verdict)
+    if summary:
+        print(summary)
+    return 0 if verdict == "pass" else 1
+
+
 # ---------- self test ----------
 
 def selftest():
@@ -459,6 +652,68 @@ def selftest():
     exe["admission_ref"][0]["executed"]["target"] = "https://shop.example/other"
     t("musubi: executed other than admitted", read_musubi(adm, exe)[1] == "fail")
 
+    # the live functions on a small chain mined here at an easy target (bits 207fffff)
+    def mine(prev_raw, merkle, bits=0x207fffff):
+        prev = sha256d(prev_raw) if prev_raw else b"\x00" * 32
+        for nonce in range(1 << 20):
+            raw = struct.pack("<i", 4) + prev + merkle + struct.pack("<III", 1765000000 + nonce, bits, nonce)
+            if int.from_bytes(sha256d(raw), "little") <= bits_to_target(bits):
+                return raw
+        raise AssertionError("no nonce")
+
+    rec = {"schema": "x", "n": 1}
+    ops = [{"op": "hexlify"}, {"op": "prepend", "hex": "7b22"}, {"op": "append", "hex": "227d"}, {"op": "sha256"},
+           {"op": "prepend", "hex": "ab" * 32}, {"op": "sha256"}, {"op": "sha256"}]
+    root = apply_proof(hashlib.sha256(canonical(rec)).digest(), ops)
+    h0 = mine(None, b"\x01" * 32)
+    h1 = mine(h0, b"\x02" * 32)
+    h2 = mine(h1, root)
+    view = {"headers": [{"height": 100 + i, "hex": x.hex()} for i, x in enumerate((h0, h1, h2))]}
+    hd, why = read_headers(view, "207fffff")
+    t("live: a linked view reads", hd is not None and sorted(hd) == [100, 101, 102])
+    anch = dict(rec, anchor={"height": 102, "block_hash": block_hash(h2), "proof": ops})
+    t("live: the anchor reaches block 102", anchor_reading(anch, rec, hd) == (102, None))
+    t("live: a record that is not the anchored copy", anchor_reading(anch, {"schema": "x", "n": 2}, hd)[1] == "the anchored copy is not the record")
+    bad_hash = dict(anch, anchor=dict(anch["anchor"], block_hash="00" * 32))
+    t("live: a block hash that is not the header's", "block hash" in anchor_reading(bad_hash, rec, hd)[1])
+    bad_op = dict(anch, anchor=dict(anch["anchor"], proof=ops[:-1] + [{"op": "reverse"}]))
+    t("live: an operation outside the four", "does not run" in anchor_reading(bad_op, rec, hd)[1])
+    bad_root = dict(anch, anchor=dict(anch["anchor"], proof=ops[:4] + [{"op": "prepend", "hex": "cd" * 32}] + ops[5:]))
+    t("live: a proof that misses the merkle root", "merkle root" in anchor_reading(bad_root, rec, hd)[1])
+    upper = dict(anch, anchor=dict(anch["anchor"], proof=ops[:1] + [{"op": "prepend", "hex": "7B22"}] + ops[2:]))
+    t("live: an operand in upper case", "does not run" in anchor_reading(upper, rec, hd)[1])
+    gap = {"headers": [view["headers"][0], view["headers"][2]]}
+    t("live: a gap in the heights", "jump" in read_headers(gap, "207fffff")[1])
+    swapped = {"headers": [view["headers"][0], {"height": 101, "hex": h2.hex()}]}
+    t("live: a header that does not name the one before", "does not name" in read_headers(swapped, "207fffff")[1])
+    t("live: a target easier than the floor", "floor" in read_headers(view, "1d00ffff")[1])
+    hard = h1[:72] + struct.pack("<I", 0x1d00ffff) + h1[76:]
+    t("live: proof of work that fails its own target", "proof of work" in read_headers({"headers": [{"height": 1, "hex": hard.hex()}]}, "207fffff")[1])
+    t("live: the target of 1d00ffff", bits_to_target(0x1d00ffff) == 0xffff << 208)
+
+    # the live pair itself, when this directory sits in a clone of the repository
+    cfg_path = os.path.join(HERE, "live", "LIVE.json")
+    cfg = read_json(cfg_path) if os.path.exists(cfg_path) else None
+    run = os.path.join(HERE, cfg["run"]) if cfg else None
+    if cfg and os.path.isdir(run) and os.path.exists(os.path.join(HERE, cfg["headers"])):
+        args = [read_json(os.path.join(run, cfg[k])) for k in ("admission", "admission_anchored", "execution", "execution_anchored")]
+        contract, view = read_json(os.path.join(HERE, cfg["contract"])), read_json(os.path.join(HERE, cfg["headers"]))
+        door = cfg["door_key"]["public_key_ed25519_b64"]
+        t("live pair: pass", read_live(*args, contract, door, view)[1] == "pass")
+        other = [p.get("public_key_ed25519_b64") for p in contract.get("parties") or [] if p.get("role") == "contractor"][0]
+        t("live pair: another key for the door", read_live(*args, contract, other, view)[1] == "fail")
+        v = copy.deepcopy(view)
+        v["headers"] = v["headers"][1:]
+        t("live pair: a view without the block the admission names", read_live(*args, contract, door, v)[1] == "fail")
+        v = copy.deepcopy(view)
+        v["headers"][-1]["hex"] = v["headers"][-1]["hex"][:72] + "00" * 32 + v["headers"][-1]["hex"][136:]
+        t("live pair: a header with another merkle root", read_live(*args, contract, door, v)[1] == "fail")
+        v = copy.deepcopy(view)
+        v["headers"] = v["headers"][:-1]
+        t("live pair: a view that stops before the anchor block", read_live(*args, contract, door, v)[1] == "fail")
+    else:
+        print("selftest: the live pair is not in this copy; its tests are skipped")
+
     print("selftest: %d of %d pass%s" % (n - len(bad), n, "" if not bad else "; failed: " + "; ".join(bad)))
     return 0 if not bad else 1
 
@@ -477,10 +732,13 @@ def main(argv):
     ap.add_argument("--decision", help="the decision record it names")
     ap.add_argument("--musubi", nargs=2, metavar=("ADMISSION", "EXECUTION"), help="recompute the binding of a MUSUBI admission and execution")
     ap.add_argument("--key", help="with --musubi: the relying party's Ed25519 public key, standard base64")
+    ap.add_argument("--live", metavar="LIVE.json", help="read a live pair and place it in Bitcoin time (see live/LIVE.json)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()
+    if a.live:
+        return run_live(a.live)
     if a.musubi:
         lines, verdict = read_musubi(read_json(a.musubi[0]), read_json(a.musubi[1]), a.key)
         for label, value in lines:
