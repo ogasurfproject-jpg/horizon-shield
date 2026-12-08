@@ -66,6 +66,8 @@ jobs:
         run: python3 -I tools/tsunagi/v4lab_corpus_test.py
       - name: How the board referees the tasuki walk (the Python walk and tasuki.mjs), offline
         run: python3 -I tools/tsunagi/tasuki_corpus_test.py
+      - name: How tsunagi-conformance-outside fetches an outside repository at one commit, offline
+        run: python3 -I tools/tsunagi/selftest/fetch_at_test.py
       - name: Which rows this pull request adds or changes
         id: rows
         env:
