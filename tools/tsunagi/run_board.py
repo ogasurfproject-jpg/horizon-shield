@@ -732,6 +732,9 @@ def tidy(board):
     implementation wrote that the board keeps as data (per_vector, extra, missing) are bounded, and the ledger's text is
     one line with no link."""
     for r in board.get("runs") or []:
+        for k in list(r):   # any field a scorer may fill from an answer: bounded first, then the known ones below
+            if k not in ("per_vector", "findings", "extra", "missing", "extra_cases", "readings_seen"):
+                r[k] = bounded(r[k])
         for k in ("per_vector", "findings"):
             if k in r:
                 r[k] = bounded(r[k])
