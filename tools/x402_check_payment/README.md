@@ -97,6 +97,14 @@ On your machine, from a clone of this repository:
     python3 tools/tsunagi/ci_run.py --corpus check-payment-v1 --impl-dir /path/to/your/checkout \
       --cwd examples/payment-receipt --command "python3 -I {board}/adapters/check_payment_batch.py {in} {out}"
 
+## Where these vectors run
+
+Besides the board's nightly rows above, in the CI of the checker's author:
+
+| where | what | since |
+|---|---|---|
+| [babyblueviper1/invinoveritas](https://github.com/babyblueviper1/invinoveritas/actions/workflows/check-payment-vectors.yml) (the author's repository, workflow [`check-payment-vectors.yml`](https://github.com/babyblueviper1/invinoveritas/blob/c4d921b32f5e0f003cfa3dab3dcf575598530821/.github/workflows/check-payment-vectors.yml) at `c4d921b3`) | `check_payment.py` on check-payment-v1, on every change to `check_payment.py`, `bip340.py` or the workflow, through the reusable workflow above pinned to `cb362fad` (nine cases): [run 47959210867](https://github.com/babyblueviper1/invinoveritas/actions/runs/47959210867) at `c4d921b3` reproduced 9 of 9, scored by the board's referee | 2026-12-06 (pin `5d061d7f`, seven cases); pin `cb362fad` since 2026-12-08 |
+
 ## What a pass shows, and what it does not
 
 A pass shows that the checker, at that commit, gives both answers the outside reader gives on each case of that corpus

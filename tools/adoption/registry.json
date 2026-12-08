@@ -135,6 +135,15 @@
       "date": "2026-12-04"
     },
     {
+      "who": "babyblueviper1/invinoveritas (#13, #14)",
+      "author": "babyblueviper1",
+      "kind": "integration",
+      "subject": "check-payment-v1",
+      "what": "The author's CI runs examples/payment-receipt/check_payment.py on check-payment-v1 on every change to the checker, through the TSUNAGI board's reusable workflow (tsunagi-conformance.yml) pinned to a full commit of this repository and scored by the board's referee (#13, 2026-12-06, pin 5d061d7f, seven cases). Since #14 the pin is cb362fad, which holds the two refuse cases derived from the author's OneSource case with the author's agreement: run 47959210867 at c4d921b reproduced 9 of 9 (board.json sha256 5cc9bcdb63db5aa6...). The answers are this project's outside reader's, not the author's. The author agreed on 2026-12-08 that the run and the workflow be listed",
+      "evidence": "https://github.com/babyblueviper1/invinoveritas/actions/runs/47959210867",
+      "date": "2026-12-06"
+    },
+    {
       "who": "luiksksk",
       "author": "luiksksk",
       "kind": "implementation",
