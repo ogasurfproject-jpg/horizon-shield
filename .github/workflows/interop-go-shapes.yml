@@ -5,10 +5,16 @@ name: interop go-shapes
 #   go-served-bytes   Verifier.Verify on the served bytes, what a2aclient/agentcard.Resolver does
 #   go-parsed-card    parse into a2a.AgentCard, marshal, verify
 # By hand only. It writes nothing to the repository and nothing to an issue: the scores go to the job summary and an
-# artifact. a2a-go is the version pinned in go-shapes/go.mod. The interop watch takes the same steps once this is green.
+# artifact. a2a-go is the version pinned in go-shapes/go.mod, or the commit given as a2a_go_ref, which is how the
+# interop watch builds it against the a2a-go commit it measures.
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      a2a_go_ref:
+        description: "A full a2a-go commit sha to build against instead of the one go.mod pins, as the interop watch does (empty: the pinned one)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -36,9 +42,16 @@ jobs:
           cache: false
 
       - name: Build go-shapes
+        env:
+          A2A_GO_REF: ${{ inputs.a2a_go_ref }}
         run: |
           cd go-shapes
           go version
+          if [ -n "$A2A_GO_REF" ]; then
+            [[ "$A2A_GO_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "a2a_go_ref must be a full 40-hex commit sha"; exit 2; }
+            go get "github.com/a2aproject/a2a-go/v2@${A2A_GO_REF}"
+          fi
+          go list -m github.com/a2aproject/a2a-go/v2 | tee ../a2a_go_used.txt
           go build -o go-shapes .
 
       - name: Both entry points over the corpus
@@ -53,7 +66,7 @@ jobs:
           {
             echo "## go-shapes: a2a-go at two entry points (by kuangmi-bit)"
             echo
-            echo "a2a-go as pinned in go-shapes/go.mod: $(grep -m1 'a2aproject/a2a-go' go-shapes/go.mod | tr -s ' ')"
+            echo "a2a-go built against: $(cat a2a_go_used.txt)"
             echo
             echo '```'
             cat score.txt
