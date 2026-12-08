@@ -84,6 +84,11 @@ the others. A disagreement is written down as a disagreement; nothing here turns
 What a green cell establishes: that this code, at this commit, reproduced this corpus's expectations on this run.
 What it does not: that the corpus is right, that the code is correct elsewhere, or anything about who wrote it.
 
+A row may also name own_ci: runs of the board's referee in the author's own CI (the reusable workflow
+tsunagi-conformance.yml, pinned to a commit of this repository), each with the corpus, the workflow, the board commit
+it pins and one passing run the author names. BOARD.md links them under "In the authors' own CI"; the board never
+runs them, and they do not change any cell.
+
 Writes board.json (the whole result, canonical JSON, with its own sha256) and BOARD.md (the table people read).
 The cloning and running part needs no token and no secret; the workflow runs it with a read-only token.
 """
@@ -780,6 +785,8 @@ def run_board(spec, ext_dir, local=None):
         impl_dir = None
         info = {"id": impl["id"], "ours": impl["ours"], "author": impl["author"], "repo": impl.get("repo"),
                 "language": impl.get("language"), "license": impl.get("license"), "commit": None, "clone_error": None}
+        if impl.get("own_ci"):
+            info["own_ci"] = impl["own_ci"]   # links the author gave to their own CI's runs of the board's referee; never run here
         if impl["id"] in local:
             impl_dir = os.path.abspath(local[impl["id"]])
             info["commit"] = head(impl_dir) or "local-working-copy"
@@ -1091,6 +1098,17 @@ def to_md(board, hist=None):
         else:
             ag = ("yes" if p["agree"] else "NO") + ", " + p["basis"]
         L.append("| %s | %s | %s | %s | %s |" % (p["corpus"], p["a"], p["b"], {"board": "board"}.get(p.get("scored_by"), "self"), ag))
+    own = [(iid, h, x) for iid, h in sorted(heads.items()) for x in (h.get("own_ci") or [])]
+    if own:
+        L += ["", "## In the authors' own CI", "",
+              "These implementations also run the board's referee in their own repository's CI, through the reusable "
+              "workflow `tsunagi-conformance.yml` pinned to a commit of this repository, so a change on their side is "
+              "graded where it is made. The board links what the author named; it does not run these, and a later run "
+              "there is the author's own record.", "",
+              "| implementation | corpus | workflow | board commit it pins | a passing run named by the author |", "|---|---|---|---|---|"]
+        for iid, h, x in own:
+            L.append("| %s | %s | [%s](%s) | `%s` | [%s](%s) |" % (iid, x["corpus"], x["workflow"].rsplit("/", 1)[-1], x["workflow"],
+                                                               x["board_commit"][:8], x["result"], x["run"]))
     d = board.get("differential")
     if d:
         L += ["", "## Tonight's fresh bundles", ""]

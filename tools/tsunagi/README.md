@@ -297,3 +297,8 @@ Your badge, for your own README:
 
 To change your command, rename your row or leave the board, open an issue or a pull request; it is done the same
 day. The board runs your default branch head, unless your row sets `"pin"` to a full 40-hex commit sha agreed with you: then it runs exactly that commit, a pin that cannot be fetched is reported as not run (never replaced by the head), and the commit cell is marked pinned. Moving a pin is a separate change you approve. Each run row may also set `"mode"`: `rerun` (the default, the board runs your checker) or `saved` (the board compares reports you saved); board.json records which one each cell did. The board never runs outside code with a write token or a secret.
+
+If your CI already runs the board's referee through the reusable workflow, your row may also name `own_ci`: a list of
+`{corpus, workflow, board_commit, run, result, named}` (the URL of your workflow file, the full sha of this repository
+it pins, one passing run and what it reproduced, the day you named it). BOARD.md links them under "In the authors' own
+CI". The board never runs them, and they change no cell.

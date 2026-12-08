@@ -2117,6 +2117,16 @@
           "parse": "batch_payment_referee",
           "total": 9
         }
+      ],
+      "own_ci": [
+        {
+          "corpus": "check-payment-v1",
+          "workflow": "https://github.com/babyblueviper1/invinoveritas/blob/main/.github/workflows/check-payment-vectors.yml",
+          "board_commit": "cb362fad13e9e6e0210567b11ec7467087597e03",
+          "run": "https://github.com/babyblueviper1/invinoveritas/actions/runs/47959210867",
+          "result": "9/9",
+          "named": "2026-12-08"
+        }
       ]
     },
     {
