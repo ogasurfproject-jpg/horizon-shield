@@ -1,8 +1,10 @@
-# Proposed s3 supplement: two cases asked for on a2aproject/A2A#2122
+# s3 supplement: two cases asked for on a2aproject/A2A#2122 (folded)
 
-Two cases that the current `s3-unknown-fields` group does not isolate. This directory is
-a proposal, not part of the corpus yet: nothing here is in `vectors/a2a-card-sign-v01/MANIFEST.json`,
-and the group's counts are unchanged.
+Two cases the pre-supplement `s3-unknown-fields` group did not isolate. Folded into that
+group on 2026-12-09 on the request in a2aproject/A2A#2122: the four vectors sit beside this
+note, `MANIFEST.json` counts them (`unknown_fields` 13 → 17, `total` 44 → 48), and
+`make_vectors.py` rebuilds them byte for byte in place (`JCS_BIN=<jcsc> python3 make_vectors.py`;
+`jcsc` is gowebpki/jcs built as a stdin→stdout filter).
 
 ## Why these two
 
