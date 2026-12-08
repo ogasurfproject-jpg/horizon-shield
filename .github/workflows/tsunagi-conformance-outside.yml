@@ -57,8 +57,8 @@ jobs:
     with:
       corpus: a2a-card-sign-v01/s0-control
       go-version: "1.26.x"
-      setup: python3 -I -B {board}/selftest/fetch_at.py https://github.com/a2aproject/a2a-go.git 1f826801fc882c45a65dc83cc4f0e1253dfb8206 a2a-go --copy {board}/adapters/a2a_go_card/main.go tsunagi_a2a_go_card/main.go -- go build -o tsunagi_a2a_go_card/a2a_go_card ./tsunagi_a2a_go_card
-      command: "{impl}/a2a-go/tsunagi_a2a_go_card/a2a_go_card {vectors} {key}"
+      setup: python3 -I -B {board}/selftest/fetch_at.py https://github.com/a2aproject/a2a-go.git 1f826801fc882c45a65dc83cc4f0e1253dfb8206 a2a-go -- python3 -I -B {board}/adapters/a2a_go_card/build.py
+      command: "{impl}/a2a-go/.tsunagi/a2a_go_card {vectors} {key}"
       sparse-checkout: |
         /tools/tsunagi/selftest/
 
