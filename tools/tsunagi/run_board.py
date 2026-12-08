@@ -92,7 +92,7 @@ runs them, and they do not change any cell.
 Writes board.json (the whole result, canonical JSON, with its own sha256) and BOARD.md (the table people read).
 The cloning and running part needs no token and no secret; the workflow runs it with a read-only token.
 """
-import argparse, hashlib, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, hashlib, importlib.util, json, os, re, shutil, signal, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -609,17 +609,49 @@ def canonical(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+PLAIN_UNSAFE = frozenset("|[]<>`\\")
+
+
+def plain(text, cap=300):
+    """Text that outside code wrote (an error, a tail of its output), as the board keeps it: one line, the last cap
+    characters, and none of | [ ] < > ` \\ or control characters (each becomes ?). BOARD.md and IMPLEMENTATIONS.md show
+    it as words; it can never become a link, a tag, a code fence or a broken table. keep_board.py refuses a board whose
+    outside text is not in this form."""
+    s = "".join(" " if c in "\r\n\t" else ("?" if (c in PLAIN_UNSAFE or ord(c) < 32 or ord(c) == 127) else c)
+                for c in str(text)).strip()
+    return s if len(s) <= cap else s[-cap:]
+
+
+def _end_group(pgid):
+    """Kill whatever is left of a command's own process group: a process an implementation started and left running
+    must not live on into the next implementation's run or the board's own writing."""
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
+
+
 def sh(cmd, cwd=None, env=None, timeout=TIMEOUT):
+    """Run one command in a process group of its own, and end that group when the command returns or times out."""
     e = dict(os.environ)
     e.update(env or {})
     t0 = time.time()
     try:
-        r = subprocess.run(cmd, cwd=cwd, env=e, capture_output=True, text=True, timeout=timeout)
-        return r.returncode, r.stdout, r.stderr, round(time.time() - t0, 1)
-    except subprocess.TimeoutExpired as x:
-        return 124, x.stdout or "", "timeout after %ss" % timeout, round(time.time() - t0, 1)
+        p = subprocess.Popen(cmd, cwd=cwd, env=e, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             start_new_session=True)
     except FileNotFoundError as x:
         return 127, "", str(x), 0.0
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _end_group(p.pid)
+        try:
+            out, _ = p.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            out = ""
+        return 124, out or "", "timeout after %ss" % timeout, round(time.time() - t0, 1)
+    _end_group(p.pid)
+    return p.returncode, out, err, round(time.time() - t0, 1)
 
 
 def clone(repo, dest, pin=None):
@@ -629,13 +661,13 @@ def clone(repo, dest, pin=None):
     if not os.path.isdir(os.path.join(dest, ".git")):
         code, out, err, _ = sh(["git", "clone", "-q", "--depth", "1", repo, dest], timeout=600)
         if code != 0:
-            return False, err.strip()[-300:]
+            return False, plain(err)
     if pin:
         if not re.fullmatch(r"[0-9a-f]{40}", pin):
             return False, "pin must be a full 40-hex commit sha"
         code, out, err, _ = sh(["git", "-C", dest, "fetch", "-q", "--depth", "1", "origin", pin], timeout=600)
         if code != 0:
-            return False, ("pinned commit %s could not be fetched: " % pin) + err.strip()[-200:]
+            return False, ("pinned commit %s could not be fetched: " % pin) + plain(err, 200)
         code, out, err, _ = sh(["git", "-C", dest, "checkout", "-q", "--detach", pin])
         if code != 0 or head(dest) != pin:
             return False, "pinned commit %s could not be checked out" % pin
@@ -743,7 +775,7 @@ def run_batch(cases_batch, cmd, cwd, env, impl_dir, vectors):
             result = REFEREE.read_output(io["@out"])
         except Exception:  # missing, too large, not JSON, too deep: scored as no output
             result = None
-    return code, result, secs, (err or out).strip()[-300:]
+    return code, result, secs, plain(err or out)
 
 
 def refereed(corpus, code, result, total, cases=None):
@@ -821,7 +853,7 @@ def run_board(spec, ext_dir, local=None):
             if run.get("setup"):
                 code, out, err, secs = sh([expand(x, impl_dir, HERE, vectors) for x in run["setup"]], cwd=cwd, env=env)
                 if code != 0:
-                    row.update({"status": "not_run", "reason": "setup failed (exit %d): %s" % (code, (err or out).strip()[-300:])})
+                    row.update({"status": "not_run", "reason": "setup failed (exit %d): %s" % (code, plain(err or out))})
                     rows.append(row); continue
             if run["parse"] == "a2a_card_readings":
                 cases, key = a2a_card[run["corpus"]]
@@ -835,7 +867,7 @@ def run_board(spec, ext_dir, local=None):
                 row.update({"status": "ran", "exit": code, "seconds": secs, "readings": run["readings"],
                             "stdout_sha256": hashlib.sha256(out.encode()).hexdigest(), **res})
                 if report is None or code != 0:
-                    row["stderr_tail"] = (err or out).strip()[-300:]
+                    row["stderr_tail"] = plain(err or out)
                 tampered = restore_if_changed(snap)
                 if tampered:
                     row.update({"passed": False, "tampered_with": tampered[:20],
@@ -862,7 +894,7 @@ def run_board(spec, ext_dir, local=None):
                 res = score_crosswalk(E, report, run.get("mode", "rerun"), records_dir, run["total"], ours)
                 row.update({"status": "ran", "exit": code, "seconds": secs, **res})
                 if report is None or code != 0:
-                    row["stderr_tail"] = (err or out).strip()[-300:]
+                    row["stderr_tail"] = plain(err or out)
                 tampered = restore_if_changed(snap)
                 if tampered:
                     row.update({"passed": False, "tampered_with": tampered[:20],
@@ -916,7 +948,7 @@ def run_board(spec, ext_dir, local=None):
             res["scored_by"] = "implementation"
             row.update({"status": "ran", "exit": code, "seconds": secs, "stdout_sha256": hashlib.sha256(out.encode()).hexdigest(), **res})
             if code != 0 and not out.strip():
-                row["stderr_tail"] = err.strip()[-300:]
+                row["stderr_tail"] = plain(err)
             tampered = restore_if_changed(snap)
             if tampered:
                 row.update({"passed": False, "tampered_with": tampered[:20],
@@ -950,7 +982,7 @@ def _cell(v):
     if sig is not None:
         return REFEREE.short(sig)
     if isinstance(v, dict) and "error" in v:
-        return "error: " + str(v.get("error"))[:120]
+        return "error: " + plain(str(v.get("error"))[:120], 120)
     return "missing" if v is None else "not a verdict signature"
 
 
@@ -966,7 +998,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
         try:
             batch = json.load(open(gen, encoding="utf-8"))
         except (OSError, ValueError):
-            return {"status": "not_run", "reason": "the generator failed (exit %d): %s" % (code, (err or out).strip()[-300:])}
+            return {"status": "not_run", "reason": "the generator failed (exit %d): %s" % (code, plain(err or out))}
     results, skipped = {}, {}
     for entry in d["implementations"]:
         iid = entry["id"]

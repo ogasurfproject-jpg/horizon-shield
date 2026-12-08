@@ -91,6 +91,8 @@ jobs:
         run: python3 tools/tsunagi/run_board_test.py
       - name: How the implementation report reads a board, offline
         run: python3 tools/tsunagi/implementation_report_test.py
+      - name: What the keep job will accept from this job, offline
+        run: python3 tools/tsunagi/keep_board_test.py
       - name: Run every implementation (refereed corpora, tonight's fresh bundles, history, badges)
         run: |
           set -o pipefail
@@ -116,10 +118,16 @@ jobs:
           path: board-out
       - name: Keep the board
         run: |
-          python3 -c "import json,hashlib;b=json.load(open('board-out/board.json'));c=json.dumps({k:v for k,v in b.items() if k!='board_sha256'},ensure_ascii=False,sort_keys=True,separators=(',',':'));assert hashlib.sha256(c.encode()).hexdigest()==b['board_sha256'],'board sha mismatch';print('board',b['board_sha256'])"
-          mkdir -p ops/tsunagi/badges
-          cp board-out/board.json board-out/BOARD.md board-out/history.json ops/tsunagi/
-          cp board-out/badges/*.json ops/tsunagi/badges/
+          # board-out/ was made in the job where outside code ran, so it is data, never pages to copy. keep_board.py reads
+          # board.json alone, refuses it unless this checkout's registry could have made it (same commit, registered rows,
+          # counts in range, outside text plain), and writes board.json, history.json, the badges and BOARD.md itself.
+          if ! python3 tools/tsunagi/keep_board.py --in board-out --out ops/tsunagi \
+                 --implementations tools/tsunagi/implementations.json > "$RUNNER_TEMP/keep.log" 2>&1; then
+            tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/keep.log"
+            echo "the board was not kept; the board already kept stays as it was." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/keep.log"
           # The implementation report (IMPLEMENTATIONS.md, implementation_report.json) is read from the board just kept;
           # it runs no outside code. If it fails, the board is still kept and this step ends red, so a broken report
           # never costs a night's board, and the failure is not silent.
