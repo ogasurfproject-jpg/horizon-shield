@@ -472,8 +472,9 @@ def chain_view_digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def read_live(adm, adm_anchored, exe, exe_anchored, contract, door_key_b64, view):
-    """Everything a reader can check of a live pair without trusting its makers. Returns (lines, verdict, summary)."""
+def read_live(adm, adm_anchored, exe, exe_anchored, contract, door_key_b64, view, evaluator=None):
+    """Everything a reader can check of a live pair without trusting its makers. Returns (lines, verdict, summary).
+    evaluator is (module, sha256 of its file): the clause evaluator the door names in rules.evaluator_sha256."""
     lines, problems = [], []
 
     def line(label, value, ok=True):
@@ -502,6 +503,23 @@ def read_live(adm, adm_anchored, exe, exe_anchored, contract, door_key_b64, view
 
     mlines, mverdict = read_musubi(adm, exe)
     line("the executed values give the admitted digest", "yes" if mverdict == "pass" else "no", mverdict == "pass")
+
+    if evaluator is not None:
+        module, file_sha = evaluator
+        named = (adm.get("rules") or {}).get("evaluator_sha256")
+        if module is None or file_sha != named:
+            line("the decision, by the door's own evaluator", "not run: the file is not the one the door named (%s, named %s)" % (file_sha[:16], str(named)[:16]), False)
+        else:
+            ex = (exe.get("admission_ref") or [{}])[0].get("executed") or {}
+            got = module.evaluate_action(contract, ex.get("action"), approvals=exe.get("approvals") or [],
+                                         height=(adm.get("chain_view") or {}).get("height"), amount=ex.get("amount"))
+            path = module.clause_path(contract, ex.get("action"))
+            inside = got.get("clauses") == [] and got.get("approval") is None
+            agrees = inside and adm.get("decision") == "admit" and adm.get("reasons") == ["within_grant"] and path == adm.get("clause")
+            limit = ((contract.get("grant") or {}).get("limits") or {}).get(ex.get("action")) or {}
+            line("the decision, by the door's own evaluator",
+                 ("within the signed grant at %s; amount %s, at most %s (unit %s)" % (path, ex.get("amount"), limit.get("max_amount"), limit.get("unit")))
+                 if agrees else "does not give the door's decision (%s)" % got, agrees)
 
     floor = ((contract.get("grant") or {}).get("finality") or {}).get("max_target_bits")
     headers, problem = read_headers(view, floor)
@@ -535,16 +553,33 @@ def read_live(adm, adm_anchored, exe, exe_anchored, contract, door_key_b64, view
     return lines, "pass", summary
 
 
+def load_evaluator(path, named_sha256):
+    """(module, sha256 of the file's bytes). The file is run only when its sha256 is the one the door named; otherwise
+    the module is None and nothing of the file has run."""
+    import importlib.util
+    with open(path, "rb") as f:
+        file_sha = hashlib.sha256(f.read()).hexdigest()
+    if file_sha != named_sha256:
+        return None, file_sha
+    spec = importlib.util.spec_from_file_location("door_clause_evaluator", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module, file_sha
+
+
 def run_live(cfg_path):
     """Paths in the file are relative to this directory."""
     base = HERE
     cfg = read_json(cfg_path)
     run = os.path.join(base, cfg["run"])
+    adm = read_json(os.path.join(run, cfg["admission"]))
+    named = (adm.get("rules") or {}).get("evaluator_sha256")
+    evaluator = load_evaluator(os.path.join(base, cfg["evaluator"]), named) if cfg.get("evaluator") else None
     lines, verdict, summary = read_live(
-        read_json(os.path.join(run, cfg["admission"])), read_json(os.path.join(run, cfg["admission_anchored"])),
+        adm, read_json(os.path.join(run, cfg["admission_anchored"])),
         read_json(os.path.join(run, cfg["execution"])), read_json(os.path.join(run, cfg["execution_anchored"])),
         read_json(os.path.join(base, cfg["contract"])), cfg["door_key"]["public_key_ed25519_b64"],
-        read_json(os.path.join(base, cfg["headers"])))
+        read_json(os.path.join(base, cfg["headers"])), evaluator)
     for label, value in lines:
         print("%-48s %s" % (label, value))
     print("reading: " + verdict)
@@ -700,6 +735,17 @@ def selftest():
         contract, view = read_json(os.path.join(HERE, cfg["contract"])), read_json(os.path.join(HERE, cfg["headers"]))
         door = cfg["door_key"]["public_key_ed25519_b64"]
         t("live pair: pass", read_live(*args, contract, door, view)[1] == "pass")
+        if cfg.get("evaluator"):
+            ev_path = os.path.join(HERE, cfg["evaluator"])
+            named = (args[0].get("rules") or {}).get("evaluator_sha256")
+            ev = load_evaluator(ev_path, named)
+            t("live pair: the door's evaluator runs and agrees", ev[0] is not None and read_live(*args, contract, door, view, ev)[1] == "pass")
+            t("live pair: a file other than the one the door named is not run", load_evaluator(ev_path, "0" * 64)[0] is None)
+            t("live pair: and the reading fails", read_live(*args, contract, door, view, load_evaluator(ev_path, "0" * 64))[1] == "fail")
+            g = copy.deepcopy(contract)
+            g["grant"]["limits"][args[2]["admission_ref"][0]["executed"]["action"]]["max_amount"] = 10
+            lines_g, verdict_g, _ = read_live(*args, g, door, view, ev)
+            t("live pair: a grant whose limit the amount exceeds", verdict_g == "fail" and dict(lines_g).get("the decision, by the door's own evaluator", "").startswith("does not give"))
         other = [p.get("public_key_ed25519_b64") for p in contract.get("parties") or [] if p.get("role") == "contractor"][0]
         t("live pair: another key for the door", read_live(*args, contract, other, view)[1] == "fail")
         v = copy.deepcopy(view)

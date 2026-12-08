@@ -88,8 +88,9 @@ It does not show:
 - who signed. The four keys are example keys. Their seeds are published in `gen_records.py`, so anyone can sign with
   them.
 
-The live pair in the last section is read the same way, and there the second and fourth limits fall: its signers are
-named by keys their own domains serve, and its times are bounded by Bitcoin.
+The live pair in the last section is read the same way, and there three of these four limits fall. Its signers are
+named by keys their own domains serve, its times are bounded by Bitcoin, and its decision is recomputed against the
+signed grant with the evaluator the door named. The first limit stays.
 
 ## A wording, and where it belongs
 
@@ -126,13 +127,17 @@ ledger and anchored in Bitcoin. From a clone of this repository, with no network
 
     python3 docs/agentproto-4.4/check.py --live docs/agentproto-4.4/live/LIVE.json
 
-It reads seven things:
+It reads eight things:
 
 - the contract both records name, by the sha256 of its signed bytes;
 - the door's signature on the admission, under the key served at
   https://shield.the-horizons-innovation.com/keys/seki-door.json;
 - the contractor's signature on the execution, under the key the contract names;
 - the binding: the executed values give the digest the door admitted;
+- the decision, recomputed: the admission names the clause evaluator it ran by sha256
+  (`workers/hs-ledger/nenrin/musubi-v0/clause_eval_v0.py`, standard library only). The file runs only when its bytes
+  give that sha256, and it must put the executed action inside the signed grant, at the clause the admission names and
+  within the grant's limit;
 - a header view of blocks 979198 to 979227 (`live/header_view.json`). Each header names the hash of the one before it
   and carries proof of work within the difficulty floor the contract sets;
 - the block the admission names as the chain tip it saw (`chain_view`). Its header is in the view;
@@ -143,6 +148,7 @@ It reads seven things:
     the door's signature on the admission            verifies
     the contractor's signature on the execution      verifies (key in the contract)
     the executed values give the admitted digest     yes
+    the decision, by the door's own evaluator        within the signed grant at grant.authorized_actions[0]; amount 20, at most 20 (unit ticket)
     the header view                                  979198 to 979227: 30 headers, each naming the one before, each with proof of work within the contract's floor 17080000
     the admission names block 979198                 its header, mined 2026-12-07T21:13:22Z
     the admission is anchored                        in block 979227, mined 2026-12-08T02:37:27Z
@@ -162,5 +168,7 @@ What this reading does not show:
   no more of the chain than the view. CI compares the view with what two block explorers serve (`live/fetch_headers.py`
   and the explorers job of `.github/workflows/agentproto-44.yml`).
 - when the paid call itself happened. The execution record is the contractor's own statement of it.
+- the door's own content check, and its count of admitted acts in a window. Their results are in the signed
+  admission, but this check does not recompute them.
 - the exact minute. Block times are the ones miners wrote in the headers. Bitcoin accepts a time up to two hours ahead
   of the network's clock, and a time earlier than the block before it.

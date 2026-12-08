@@ -6,6 +6,7 @@
   "execution": "execution_report.json",
   "execution_anchored": "execution_report.anchored.json",
   "contract": "../../workers/hs-ledger/nenrin/musubi-v0/seki_demo_v2/contract.json",
+  "evaluator": "../../workers/hs-ledger/nenrin/musubi-v0/clause_eval_v0.py",
   "door_key": {
     "public_key_ed25519_b64": "wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=",
     "served_at": "https://shield.the-horizons-innovation.com/keys/seki-door.json"
