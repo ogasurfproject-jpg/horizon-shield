@@ -52,6 +52,12 @@ Added with the door's daily check call (2026-11-03):
     4b             MUSUBI agreement to Resume: the check contract, on file at the MUSUBI intake, is listed in the
                    agreements[] of the same Resume. not_yet while it is not on file, not in a ledger batch, or its batch
                    is not confirmed in Bitcoin; red when its batch is confirmed and the Resume does not list it.
+                   From the hs-ledger deploy of 2026-12-06 06:26 UTC (#93, PUBLIC_LABEL_FROM) a record resting on a key
+                   made from a public label is nobody's agreement, and the check contract signs with two such keys
+                   (/keys/seki-check-agent.json, /keys/seki-check-principal.json). From then on 4b is ok when the Resume
+                   names it in not_counted as attribution_withheld with the detail key_made_from_public_label (the
+                   Resume read it and withheld it, which is what its rule says), and red when the Resume lists it in
+                   agreements[] (that rule broke) or names it for any other reason.
 A check that cannot be made because a shape is not fixed yet says why and is never reported ok.
 
 Added with the published days and the witness (2026-11-03):
@@ -366,6 +372,10 @@ SETTLE_LOOKBACK = 7                      # the stall is read on the filed days o
 RESUME_ENDPOINT = "https://shield.the-horizons-innovation.com/"   # the door's relying party (shield.the-horizons-innovation.com)
 BATCH_DONE = (1, 5)                      # the ledger's daily batch window ends at 01:05 UTC
 UNANCHORED = ("not_yet_anchored", "confirmed_without_block_time")
+# the hs-ledger deploy of f20a8a15 (#93, 2026-12-06 06:26:22 UTC): from then on the Resume names a record resting on a key
+# made from a public label in not_counted as attribution_withheld, detail key_made_from_public_label (resume-v1/attribution.mjs)
+PUBLIC_LABEL_FROM = datetime.datetime(2026, 12, 6, 6, 26, 22, tzinfo=datetime.timezone.utc)
+WITHHELD, PUBLIC_LABEL_DETAIL = "attribution_withheld", "key_made_from_public_label"
 TRIGGERS = ("schedule", "second", "dispatch", "manual", "witness")
 DAY_READY = (3, 47)                      # after this UTC time every check of the day can be made (01:05, 03:17, 03:47)
 DAY_URL = "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/tooshi/days/%s.json"   # the published day (tooshi_publish.py)
@@ -1469,9 +1479,15 @@ def check_resume_agreement(get, now):
         return c(cid, "red", "an endpoint did not answer: " + str(e), contract=csha)
     if rs != 200 or not isinstance(rj, dict) or not isinstance(rj.get("agreements"), list):
         return c(cid, "red", "the Resume of %s answered http %s without an agreements list" % (RESUME_ENDPOINT, rs), contract=csha, entry=n)
-    if any(isinstance(y, dict) and y.get("record_sha256") == csha for y in rj["agreements"]):
-        return c(cid, "ok", "the check contract is listed in the agreements[] of the Resume of %s (ledger entry %d)" % (RESUME_ENDPOINT, n), contract=csha, entry=n)
+    listed = any(isinstance(y, dict) and y.get("record_sha256") == csha for y in rj["agreements"])
     nc = [y for y in (rj.get("not_counted") or []) if isinstance(y, dict) and y.get("record_sha256") == csha]
+    if now >= PUBLIC_LABEL_FROM:
+        if listed:
+            return c(cid, "red", "the Resume of %s lists the check contract in agreements[], but it rests on keys made from public labels, which the Resume has not counted as anyone's agreement since the hs-ledger deploy of 2026-12-06 (#93)" % RESUME_ENDPOINT, contract=csha, entry=n)
+        if nc and all(y.get("why") == WITHHELD and y.get("detail") == PUBLIC_LABEL_DETAIL for y in nc):
+            return c(cid, "ok", "the Resume of %s names the check contract in not_counted as %s (%s): it rests on keys made from public labels, so the Resume reads it and does not count it as the party's agreement, as it has since the hs-ledger deploy of 2026-12-06 (#93) (ledger entry %d)" % (RESUME_ENDPOINT, WITHHELD, PUBLIC_LABEL_DETAIL, n), contract=csha, entry=n)
+    elif listed:
+        return c(cid, "ok", "the check contract is listed in the agreements[] of the Resume of %s (ledger entry %d)" % (RESUME_ENDPOINT, n), contract=csha, entry=n)
     if nc and all(y.get("why") in UNANCHORED for y in nc):
         return c(cid, "not_yet", "the Resume names the check contract as not yet anchored (%s)" % nc[0].get("why"), contract=csha, entry=n)
     if nc:
@@ -3813,6 +3829,21 @@ def selftest():
     cases.append(("4b red: the Resume refuses to count the contract", s["4b_resume_agreement"], "red"))
     v, s = states(world(cc=True, **{AGREEMENT + "/contract/" + CSHA + "/report": "down"}))
     cases.append(("4b red: the MUSUBI intake answers 5xx three times", s["4b_resume_agreement"], "red"))
+    # from the hs-ledger deploy of 2026-12-06 06:26:22 UTC (#93): the check contract rests on keys made from public labels
+    dec, dec0 = datetime.datetime(2026, 12, 8, 4, 5, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 6, 6, 26, 21, tzinfo=datetime.timezone.utc)
+    wh = {"record_sha256": CSHA, "why": "attribution_withheld", "detail": "key_made_from_public_label", "kind": "contract"}
+    v, s = states(world(cc=True, **{RESUME_URL: (200, dict(rj4, agreements=[], not_counted=[wh]))}), dec)
+    cases.append(("4b ok from 2026-12-06 06:26:22 UTC: the Resume names the check contract as attribution_withheld, key_made_from_public_label", s["4b_resume_agreement"], "ok"))
+    v, s = states(world(cc=True), dec)
+    cases.append(("4b red from 2026-12-06 06:26:22 UTC: the Resume lists the check contract in agreements[] (the public label rule broke)", s["4b_resume_agreement"], "red"))
+    v, s = states(world(cc=True, **{RESUME_URL: (200, dict(rj4, agreements=[], not_counted=[dict(wh, detail="key_url_not_under_the_party_domain")]))}), dec)
+    cases.append(("4b red from 2026-12-06 06:26:22 UTC: withheld for another detail", s["4b_resume_agreement"], "red"))
+    v, s = states(world(cc=True, **{RESUME_URL: (200, dict(rj4, agreements=[], not_counted=[{"record_sha256": CSHA, "why": "not_yet_anchored", "kind": "agreement"}]))}), dec)
+    cases.append(("4b not_yet from 2026-12-06 06:26:22 UTC: named as not yet anchored", s["4b_resume_agreement"], "not_yet"))
+    v, s = states(world(cc=True, **{RESUME_URL: (200, dict(rj4, agreements=[]))}), dec)
+    cases.append(("4b red from 2026-12-06 06:26:22 UTC: listed nowhere", s["4b_resume_agreement"], "red"))
+    cases.append(("4b one second before the deploy: the old reading (listed in agreements[] is ok, withheld is red)",
+                  (states(world(cc=True), dec0)[1]["4b_resume_agreement"], states(world(cc=True, **{RESUME_URL: (200, dict(rj4, agreements=[], not_counted=[wh]))}), dec0)[1]["4b_resume_agreement"]), ("ok", "red")))
     sk = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
     cases.append(("Ed25519: RFC 8032 test 1 (public half, signature, a changed message fails)", (ed25519_public(sk).hex(), ed25519_verify(base64.b64encode(ed25519_public(sk)).decode(), b"", base64.b64encode(ed25519_sign(sk, b"")).decode()),
                   ed25519_verify(base64.b64encode(ed25519_public(sk)).decode(), b"x", base64.b64encode(ed25519_sign(sk, b"")).decode())), ("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a", True, False)))
