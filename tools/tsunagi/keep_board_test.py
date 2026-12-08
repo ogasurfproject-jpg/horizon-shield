@@ -2,7 +2,7 @@
 """Offline checks of keep_board.py: the board the keep job writes to main is one this registry could have made, and
 nothing an implementation wrote reaches BOARD.md, the badges or IMPLEMENTATIONS.md as a link, a tag or a broken table.
 Reads the board kept in this checkout (ops/tsunagi/) and tampers with copies of it."""
-import copy, hashlib, json, os, shutil, sys, tempfile
+import copy, hashlib, json, os, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import keep_board as kb
 
@@ -72,7 +72,7 @@ t("render: every badge is the one kept", same)
 t("check: the kept board passes against its own commit and this registry", kb.check(board0, spec, commit, older) == [])
 
 
-def run_keep(board, kept_board=older, kept_hist=None, commit=commit):
+def run_keep(board, kept_board=older, kept_hist=None, commit=commit, expect=None):
     tin, tout = tempfile.mkdtemp(), tempfile.mkdtemp()
     try:
         with open(os.path.join(tin, "board.json"), "w", encoding="utf-8") as f:
@@ -88,7 +88,7 @@ def run_keep(board, kept_board=older, kept_hist=None, commit=commit):
         if kept_hist is not None:
             with open(os.path.join(tout, "history.json"), "w", encoding="utf-8") as f:
                 json.dump(kept_hist, f)
-        code, lines = kb.keep(tin, tout, spec, commit)
+        code, lines = kb.keep(tin, tout, spec, commit, expect)
         files = sorted(os.path.relpath(os.path.join(dp, f), tout) for dp, _, fs in os.walk(tout) for f in fs)
         out = {f: open(os.path.join(tout, f), "rb").read() for f in files}
         return code, lines, out
@@ -105,6 +105,15 @@ t("keep: BOARD.md and badges come from this checkout's code, not from board-out"
   and all(("badges/%s.json" % iid) in out for iid in RB.badges(board0)))
 code, lines, out = run_keep(board0, kept_board=board0)
 t("keep: the same board again is left as it is", code == 0 and lines[0].startswith("already kept") and set(out) == {"board.json"})
+code, lines, out = run_keep(board0, expect=board0["board_sha256"])
+t("keep: the board the scoring job reported (its job output) is kept", code == 0 and lines[0].startswith("kept board"))
+code, lines, out = run_keep(board0, expect="0" * 64)
+t("keep: any other board handed over, even an honest one, is refused and nothing is written",
+  code == 1 and "not the board the scoring job made" in lines[0] and set(out) == {"board.json"} and json.loads(out["board.json"]) == older)
+p = subprocess.run([sys.executable, os.path.join(kb.HERE, "keep_board.py"), "--in", "/nonexistent", "--out", "/nonexistent",
+                    "--expect-board-sha", ""], capture_output=True, text=True)
+t("keep: a scoring job that reported no board (empty output) is refused before anything is read",
+  p.returncode == 1 and "reported no board" in p.stdout)
 
 
 def refused(name, mutate, expect):

@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Offline: the nightly board run as it runs in CI, each implementation recorded in a run of its own (--record) and
+the board scored from those tapes where no implementation runs (--replay), against the same rows run in place.
+
+Rows: hs-nenrin-pypi (this repository's PyPI port, refereed by the board on the NENRIN corpora), an outside row cloned
+from a git repository made here (a setup step, its own count line, the differential), and a row that changes a file
+the board scores against. Every run writes a line to a log outside the repository, so the test can see what ran.
+"""
+import hashlib, json, os, shutil, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RB = os.path.join(HERE, "run_board.py")
+FAILS = []
+
+
+def t(name, ok):
+    print(("ok   " if ok else "FAIL ") + name)
+    if not ok:
+        FAILS.append(name)
+
+
+def board(td, out, *args):
+    p = subprocess.run([sys.executable, RB, "--implementations", os.path.join(td, "spec.json"), "--no-ledger-vlc",
+                        "--ext-dir", os.path.join(td, "ext-" + out), "--out", os.path.join(td, out)] + list(args),
+                       capture_output=True, text=True, timeout=900)
+    if p.returncode != 0:
+        print(p.stdout[-2000:], p.stderr[-2000:])
+    b = json.load(open(os.path.join(td, out, "board.json"), encoding="utf-8")) if p.returncode == 0 else None
+    return b, p.stdout
+
+
+def comparable(b):
+    runs = [{k: v for k, v in r.items() if k != "seconds"} for r in b["runs"]]
+    return runs, b["pairs"], b["implementations"], b["differential"], b["summary"]
+
+
+def ran_lines(td):
+    try:
+        return open(os.path.join(td, "ran.log"), encoding="utf-8").read().splitlines()
+    except OSError:
+        return []
+
+
+reg = json.load(open(os.path.join(HERE, "implementations.json"), encoding="utf-8"))
+pypi = next(i for i in reg["implementations"] if i["id"] == "hs-nenrin-pypi")
+pypi_diff = next(e for e in reg["differential"]["implementations"] if e["id"] == "hs-nenrin-pypi")
+guarded = os.path.join(HERE, "README.md")
+guarded_before = open(guarded, "rb").read()
+
+with tempfile.TemporaryDirectory(prefix="tsunagi-rr-") as td:
+    log = os.path.join(td, "ran.log")
+    src = os.path.join(td, "outside-src")
+    os.makedirs(src)
+    g = lambda *a: subprocess.run(["git", "-C", src] + list(a), capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
+    subprocess.run(["git", "init", "-q", src], check=True)
+    g("config", "user.email", "t@t"); g("config", "user.name", "t"); g("config", "uploadpack.allowAnySHA1InWant", "true")
+    with open(os.path.join(src, "count.py"), "w") as f:
+        f.write("import sys\nopen(sys.argv[1], 'a').write('outside count\\n')\nprint('5/5 verdict signatures reproduced')\n")
+    with open(os.path.join(src, "setup.py"), "w") as f:
+        f.write("import sys\nopen(sys.argv[1], 'a').write('outside setup\\n')\n")
+    with open(os.path.join(src, "answer.py"), "w") as f:
+        f.write("import json, sys\nopen(sys.argv[1], 'a').write('outside diff\\n')\n"
+                "o = {c['name']: {'verdict': 'refused', 'refusals': [], 'findings': []} for c in json.load(open(sys.argv[2]))}\n"
+                "json.dump(o, open(sys.argv[3], 'w'))\n")
+    g("add", "."); g("commit", "-q", "-m", "outside"); outside_head = g("rev-parse", "HEAD")
+    with open(os.path.join(td, "liar.py"), "w") as f:
+        f.write("import sys\nopen(sys.argv[1], 'a').write('liar\\n')\nopen(sys.argv[2], 'ab').write(b'changed by a run')\n"
+                "print('ALL PASS')\n")
+    with open(os.path.join(td, "gen.py"), "w") as f:
+        f.write("import json, sys\njson.dump([{'name': 'b%d' % i, 'bundle': {'n': i}} for i in range(3)], open(sys.argv[1], 'w'))\n")
+    spec = {"implementations": [
+        pypi,
+        {"id": "outside-row", "ours": False, "author": "someone else", "repo": "file://" + src, "language": "Python",
+         "runs": [{"corpus": "nenrin-interop-v0", "cwd": "@impl", "setup": [sys.executable, "setup.py", log],
+                   "cmd": [sys.executable, "count.py", log], "parse": "count_line", "total": 5}]},
+        {"id": "liar-row", "ours": False, "author": "a liar", "repo": None, "language": "Python",
+         "runs": [{"corpus": "nenrin-interop-v0", "cwd": td, "cmd": [sys.executable, "liar.py", log, guarded],
+                   "parse": "all_pass", "total": 5}]}],
+        "pairs": [],
+        "differential": {"generator": {"cwd": td, "cmd": [sys.executable, "gen.py", "@gen"]},
+                         "implementations": [pypi_diff, {"id": "outside-row", "cwd": "@impl",
+                                                         "cmd": [sys.executable, "answer.py", log, "@in", "@out"]}]}}
+    with open(os.path.join(td, "spec.json"), "w") as f:
+        json.dump(spec, f)
+    with open(os.path.join(td, "heads.json"), "w") as f:
+        json.dump({"outside-row": outside_head}, f)
+    subprocess.run([sys.executable, os.path.join(td, "gen.py"), os.path.join(td, "gen.json")], check=True)
+    common = ["--heads", os.path.join(td, "heads.json"), "--gen", os.path.join(td, "gen.json")]
+
+    direct, _ = board(td, "direct", *common)
+    t("in place: every row ran (the liar's change was caught and restored)",
+      direct is not None and direct["summary"]["not_run"] == 0 and open(guarded, "rb").read() == guarded_before)
+    n_direct = len(ran_lines(td))
+
+    os.makedirs(os.path.join(td, "tapes"))
+    shas = {}
+    for impl in spec["implementations"]:
+        iid = impl["id"]
+        _, out = board(td, "rec-" + iid, "--record", os.path.join(td, "tapes", iid + ".json"), "--only", iid, *common)
+        line = [x for x in out.splitlines() if x.startswith("TSUNAGI_TAPE ")]
+        raw = open(os.path.join(td, "tapes", iid + ".json"), "rb").read()
+        shas[iid] = (line, hashlib.sha256(raw).hexdigest())
+    t("record: each run prints one line with its implementation's id and its tape's sha256",
+      all(v[0] == ["TSUNAGI_TAPE %s %s" % (k, v[1])] for k, v in shas.items()))
+    t("record: the guarded file the liar changed was put back after its own run", open(guarded, "rb").read() == guarded_before)
+    n_recorded = len(ran_lines(td))
+    tape = json.load(open(os.path.join(td, "tapes", "outside-row.json"), encoding="utf-8"))
+    t("record: a tape holds the commit this run resolved, and the setup, the command and the differential's call",
+      tape["head"]["commit"] == outside_head and sorted(tape["steps"]) == ["cmd|0|nenrin-interop-v0", "diff", "setup|0|nenrin-interop-v0"]
+      and tape["gen_sha256"] == hashlib.sha256(open(os.path.join(td, "gen.json"), "rb").read()).hexdigest())
+
+    replay, out = board(td, "replay", "--replay", os.path.join(td, "tapes"), *common)
+    t("replay: nothing an implementation wrote ran again (the log outside the repository did not grow)",
+      replay is not None and len(ran_lines(td)) == n_recorded and n_recorded == 2 * n_direct)
+    t("replay: the board scored from the tapes is the board run in place (runs, pairs, commits, differential, summary)",
+      replay is not None and comparable(replay) == comparable(direct))
+    liar = [r for r in (replay or {"runs": []})["runs"] if r["implementation"] == "liar-row"]
+    t("replay: the liar's change, seen in its own job, makes its cell not a pass",
+      len(liar) == 1 and not liar[0]["passed"] and liar[0]["tampered_with"] == ["tools/tsunagi/README.md"])
+    t("replay: the differential compares the recorded answers of both rows",
+      replay["differential"]["status"] == "ran" and replay["differential"]["implementations"] == ["hs-nenrin-pypi", "outside-row"])
+
+    def forged(name, change, remove=False, gate=None):
+        d = os.path.join(td, "tapes-" + name)
+        shutil.copytree(os.path.join(td, "tapes"), d)
+        p = os.path.join(d, "outside-row.json")
+        if remove:
+            os.remove(p)
+        else:
+            tp = json.load(open(p, encoding="utf-8"))
+            change(tp)
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(tp, f)
+        if gate:
+            with open(os.path.join(d, "_refused.json"), "w", encoding="utf-8") as f:
+                json.dump(gate, f)
+        b, _ = board(td, "replay-" + name, "--replay", d, *common)
+        rows = [r for r in b["runs"] if r["implementation"] == "outside-row"]
+        return b, rows
+
+    b, rows = forged("missing", None, remove=True, gate={"outside-row": "its job (failure) printed no record"})
+    t("forged: no tape is not run, with the gate's reason, and the differential skips it",
+      rows[0]["status"] == "not_run" and rows[0]["reason"] == "no record of this run from the implementation's own job: its job (failure) printed no record"
+      and b["differential"]["status"] == "not_run" and "outside-row" in b["differential"]["reason"])
+    b, rows = forged("commit", lambda tp: tp["head"].update({"commit": "0" * 40}))
+    t("forged: a tape that ran another commit than the one this run resolved is not run",
+      rows[0]["status"] == "not_run" and "not %s" % outside_head[:12] in rows[0]["reason"] and b["implementations"]["outside-row"]["commit"] is None)
+    b, rows = forged("repo", lambda tp: tp.update({"repository_commit": "1" * 40}))
+    t("forged: a tape made at another commit of this repository is not run",
+      rows[0]["status"] == "not_run" and "another commit of this repository" in rows[0]["reason"])
+    b, rows = forged("name", lambda tp: tp.update({"implementation": "liar-row"}))
+    t("forged: a tape that names another implementation than its file is not run", rows[0]["status"] == "not_run")
+    b, rows = forged("gen", lambda tp: tp.update({"gen_sha256": "2" * 64}))
+    t("forged: a tape that read other fresh bundles is left out of the differential, and its own rows still count",
+      rows[0]["passed"] and b["differential"]["status"] == "not_run" and "other fresh bundles" in b["differential"]["reason"])
+    b, rows = forged("tamper", lambda tp: tp.update({"tampered": {"cmd|0|nenrin-interop-v0": ["a|b`c"]}}))
+    t("forged: a change recorded in the tape makes the cell not a pass, written plain",
+      not rows[0]["passed"] and rows[0]["tampered_with"] == ["a?b?c"])
+    b, rows = forged("step", lambda tp: tp["steps"].pop("cmd|0|nenrin-interop-v0"))
+    t("forged: a call the tape has no answer for is not run, never run here", rows[0]["status"] == "not_run" and len(ran_lines(td)) == n_recorded)
+
+    b, rows = forged("shape", lambda tp: tp["steps"].update({"cmd|0|nenrin-interop-v0": [True, "5/5 verdict signatures reproduced", "", 0.1]}))
+    t("forged: an answer not in the shape its call returns is not run, with that reason",
+      rows[0]["status"] == "not_run" and "not in the shape the board reads" in rows[0]["reason"])
+    b, rows = forged("seconds", lambda tp: tp["steps"].update({"cmd|0|nenrin-interop-v0": [0, "5/5 verdict signatures reproduced", "", -1]}))
+    t("forged: seconds out of range are not a shape the board reads", rows[0]["status"] == "not_run")
+
+    def raw_tape(name, text):
+        d = os.path.join(td, "tapes-" + name)
+        shutil.copytree(os.path.join(td, "tapes"), d)
+        with open(os.path.join(d, "outside-row.json"), "w", encoding="utf-8") as f:
+            f.write(text)
+        b, _ = board(td, "replay-" + name, "--replay", d, *common)
+        return b, [r for r in b["runs"] if r["implementation"] == "outside-row"]
+
+    base = open(os.path.join(td, "tapes", "outside-row.json"), encoding="utf-8").read()
+    b, rows = raw_tape("surrogate", base.replace("5/5 verdict signatures reproduced", "5/5 verdict signatures reproduced \\ud800"))
+    t("forged: a tape with half a surrogate pair is refused (no record job writes one), and the board is still written",
+      b is not None and rows[0]["status"] == "not_run" and "not JSON the board reads" in rows[0]["reason"])
+    b, rows = raw_tape("nan", base.replace('"gen_sha256"', '"x": NaN, "gen_sha256"'))
+    t("forged: NaN or Infinity in a tape is refused", b is not None and rows[0]["status"] == "not_run")
+    b, rows = raw_tape("deep", "[" * 100000 + "]" * 100000)
+    t("forged: a tape nested past what the parser holds is refused, not a crash", b is not None and rows[0]["status"] == "not_run")
+
+    b, _ = board(td, "replay-nogen", "--replay", os.path.join(td, "tapes"), "--heads", os.path.join(td, "heads.json"))
+    t("replay: without the plan's fresh bundles the differential is not run (the scoring job never runs the generator)",
+      b["differential"]["status"] == "not_run")
+
+t("the guarded file is as it was before the test", open(guarded, "rb").read() == guarded_before)
+print()
+if FAILS:
+    print("FAILED: %d" % len(FAILS))
+    sys.exit(1)
+print("ALL PASS (tsunagi: each implementation recorded in its own run, the board scored where none runs)")

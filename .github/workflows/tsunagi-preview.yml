@@ -50,6 +50,12 @@ jobs:
         run: python3 tools/tsunagi/keep_board_test.py
       - name: How ci_run.py runs one row for someone else's CI, offline
         run: python3 tools/tsunagi/ci_run_test.py
+      - name: What the plan hands every job of the nightly run, offline
+        run: python3 -I tools/tsunagi/plan_board_test.py
+      - name: Which tapes the nightly score job replays, offline
+        run: python3 -I tools/tsunagi/tape_gate_test.py
+      - name: Each implementation recorded in its own run, the board scored where none runs, offline
+        run: python3 -I tools/tsunagi/record_replay_test.py
       - name: How the board referees YORIAI's vectors, offline
         run: python3 -I tools/tsunagi/yoriai_corpus_test.py
       - name: How the board referees the receipt corpus, offline

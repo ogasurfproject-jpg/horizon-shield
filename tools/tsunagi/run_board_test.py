@@ -159,6 +159,17 @@ open(target, "ab").write(b"tampered")
 changed = rb.restore_if_changed(snap)
 t("integrity: a guarded file changed by a run is detected and restored", changed == [os.path.relpath(target, rb.ROOT)] and open(target, "rb").read() == keep)
 t("integrity: nothing changed reports nothing", rb.restore_if_changed(snap) == [])
+code, out, err, _ = rb.sh([sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'ok \\xff\\xfe'); sys.stderr.buffer.write(b'\\x80')"])
+t("sh: output that is not UTF-8 is read with replacement characters, never a crash of the board",
+  code == 0 and out == "ok \ufffd\ufffd" and err == "\ufffd")
+cl = rb.clean({"a\ud800": ["x\udfff", float("nan"), float("inf"), 1.5, {"k": "\ud83d"}], "ok": "fine"})
+t("clean: halves of surrogate pairs become U+FFFD and numbers that are not finite become null, in keys and values",
+  cl == {"a\ufffd": ["x\ufffd", None, None, 1.5, {"k": "\ufffd"}], "ok": "fine"} and json.dumps(cl, ensure_ascii=False).encode())
+t("step shapes: a command's answer is (exit, stdout, stderr, seconds); a batch's (exit, file, seconds, tail)",
+  rb.step_ok("cmd|0|c", [0, "o", "e", 1.0]) and rb.step_ok("batch|0|c", [1, None, 2, "t"]) and rb.step_ok("diff", [0, "QQ==", 0, ""])
+  and rb.step_ok("crosswalk|0|c|rerun", [0, "", "", 3.5, None]) and not rb.step_ok("cmd|0|c", [0, "o", "e"])
+  and not rb.step_ok("cmd|0|c", [False, "o", "e", 1]) and not rb.step_ok("batch|0|c", [0, 5, 1, ""])
+  and not rb.step_ok("cmd|0|c", [0, "o\ud800", "", 1]) and not rb.step_ok("other", [0, "", "", 0]))
 import tempfile, subprocess
 with tempfile.TemporaryDirectory(prefix="tsunagi-pin-test-") as td:
     src = os.path.join(td, "src")

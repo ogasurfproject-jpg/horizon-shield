@@ -21,10 +21,12 @@ the board in which every string is plain. Nothing else in board-out/ is read.
 
 A refused board writes nothing: the board already kept stays, and the step ends red with every reason found.
 
-What this does not do: an implementation that escapes its process group could still change the numbers of the run it
-was part of before they are written. The run job checks the board's own inputs after every run (run_board.py
-GUARDED) and ends each command's process group; a board kept here is one this registry could have made, not proof
-that no implementation lied about another.
+Since 2026-12-08 the board comes from the score job, where no implementation runs: each implementation ran in a job of
+its own and the score job replayed only the tapes whose sha256 that implementation's own job printed (tape_gate.py).
+--expect-board-sha is the board_sha256 the score job reported as its job output, which nothing after it can change;
+a board.json handed over with any other is refused. What this does not do: code an implementation runs can still make
+its own job record whatever it likes about itself; a board kept here says what each implementation's own job answered,
+scored by this checkout, not that the answers came from honest code.
 """
 import argparse, copy, hashlib, importlib.util, json, os, re, subprocess, sys
 
@@ -210,13 +212,16 @@ def check(board, spec, commit, kept=None):
     return why
 
 
-def keep(in_dir, out_dir, spec, commit):
-    """Returns (code, lines): 0 kept or already kept, 1 refused."""
+def keep(in_dir, out_dir, spec, commit, expect=None):
+    """Returns (code, lines): 0 kept or already kept, 1 refused. expect: the board_sha256 the scoring job reported as
+    its job output; a board.json handed over with any other is refused, whatever else it says."""
     raw = open(os.path.join(in_dir, "board.json"), "rb").read()
     try:
         board = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         return 1, ["refused: board.json is not UTF-8 JSON"]
+    if expect is not None and (not isinstance(board, dict) or board.get("board_sha256") != expect):
+        return 1, ["refused: this is not the board the scoring job made (its job reported board %s)" % str(expect)[:16]]
     kept_path = os.path.join(out_dir, "board.json")
     kept = None
     if os.path.exists(kept_path):
@@ -255,10 +260,15 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="ops/tsunagi/, where the board is kept")
     ap.add_argument("--implementations", default=os.path.join(HERE, "implementations.json"))
     ap.add_argument("--commit", help="the commit the run job checked out (default: this checkout's HEAD)")
+    ap.add_argument("--expect-board-sha", metavar="HEX",
+                    help="the board_sha256 the scoring job reported as its job output; any other board is refused")
     a = ap.parse_args(argv)
+    if a.expect_board_sha is not None and not re.fullmatch(r"[0-9a-f]{64}", a.expect_board_sha):
+        print("refused: the scoring job reported no board (expected 64 hex, got %r)" % a.expect_board_sha[:80])
+        return 1
     spec = json.load(open(a.implementations, encoding="utf-8"))
     commit = a.commit or subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    code, lines = keep(a.in_dir, a.out, spec, commit)
+    code, lines = keep(a.in_dir, a.out, spec, commit, a.expect_board_sha)
     for line in lines:
         print(line)
     return code
