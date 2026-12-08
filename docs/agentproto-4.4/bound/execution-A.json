@@ -1,0 +1,18 @@
+{
+  "schema": "example-execution-v0",
+  "actor": "screening.example",
+  "grant_sha256": "484ed089c5491d0c2328c5ae98c0ed670f0935b3c0c6a9a1f7fe27d56a70ef01",
+  "decision_sha256": "ef0e22d2827535ecf3bb0aa347630402cd605c632966a171587748eb51584b37",
+  "executed": {
+    "action": "read_profile",
+    "target": "listing:L-1042/candidate:C-17",
+    "nonce": "59a285caa5701a026dcb5dadbffaa9c2"
+  },
+  "signatures": [
+    {
+      "signer": "screening.example",
+      "alg": "ed25519",
+      "sig": "ri0vQBRN0jJgURRLRui8akkMJPw9POM2aqCeQY2nfPdYMaVLADjoDawZMBVXnTKHiUhubmJYh4OVsC3HqY/3Bg=="
+    }
+  ]
+}

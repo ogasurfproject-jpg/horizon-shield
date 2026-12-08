@@ -1,0 +1,25 @@
+{
+  "schema": "example-grant-v0",
+  "grant_id": "G1",
+  "issuer": "hiring.example",
+  "holder": "sourcing.example",
+  "parent_sha256": null,
+  "listing": "L-1042",
+  "actions": [
+    "search_candidates",
+    "read_profile"
+  ],
+  "may_delegate": [
+    "read_profile"
+  ],
+  "candidates": null,
+  "evaluation_by": "jobboard.example",
+  "valid_until": "2026-12-31T00:00:00Z",
+  "signatures": [
+    {
+      "signer": "hiring.example",
+      "alg": "ed25519",
+      "sig": "NBn1fu1JEfiu8PJhianHqRgh7UvNSRSMeKYjVF2XOX++Q8KtHTxcK+Lq94yefBJrM1CkP+AOshVmYZoJT/+ZCw=="
+    }
+  ]
+}

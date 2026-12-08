@@ -1,0 +1,21 @@
+{
+  "schema": "example-decision-v0",
+  "evaluator": "jobboard.example",
+  "policy": {
+    "id": "jobboard-profile-release",
+    "version": "3",
+    "sha256": "cf2e8ee571b74f37c00b99e5e04c97e0fc28559319595254b7cffbf85b9b4c08"
+  },
+  "grant_sha256": "484ed089c5491d0c2328c5ae98c0ed670f0935b3c0c6a9a1f7fe27d56a70ef01",
+  "action": "read_profile",
+  "evaluated_action_digest": "3045fb687cd2672b92d03901269026336dfe7b1cfe646e3ad8a5dffb5d68c4ab",
+  "nonce": "59a285caa5701a026dcb5dadbffaa9c2",
+  "decision": "admit",
+  "signatures": [
+    {
+      "signer": "jobboard.example",
+      "alg": "ed25519",
+      "sig": "eB3ERBjRxMW683TCOxDNFAowdGjlhigVvUO8pOU9XJibcID1xX/a57UA+Z9xRCifHA35B1S2vC6pcuQy9Yw8Ag=="
+    }
+  ]
+}

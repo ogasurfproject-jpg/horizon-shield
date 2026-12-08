@@ -1,0 +1,19 @@
+{
+  "schema": "example-decision-v0",
+  "evaluator": "jobboard.example",
+  "policy": {
+    "id": "jobboard-profile-release",
+    "version": "3",
+    "sha256": "cf2e8ee571b74f37c00b99e5e04c97e0fc28559319595254b7cffbf85b9b4c08"
+  },
+  "grant_sha256": "484ed089c5491d0c2328c5ae98c0ed670f0935b3c0c6a9a1f7fe27d56a70ef01",
+  "action": "read_profile",
+  "decision": "admit",
+  "signatures": [
+    {
+      "signer": "jobboard.example",
+      "alg": "ed25519",
+      "sig": "86qZGcZTpOEbSrRri57uDJj9drYzuNNKyOtEte7erVv0hi/l1ML+KLKqt3eclQ5G+ZHn7GNAwClYjdcPuiLTBA=="
+    }
+  ]
+}

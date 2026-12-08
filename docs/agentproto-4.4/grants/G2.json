@@ -1,0 +1,26 @@
+{
+  "schema": "example-grant-v0",
+  "grant_id": "G2",
+  "issuer": "sourcing.example",
+  "holder": "screening.example",
+  "parent_sha256": "f7e9d99b08d72ed648dd8bbd71f3c47e0918a721cff28c41cb4509e102a876a0",
+  "listing": "L-1042",
+  "actions": [
+    "read_profile"
+  ],
+  "may_delegate": [],
+  "candidates": [
+    "C-17",
+    "C-23",
+    "C-31"
+  ],
+  "evaluation_by": "jobboard.example",
+  "valid_until": "2026-12-20T00:00:00Z",
+  "signatures": [
+    {
+      "signer": "sourcing.example",
+      "alg": "ed25519",
+      "sig": "1Cx6cUt6fYbOb4vm00Crrgm1O50aa7yeYNtkKGejTVKLGFCb2qpAIAvY8gpCA7U33Zcef1eVsdgHCNaWMsqKCA=="
+    }
+  ]
+}
