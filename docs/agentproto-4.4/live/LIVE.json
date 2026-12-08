@@ -1,0 +1,18 @@
+{
+  "note": "The live pair read by check.py --live: the admission a relying party's door signed for one paid call of the SEKI heartbeat run of 2026-12-07, and the execution record the contractor signed naming it. Both are on the NENRIN ledger and anchored in Bitcoin. Principal, contractor and relying party are all The HORIZONs Co., Ltd.; it is a demonstration, not an arm's-length agreement. Paths are relative to docs/agentproto-4.4.",
+  "run": "../../workers/hs-ledger/nenrin/seki-heartbeat/runs/2026-12-07",
+  "admission": "admission_report.json",
+  "admission_anchored": "admission_report.anchored.json",
+  "execution": "execution_report.json",
+  "execution_anchored": "execution_report.anchored.json",
+  "contract": "../../workers/hs-ledger/nenrin/musubi-v0/seki_demo_v2/contract.json",
+  "door_key": {
+    "public_key_ed25519_b64": "wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=",
+    "served_at": "https://shield.the-horizons-innovation.com/keys/seki-door.json"
+  },
+  "headers": "live/header_view.json",
+  "range": {
+    "from": 979198,
+    "to": 979227
+  }
+}

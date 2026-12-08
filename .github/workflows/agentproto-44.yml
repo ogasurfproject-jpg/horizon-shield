@@ -1,0 +1,80 @@
+name: agentproto 4.4 example
+
+# The worked example for draft-ietf-agentproto-usecases-requirements, Section 4.4 (docs/agentproto-4.4). Two jobs:
+#   offline    check.py --selftest, the four cases, and the live pair (a MUSUBI admission and execution of 2026-12-07)
+#              against the header view kept in docs/agentproto-4.4/live, with no network.
+#   explorers  fetch_headers.py reads the same height range from two block explorers and prints it. When the header
+#              view is in the directory, the job fails unless the explorers serve exactly those headers.
+# It writes nothing to the repository or to an issue.
+
+on:
+  pull_request:
+    paths:
+      - "docs/agentproto-4.4/**"
+      - ".github/workflows/agentproto-44.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/agentproto-4.4/**"
+      - ".github/workflows/agentproto-44.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agentproto-44-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: docs/agentproto-4.4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: self test
+        run: python3 -I -B check.py --selftest
+      - name: the four cases
+        run: python3 -I -B check.py
+      - name: the records do not change when made again
+        run: |
+          python3 -I -B gen_records.py
+          git diff --exit-code -- .
+      - name: the live pair against the header view
+        run: |
+          if [ -f live/header_view.json ]; then
+            python3 -I -B check.py --live live/LIVE.json
+          else
+            echo "live/header_view.json is not in the directory yet: nothing to read"
+          fi
+
+  explorers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: docs/agentproto-4.4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: the height range from two block explorers
+        run: |
+          LO=$(python3 -I -c 'import json; print(json.load(open("live/LIVE.json"))["range"]["from"])')
+          HI=$(python3 -I -c 'import json; print(json.load(open("live/LIVE.json"))["range"]["to"])')
+          if [ -f live/header_view.json ]; then
+            python3 -I -B live/fetch_headers.py --from "$LO" --to "$HI" --out fetched.json --compare live/header_view.json
+          else
+            python3 -I -B live/fetch_headers.py --from "$LO" --to "$HI"
+          fi
