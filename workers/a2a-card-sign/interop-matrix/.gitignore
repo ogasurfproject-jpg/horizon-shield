@@ -3,3 +3,4 @@ node_modules/
 go/interop-go
 __pycache__/
 jcs-go/jcs
+go-shapes/go-shapes
