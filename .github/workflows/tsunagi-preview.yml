@@ -46,6 +46,8 @@ jobs:
         run: python3 tools/tsunagi/run_board_test.py
       - name: How the implementation report reads a board, offline
         run: python3 tools/tsunagi/implementation_report_test.py
+      - name: What the keep job accepts from the run job, offline
+        run: python3 tools/tsunagi/keep_board_test.py
       - name: How ci_run.py runs one row for someone else's CI, offline
         run: python3 tools/tsunagi/ci_run_test.py
       - name: How the board referees YORIAI's vectors, offline
