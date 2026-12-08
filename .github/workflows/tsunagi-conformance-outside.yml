@@ -20,6 +20,9 @@ on:
       - "tools/tsunagi/adapters/a2a_go_card/**"
       - "tools/tsunagi/adapters/a2a_dotnet_card/**"
       - "tools/tsunagi/adapters/vate_crosswalk.py"
+      # The corpora these jobs are scored on (2026-12-09, after #196 changed the s3 group without these jobs running).
+      - "workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/**"
+      - "workers/hs-ledger/nenrin/vate-s3-v0/**"
   workflow_dispatch:
 
 permissions:

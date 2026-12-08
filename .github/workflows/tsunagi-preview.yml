@@ -10,6 +10,27 @@ on:
   pull_request:
     paths:
       - "tools/tsunagi/**"
+      # The corpora the board scores against (GUARDED in tools/tsunagi/run_board.py), so that a pull request changing
+      # one runs the offline checks, which read each corpus against its pin. 2026-12-09: #196 changed the
+      # a2a-card-sign-v01 s3 group, its own checks did not include these, and the pin stopped every run after the merge.
+      - "tools/erc8404/**"
+      - "tools/x402_receipt/**"
+      - "tools/x402_check_payment/**"
+      - "workers/a2a-card-sign/interop-matrix/vectors/**"
+      - "workers/a2a-task-evidence/canon-v0/**"
+      - "workers/hs-ledger/nenrin/interop-v0/**"
+      - "workers/hs-ledger/nenrin/interop-v0.1/**"
+      - "workers/hs-ledger/nenrin/interop-v0.2/**"
+      - "workers/hs-ledger/nenrin/interop-v0.3/**"
+      - "workers/hs-ledger/nenrin/conformance-v0/**"
+      - "workers/hs-ledger/nenrin/sdk/**"
+      - "workers/hs-ledger/nenrin/sdk-python/src/**"
+      - "workers/hs-ledger/nenrin/musubi-v0/**"
+      - "workers/hs-ledger/nenrin/trace-intake-v0/**"
+      - "workers/hs-ledger/nenrin/trace-bind-v0/**"
+      - "workers/hs-ledger/nenrin/trace-span-v0/**"
+      - "workers/hs-ledger/nenrin/trace-pin-v0/**"
+      - "workers/hs-ledger/nenrin/vate-s3-v0/**"
       - "workers/hs-ledger/nenrin/tasuki-v0/**"
 
 permissions:
