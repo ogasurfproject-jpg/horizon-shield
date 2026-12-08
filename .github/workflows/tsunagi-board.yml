@@ -296,8 +296,9 @@ jobs:
   keep:
     needs: score
     # !cancelled(): a failed ledger job (or any job further up) must not cost the night's board; the score job already
-    # writes the ledger as not run when its row is missing.
-    if: ${{ !cancelled() && needs.score.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.keep) }}
+    # writes the ledger as not run when its row is missing. With keep: false this job still downloads the board and
+    # checks it exactly as it would keep it, and commits nothing.
+    if: ${{ !cancelled() && needs.score.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -310,6 +311,7 @@ jobs:
       - name: Keep the board
         env:
           BOARD_SHA256: ${{ needs.score.outputs.board_sha256 }}
+          KEEP: ${{ github.event_name != 'workflow_dispatch' || inputs.keep }}
         run: |
           # The artifact is the one the score job uploaded, by its id (its name was random). Only board.json is read.
           found=$(find "$RUNNER_TEMP/board-in" -maxdepth 3 -type f -name board.json -not -path '*/reports/*')
@@ -338,6 +340,12 @@ jobs:
             report_ok=0
           fi
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/report.log"
+          if [ "$KEEP" != "true" ]; then
+            echo "keep: false. The board passed every check the keep job makes and would have been kept; nothing is committed." | tee -a "$GITHUB_STEP_SUMMARY"
+            git status --short ops/tsunagi/ | head -20
+            [ "$report_ok" = 1 ] || exit 1
+            exit 0
+          fi
           git config user.name "horizon-shield-tsunagi"
           git config user.email "contact@the-horizons-innovation.com"
           git add ops/tsunagi/
