@@ -116,6 +116,14 @@ with tempfile.TemporaryDirectory() as tmp:
     md = rb.to_md({"board_sha256": "x", "measured_at": "t", "summary": {"passed": 0, "runs": 0, "outside_passed": 0}, "implementations": {},
                    "runs": [], "pairs": [], "differential": d})
     t("board markdown: a bundle name with a pipe does not break the table", "a\\|b" in md)
+    oc = {"corpus": "check-payment-v1", "workflow": "https://github.com/a/b/blob/main/.github/workflows/w.yml",
+          "board_commit": "cb362fad13e9e6e0210567b11ec7467087597e03", "run": "https://github.com/a/b/actions/runs/1", "result": "9/9", "named": "2026-12-08"}
+    base_md = {"board_sha256": "x", "measured_at": "t", "summary": {"passed": 0, "runs": 0, "outside_passed": 0}, "runs": [], "pairs": []}
+    md_oc = rb.to_md(dict(base_md, implementations={"z-impl": {"author": "a", "repo": None, "own_ci": [oc]}, "a-impl": {"author": "b", "repo": None}}))
+    t("board markdown: a row's own_ci is linked under In the authors' own CI, and nothing else changes",
+      "## In the authors' own CI" in md_oc and "| z-impl | check-payment-v1 | [w.yml](https://github.com/a/b/blob/main/.github/workflows/w.yml) | `cb362fad` | [9/9](https://github.com/a/b/actions/runs/1) |" in md_oc
+      and "a-impl |" not in md_oc.split("## In the authors' own CI")[1])
+    t("board markdown: no own_ci, no section", "In the authors' own CI" not in rb.to_md(dict(base_md, implementations={"a-impl": {"author": "b", "repo": None}})))
 
 # approval corpus refereed by the board (2026-10-09, #34): the pinned copy, no expected value in the batch, exact comparison
 cases, batch = rb.load_approval_corpus("musubi-approval-v2")
