@@ -18,7 +18,7 @@ bundle {grant, intent, receipt, observation}  +  transcript (the GetTask respons
 ## Run
 
 ```
-pip install "a2a-sdk[http-server]==1.2.1" nenrin-verify==0.4.8 uvicorn
+pip install "a2a-sdk[http-server]==1.2.1" nenrin-verify==0.11.1 uvicorn
 python e2e.py --check     # the committed fixtures, verified by both verifiers; no server, no network
 python e2e.py             # run both cases live on 127.0.0.1 and verify what they produce
 ```
@@ -46,4 +46,4 @@ Each check also verifies the bundle without the lookup and four tampered copies 
 - The producer side (`nenrin_records.py`) is written in Python from the record spec and imports nothing from the verifiers, so a mistake there is a refusal, not a silent pass.
 - The Python verifier is a line-by-line port of the JavaScript one by the same author. Two languages agreeing on these bundles is not a second, independent implementation. That is what [interop-v0](../interop-v0/INTEROP.md) asks for: any author, any language, the five verdict signatures in `expected.json`.
 - Test keys are derived from a public phrase in `nenrin_records.py`. They sign nothing but these examples.
-- The fixtures were produced by a live run on 127.0.0.1; task ids and timestamps are from that run. `--freeze` writes new fixtures.
+- The fixtures were produced by a live run on 127.0.0.1; task ids and timestamps are from that run. `--freeze` writes new fixtures. `fixtures/expected.json` holds what nenrin-verify 0.11.1 and npm nenrin-verify 0.10.1 (verifier_version 0.1.8) return for them. A report names the verifier version, so its sha256 changes when the verifier does; the verdict signatures did not change from 0.4.8 to 0.11.1.
