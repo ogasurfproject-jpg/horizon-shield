@@ -1,0 +1,36 @@
+# nenrin-cll: the offline tool that writes the NENRIN ledger's head as CLL-02 MMR checkpoints (tools/nenrin_cll/), checked
+# on every pull request that touches it, the checkpoint reader it is checked against, or the kept export it reads.
+# Standard library only: no network, no key, no secret, a read-only token.
+name: nenrin-cll
+
+on:
+  pull_request:
+    paths:
+      - "tools/nenrin_cll/**"
+      - "tools/trace_anchor/hs_trace_checkpoint.py"
+      - "tools/trace_anchor/hs_trace_checkpoint_test.py"
+      - "tools/trace_anchor/hs_trace_signature.py"
+      - "workers/hs-ledger/nenrin/survive-v0/kept/export.jsonl"
+      - ".github/workflows/nenrin-cll.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/nenrin_cll/**"
+      - ".github/workflows/nenrin-cll.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: The tool against the CLL-02 known answers, the kept export, every proof and two checkers, offline
+        run: python3 -I tools/nenrin_cll/nenrin_cll_test.py
