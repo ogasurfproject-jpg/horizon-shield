@@ -4,7 +4,9 @@ No network. The reader against TRACE's 27 anchor inclusion vectors (the copies t
 tools/tsunagi/expected/trace-anchor-inclusion-v1/), the positive vectors' construction rebuilt here with a tree of its own
 (the recursive split of RFC 6962), section 1's escaping one rule at a time and against Python's json.dumps on random
 claims, the profile's refusals, and section 5.1 on every leaf of every tree from 1 to 40 leaves, with each proof changed
-one way at a time.
+one way at a time. Then the TRACE registry's 16 batch inclusion cases (the copy the board pins in
+tools/tsunagi/expected/trace-registry-verifier-v1/) under the registry's two anchor-leaf constructions, its multi-leaf trees
+rebuilt here, and transmitted bytes and inputs changed one way at a time.
 """
 import hashlib
 import importlib.util
@@ -189,6 +191,85 @@ def main():
           refused(h.read_receipt, {"leaf_index": 0}, root, count)
           and refused(h.read_receipt, {"leaf_index": 0, "audit_path": "sha256:" + "b" * 64}, root, count)
           and refused(h.read_receipt, {"leaf_index": 0, "audit_path": [None]}, root, count))
+
+    # the TRACE registry's portable verifier corpus: batch_inclusion under the registry's two anchor-leaf constructions
+    rcases, rbatch = tc.load("trace-registry-verifier-v1/batch_inclusion")
+    rgot = {c["id"]: h.registry_batch_inclusion(c["input"]) for c in rbatch["cases"]}
+    check("the TRACE registry's 16 batch inclusion cases: every answer as the registry expects (7 accepted, 9 refused)",
+          all(rgot[k][0] is want for k, want in rcases.items()) and list(rcases.values()).count(True) == 7)
+    ins = {c["id"]: c["input"] for c in rbatch["cases"]}
+    built = True
+    for k in range(19, 29):
+        c = ins["case-%03d" % k]
+        claims = [{"record_id": "multi-%d" % i} for i in range(c["leaf_count"])]
+        leaves = [h.leaf_hash(x) for x in claims]
+        honest = [p.hex() for p in path_of(c["leaf_index"], leaves)] == c["audit_path"]
+        built = (built and c["claim"] == claims[c["leaf_index"]] and mth(leaves).hex() == c["root"]
+                 and rgot["case-%03d" % k][0] is honest and rcases["case-%03d" % k] is honest)
+    check("the registry's two- and three-leaf cases: claims and roots of RFC 6962 trees built here; the path built here "
+          "accepted, the changed sibling refused", built)
+    raw5 = bytes.fromhex(ins["case-005"]["raw_hex"])
+    check("as-transmitted: the leaf is over the bytes as sent, spaces, key order and escapes included, not section 1's bytes",
+          raw5 != h.canonical_claim_bytes(ins["case-005"]["claim"])
+          and hashlib.sha256(b"\x00" + raw5).hexdigest() == ins["case-005"]["root"] and rgot["case-005"][0] is True)
+    check("as-transmitted: section 1's own bytes sent as the transmitted ones are another leaf, refused under that root",
+          bytes.fromhex(ins["case-006"]["raw_hex"]) == h.canonical_claim_bytes(ins["case-006"]["claim"])
+          and rgot["case-006"][0] is False)
+
+    def sent(raw, claim):
+        """An as-transmitted input of one leaf whose root is the leaf of these bytes: only the bytes' reading can refuse."""
+        return {"claim": claim, "leaf_index": 0, "leaf_count": 1, "audit_path": [], "canonicalization_id": "as-transmitted",
+                "raw_hex": raw.hex(), "root": hashlib.sha256(b"\x00" + raw).hexdigest()}
+
+    rb_ = h.registry_batch_inclusion
+    check("as-transmitted: bytes of the claim's own, spaced and in another order, are accepted under their root",
+          rb_(sent(b' { "b" : [1, 2], "a" : "x" } ', {"a": "x", "b": [1, 2]}))[0] is True
+          and rb_(dict(sent(b'{"a":1}', {"a": 1}), raw_hex=b'{"a":1}'.hex().upper()))[0] is True)
+    why = {
+        "another claim": rb_(dict(ins["case-005"], claim=dict(ins["case-005"]["claim"], text="cafe")))[1],
+        "a name twice": rb_(sent(b'{"a":1,"a":1}', {"a": 1}))[1],
+        "true for 1": rb_(sent(b'{"a":true}', {"a": 1}))[1],
+        "1.0 for 1": rb_(sent(b'{"a":1.0}', {"a": 1}))[1],
+        "not UTF-8": rb_(sent(b'{"a":"\xff"}', {"a": "\xff"}))[1],
+        "NaN": rb_(sent(b'{"a":NaN}', {"a": float("nan")}))[1],
+        "1e999": rb_(sent(b'{"a":1e999}', {"a": float("inf")}))[1],
+        "two values": rb_(sent(b'{"a":1} {"a":1}', {"a": 1}))[1],
+        "odd hex": rb_(dict(sent(b'{"a":1}', {"a": 1}), raw_hex="7b2"))[1],
+        "no raw": rb_({k: v for k, v in sent(b'{"a":1}', {"a": 1}).items() if k != "raw_hex"})[1],
+    }
+    check("as-transmitted: refused when the bytes read as another claim, use a member name twice, give true or 1.0 for 1, "
+          "are not UTF-8, hold NaN or a number past finite, hold two values, are not pairs of hex digits, or are not given, "
+          "though each root is the leaf of the bytes given",
+          "do not read as the claim" in why["another claim"] and "twice" in why["a name twice"]
+          and "do not read as the claim" in why["true for 1"] and "do not read as the claim" in why["1.0 for 1"]
+          and "not one UTF-8 JSON value" in why["not UTF-8"] and "non-finite" in why["NaN"] and "finite" in why["1e999"]
+          and "not one UTF-8 JSON value" in why["two values"] and "hex digits" in why["odd hex"] and "hex digits" in why["no raw"]
+          and rgot["case-005"][0] is True)
+    one = ins["case-001"]
+    check("sorted-key: a raw_hex beside it is not part of the leaf and is not read",
+          rb_(dict(one, raw_hex="00"))[0] is True and rb_(dict(one, raw_hex="zz"))[0] is True)
+    nested = {}
+    for _ in range(100000):
+        nested = {"a": nested}
+    deep = b'{"a":' * 100000 + b"1" + b"}" * 100000
+    check("refused: a construction other than the registry's two, none declared, or a declaration that is not a string",
+          all(rb_(dict(one, canonicalization_id=x))[0] is False and "neither sorted-key nor as-transmitted" in rb_(dict(one, canonicalization_id=x))[1]
+              for x in ("jcs", "Sorted-Key", "", None, ["sorted-key"], {"id": "sorted-key"}))
+          and rb_({k: v for k, v in one.items() if k != "canonicalization_id"})[0] is False)
+    check("refused: a root or sibling with a sha256: prefix, in capitals or of another length, an index or count that is a "
+          "boolean or out of range, a path that is not a list, a claim or an input that is not an object, a claim or bytes "
+          "nested past reading",
+          rb_(dict(one, root="sha256:" + one["root"]))[0] is False and rb_(dict(one, root=one["root"].upper()))[0] is False
+          and rb_(dict(one, root=one["root"][:-2]))[0] is False
+          and rb_(dict(ins["case-019"], audit_path=["sha256:" + ins["case-019"]["audit_path"][0]]))[0] is False
+          and rb_(dict(one, leaf_index=False))[0] is False and rb_(dict(one, leaf_count=True))[0] is False
+          and rb_(dict(one, leaf_count=0))[0] is False and rb_(dict(one, leaf_index=-1))[0] is False
+          and "step 1" in rb_(dict(one, leaf_index=1))[1] and rb_(dict(one, audit_path=None))[0] is False
+          and rb_(dict(one, claim=[one["claim"]]))[0] is False and rb_([one])[0] is False
+          and "too deeply" in rb_(dict(one, claim=nested))[1]
+          and "too deeply" in rb_(sent(deep, {"a": 1}))[1])
+    check("refusal is (False, why) and acceptance (True, why), never another value", all(
+        isinstance(g, tuple) and len(g) == 2 and type(g[0]) is bool and isinstance(g[1], str) and g[1] for g in rgot.values()))
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("HS_TRACE_ANCHOR_SELFTEST ok" if not FAILS else "HS_TRACE_ANCHOR_SELFTEST NG")

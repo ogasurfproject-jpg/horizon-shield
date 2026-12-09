@@ -124,6 +124,19 @@ answer (`result`) beside the expected value (`want`).
   registry's verifier (`agentrust-io/trace-registry`, `python -m trace_verify ... --no-verify-signature`, its exit code the
   answer); and `hs-trace-anchor-reader`, this project's reader written from the specification (`tools/trace_anchor/`). The
   board scores the pair of each of TRACE's two with this project's reader.
+- **Refereed by the board, the TRACE registry's portable verifier corpus** (`"parse": "batch_trace_referee"`):
+  `trace-registry-verifier-v1/<operation>`, the 28 cases of `conformance/verifier-v1.json` in `agentrust-io/trace-registry`
+  at 7eab4ee4, copied byte for byte into `tools/tsunagi/expected/trace-registry-verifier-v1/` and pinned by its sha256 in
+  `trace_corpus.py` (the repository is licensed in two parts, Apache-2.0 for code and CC BY 4.0 for data, schemas and
+  documentation, and names `conformance/` in neither, so the copy is credited under both to AgenTrust Contributors). One group
+  per operation: `batch_inclusion` 16, `producer_signature` 4, `mmr_inclusion` 3, `mmr_consistency` 2 and
+  `checkpoint_signature` 3, each with accepted and refused cases and the registry's own expectation. The board writes
+  `{"cases": [{"id", "operation", "input"}]}`, what the registry's runner hands an adapter, your command writes
+  `{"<case id>": {"value": true | false}}` (a JSON Boolean and nothing else), and the board compares each with the registry's.
+  `agentrust-trace-verify` runs the registry's own adapter, `tools/conformance_adapter.py`, once per case on all five groups
+  (`adapters/trace_registry_adapter_batch.py`, which reads each reply as the registry's runner does), and
+  `hs-trace-anchor-reader` reads `batch_inclusion` alone, under both of the registry's anchor-leaf constructions. The board
+  scores that pair on `batch_inclusion`. The corpus's README calls it a bounded regression corpus, not a conformance level.
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it

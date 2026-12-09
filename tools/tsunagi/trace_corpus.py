@@ -1,6 +1,8 @@
-"""TRACE's anchor inclusion vectors on the TSUNAGI board (parse "batch_trace_referee"): trace-anchor-inclusion-v1.
+"""TRACE's corpora on the TSUNAGI board (parse "batch_trace_referee"): TRACE's anchor inclusion vectors,
+trace-anchor-inclusion-v1, and the TRACE registry's portable verifier corpus, trace-registry-verifier-v1, one group for each
+of its five operations.
 
-The board scores this itself. It reads the 27 numbered vector files of TRACE's conformance suite,
+trace-anchor-inclusion-v1. The board scores this itself. It reads the 27 numbered vector files of TRACE's conformance suite,
 conformance/tests/vectors/anchor-inclusion/ in github.com/agentrust-io/trace-spec at commit
 e349f18f20b09e18fca9e6c64e2e3b3e5e989e66 (Apache-2.0), copied byte for byte into expected/trace-anchor-inclusion-v1/ and
 each pinned by sha256 below. Each file holds a claim, a receipt and the TR-ANC-002 status TRACE expects for it, "pass" or
@@ -17,6 +19,26 @@ expected status is not in the batch. The answer file (@out) is one JSON object k
 What a pass shows: that this code, at this commit, gives TR-ANC-002 the status TRACE's vectors give on each of the 27. Not
 a whole-record Level 2 verdict, not a signature check (the vectors' signatures are opaque strings), and not the registry's
 append-only property: the vectors' README says the same of them.
+
+trace-registry-verifier-v1/<operation>. The board scores this itself too. It reads conformance/verifier-v1.json in
+github.com/agentrust-io/trace-registry at commit 7eab4ee465fa791c17a488d7baccc49d141df85f, copied byte for byte into
+expected/trace-registry-verifier-v1/ and pinned by sha256 below: 28 cases in the format agentrust-verifier-corpus-v1, each an
+operation, an input and the outcome the registry expects, accepted (true) or refused (false). Five operations, each with
+accepted and refused cases: batch_inclusion 16 (claims under both of the registry's anchor-leaf constructions, sorted-key and
+as-transmitted), producer_signature 4, mmr_inclusion 3, mmr_consistency 2 and checkpoint_signature 3. The expectations are
+the registry's own; the board adds none. Each operation is its own group, so that a reader of some of the operations is
+scored on those alone. The repository is licensed in two parts, Apache-2.0 for its code and CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/) for its data, schemas and documentation, and conformance/ is named in
+neither part, so the copy is credited under both: AgenTrust Contributors, unchanged.
+
+The batch (@in) hands each case of the group what the registry's own runner (tools/run_verifier_corpus.py) hands an adapter
+on standard input: its id, operation and input, and no expectation. The answer file (@out) is one JSON object keyed by case
+id; each value is {"value": true} (accepted) or {"value": false} (refused), a JSON Boolean and nothing else, or
+{"error": "<why>"}.
+
+What a pass shows: that this code, at this commit, accepts and refuses each case of that operation as the registry's corpus
+expects. The corpus's README calls it a bounded regression corpus: not a new normative format, a full independent oracle, a
+conformance level, or complete TRACE, certificate or registry-history verification. A pass shows no more than that.
 """
 import hashlib
 import json
@@ -57,11 +79,29 @@ PINNED = (
     ("c84e44da51cc8637df5af16fbeb39cb9d94f78829c630c30ca96381dfbc1a4d0", "27-utf16-key-order.json"),
 )
 FILES = {f: sha for sha, f in PINNED}
-CORPORA = {"trace-anchor-inclusion-v1": 27}
 STATUSES = ("pass", "fail")
 # The registry entry TRACE's test builds from a receipt (test_anchor_vectors.py, _entry_matching): its merkle_root and
 # leaf_count with these three fixed fields.
 ENTRY_FIXED = {"ts": "2026-10-15T00:00:00Z", "producer": "anchor-vectors/1.0.0", "batch_id": "anchor-vectors"}
+
+REGISTRY = "trace-registry-verifier-v1"
+REGISTRY_SOURCE = {"repo": "agentrust-io/trace-registry", "commit": "7eab4ee465fa791c17a488d7baccc49d141df85f",
+                   "path": "conformance/verifier-v1.json",
+                   "license": "Apache-2.0 and CC BY 4.0, the repository's two parts; conformance/ is named in neither",
+                   "copyright": "AgenTrust Contributors"}
+REGISTRY_DIR = os.path.join(HERE, "expected", REGISTRY)
+REGISTRY_FILE = "verifier-v1.json"
+REGISTRY_PIN = "0f50fe28b95197084d8b0b241a7d3904a8da449cf3a4e0d0a429decd4305a7e7"
+# The cases of each operation. The registry's runner refuses a corpus that does not hold these five operations, 28 cases,
+# and both outcomes for each operation; the board refuses its copy the same way, and by its pin.
+OPERATIONS = {"batch_inclusion": 16, "producer_signature": 4, "mmr_inclusion": 3, "mmr_consistency": 2,
+              "checkpoint_signature": 3}
+CORPORA = {"trace-anchor-inclusion-v1": 27}
+CORPORA.update({"%s/%s" % (REGISTRY, op): n for op, n in OPERATIONS.items()})
+
+
+def is_registry(name):
+    return name.startswith(REGISTRY + "/")
 
 
 def read_pinned(fname):
@@ -69,6 +109,28 @@ def read_pinned(fname):
     if hashlib.sha256(raw).hexdigest() != FILES[fname]:
         raise ValueError("tools/tsunagi/expected/trace-anchor-inclusion-v1/%s does not match its pinned sha256" % fname)
     return json.loads(raw.decode("utf-8"))
+
+
+def _unique(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError("%s uses the JSON member name %r twice in one object" % (REGISTRY_FILE, k))
+        out[k] = v
+    return out
+
+
+def _no_constant(token):
+    raise ValueError("%s holds the non-finite JSON constant %s" % (REGISTRY_FILE, token))
+
+
+def read_registry():
+    """The registry's corpus, from the pinned copy: refused if its bytes are not the pinned ones, or if one object uses a
+    member name twice, which plain JSON readers resolve differently."""
+    raw = open(os.path.join(REGISTRY_DIR, REGISTRY_FILE), "rb").read()
+    if hashlib.sha256(raw).hexdigest() != REGISTRY_PIN:
+        raise ValueError("tools/tsunagi/expected/%s/%s does not match its pinned sha256" % (REGISTRY, REGISTRY_FILE))
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_no_constant)
 
 
 def entry_matching(receipt):
@@ -79,10 +141,42 @@ def entry_matching(receipt):
             "producer": ENTRY_FIXED["producer"], "batch_id": ENTRY_FIXED["batch_id"]}
 
 
+def _load_registry(name):
+    op = name[len(REGISTRY) + 1:]
+    if sorted(os.listdir(REGISTRY_DIR)) != [REGISTRY_FILE]:
+        raise ValueError("expected/%s holds other files than %s" % (REGISTRY, REGISTRY_FILE))
+    corpus = read_registry()
+    if (not isinstance(corpus, dict) or corpus.get("format") != "agentrust-verifier-corpus-v1"
+            or not isinstance(corpus.get("cases"), list)):
+        raise ValueError("%s is not a corpus in the format agentrust-verifier-corpus-v1" % REGISTRY_FILE)
+    ids, outcomes = set(), {}
+    for c in corpus["cases"]:
+        if (not isinstance(c, dict) or set(c) != {"id", "operation", "input", "expected"} or not isinstance(c["id"], str)
+                or c["id"] in ids or not isinstance(c["operation"], str) or c["operation"] not in OPERATIONS
+                or type(c["expected"]) is not bool):
+            raise ValueError("%s holds a case that is not an id used once, one of the five operations, an input and an "
+                             "expected true or false" % REGISTRY_FILE)
+        ids.add(c["id"])
+        outcomes.setdefault(c["operation"], []).append(c["expected"])
+    if ({k: len(v) for k, v in outcomes.items()} != OPERATIONS
+            or any(set(v) != {True, False} for v in outcomes.values())):
+        raise ValueError("%s does not hold the 28 cases of five operations, each accepted and refused, it is pinned with"
+                         % REGISTRY_FILE)
+    mine = [c for c in corpus["cases"] if c["operation"] == op]
+    cases = {c["id"]: c["expected"] for c in mine}
+    return cases, {"schema": "tsunagi-trace-registry-batch-v1", "corpus": name, "source": REGISTRY_SOURCE,
+                   "cases": [{"id": c["id"], "operation": c["operation"], "input": c["input"]} for c in mine]}
+
+
 def load(name):
-    """(cases {vector name: "pass" or "fail"}, batch). The batch carries no expected status."""
+    """(cases {vector name or case id: the expected answer}, batch). The batch carries no expected answer."""
     if name not in CORPORA:
         raise ValueError("no corpus %r" % name)
+    if is_registry(name):
+        cases, batch = _load_registry(name)
+        if len(cases) != CORPORA[name]:
+            raise ValueError("%s holds %d cases, not %d" % (name, len(cases), CORPORA[name]))
+        return cases, batch
     present = sorted(f for f in os.listdir(DIR) if f.endswith(".json"))
     if present != sorted(FILES):
         raise ValueError("expected/trace-anchor-inclusion-v1 holds other files than the 27 pinned ones")
@@ -103,20 +197,24 @@ def load(name):
 
 
 def score(name, cases, result, total):
-    """Compare every answer with TRACE's expected status. A missing vector, an error, an answer of any other shape and an
-    extra vector count against the implementation."""
+    """Compare every answer with the expected one: TRACE's TR-ANC-002 status for the anchor vectors, the registry's true or
+    false for its corpus. A missing case, an error, an answer of any other shape or type (for the registry, 1 and "true"
+    are not true) and an extra case count against the implementation."""
+    registry = is_registry(name)
     per, n = {}, 0
     ok_out = isinstance(result, dict)
     for k, want in cases.items():
         a = result.get(k) if ok_out else None
         e = {"ok": False, "result": None, "reason": None, "want": want}
-        if isinstance(a, dict) and set(a) == {"value"} and a["value"] in STATUSES:
+        if (isinstance(a, dict) and set(a) == {"value"}
+                and (type(a["value"]) is bool if registry else isinstance(a["value"], str) and a["value"] in STATUSES)):
             e["result"] = a["value"]
             e["ok"] = a["value"] == want
         elif isinstance(a, dict) and "error" in a:
             e["problem"] = "error: " + str(a["error"])[:200]
         elif isinstance(a, dict) and set(a) == {"value"}:
-            e["problem"] = "a status that is neither pass nor fail: " + json.dumps(a["value"], ensure_ascii=False)[:80]
+            e["problem"] = (("an answer that is not a JSON Boolean: " if registry else "a status that is neither pass nor fail: ")
+                            + json.dumps(a["value"], ensure_ascii=False)[:80])
         else:
             e["problem"] = "missing" if a is None else "neither {value} alone nor {error}"
         n += e["ok"]
@@ -128,5 +226,5 @@ def score(name, cases, result, total):
     if result is None:
         out["problem"] = "the implementation wrote no readable output file"
     elif not ok_out:
-        out["problem"] = "the output file is not a JSON object keyed by vector name"
+        out["problem"] = "the output file is not a JSON object keyed by " + ("case id" if registry else "vector name")
     return out

@@ -4,9 +4,12 @@
 
     python3 -I -B hs_trace_anchor_batch.py <in.json> <out.json>
 
-Reads the batch the board writes (tools/tsunagi/trace_corpus.py) and calls the reader's tr_anc_002(claim, receipt, entry)
-for each vector, writing {"<name>": {"value": "pass" or "fail"}}, or {"<name>": {"error": "..."}} when the reader raised.
-It judges nothing: the board compares every answer with TRACE's vectors.
+Reads a batch the board writes (tools/tsunagi/trace_corpus.py). On TRACE's anchor inclusion vectors it calls the reader's
+tr_anc_002(claim, receipt, entry) for each vector, writing {"<name>": {"value": "pass" or "fail"}}. On a group of the TRACE
+registry's portable verifier corpus it calls registry_batch_inclusion(input) for each batch_inclusion case, writing
+{"<case id>": {"value": true or false}}; the reader reads no other operation, and a case of another one is answered as an
+error. Where the reader raised, the answer is {"error": "..."}. It judges nothing: the board compares every answer with the
+corpus.
 """
 import importlib.util
 import json
@@ -30,13 +33,23 @@ def main(argv):
         return 2
     inp, outp = argv
     r = _reader()
+    batch = json.load(open(inp, encoding="utf-8"))
     out = {}
-    for v in json.load(open(inp, encoding="utf-8"))["vectors"]:
-        try:
-            status, _why = r.tr_anc_002(v["claim"], v["receipt"], v["entry"])
-            out[v["id"]] = {"value": status}
-        except Exception as e:  # a vector's exception is that vector's answer, not the run's end
-            out[v["id"]] = {"error": "%s: %s" % (type(e).__name__, str(e)[:200])}
+    if batch.get("schema") == "tsunagi-trace-registry-batch-v1":
+        for c in batch["cases"]:
+            try:
+                if c["operation"] != "batch_inclusion":
+                    raise ValueError("this reader does not read the operation %s" % c["operation"])
+                out[c["id"]] = {"value": r.registry_batch_inclusion(c["input"])[0]}
+            except Exception as e:  # a case's exception is that case's answer, not the run's end
+                out[c["id"]] = {"error": "%s: %s" % (type(e).__name__, str(e)[:200])}
+    else:
+        for v in batch["vectors"]:
+            try:
+                status, _why = r.tr_anc_002(v["claim"], v["receipt"], v["entry"])
+                out[v["id"]] = {"value": status}
+            except Exception as e:  # a vector's exception is that vector's answer, not the run's end
+                out[v["id"]] = {"error": "%s: %s" % (type(e).__name__, str(e)[:200])}
     with open(outp, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
     return 0
