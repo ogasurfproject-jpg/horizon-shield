@@ -164,6 +164,18 @@ pass. That stops a verifier from reporting a count it did not earn. It does not 
 answers: `expected.json` is public. Tonight's fresh bundles are the check for that, since they are new every run and
 have no published answer.
 
+## A scored case does not change under its name
+
+Results outside this repository were scored against the exact bytes of each corpus: authors' own CI through the
+reusable workflow, other readers' frozen copies, and copies in other projects' test suites. So a case that is added
+or corrected goes into a new group or a new version of the corpus, under a new name, and the cases already scored
+stay byte for byte as they were. The board holds this where it can. The A2A Agent Card groups, the approval vectors
+and the files under `expected/` are pinned by sha256, in `run_board.py` or in the module that builds each corpus. A
+pull request that touches a directory the board guards runs `tsunagi-preview` on the pull request, and one that
+touches the A2A Agent Card or VATE vectors also runs the outside conformance jobs; `run_board_test.py` checks that the
+preview's paths cover every guarded directory. This is why `a2a-card-sign-v01/s3-unknown-isolated` is a group of its
+own.
+
 ## The batch contract (any language)
 
     input  @in   a JSON array      [{"name": "<case>", "bundle": {...}}, ...]
