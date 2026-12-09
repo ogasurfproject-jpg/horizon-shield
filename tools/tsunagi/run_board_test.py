@@ -9,6 +9,18 @@ def t(name, ok):
     global fail
     print(("ok   " if ok else "NG   ") + name); fail += (not ok)
 
+# 2026-12-09: a setup's reason kept fetch_at's line on stderr and lost dotnet build's error on stdout
+_tl = rb.tails("fetch_at: https://x.invalid/r.git at abc in r\n", "error NU1301: Unable to load the service index\n")
+t("a failure's tail keeps stderr then stdout when the code wrote both, each as plain text",
+  _tl == "stderr: fetch_at: https:??x.invalid/r.git at abc in r ; stdout: error NU1301: Unable to load the service index"
+  and rb.plain(_tl, 1000) == _tl)
+t("a failure's tail is the one stream written when the other is empty, and nothing when neither is",
+  rb.tails("", "only out\n") == "only out" and rb.tails("only err", None) == "only err" and rb.tails(None, "") == ""
+  and rb.tails("  \n", "x") == "x")
+_tl = rb.tails("e" * 1000, "o" * 1000)
+t("a failure's tail keeps the end of each stream within the cap, half for each",
+  _tl == "stderr: %s ; stdout: %s" % ("e" * 150, "o" * 150) and len(rb.tails("e" * 1000, "", 200)) == 200)
+
 r = rb.parse("count_line", 0, "interop-v0: 5/5 verdict signatures reproduced\n", 5)
 t("count line: 5/5 and exit 0 is a pass", r["passed"] and r["reproduced"] == 5)
 r = rb.parse("count_line", 1, "interop-v0: 4/5 verdict signatures reproduced\n", 5)
