@@ -2938,6 +2938,59 @@
           "total": 4
         }
       ]
+    },
+    {
+      "id": "hs-trace-checkpoint-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's reader of the TRACE registry's MMR checkpoints (tools/trace_anchor/hs_trace_checkpoint.py, Python standard library only, with the Ed25519 of hs_trace_signature.py beside it): MMR inclusion and consistency proofs, and a checkpoint's signature under a pinned key. The board's adapter (tools/tsunagi/adapters/hs_trace_checkpoint_batch.py) calls it on the 3 mmr_inclusion, 2 mmr_consistency and 3 checkpoint_signature cases of the TRACE registry's portable verifier corpus and decides nothing. Its MMR is checked offline against the CLL -02 known-answer vectors, which are generated from the draft text. A green cell says this reader accepted and refused the cases of that operation as the registry's corpus expects; it checks no checkpoint's place in a chain, and not whether the pinned key is the registry's.",
+      "written_from": "the MMR profile (draft-bryce-cose-receipts-mmr-profile-03, now draft-ietf-scitt-receipts-mmr-profile) as draft-mih-scitt-checkpointed-local-log-02 and its known-answer vectors use it, for positions, heights, peaks, included_root, the leaf value and the interior hash; the TRACE registry's docs/mmr-checkpoint.md and schema/registry-entry.schema.json for the checkpoint and the proofs, docs/evidence/witness-2026-09-07/README.md for what the key signs (the ASCII lowercase SHA-256 hex digest of sorted-key compact JSON over nine members), and the corpus's README (agentrust-io/trace-registry at 7eab4ee4); trace-verify's src/trace_verify/_mmr.py and _checkpoint.py were read beside them, and are the only source for two constructions the documents leave unwritten: the bagging of the peaks into one root, and how the signing body's JSON writes characters outside ASCII. It shares no code with trace-verify",
+      "runs": [
+        {
+          "corpus": "trace-registry-verifier-v1/mmr_inclusion",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_trace_checkpoint_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 3
+        },
+        {
+          "corpus": "trace-registry-verifier-v1/mmr_consistency",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_trace_checkpoint_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 2
+        },
+        {
+          "corpus": "trace-registry-verifier-v1/checkpoint_signature",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_trace_checkpoint_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 3
+        }
+      ]
     }
   ],
   "pairs": [
@@ -3331,6 +3384,27 @@
       "b": "hs-trace-signature-reader",
       "scored_by": "board",
       "what": "the 4 producer_signature cases of the TRACE registry's portable verifier corpus, answered by the registry's own adapter and by a reader written from TRACE v0.2 section 3.2.2, RFC 8785 and RFC 8032 by a different author, and compared by the board; the answer for every case must agree"
+    },
+    {
+      "corpus": "trace-registry-verifier-v1/mmr_inclusion",
+      "a": "agentrust-trace-verify",
+      "b": "hs-trace-checkpoint-reader",
+      "scored_by": "board",
+      "what": "the 3 mmr_inclusion cases of the TRACE registry's portable verifier corpus, answered by the registry's own adapter and by a reader a different author wrote from the MMR profile and the registry's documents, with trace-verify's code read beside them for the two constructions those leave unwritten, and compared by the board; the answer for every case must agree"
+    },
+    {
+      "corpus": "trace-registry-verifier-v1/mmr_consistency",
+      "a": "agentrust-trace-verify",
+      "b": "hs-trace-checkpoint-reader",
+      "scored_by": "board",
+      "what": "the 2 mmr_consistency cases of the TRACE registry's portable verifier corpus, answered by the registry's own adapter and by a reader a different author wrote from the MMR profile and the registry's documents, with trace-verify's code read beside them for the two constructions those leave unwritten, and compared by the board; the answer for every case must agree"
+    },
+    {
+      "corpus": "trace-registry-verifier-v1/checkpoint_signature",
+      "a": "agentrust-trace-verify",
+      "b": "hs-trace-checkpoint-reader",
+      "scored_by": "board",
+      "what": "the 3 checkpoint_signature cases of the TRACE registry's portable verifier corpus, answered by the registry's own adapter and by a reader a different author wrote from the MMR profile and the registry's documents, with trace-verify's code read beside them for the two constructions those leave unwritten, and compared by the board; the answer for every case must agree"
     }
   ],
   "differential": {
