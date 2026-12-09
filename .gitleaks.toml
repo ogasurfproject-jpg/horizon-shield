@@ -83,6 +83,10 @@
 # Google Confidential Space から受けた token(寿命 1 時間で既に切れている、audience は https://reclaimprotocol.org)。どれも寄合の公開の
 # repo の同じ file にある値で、鍵でも秘密でもない。gitleaks の jwt の規則が反応する(56 件)。この 2 つの写しは yoriai_corpus.py が
 # sha256 で留めていて、1 byte でも変えれば盤が読まないので、その 2 つの file だけ許す。
+# 2026-12-09: TRACE の registry の持ち運べる検証器の corpus の写し(tools/tsunagi/expected/trace-registry-verifier-v1/verifier-v1.json、
+# agentrust-io/trace-registry の conformance/verifier-v1.json と byte 同じ)は、checkpoint の "key_id" と "trusted_key_id" の欄に
+# 試験用の Ed25519 の公開鍵 03a107bf…31b8 を 16 進で持つ。上の寄合の行で許した A6EHv/POEL4… と同じ鍵の 16 進の形で、秘密ではない。
+# generic-api-key が名前の key に反応する(5 行)ので、写しの置き場でなく、この公開鍵の値だけを許す。
 title = "horizon-shield gitleaks config"
 
 [extend]
@@ -102,6 +106,7 @@ regexes = [
   '''"relying_keys\.json":\s*"[0-9a-f]{64}"''',
   '''AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==''',
   '''A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=''',
+  '''03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8''',
   '''0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913''',
   '''d3ad39bee8b10b789be0a9e2c1e7c996e7ab4ba8ad7030167d42d35d145149fe''',
   '''6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7''',

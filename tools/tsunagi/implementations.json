@@ -2781,7 +2781,7 @@
       "repo": "https://github.com/agentrust-io/trace-registry.git",
       "language": "Python",
       "license": "Apache-2.0",
-      "note": "The TRACE registry's own verifier, trace-verify (src/trace_verify, standard library only; on PyPI as trace-verify), which Registry Anchor Format v1 names in section 7, at the head of trace-registry's default branch, on TRACE's 27 anchor inclusion vectors (trace-anchor-inclusion-v1). The board's adapter (tools/tsunagi/adapters/trace_verify_cli_batch.py) writes each vector's claim, receipt and entry to files unchanged and runs the checkout's own command, python -m trace_verify --claim --proof --entry --no-verify-signature --json, from its src/; the vectors' signatures are opaque strings, so the signature check is off. Its exit code is the answer: 0 is pass, 1 (does not verify) and 2 (input it cannot read, such as a receipt or an entry that is not there) are fail, as section 5.1 counts any failure as not proven included. A green cell says this command, at this commit, gave every vector the TR-ANC-002 status TRACE's vectors give; it comes from TRACE's own organization, as the vectors do.",
+      "note": "The TRACE registry's own verifier, trace-verify (src/trace_verify; its inclusion check uses the standard library only; on PyPI as trace-verify), which Registry Anchor Format v1 names in section 7, at the head of trace-registry's default branch, on TRACE's 27 anchor inclusion vectors (trace-anchor-inclusion-v1). The board's adapter (tools/tsunagi/adapters/trace_verify_cli_batch.py) writes each vector's claim, receipt and entry to files unchanged and runs the checkout's own command, python -m trace_verify --claim --proof --entry --no-verify-signature --json, from its src/; the vectors' signatures are opaque strings, so the signature check is off. Its exit code is the answer: 0 is pass, 1 (does not verify) and 2 (input it cannot read, such as a receipt or an entry that is not there) are fail, as section 5.1 counts any failure as not proven included. A green cell says this command, at this commit, gave every vector the TR-ANC-002 status TRACE's vectors give; it comes from TRACE's own organization, as the vectors do. Its five runs on trace-registry-verifier-v1 are the registry's own portable verifier corpus (conformance/verifier-v1.json, copied at 7eab4ee4 into tools/tsunagi/expected/trace-registry-verifier-v1/), one group per operation. The board's adapter (tools/tsunagi/adapters/trace_registry_adapter_batch.py) runs the checkout's own adapter, tools/conformance_adapter.py, once per case from the checkout's root, hands it what the registry's runner hands it, and reads its reply as that runner does; its producer and checkpoint signature checks use cryptography and rfc8785, which the board's job installs at pinned versions. A green cell there says the registry's own adapter, at this commit, accepts and refuses every case of that operation as the registry's corpus expects; the adapter and the corpus come from the same repository.",
       "runs": [
         {
           "corpus": "trace-anchor-inclusion-v1",
@@ -2797,6 +2797,81 @@
           ],
           "parse": "batch_trace_referee",
           "total": 27
+        },
+        {
+          "corpus": "trace-registry-verifier-v1/batch_inclusion",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_registry_adapter_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 16
+        },
+        {
+          "corpus": "trace-registry-verifier-v1/producer_signature",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_registry_adapter_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 4
+        },
+        {
+          "corpus": "trace-registry-verifier-v1/mmr_inclusion",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_registry_adapter_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 3
+        },
+        {
+          "corpus": "trace-registry-verifier-v1/mmr_consistency",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_registry_adapter_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 2
+        },
+        {
+          "corpus": "trace-registry-verifier-v1/checkpoint_signature",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_registry_adapter_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 3
         }
       ]
     },
@@ -2806,8 +2881,8 @@
       "author": "ogasurfproject-jpg",
       "repo": null,
       "language": "Python",
-      "note": "This project's reader of a TRACE registry anchor (tools/trace_anchor/hs_trace_anchor.py, Python standard library only): TR-ANC-002, whether a claim is proven included in the batch a registry entry commits to. The board's adapter (tools/tsunagi/adapters/hs_trace_anchor_batch.py) calls its tr_anc_002() and decides nothing. A green cell says this reader gave every one of TRACE's 27 vectors the status the vectors give; it checks no signature, no other part of a record's conformance, and not the registry's append-only property.",
-      "written_from": "TRACE Registry Anchor Format v1 (agentrust-io/trace-spec, spec/registry-anchor-v1.md at e349f18f, sections 1 to 3, 5.1 and 6) and the vectors; it shares no code with trace-tests or with the JavaScript cross-check beside the vectors",
+      "note": "This project's reader of a TRACE registry anchor (tools/trace_anchor/hs_trace_anchor.py, Python standard library only): TR-ANC-002, whether a claim is proven included in the batch a registry entry commits to. The board's adapter (tools/tsunagi/adapters/hs_trace_anchor_batch.py) calls its tr_anc_002() and decides nothing. A green cell says this reader gave every one of TRACE's 27 vectors the status the vectors give; it checks no signature, no other part of a record's conformance, and not the registry's append-only property. Its run on trace-registry-verifier-v1/batch_inclusion reads the 16 batch inclusion cases of the TRACE registry's portable verifier corpus through registry_batch_inclusion(), under both of the registry's anchor-leaf constructions: sorted-key (section 1) and as-transmitted (the producer's exact bytes, which it also requires to read as the claim handed with them). It reads none of the corpus's other four operations.",
+      "written_from": "TRACE Registry Anchor Format v1 (agentrust-io/trace-spec, spec/registry-anchor-v1.md at e349f18f, sections 1 to 3, 5.1 and 6) and the vectors; for the registry's corpus, also the registry's docs/anchor-format.md on its two anchor-leaf constructions and the corpus's README (agentrust-io/trace-registry at 7eab4ee4), with trace-verify's verify_inclusion read beside them for the as-transmitted construction. It shares no code with trace-tests, with trace-verify or with the JavaScript cross-check beside the vectors",
       "runs": [
         {
           "corpus": "trace-anchor-inclusion-v1",
@@ -2822,6 +2897,20 @@
           ],
           "parse": "batch_trace_referee",
           "total": 27
+        },
+        {
+          "corpus": "trace-registry-verifier-v1/batch_inclusion",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_trace_anchor_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 16
         }
       ]
     }
@@ -3203,6 +3292,13 @@
       "b": "hs-trace-anchor-reader",
       "scored_by": "board",
       "what": "TRACE's 27 anchor inclusion vectors, answered by the TRACE registry's verifier and by a reader written from the specification by a different author, and compared by the board; the status of every vector must agree"
+    },
+    {
+      "corpus": "trace-registry-verifier-v1/batch_inclusion",
+      "a": "agentrust-trace-verify",
+      "b": "hs-trace-anchor-reader",
+      "scored_by": "board",
+      "what": "the 16 batch inclusion cases of the TRACE registry's portable verifier corpus, answered by the registry's own adapter and by a reader written from the specification and the registry's documents by a different author, and compared by the board; the answer for every case must agree"
     }
   ],
   "differential": {

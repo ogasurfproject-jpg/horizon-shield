@@ -455,6 +455,73 @@ with tempfile.TemporaryDirectory() as stand:   # a stand-in with trace-verify's 
                                                      "@in", "@out"], stand, {}, stand, {})
     t("TRACE anchor: an exit code trace-verify does not document is an error for that vector, not a fail",
       code == 0 and isinstance(result, dict) and all("error" in v and "exit 3" in v["error"] for v in result.values()))
+REG = "trace-registry-verifier-v1"
+reg_runs = {i["id"]: [r for r in i["runs"] if r["corpus"].startswith(REG + "/")] for i in trc_impls}
+reg_pairs = [p for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]
+             if p.get("corpus", "").startswith(REG + "/")]
+t("the TRACE registry's corpus: the registry's own adapter runs on all five groups through the board's adapter in the "
+  "checkout, with no setup step; this project's reader runs on batch_inclusion alone, and TRACE's own check on none",
+  sorted(r["corpus"] for r in reg_runs["agentrust-trace-verify"]) == sorted(REG + "/" + op for op in rb.TRACE.OPERATIONS)
+  and all(r["cwd"] == "@impl" and "setup" not in r and r["total"] == rb.TRACE.OPERATIONS[r["corpus"][len(REG) + 1:]]
+          and r["cmd"] == ["python3", "-I", "-B", "@board/adapters/trace_registry_adapter_batch.py", "@impl", "@in", "@out"]
+          for r in reg_runs["agentrust-trace-verify"])
+  and [(r["corpus"], r["cmd"]) for r in reg_runs["hs-trace-anchor-reader"]]
+  == [(REG + "/batch_inclusion", ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"])]
+  and reg_runs["agentrust-trace-tests"] == [])
+t("the TRACE registry's corpus: the board scores one pair, the registry's adapter with this project's reader, on "
+  "batch_inclusion, the one operation both read",
+  [(p["corpus"], p["a"], p["b"], p["scored_by"]) for p in reg_pairs]
+  == [(REG + "/batch_inclusion", "agentrust-trace-verify", "hs-trace-anchor-reader", "board")])
+t("integrity: the registry's corpus is guarded like the corpora",
+  os.path.join(rb.HERE, "expected", REG, "verifier-v1.json") in rb.snapshot())
+rcases, rbatch = rb.TRACE.load(REG + "/batch_inclusion")
+code, result, secs, tail = rb.run_batch(rbatch, ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"],
+                                        os.path.join(rb.HERE, "adapters"), {}, None, {})
+r = rb.TRACE.score(REG + "/batch_inclusion", rcases, result, 16)
+t("TRACE registry: this project's reader, run through its adapter as the board runs it, reproduces 16/16 on batch_inclusion",
+  code == 0 and r["reproduced"] == 16 and all(type(v["value"]) is bool for v in result.values()))
+mcases, mbatch = rb.TRACE.load(REG + "/mmr_inclusion")
+code, result, secs, tail = rb.run_batch(mbatch, ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"],
+                                        os.path.join(rb.HERE, "adapters"), {}, None, {})
+t("TRACE registry: on an operation it does not read, this project's reader answers an error for each case, not a refusal",
+  code == 0 and isinstance(result, dict) and sorted(result) == sorted(mcases)
+  and all("error" in v and "does not read" in v["error"] for v in result.values()))
+with tempfile.TemporaryDirectory() as stand:   # a stand-in in the registry adapter's place, speaking its protocol
+    os.makedirs(os.path.join(stand, "tools"))
+    pinned = os.path.join(rb.HERE, "expected", REG, "verifier-v1.json")
+
+    def stand_in(body):
+        with open(os.path.join(stand, "tools", "conformance_adapter.py"), "w") as f:
+            f.write("import json, os, sys\nr = json.load(sys.stdin)\n" + body)
+
+    def run_reg(op):
+        cs, b = rb.TRACE.load(REG + "/" + op)
+        c, res, _s, _t = rb.run_batch(b, ["python3", "-I", "-B", "@board/adapters/trace_registry_adapter_batch.py", "@impl",
+                                          "@in", "@out"], stand, {}, stand, {})
+        return c, res, cs
+
+    # answers from the board's own copy of the corpus: the plumbing alone, the request read exactly as the runner sends it
+    stand_in("assert list(r) == ['id', 'operation', 'input'] and os.path.samefile(os.getcwd(), %r)\n" % stand
+             + "w = {c['id']: c['expected'] for c in json.load(open(%r))['cases']}\n" % pinned
+             + "print(json.dumps({'id': r['id'], 'accepted': w[r['id']]}))\n")
+    ok = True
+    for op in rb.TRACE.OPERATIONS:
+        c, res, cs = run_reg(op)
+        ok = ok and c == 0 and rb.TRACE.score(REG + "/" + op, cs, res, len(cs))["reproduced"] == len(cs)
+    t("TRACE registry: the adapter runs the checkout's tools/conformance_adapter.py from its root, hands it id, operation and "
+      "input on standard input and reads its Boolean, on a stand-in in its place, on all five groups", ok)
+    bad = True
+    for body in ("print(json.dumps({'id': r['id'], 'accepted': 1}))\n",
+                 "print(json.dumps({'id': r['id'] + 'x', 'accepted': True}))\n",
+                 "print(json.dumps({'id': r['id'], 'accepted': True, 'note': 1}))\n",
+                 "print('{\"id\": %s, \"accepted\": true, \"accepted\": true}' % json.dumps(r['id']))\n",
+                 "print(json.dumps({'id': r['id'], 'accepted': True}))\nprint(json.dumps({'id': r['id'], 'accepted': True}))\n",
+                 "print(json.dumps({'id': r['id'], 'accepted': False}))\nsys.exit(1)\n"):
+        stand_in(body)
+        c, res, cs = run_reg("batch_inclusion")
+        bad = bad and c == 0 and isinstance(res, dict) and sorted(res) == sorted(cs) and all("error" in v for v in res.values())
+    t("TRACE registry: a reply the registry's runner would not take (1 for true, another id, another member, a member "
+      "twice, a second reply) and a non-zero exit are each an error, never a refusal", bad)
 v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",

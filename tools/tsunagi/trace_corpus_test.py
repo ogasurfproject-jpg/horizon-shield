@@ -1,9 +1,11 @@
-"""Offline checks of trace_corpus.py, the board's referee for TRACE's anchor inclusion vectors:
-python3 -I tools/tsunagi/trace_corpus_test.py
+"""Offline checks of trace_corpus.py, the board's referee for TRACE's anchor inclusion vectors and the TRACE registry's
+portable verifier corpus: python3 -I tools/tsunagi/trace_corpus_test.py
 
 No network and no TRACE checkout: the answers are built from the pinned expectations, then broken one way at a time.
 """
 import copy
+import hashlib
+import json
 import os
 import shutil
 import sys
@@ -16,6 +18,7 @@ import trace_corpus as tc  # noqa: E402
 FAILS = []
 COUNT = [0]
 NAME = "trace-anchor-inclusion-v1"
+REG = "trace-registry-verifier-v1"
 
 
 def check(what, cond):
@@ -114,8 +117,111 @@ def main():
     finally:
         tc.DIR = saved_dir
         shutil.rmtree(tmp)
-    check("the corpus is the one name the board knows, 27", tc.CORPORA == {NAME: 27} and refused_with(lambda: tc.load("x"), "no corpus"))
+    check("the board knows the anchor vectors, 27, and the registry corpus's five groups, 28 cases between them",
+          tc.CORPORA == {NAME: 27, REG + "/batch_inclusion": 16, REG + "/producer_signature": 4, REG + "/mmr_inclusion": 3,
+                         REG + "/mmr_consistency": 2, REG + "/checkpoint_signature": 3}
+          and refused_with(lambda: tc.load("x"), "no corpus") and refused_with(lambda: tc.load(REG + "/x"), "no corpus"))
     check("loading twice gives the same cases and batch", tc.load(NAME) == (cases, batch) and copy.deepcopy(batch) == batch)
+
+    # the TRACE registry's portable verifier corpus
+    whole = tc.read_registry()
+    groups = {op: tc.load(REG + "/" + op) for op in tc.OPERATIONS}
+    check("the registry's corpus: 28 cases, case-001 to case-028, in the format agentrust-verifier-corpus-v1",
+          whole["format"] == "agentrust-verifier-corpus-v1"
+          and [c["id"] for c in whole["cases"]] == ["case-%03d" % i for i in range(1, 29)])
+    check("each group holds its operation's cases alone, in the corpus's order, each operation accepted and refused, and "
+          "together they are the corpus",
+          all([c["id"] for c in whole["cases"] if c["operation"] == op] == list(g[0]) and set(g[0].values()) == {True, False}
+              for op, g in groups.items())
+          and sorted(k for g in groups.values() for k in g[0]) == ["case-%03d" % i for i in range(1, 29)]
+          and {op: list(g[0].values()).count(True) for op, g in groups.items()}
+          == {"batch_inclusion": 7, "producer_signature": 1, "mmr_inclusion": 1, "mmr_consistency": 1,
+              "checkpoint_signature": 1})
+    check("each expectation is the corpus's own JSON Boolean",
+          all(type(v) is bool and v is c["expected"] for g in groups.values() for k, v in g[0].items()
+              for c in whole["cases"] if c["id"] == k))
+    check("the batch names the group, the schema, and the commit, path, licence and credit it was copied from",
+          all(b["corpus"] == REG + "/" + op and b["schema"] == "tsunagi-trace-registry-batch-v1"
+              and b["source"] == {"repo": "agentrust-io/trace-registry", "commit": "7eab4ee465fa791c17a488d7baccc49d141df85f",
+                                  "path": "conformance/verifier-v1.json",
+                                  "license": "Apache-2.0 and CC BY 4.0, the repository's two parts; conformance/ is named in "
+                                             "neither",
+                                  "copyright": "AgenTrust Contributors"}
+              for op, (c, b) in groups.items()))
+    by_id = {c["id"]: c for c in whole["cases"]}
+    check("the batch hands each case what the registry's runner hands an adapter: id, operation and input, the corpus's own "
+          "values, and no expectation",
+          all(set(x) == {"id", "operation", "input"} and x["operation"] == by_id[x["id"]]["operation"]
+              and x["input"] == by_id[x["id"]]["input"] for c, b in groups.values() for x in b["cases"]))
+    bi_cases, _bi = groups["batch_inclusion"]
+    bi = REG + "/batch_inclusion"
+    res = tc.score(bi, bi_cases, {k: {"value": v} for k, v in bi_cases.items()}, 16)
+    check("the registry's own expectations reproduce all 16 of batch_inclusion, scored by the board",
+          res["reproduced"] == res["of"] == 16 and res["scored_by"] == "board" and "problem" not in res
+          and all(e["result"] is e["want"] for e in res["per_vector"].values()))
+    ans = {k: {"value": v} for k, v in bi_cases.items()}
+    ans["case-001"] = {"value": False}
+    ans["case-002"] = {"value": 0}
+    ans["case-003"] = {"value": "false"}
+    ans["case-004"] = {"value": None}
+    ans["case-005"] = {"value": True, "why": "x"}
+    ans["case-006"] = {"error": "boom"}
+    del ans["case-019"]
+    ans["case-999"] = {"value": True}
+    res = tc.score(bi, bi_cases, ans, 16)
+    pv = res["per_vector"]
+    check("a turned answer, 0 for false, \"false\", null, an answer with another key, an error and a missing case each count "
+          "against, and an extra case is listed",
+          res["reproduced"] == 9 and pv["case-001"]["result"] is False and pv["case-001"]["want"] is True
+          and all("not a JSON Boolean" in pv[k]["problem"] for k in ("case-002", "case-003", "case-004"))
+          and pv["case-005"]["problem"] == "neither {value} alone nor {error}" and "boom" in pv["case-006"]["problem"]
+          and pv["case-019"]["problem"] == "missing" and res.get("extra_cases") == ["case-999"])
+    check("no output, or an output that is not an object keyed by case id, is no pass",
+          tc.score(bi, bi_cases, None, 16)["reproduced"] == 0
+          and "keyed by case id" in tc.score(bi, bi_cases, [True], 16)["problem"])
+
+    saved_pin = tc.REGISTRY_PIN
+    try:
+        tc.REGISTRY_PIN = "0" * 64
+        check("a copy of the registry's corpus that is not the pinned bytes is refused by name",
+              refused_with(lambda: tc.load(bi), "trace-registry-verifier-v1/verifier-v1.json does not match its pinned"))
+    finally:
+        tc.REGISTRY_PIN = saved_pin
+    tmp = tempfile.mkdtemp()
+    saved_dir = tc.REGISTRY_DIR
+    try:
+        d = os.path.join(tmp, "r")
+        shutil.copytree(tc.REGISTRY_DIR, d)
+        tc.REGISTRY_DIR = d
+        open(os.path.join(d, "verifier-v2.json"), "w").write("{}")
+        check("a folder holding another file beside the pinned copy is refused",
+              refused_with(lambda: tc.load(bi), "holds other files than verifier-v1.json"))
+        os.remove(os.path.join(d, "verifier-v2.json"))
+        text = open(os.path.join(d, "verifier-v1.json"), encoding="utf-8").read()
+
+        def as_pinned(t):   # a changed copy, pinned as if it were the real one: what the inventory alone refuses
+            open(os.path.join(d, "verifier-v1.json"), "w", encoding="utf-8").write(t)
+            tc.REGISTRY_PIN = hashlib.sha256(t.encode("utf-8")).hexdigest()
+
+        doc = json.loads(text)
+        as_pinned(json.dumps(dict(doc, cases=doc["cases"][:-1])))
+        check("even pinned, a corpus without all 28 cases is refused",
+              refused_with(lambda: tc.load(bi), "does not hold the 28 cases"))
+        as_pinned(json.dumps(dict(doc, cases=doc["cases"][:-1] + [doc["cases"][0]])))
+        check("even pinned, a case id used twice is refused", refused_with(lambda: tc.load(bi), "an id used once"))
+        as_pinned(json.dumps(dict(doc, cases=[dict(doc["cases"][0], expected=1)] + doc["cases"][1:])))
+        check("even pinned, an expectation of 1 for true is refused", refused_with(lambda: tc.load(bi), "expected true or false"))
+        as_pinned(json.dumps(dict(doc, cases=[dict(doc["cases"][0], note="x")] + doc["cases"][1:])))
+        check("even pinned, a case with a member the format does not have is refused",
+              refused_with(lambda: tc.load(bi), "an id used once"))
+        as_pinned(text.replace('"format"', '"format": "x", "format"', 1))
+        check("even pinned, a member name used twice in one object is refused",
+              refused_with(lambda: tc.load(bi), "twice in one object"))
+    finally:
+        tc.REGISTRY_DIR = saved_dir
+        tc.REGISTRY_PIN = saved_pin
+        shutil.rmtree(tmp)
+    check("the registry's groups load the same twice", all(tc.load(REG + "/" + op) == groups[op] for op in tc.OPERATIONS))
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("TRACE_CORPUS_SELFTEST ok" if not FAILS else "TRACE_CORPUS_SELFTEST NG")

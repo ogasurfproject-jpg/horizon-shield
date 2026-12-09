@@ -55,7 +55,11 @@ TRACE's anchor inclusion vectors (parse "batch_trace_referee"): trace-anchor-inc
 conformance suite (agentrust-io/trace-spec, conformance/tests/vectors/anchor-inclusion at e349f18f, Apache-2.0), copied into
 expected/ and each pinned by its sha256. The board writes each vector's claim and receipt with the registry entry TRACE's own
 test builds from the receipt (@in), the implementation writes the TR-ANC-002 status it gives (@out), and the board compares
-it with the status TRACE's vector expects (trace_corpus.py).
+it with the status TRACE's vector expects (trace_corpus.py). The TRACE registry's portable verifier corpus, under the same
+parse: trace-registry-verifier-v1/<operation>, the 28 cases of conformance/verifier-v1.json (agentrust-io/trace-registry at
+7eab4ee4), copied into expected/ and pinned by its sha256, one group per operation. The board writes each case's id,
+operation and input (@in), the implementation writes true (accepted) or false (refused) for each (@out), and the board
+compares it with the registry's expectation.
 
 The ERC-8404 V4 lab (parse "batch_v4lab_referee"): erc8404-v4-lab-v0, the lab's own 109 controls and the report bytes,
 result bytes and stage trace its matrix expects for each, copied from the zip the lab's author publishes (pinned by its
@@ -628,8 +632,9 @@ def _tasuki():
 
 
 def _trace():
-    """trace_corpus.py beside this file: TRACE's anchor inclusion vectors, pinned here and refereed by the board (parse
-    "batch_trace_referee"). Loaded by path like the referee, before any outside code runs."""
+    """trace_corpus.py beside this file: TRACE's anchor inclusion vectors and the TRACE registry's portable verifier corpus,
+    pinned here and refereed by the board (parse "batch_trace_referee"). Loaded by path like the referee, before any outside
+    code runs."""
     spec = importlib.util.spec_from_file_location("tsunagi_trace_corpus", os.path.join(HERE, "trace_corpus.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
