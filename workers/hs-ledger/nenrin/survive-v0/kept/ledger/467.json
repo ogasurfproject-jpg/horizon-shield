@@ -5,11 +5,8 @@
   "record_canonical": "{\"schema\":\"hs-fair-price-receipt-batch-v1\",\"date\":\"2026-12-07\",\"count\":2,\"store\":\"https://mcp.horizonshield.dev/ledger/\",\"records\":[{\"sha\":\"31f6f36c92765cba112e246d9bc9d8c17102993c9403f3d245f783fbb6956b70\"},{\"sha\":\"d27d7023680309813c16cdb5876eb14248ea4498aab4aa98cf43dc4b130d6b95\"}],\"note\":\"Each sha is the SHA-256(JSON.stringify(claim)) of a HORIZON SHIELD fair-price receipt issued on this UTC day, served at store + sha and copied in horizon-shield ops/receipts/<date>.json. This entry's Bitcoin anchor bounds every listed receipt from above. It says the receipt existed; it does not say the price is right.\"}",
   "schema": "v0",
   "created_at": "2026-12-08T01:38:18.574Z",
-  "ots_status": "pending",
-  "bitcoin_block": null,
-  "block_time": null,
-  "stamped_at": "2026-12-08T02:11:24.996Z",
-  "pending_stage": "fresh",
-  "pending_hours": 1,
-  "pending_stale_after_hours": 6
+  "ots_status": "confirmed",
+  "bitcoin_block": 979227,
+  "block_time": "2026-12-08 02:37 UTC",
+  "stamped_at": "2026-12-08T04:19:28.496Z"
 }

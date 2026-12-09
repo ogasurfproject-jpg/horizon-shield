@@ -1,0 +1,12 @@
+{
+  "n": 470,
+  "work": "outside-commitment-veronex-batchd-deviation-v1",
+  "claim_sha256": "4dda90137228f27b1eee6cd2866a8aaa65ddb6b7efa658237710377b3f112bf1",
+  "record_canonical": "work: outside-commitment-veronex-batchd-deviation-v1\nparty: VeroNex VERLAG GmbH\ndocument: BlindTest_BatchD_DeviationNote_08Dec2026.txt\nsha256: 7b606afac93392eb5911903a762520e16515f3ead546acbff98d28f5a31f3ae5\nparty seal: VNX-DOC-36BC4B2D\nreceived: 2026-12-08T06:35:41Z, by email to The HORIZONs Co., Ltd.\nsealed plan: ledger entry 460 (claim 770f3271ade7e7517277199b1856a9a9281fc5558037f5ca02fdfb24f3c49a88), sha256 751d199da11b4041afff091562f9c052c015954a915063cc414c4290ffb1b7fd\n\nThis entry records the sha256 that the party sent us for its note of the changes to the blind test whose sealed plan is in ledger entry 460. The party states that the note lists the changes with their times and gives the hashes of the changed files before and after.\nEstablishes: that this sha256 was in our hands no later than the time this entry was created, and no later than the block this entry is anchored to.\nDoes not establish: what the note says, when the changes were made, that the note lists every change, or any result.\n",
+  "schema": "v0-plain",
+  "created_at": "2026-12-08T07:00:38.766Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 979251,
+  "block_time": "2026-12-08 07:17 UTC",
+  "stamped_at": "2026-12-08T09:19:03.859Z"
+}
