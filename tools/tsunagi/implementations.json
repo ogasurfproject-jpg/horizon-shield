@@ -2775,6 +2775,32 @@
       ]
     },
     {
+      "id": "agentrust-trace-verify",
+      "ours": false,
+      "author": "agentrust-io",
+      "repo": "https://github.com/agentrust-io/trace-registry.git",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "The TRACE registry's own verifier, trace-verify (src/trace_verify, standard library only; on PyPI as trace-verify), which Registry Anchor Format v1 names in section 7, at the head of trace-registry's default branch, on TRACE's 27 anchor inclusion vectors (trace-anchor-inclusion-v1). The board's adapter (tools/tsunagi/adapters/trace_verify_cli_batch.py) writes each vector's claim, receipt and entry to files unchanged and runs the checkout's own command, python -m trace_verify --claim --proof --entry --no-verify-signature --json, from its src/; the vectors' signatures are opaque strings, so the signature check is off. Its exit code is the answer: 0 is pass, 1 (does not verify) and 2 (input it cannot read, such as a receipt or an entry that is not there) are fail, as section 5.1 counts any failure as not proven included. A green cell says this command, at this commit, gave every vector the TR-ANC-002 status TRACE's vectors give; it comes from TRACE's own organization, as the vectors do.",
+      "runs": [
+        {
+          "corpus": "trace-anchor-inclusion-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_verify_cli_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 27
+        }
+      ]
+    },
+    {
       "id": "hs-trace-anchor-reader",
       "ours": true,
       "author": "ogasurfproject-jpg",
@@ -3170,6 +3196,13 @@
       "b": "hs-trace-anchor-reader",
       "scored_by": "board",
       "what": "TRACE's 27 anchor inclusion vectors, answered by TRACE's own TR-ANC-002 check and by a reader written from the specification by a different author, and compared by the board; the status of every vector must agree"
+    },
+    {
+      "corpus": "trace-anchor-inclusion-v1",
+      "a": "agentrust-trace-verify",
+      "b": "hs-trace-anchor-reader",
+      "scored_by": "board",
+      "what": "TRACE's 27 anchor inclusion vectors, answered by the TRACE registry's verifier and by a reader written from the specification by a different author, and compared by the board; the status of every vector must agree"
     }
   ],
   "differential": {

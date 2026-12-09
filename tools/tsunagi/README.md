@@ -119,9 +119,11 @@ answer (`result`) beside the expected value (`want`).
   its sha256 in `trace_corpus.py`. Each holds a claim, a receipt and the TR-ANC-002 status TRACE expects (Registry Anchor
   Format v1, section 5.1): 9 pass and 18 fail. The board writes `{"vectors": [{"id", "claim", "receipt", "entry"}]}`, with
   the registry entry TRACE's own test builds from the receipt (null where the receipt carries no root and count), your
-  command writes `{"<name>": {"value": "pass" | "fail"}}`, and the board compares each status with TRACE's. Two rows:
-  `agentrust-trace-tests`, TRACE's own `tr_anc.check` at the head of its default branch, and `hs-trace-anchor-reader`, this
-  project's reader written from the specification (`tools/trace_anchor/`); the board scores the pair between them.
+  command writes `{"<name>": {"value": "pass" | "fail"}}`, and the board compares each status with TRACE's. Three rows:
+  `agentrust-trace-tests`, TRACE's own `tr_anc.check` at the head of its default branch; `agentrust-trace-verify`, the TRACE
+  registry's verifier (`agentrust-io/trace-registry`, `python -m trace_verify ... --no-verify-signature`, its exit code the
+  answer); and `hs-trace-anchor-reader`, this project's reader written from the specification (`tools/trace_anchor/`). The
+  board scores the pair of each of TRACE's two with this project's reader.
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it
