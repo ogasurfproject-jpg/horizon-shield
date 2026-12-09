@@ -855,6 +855,8 @@ import json, random, time
 import plan_board as pb
 t("fit: the budget leaves room in the score job's six outputs (with board_sha256 and the file's last line)",
   rb.BOARD_PACKED_BUDGET + 2000 <= 6 * pb.PART_CHARS)
+t("fit: the six outputs and the score job's other outputs stay inside GitHub's 1 MB of outputs per job, counted in UTF-16",
+  2 * (6 * pb.PART_CHARS + 1000) <= 1000000)
 cjk = random.Random(811).choices([chr(c) for c in range(0x4E00, 0x9FA5)], k=90000)
 wide = rb.tidy({"runs": [{"implementation": "x", "ours": False, "per_vector": {"c1": {"ok": True, "result": "".join(cjk)[:1999], "want": "w"},
                                                                          **{"k%d" % i: {"result": "".join(cjk[i * 1900:(i + 1) * 1900])} for i in range(1, 47)}}}],
