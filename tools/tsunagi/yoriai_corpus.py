@@ -38,6 +38,16 @@ packages yoriai 0.16.4 on PyPI and npm): the four files of the second pin are th
 keeps the 31 vectors of the third pin unchanged as its first 31 and adds 14, the votes read from a DeepEval test run (format
 "deepeval"), 4 of them inputs the conversion refuses. That is yoriai-convert-v1-0.16.4 (45, "convert <k>"), compared as at the
 third pin. The corpus of the third pin is not changed by the fourth.
+
+The fifth pin, expected/yoriai-4009985/ (commit 40099852e478b700f37bdfa9a761c04a84ca6ff6, the tag v0.16.5, the tree of the
+packages yoriai 0.16.5 on PyPI and npm): all five vector files are new bytes, so each is a corpus of its own, read and compared
+as at the earlier pins: yoriai-measure-v2-0.16.5 (120: the 111 of the first pin unchanged and 9 more), yoriai-select-v1-0.16.5
+(54: the 51 of the second pin and 3 more), yoriai-witness-v1-0.16.5 (73: the primitives and the 46 cases unchanged, and a ninth
+report), yoriai-log-v1-0.16.5 (452: the 438 of the second pin, and 7 more receipts and 7 more published answers after them) and
+yoriai-convert-v1-0.16.5 (47: the 45 of the fourth pin and two more DeepEval inputs that convert, placed among the DeepEval part
+from 34 on: a multi-label classifier that writes its evaluation model on its first label only, and an entry with no evaluation
+model read as a further label of the classifier before it; the 12 refusals are as at the fourth pin).
+attestors.json is the same bytes as at the first pin. The corpora of the earlier pins are not changed by the fifth.
 """
 import hashlib
 import json
@@ -66,15 +76,30 @@ FILES_0163 = {"convert-v1.json": "64d9044163b2de3b8b50ac03948197c9bd46b1d1d03363
 SOURCE_0164 = {"repo": "ogasurfproject-jpg/yoriai", "commit": "c06aafac43e2a2026f89dac6d1aba92b009a502e", "tag": "v0.16.4"}
 DIR_0164 = os.path.join(HERE, "expected", "yoriai-c06aafa")
 FILES_0164 = {"convert-v1.json": "c6bb8ef6c558554c82e3e87bbf7d9a1505ee489e4af3543a27584629bba6c022"}
+SOURCE_0165 = {"repo": "ogasurfproject-jpg/yoriai", "commit": "40099852e478b700f37bdfa9a761c04a84ca6ff6", "tag": "v0.16.5"}
+DIR_0165 = os.path.join(HERE, "expected", "yoriai-4009985")
+FILES_0165 = {
+    "measure-v2.json": "90df90ea61c1f57f8dd0a9f3f50a34b0b67dacf6c4f46cff7c158ed13558b89d",
+    "select-v1.json": "415cf210b76f36edd861b11baa5bd35465daa3ecee6015ebb3592040e8dc3cb6",
+    "witness-v1.json": "8e0d4cf71516dc186a0cd02ac3046613afcbf8791cb958b693d3379b5b2bc632",
+    "log-v1.json": "0688ca45171080a04af5f5dcf839b30036595a2439fbaf18147088b817f0726f",
+    "convert-v1.json": "157347ecefd9a121c87dfa35721153bfaecaede9dda7d105849861effedaf106",
+    "attestors.json": "afc756fc450cf59cf6b1d03dfe730024c83ddcb13d1c257aaadcea2f80b3834c",
+}
 PINS = {"ee6069c": (DIR, FILES, SOURCE), "299e481": (DIR_0162, FILES_0162, SOURCE_0162), "e032452": (DIR_0163, FILES_0163, SOURCE_0163),
-        "c06aafa": (DIR_0164, FILES_0164, SOURCE_0164)}
+        "c06aafa": (DIR_0164, FILES_0164, SOURCE_0164), "4009985": (DIR_0165, FILES_0165, SOURCE_0165)}
 CORPORA = {"yoriai-measure-v2": 111, "yoriai-log-v1": 424, "yoriai-witness-v1": 72, "yoriai-log-v1-0.16.2": 438, "yoriai-select-v1": 51,
-           "yoriai-convert-v1": 31, "yoriai-convert-v1-0.16.4": 45}
+           "yoriai-convert-v1": 31, "yoriai-convert-v1-0.16.4": 45,
+           "yoriai-measure-v2-0.16.5": 120, "yoriai-select-v1-0.16.5": 54, "yoriai-witness-v1-0.16.5": 73,
+           "yoriai-log-v1-0.16.5": 452, "yoriai-convert-v1-0.16.5": 47}
 PIN_OF = {"yoriai-measure-v2": "ee6069c", "yoriai-log-v1": "ee6069c", "yoriai-witness-v1": "ee6069c",
           "yoriai-log-v1-0.16.2": "299e481", "yoriai-select-v1": "299e481", "yoriai-convert-v1": "e032452",
-          "yoriai-convert-v1-0.16.4": "c06aafa"}
-NO_ATTESTORS = ("yoriai-measure-v2", "yoriai-select-v1", "yoriai-convert-v1", "yoriai-convert-v1-0.16.4")   # their checks read no attestors file
-BY_EXPECTED_KEYS = ("yoriai-measure-v2", "yoriai-select-v1")   # compared on the keys of expected only, as measure-v2.json's "compare" says
+          "yoriai-convert-v1-0.16.4": "c06aafa",
+          "yoriai-measure-v2-0.16.5": "4009985", "yoriai-select-v1-0.16.5": "4009985", "yoriai-witness-v1-0.16.5": "4009985",
+          "yoriai-log-v1-0.16.5": "4009985", "yoriai-convert-v1-0.16.5": "4009985"}
+NO_ATTESTORS = ("yoriai-measure-v2", "yoriai-select-v1", "yoriai-convert-v1", "yoriai-convert-v1-0.16.4",
+                "yoriai-measure-v2-0.16.5", "yoriai-select-v1-0.16.5", "yoriai-convert-v1-0.16.5")   # their checks read no attestors file
+BY_EXPECTED_KEYS = ("yoriai-measure-v2", "yoriai-select-v1", "yoriai-measure-v2-0.16.5", "yoriai-select-v1-0.16.5")   # compared on the keys of expected only, as measure-v2.json's "compare" says
 
 
 def read_pinned(name, pin="ee6069c"):
@@ -110,8 +135,8 @@ def _put(cases, name, want):
     cases[name] = want
 
 
-def _measure():
-    doc = read_pinned("measure-v2.json")
+def _measure(pin="ee6069c"):
+    doc = read_pinned("measure-v2.json", pin)
     cases, vectors = {}, []
     for k, c in enumerate(doc["cases"]):
         want = dict(c["expected"])
@@ -195,8 +220,8 @@ def _log_0162():
     return _log("299e481")
 
 
-def _select():
-    doc = read_pinned("select-v1.json", "299e481")
+def _select(pin="299e481"):
+    doc = read_pinned("select-v1.json", pin)
     cases, vectors = {}, []
     for k, c in enumerate(doc["cases"]):
         want = dict(c["expected"])
@@ -221,8 +246,8 @@ def _convert_0164():
     return _convert("c06aafa")
 
 
-def _witness():
-    doc = read_pinned("witness-v1.json")
+def _witness(pin="ee6069c"):
+    doc = read_pinned("witness-v1.json", pin)
     p = doc["primitives"]
     cases = {}
     b = {"test_attestor": doc["test_attestor"], "keccak256": [], "recover": [], "jcs": [], "cases": [], "reports": []}
@@ -252,7 +277,10 @@ def load(name):
     """(cases {vector name: the value it is scored on}, batch). The batch is what the implementation reads."""
     build = {"yoriai-measure-v2": _measure, "yoriai-log-v1": _log, "yoriai-witness-v1": _witness,
              "yoriai-log-v1-0.16.2": _log_0162, "yoriai-select-v1": _select, "yoriai-convert-v1": _convert,
-             "yoriai-convert-v1-0.16.4": _convert_0164}[name]
+             "yoriai-convert-v1-0.16.4": _convert_0164,
+             "yoriai-measure-v2-0.16.5": lambda: _measure("4009985"), "yoriai-select-v1-0.16.5": lambda: _select("4009985"),
+             "yoriai-witness-v1-0.16.5": lambda: _witness("4009985"), "yoriai-log-v1-0.16.5": lambda: _log("4009985"),
+             "yoriai-convert-v1-0.16.5": lambda: _convert("4009985")}[name]
     cases, batch = build()
     if len(cases) != CORPORA[name]:
         raise ValueError("%s has %d vectors, not %d" % (name, len(cases), CORPORA[name]))
