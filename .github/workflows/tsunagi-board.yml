@@ -231,7 +231,8 @@ jobs:
       board_sha256: ${{ steps.s.outputs.board_sha256 }}
       board_artifact_id: ${{ steps.up.outputs.artifact-id }}
       # board.json itself, in parts (plan_board.py --pack board_json ... --parts 6): code an implementation runs may be
-      # able to delete artifacts of the run, never change a job output. Empty when the board needs more than six parts.
+      # able to delete artifacts of the run, never change a job output. Empty when the board needs more than six parts
+      # of 80,000 characters: GitHub allows a job 1 MB of outputs, counted in UTF-16 (tools/tsunagi/plan_board.py).
       board_json_1: ${{ steps.s.outputs.board_json_1 }}
       board_json_2: ${{ steps.s.outputs.board_json_2 }}
       board_json_3: ${{ steps.s.outputs.board_json_3 }}

@@ -779,14 +779,16 @@ def tidy(board):
     return board
 
 
-# The nightly score job hands board.json to the keep job as its own job outputs, six parts of 100,000 characters of the
+# The nightly score job hands board.json to the keep job as its own job outputs, six parts of 80,000 characters of the
 # file's bytes gzip'd and base64'd (plan_board.py --pack board_json ... --parts 6), because code an implementation runs
 # may be able to delete artifacts of the run, never change a job output. So what outside rows wrote must never push the
 # board past that: fit() cuts the largest answers an outside row wrote (per_vector, findings), largest first, to a note
 # saying so, until the board packed that way is at most BOARD_PACKED_BUDGET characters. It runs after every count and
 # pair is made, so it changes no result, only how much of an outside row's answers the board keeps. Rows of this
 # project are never cut; an honest board that outgrows the budget by itself travels as the artifact, as before.
-BOARD_PACKED_BUDGET = 540000
+# GitHub allows a job at most 1 MB of outputs, its size approximated in UTF-16 (two bytes for each base64 character), so
+# the six parts hold at most 480,000 characters, and the budget leaves 2,000 of them for the job's other outputs.
+BOARD_PACKED_BUDGET = 478000
 
 
 def board_bytes(board):

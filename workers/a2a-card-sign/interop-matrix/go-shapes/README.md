@@ -29,11 +29,21 @@ and no account.
 JSON. The two output files are in the shape `score.py` already reads, so no scoring code
 changes are needed.
 
-## Result on the current s3 group (13 vectors)
+## Result on the s3 group (13 vectors, 2026-12-08)
 
     verifier                            unknown-retain   unknown-exclude  unknown-reject
     a2a-go served bytes (resolution p   13/13 fa=0       1/13 fa=5        7/13 fa=6
     a2a-go parse then marshal           1/13 fa=7        13/13 fa=0       5/13 fa=8
+
+Since 2026-12-09 the corpus also holds `s3-unknown-isolated`, four cards on the same axis
+(by kuangmi-bit, from a2aproject/A2A#2122), so `score.py`'s s3 table counts 17. On those 17,
+with a2a-go at `1f826801fc88` (run 48186519153):
+
+    verifier                            unknown-retain   unknown-exclude  unknown-reject
+    a2a-go served bytes (resolution p   17/17 fa=0       1/17 fa=7        9/17 fa=8
+    a2a-go parse then marshal           1/17 fa=9        17/17 fa=0       7/17 fa=10
+
+Each of the two new pairs splits 1/1 between the two columns.
 
 Byte identity was checked separately before trusting these verdicts: the served-bytes
 column reproduces the corpus' published `canonical_utf8_hex` on all five retain-signed
