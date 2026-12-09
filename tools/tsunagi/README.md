@@ -154,6 +154,18 @@ answer (`result`) beside the expected value (`want`).
   `agentrust-trace-verify`, the registry's `verify_claim_signature`; and `hs-trace-signature-reader`, this project's reader.
   The board scores the pair of TRACE's check with this project's reader. With every expectation a pass, a cell shows that
   the signatures verify; that the ad-hoc forms do not is held by TRACE's own test and this project's reader's test.
+- **Refereed by the board, TRACE's policy-resolution vectors** (`"parse": "batch_trace_referee"`):
+  `trace-policy-resolution-v1`, the 13 vectors of `conformance/tests/vectors/policy-resolution` in `agentrust-io/trace-spec`
+  at e349f18f (Apache-2.0) with the 4 policy bundles under `policies/` and the manifest `resolutions.json`, 18 files copied
+  byte for byte into `tools/tsunagi/expected/trace-policy-resolution-v1/` and each pinned by its sha256 in `trace_corpus.py`
+  (the README and the generator are not copied). Each asks TR-POL-003: does the bundle a record cites at `policy.policy_uri`
+  hash to `policy.bundle_hash`? The expected status is one of `pass`, `fail`, `skip` and `unverified`; 12 and 13 are run with
+  the verifier's expected policy hash. The board writes `{"policy_dir": {"<path>": "<base64>"}, "vectors": [{"id",
+  "record", "expected_policy_hash"}]}`, your command writes `{"<name>": {"value": "<status>"}}`, and the board compares each
+  with TRACE's. Two rows: `agentrust-trace-tests`, TRACE's own `tr_pol.check` (its TR-POL-003 finding, resolved through the
+  manifest and the bytes on disk as TRACE's test does), and `hs-trace-policy-reader`, this project's reader written from
+  TRACE v0.2, the claim schema and the vectors' README (`tools/trace_anchor/hs_trace_policy.py`). The board scores the pair.
+  trace-verify has no such check, so the registry's verifier has no row here. Nothing fetches over a network.
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it

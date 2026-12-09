@@ -81,6 +81,36 @@ each `json.dumps` form the vector names differ from its JCS bytes and do not ver
 refused. Where `rfc8785` and `cryptography` are installed, as in the board's jobs, it also compares JCS
 bytes with `rfc8785` on 1000 random objects and Ed25519 verdicts with `cryptography` on 100 random keys.
 
+## The policy reader
+
+`hs_trace_policy.py` answers TR-POL-003: does the policy bundle a TRACE record cites at `policy.policy_uri` hash to the
+digest `policy.bundle_hash` declares? It is written from TRACE v0.2 (`spec/trace-v0.2.md` at e349f18f, section 3.3 step 5
+and section 4.3), the claim schema's policy block (`schema/trace-claim.json`), RFC 3986, and the README of TRACE's
+policy-resolution vectors, with the Python standard library only. It shares no code with `trace-tests`; TRACE's
+`tr_pol.py` was opened only after the reader gave the 13 statuses, to write the board's adapter for it.
+
+```sh
+python3 hs_trace_policy.py record.json --policy-dir DIR [--expected-policy-hash sha256:...]   # pass, fail, skip or unverified
+python3 -I hs_trace_policy_test.py                                                            # the checks below, offline
+```
+
+In order: no `policy_uri` is skip; a `bundle_hash` that is not `sha256:` and 64 or `sha384:` and 96 lowercase hex digits,
+or a `policy_uri` that is not an absolute URI (a scheme, then only the characters RFC 3986 allows) is fail, with no
+resolver at all; the verifier's expected policy hash in the same algorithm as `bundle_hash` is compared before any
+resolver; with no resolver the rest is skip; a URI the manifest does not route, or a route to a file that is not there,
+is unverified; then the bundle's bytes are hashed and compared, and an expected hash in the other algorithm is compared
+over the same bytes. The manifest (`resolutions.json`) is checked for form when it loads (string to string, relative,
+no `..`), and a missing file is found only when it is read.
+
+On the TSUNAGI board it is the row `hs-trace-policy-reader`, on TRACE's 13 policy-resolution vectors
+(`trace-policy-resolution-v1`), beside TRACE's own TR-POL-003 check (`agentrust-trace-tests`); the board compares the two
+case by case.
+
+`hs_trace_policy_test.py` checks the 13 vectors, that the declared digests are the digests of the pinned bundles, and each
+rule on inputs changed one way at a time: the digest's last hex digit, its form and algorithm, the URI's scheme and
+characters, both ways a bundle cannot be read, the run with no resolver, the expected hash in either algorithm, the
+manifest's form, and the command line.
+
 ## The checkpoint reader
 
 `hs_trace_checkpoint.py` checks the TRACE registry's MMR checkpoints: an MMR inclusion proof, an MMR consistency proof, and

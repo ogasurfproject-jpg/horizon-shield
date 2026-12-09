@@ -394,12 +394,12 @@ t("every TRACE-anchor-refereed run names a pinned corpus and counts all of its c
   trc_runs and all(r["corpus"] in rb.TRACE.CORPORA and r["total"] == len(rb.TRACE.load(r["corpus"])[0]) for r in trc_runs))
 _trc_pairs = [{p.get("a"), p.get("b")} for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]
               if p.get("corpus") == "trace-anchor-inclusion-v1" and p.get("scored_by") == "board"]
-t("the TRACE rows are TRACE's own check, the TRACE registry's verifier and this project's three readers, each saying what "
+t("the TRACE rows are TRACE's own check, the TRACE registry's verifier and this project's four readers, each saying what "
   "it was written from; on the anchor vectors the board scores a pair of each of TRACE's two with this project's reader, "
   "and none between TRACE's two",
   sorted(i["id"] for i in trc_impls) == ["agentrust-trace-tests", "agentrust-trace-verify", "hs-trace-anchor-reader",
-                                         "hs-trace-checkpoint-reader", "hs-trace-signature-reader"]
-  and [i["ours"] for i in sorted(trc_impls, key=lambda i: i["id"])] == [False, False, True, True, True]
+                                         "hs-trace-checkpoint-reader", "hs-trace-policy-reader", "hs-trace-signature-reader"]
+  and [i["ours"] for i in sorted(trc_impls, key=lambda i: i["id"])] == [False, False, True, True, True, True]
   and all("written_from" in i for i in trc_impls if i["ours"])
   and sorted(map(sorted, _trc_pairs)) == [["agentrust-trace-tests", "hs-trace-anchor-reader"],
                                           ["agentrust-trace-verify", "hs-trace-anchor-reader"]])
@@ -411,6 +411,7 @@ t("TRACE's check runs through the board's adapter in the checkout, and this proj
       "agentrust-trace-verify": ["python3", "-I", "-B", "@board/adapters/trace_verify_cli_batch.py", "@impl", "@in", "@out"],
       "hs-trace-anchor-reader": ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"],
       "hs-trace-checkpoint-reader": ["python3", "-I", "-B", "hs_trace_checkpoint_batch.py", "@in", "@out"],
+      "hs-trace-policy-reader": ["python3", "-I", "-B", "hs_trace_policy_batch.py", "@in", "@out"],
       "hs-trace-signature-reader": ["python3", "-I", "-B", "hs_trace_signature_batch.py", "@in", "@out"]})
 t("integrity: TRACE's vectors and this project's reader are guarded like the corpora",
   os.path.join(rb.HERE, "expected", "trace-anchor-inclusion-v1", "12-wrong-root.json") in rb.snapshot()
@@ -669,6 +670,77 @@ with tempfile.TemporaryDirectory() as stand:   # a stand-in with trace-verify's 
                                                      "@impl", "@in", "@out"], stand, {}, stand, {})
     t("TRACE canonicalization: an answer from trace-verify that is not True is a fail, never a pass",
       code == 0 and all(v.get("value") == "fail" for v in result.values()))
+import base64
+POLC = "trace-policy-resolution-v1"
+pol_runs = {i["id"]: [r for r in i["runs"] if r["corpus"] == POLC] for i in trc_impls}
+pol_pairs = [p for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]
+             if p.get("corpus") == POLC]
+t("TRACE's policy-resolution vectors: TRACE's own TR-POL-003 check runs through the board's adapter in its checkout and this "
+  "project's policy reader from the board's adapters, all 13 counted, no setup step; no other TRACE row runs on them",
+  [(r["cmd"], r["cwd"], r["total"]) for r in pol_runs["agentrust-trace-tests"]]
+  == [(["python3", "-I", "-B", "@board/adapters/trace_tests_policy_batch.py", "@impl", "@in", "@out"], "@impl", 13)]
+  and [(r["cmd"], r["cwd"], r["total"]) for r in pol_runs["hs-trace-policy-reader"]]
+  == [(["python3", "-I", "-B", "hs_trace_policy_batch.py", "@in", "@out"], "@board/adapters", 13)]
+  and all(pol_runs[i] == [] for i in pol_runs if i not in ("agentrust-trace-tests", "hs-trace-policy-reader"))
+  and all("setup" not in r for rs in pol_runs.values() for r in rs))
+t("on the policy-resolution vectors the board scores one pair, TRACE's own check with this project's policy reader",
+  [(p["a"], p["b"], p["scored_by"]) for p in pol_pairs] == [("agentrust-trace-tests", "hs-trace-policy-reader", "board")])
+t("integrity: the policy-resolution vectors, their bundles and this project's policy reader are guarded like the corpora",
+  os.path.join(rb.HERE, "expected", POLC, "policies", "policy-bundle-base.json") in rb.snapshot()
+  and os.path.join(rb.HERE, "expected", POLC, "resolutions.json") in rb.snapshot()
+  and os.path.join(rb.ROOT, "tools", "trace_anchor", "hs_trace_policy.py") in rb.snapshot())
+pcases, pbatch = rb.TRACE.load(POLC)
+code, result, secs, tail = rb.run_batch(pbatch, ["python3", "-I", "-B", "hs_trace_policy_batch.py", "@in", "@out"],
+                                        os.path.join(rb.HERE, "adapters"), {}, None, {})
+r = rb.TRACE.score(POLC, pcases, result, 13)
+t("TRACE policy resolution: this project's reader, run through its adapter as the board runs it, reproduces 13/13",
+  code == 0 and r["reproduced"] == 13)
+_pb = json.loads(json.dumps(pbatch))
+_pb["policy_dir"]["policies/policy-bundle-base.json"] = base64.b64encode(b"{}").decode()
+code, result, secs, tail = rb.run_batch(_pb, ["python3", "-I", "-B", "hs_trace_policy_batch.py", "@in", "@out"],
+                                        os.path.join(rb.HERE, "adapters"), {}, None, {})
+t("TRACE policy resolution: with the base bundle's bytes changed, the vectors that resolve it are no longer pass",
+  code == 0 and result.get("resolved-and-matches", {}).get("value") == "fail"
+  and result.get("resolved-and-matches-sha384", {}).get("value") == "fail"
+  and rb.TRACE.score(POLC, pcases, result, 13)["reproduced"] < 13)
+with tempfile.TemporaryDirectory() as stand:   # a stand-in with trace-tests' shape, deciding with this project's reader
+    src = os.path.join(stand, "conformance", "src", "trace_tests")
+    os.makedirs(os.path.join(src, "modules"))
+    open(os.path.join(src, "__init__.py"), "w").close()
+    open(os.path.join(src, "modules", "__init__.py"), "w").close()
+    with open(os.path.join(src, "loader.py"), "w") as f:
+        f.write("def extract_trace(record, fmt):\n    assert fmt == 'trace'\n    return record\n")
+    _pr = os.path.join(rb.ROOT, "tools", "trace_anchor", "hs_trace_policy.py")
+    with open(os.path.join(src, "modules", "tr_pol.py"), "w") as f:
+        f.write("import importlib.util, types\n"
+                "s = importlib.util.spec_from_file_location('r', %r)\n" % _pr
+                + "m = importlib.util.module_from_spec(s); s.loader.exec_module(m)\n"
+                "def check(trace, *, policy_resolver=None, expected_policy_hash=None):\n"
+                "    def res(u):\n"
+                "        try:\n"
+                "            return policy_resolver(u)\n"
+                "        except Exception as e:\n"
+                "            raise m.Unresolvable(str(e))\n"
+                "    st = m.tr_pol_003(trace, res if policy_resolver else None, expected_policy_hash)[0]\n"
+                "    return [types.SimpleNamespace(code='TR-POL-001', status=types.SimpleNamespace(value='pass')),\n"
+                "            types.SimpleNamespace(code='TR-POL-003', status=types.SimpleNamespace(value=st))]\n")
+    code, result, secs, tail = rb.run_batch(pbatch, ["python3", "-I", "-B", "@board/adapters/trace_tests_policy_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    t("TRACE policy resolution: the adapter for TRACE's check resolves through the manifest and the bytes on disk, hands the "
+      "expected policy hash, and reads the TR-POL-003 finding, on a stand-in with its shape",
+      code == 0 and rb.TRACE.score(POLC, pcases, result, 13)["reproduced"] == 13)
+    with open(os.path.join(src, "modules", "tr_pol.py"), "w") as f:
+        f.write("import types\ndef check(trace, *, policy_resolver=None, expected_policy_hash=None):\n"
+                "    return [types.SimpleNamespace(code='TR-POL-001', status=types.SimpleNamespace(value='pass'))]\n")
+    code, result, secs, tail = rb.run_batch(pbatch, ["python3", "-I", "-B", "@board/adapters/trace_tests_policy_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    t("TRACE policy resolution: a check that gives no TR-POL-003 finding is an error for each vector, not a pass",
+      code == 0 and len(result) == 13 and all(v.get("error") == "no TR-POL-003 finding" for v in result.values()))
+    os.remove(os.path.join(src, "modules", "tr_pol.py"))
+    code, result, secs, tail = rb.run_batch(pbatch, ["python3", "-I", "-B", "@board/adapters/trace_tests_policy_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    t("TRACE policy resolution: a checkout whose check does not load answers an error for every vector",
+      code == 0 and len(result) == 13 and all("did not load" in v.get("error", "") for v in result.values()))
 v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",
