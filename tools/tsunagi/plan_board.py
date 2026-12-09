@@ -30,7 +30,10 @@ SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,120}")
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 REPO = re.compile(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?")
-PART_CHARS = 100000   # one output part, read back as one environment variable (Linux holds at most 131072 bytes in one)
+# One output part, read back as one environment variable (Linux holds at most 131072 bytes in one). GitHub allows a job
+# at most 1 MB of outputs, its size approximated in UTF-16, so each base64 character counts two bytes: six parts of
+# 80,000 characters are 960,000 bytes, with room for the job's other outputs.
+PART_CHARS = 80000
 MAX_PARTS = 16
 
 
