@@ -828,7 +828,7 @@
       "repo": "https://github.com/a2aproject/a2a-python.git",
       "language": "Python",
       "license": "Apache-2.0",
-      "note": "The SDK's own copy of our five s0-control vectors, merged in a2aproject/a2a-python#1286. Since 2026-12-06 a second run the board scores itself: the board's adapter (adapters/a2a_sdk_card.py) runs the SDK's verifier (signing.create_signature_verifier, ES256) in the SDK's own environment on this repository's copy of s0-control, not the SDK's copy, and the board compares each verdict with the group's accept_under and reject_under. s0 is the group whose verdicts do not depend on how a2aproject/A2A#2122 is settled, so the run declares no reading. From 2026-12-07 a third run on s3-unknown-fields, the group whose verdicts depend on how fields AgentCard does not define are read: the same adapter, given the word resolver, reads each card the way the SDK's client reads a card it has fetched (a2a.client.card_resolver.parse_agent_card, which ignores such fields), and the run declares unknown-exclude. The parser of the SDK's own interop test stops on such a field before any verdict, so it would answer nothing on this group.",
+      "note": "The SDK's own copy of our five s0-control vectors, merged in a2aproject/a2a-python#1286. Since 2026-12-06 a second run the board scores itself: the board's adapter (adapters/a2a_sdk_card.py) runs the SDK's verifier (signing.create_signature_verifier, ES256) in the SDK's own environment on this repository's copy of s0-control, not the SDK's copy, and the board compares each verdict with the group's accept_under and reject_under. s0 is the group whose verdicts do not depend on how a2aproject/A2A#2122 is settled, so the run declares no reading. From 2026-12-07 a third run on s3-unknown-fields, the group whose verdicts depend on how fields AgentCard does not define are read: the same adapter, given the word resolver, reads each card the way the SDK's client reads a card it has fetched (a2a.client.card_resolver.parse_agent_card, which ignores such fields), and the run declares unknown-exclude. The parser of the SDK's own interop test stops on such a field before any verdict, so it would answer nothing on this group. From 2026-12-09 the same call, under the same reading, on s3-unknown-isolated: four cards (by kuangmi-bit, from a2aproject/A2A#2122) whose pairs differ in one undefined field each, at the top level and three containers down.",
       "runs": [
         {
           "corpus": "a2a-card-sign-v01/s0-control",
@@ -900,6 +900,32 @@
             "unknown-exclude"
           ],
           "total": 13
+        },
+        {
+          "corpus": "a2a-card-sign-v01/s3-unknown-isolated",
+          "cwd": "@impl",
+          "setup": [
+            "uv",
+            "sync",
+            "-q",
+            "--all-extras"
+          ],
+          "cmd": [
+            "uv",
+            "run",
+            "-q",
+            "python",
+            "-I",
+            "@board/adapters/a2a_sdk_card.py",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/s3-unknown-isolated",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/testkey_jwks.json",
+            "resolver"
+          ],
+          "parse": "a2a_card_readings",
+          "readings": [
+            "unknown-exclude"
+          ],
+          "total": 4
         }
       ]
     },
@@ -910,7 +936,7 @@
       "repo": "https://github.com/a2aproject/a2a-dotnet.git",
       "language": "C#",
       "license": "Apache-2.0",
-      "note": "The SDK took our five s0-control vectors into its own test suite when it added Agent Card signing (specification section 8.4, merged 2026-12-04), with no pull request from this project. Two runs from 2026-12-06: the SDK's own interop tests on its own copy (11 tests: the counts, each accepted card verified as served and from the model with its canonical bytes, the edited card refused, and the derived test key signing the same payload), and a run the board scores itself: the board's adapter (adapters/a2a_dotnet_card) is built against the SDK's checkout and runs AgentCardSigning.VerifyAsync on this repository's copy of s0-control, card by card as served, and the board compares each verdict with the group's accept_under and reject_under. Both builds run with warnings not treated as errors (the SDK's own setting makes them errors), so an analyzer rule a newer .NET SDK adds cannot stop the measurement: on 2026-12-06 the .NET 10.0.404 SDK's CA2026 stopped the test project's build. s0 is the group whose verdicts do not depend on how a2aproject/A2A#2122 is settled, so the run declares no reading. From 2026-12-07 a third run on s3-unknown-fields, the group whose verdicts depend on how fields AgentCard does not define are read: the same adapter verifies each card as served, so such a field stays in the bytes that are checked, and the run declares unknown-retain.",
+      "note": "The SDK took our five s0-control vectors into its own test suite when it added Agent Card signing (specification section 8.4, merged 2026-12-04), with no pull request from this project. Two runs from 2026-12-06: the SDK's own interop tests on its own copy (11 tests: the counts, each accepted card verified as served and from the model with its canonical bytes, the edited card refused, and the derived test key signing the same payload), and a run the board scores itself: the board's adapter (adapters/a2a_dotnet_card) is built against the SDK's checkout and runs AgentCardSigning.VerifyAsync on this repository's copy of s0-control, card by card as served, and the board compares each verdict with the group's accept_under and reject_under. Both builds run with warnings not treated as errors (the SDK's own setting makes them errors), so an analyzer rule a newer .NET SDK adds cannot stop the measurement: on 2026-12-06 the .NET 10.0.404 SDK's CA2026 stopped the test project's build. s0 is the group whose verdicts do not depend on how a2aproject/A2A#2122 is settled, so the run declares no reading. From 2026-12-07 a third run on s3-unknown-fields, the group whose verdicts depend on how fields AgentCard does not define are read: the same adapter verifies each card as served, so such a field stays in the bytes that are checked, and the run declares unknown-retain. From 2026-12-09 the same call, under the same reading, on s3-unknown-isolated: four cards (by kuangmi-bit, from a2aproject/A2A#2122) whose pairs differ in one undefined field each, at the top level and three containers down.",
       "runs": [
         {
           "corpus": "a2a-card-sign-v01/s0-control",
@@ -1016,6 +1042,40 @@
             "unknown-retain"
           ],
           "total": 13
+        },
+        {
+          "corpus": "a2a-card-sign-v01/s3-unknown-isolated",
+          "cwd": "@impl",
+          "env": {
+            "DOTNET_NOLOGO": "1",
+            "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+            "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1"
+          },
+          "setup": [
+            "dotnet",
+            "build",
+            "@board/adapters/a2a_dotnet_card/A2aDotnetCard.csproj",
+            "-c",
+            "Release",
+            "-o",
+            "@impl/.tsunagi/a2a_dotnet_card/out",
+            "-p:ImplDir=@impl",
+            "-p:TreatWarningsAsErrors=false",
+            "-nologo",
+            "-v",
+            "q"
+          ],
+          "cmd": [
+            "dotnet",
+            "@impl/.tsunagi/a2a_dotnet_card/out/A2aDotnetCard.dll",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/s3-unknown-isolated",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/testkey_jwks.json"
+          ],
+          "parse": "a2a_card_readings",
+          "readings": [
+            "unknown-retain"
+          ],
+          "total": 4
         }
       ]
     },
@@ -1060,7 +1120,7 @@
       "repo": "https://github.com/a2aproject/a2a-go.git",
       "language": "Go",
       "license": "Apache-2.0",
-      "note": "The SDK verifies Agent Card signatures (a2acrypto.Verifier) but does not run these vectors in its own tests. From 2026-12-06 a run the board scores itself: the board's adapter (adapters/a2a_go_card) is copied into the SDK's checkout and built there with the SDK's own go.mod, so the result is the default branch's code; it verifies each card of this repository's copy of s0-control as served, once per signature, the way the SDK's card resolver does, and the board compares each verdict with the group's accept_under and reject_under. S0-004 in the group was signed by a2a-go at 534a60fc. s0 is the group whose verdicts do not depend on how a2aproject/A2A#2122 is settled, so the run declares no reading. From 2026-12-07 a second run on s3-unknown-fields, the group whose verdicts depend on how fields AgentCard does not define are read: the same adapter verifies each card on its bytes as served, so such a field stays in what is checked, and the run declares unknown-retain.",
+      "note": "The SDK verifies Agent Card signatures (a2acrypto.Verifier) but does not run these vectors in its own tests. From 2026-12-06 a run the board scores itself: the board's adapter (adapters/a2a_go_card) is copied into the SDK's checkout and built there with the SDK's own go.mod, so the result is the default branch's code; it verifies each card of this repository's copy of s0-control as served, once per signature, the way the SDK's card resolver does, and the board compares each verdict with the group's accept_under and reject_under. S0-004 in the group was signed by a2a-go at 534a60fc. s0 is the group whose verdicts do not depend on how a2aproject/A2A#2122 is settled, so the run declares no reading. From 2026-12-07 a second run on s3-unknown-fields, the group whose verdicts depend on how fields AgentCard does not define are read: the same adapter verifies each card on its bytes as served, so such a field stays in what is checked, and the run declares unknown-retain. From 2026-12-09 the same call, under the same reading, on s3-unknown-isolated: four cards (by kuangmi-bit, from a2aproject/A2A#2122) whose pairs differ in one undefined field each, at the top level and three containers down.",
       "runs": [
         {
           "corpus": "a2a-card-sign-v01/s0-control",
@@ -1105,6 +1165,28 @@
             "unknown-retain"
           ],
           "total": 13
+        },
+        {
+          "corpus": "a2a-card-sign-v01/s3-unknown-isolated",
+          "cwd": "@impl",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import os, shutil, subprocess, sys\nos.makedirs('tsunagi_a2a_go_card', exist_ok=True)\nos.makedirs('.tsunagi', exist_ok=True)\nshutil.copyfile(sys.argv[1], os.path.join('tsunagi_a2a_go_card', 'main.go'))\nsys.exit(subprocess.run(['go', 'build', '-o', os.path.join('.tsunagi', 'a2a_go_card'), './tsunagi_a2a_go_card']).returncode)\n",
+            "@board/adapters/a2a_go_card/main.go"
+          ],
+          "cmd": [
+            "@impl/.tsunagi/a2a_go_card",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/s3-unknown-isolated",
+            "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/testkey_jwks.json"
+          ],
+          "parse": "a2a_card_readings",
+          "readings": [
+            "unknown-retain"
+          ],
+          "total": 4
         }
       ]
     },

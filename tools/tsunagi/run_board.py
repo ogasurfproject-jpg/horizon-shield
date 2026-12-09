@@ -378,6 +378,10 @@ A2A_CARD_CORPORA = {
     "a2a-card-sign-v01/s3-unknown-fields":
         ("s3-unknown-fields", "638cc27537cc514f58600d3377e2f7d2afdb18ea23af4b2f888decb6e0dc53b6"),
     "a2a-card-sign-v01/s4-dual-name": ("s4-dual-name", "3ad5cb96ec4f3e51cf9a6d3566fb7ae1bcf00b41b6def11ea86620e0fccc9dc2"),
+    # Four cards on the axis of s3, each pair differing in one undefined leaf (by kuangmi-bit, from A2A#2122; #202). A
+    # group of its own, so s3-unknown-fields keeps the 13 cards results elsewhere were scored against.
+    "a2a-card-sign-v01/s3-unknown-isolated":
+        ("s3-unknown-isolated", "c103c5d1dbcf9496e55382fb7d144fa1f0f6f853f5f844e1bc1d754bb5bc056f"),
 }
 
 

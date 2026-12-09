@@ -302,10 +302,10 @@ A2A Task Evidence corpora, the
 a2a-approval-v2 vectors, YORIAI's vectors, the x402 delivered-resource receipt, the A2A Agent Card signature groups and
 the VATE and NENRIN S3 crosswalk. To be on the board every night, and in IMPLEMENTATIONS.md, add your row (below).
 
-**A2A Agent Card signatures** (`a2a-card-sign-v01/s0-control`, `.../s3-unknown-fields`, `.../s4-dual-name`): your command
+**A2A Agent Card signatures** (`a2a-card-sign-v01/s0-control`, `.../s3-unknown-fields`, `.../s3-unknown-isolated`, `.../s4-dual-name`): your command
 reads the group's cards from `{vectors}` and the test key from `{key}` (this repository's pinned copies) and prints one
 JSON report on standard output; it takes no `{in}` or `{out}`. Name the readings your code follows with `--readings`
-(`readings:` in the workflow) for s3 and s4; s0 and a group named with its reading take theirs by themselves. A verifier
+(`readings:` in the workflow) for the two s3 groups and s4; s0 and a group named with its reading take theirs by themselves. A verifier
 that reads its own frozen copy of a group names it with `--upstream`, and the board checks that copy byte for byte. The
 official A2A SDKs' rows on the board are each one such call, and each SDK's own CI can make it on the commit under test
 (`tsunagi-conformance-outside.yml` makes all three on a fixed commit of each SDK whenever the reusable workflow,
