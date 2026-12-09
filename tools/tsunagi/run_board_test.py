@@ -923,6 +923,41 @@ _missing = [os.path.relpath(g, rb.ROOT).replace(os.sep, "/") for g in rb.GUARDED
 t("preview: a pull request that changes any corpus the board guards runs these checks (paths cover GUARDED: %s)" % (_missing or "all"),
   len(rb.GUARDED) > 0 and not _missing)
 
+# 2026-12-09: in a run the board scored, a case answered with exactly the value it wanted is written as {"ok": true}.
+import copy
+_d = "sha256:" + hashlib.sha256(b"x").hexdigest()
+_cb = {"runs": [
+    {"implementation": "board-row", "ours": True, "scored_by": "board", "per_vector": {
+        "same": {"ok": True, "reason": None, "result": _d, "want": _d},
+        "miss": {"ok": False, "reason": None, "result": "sha256:" + "cd" * 32, "want": _d},
+        "form": {"ok": True, "result": "abc", "want": "one of the forms the case names"},
+        "none": {"ok": True, "result": None, "want": None},
+        "note": "not an entry"}},
+    {"implementation": "outside-row", "ours": False, "scored_by": "board", "per_vector": {"same": {"ok": True, "result": 3, "want": 3}}},
+    {"implementation": "self-scored", "ours": False, "scored_by": "implementation", "per_vector": {"same": {"ok": True, "result": 3, "want": 3}}},
+    {"implementation": "cut", "ours": False, "scored_by": "board", "per_vector": {"...": "the answers were cut"}},
+    {"implementation": "no-pv", "ours": False, "scored_by": "board"}]}
+_ca = rb.compact(copy.deepcopy(_cb))
+_pv = _ca["runs"][0]["per_vector"]
+t("compact: a case answered with exactly the value it wanted keeps ok and its other fields, without result and want",
+  _pv["same"] == {"ok": True, "reason": None} and _ca["runs"][1]["per_vector"]["same"] == {"ok": True})
+t("compact: a case that did not reproduce keeps its answer and the wanted value", _pv["miss"] == _cb["runs"][0]["per_vector"]["miss"])
+t("compact: an ok case whose want names a set of answers, or whose answer is null, keeps both",
+  _pv["form"] == _cb["runs"][0]["per_vector"]["form"] and _pv["none"] == _cb["runs"][0]["per_vector"]["none"])
+t("compact: a run the implementation scored itself, a cut run, a run with no answers and values that are not cases stay as they were",
+  _ca["runs"][2:] == _cb["runs"][2:] and _pv["note"] == "not an entry")
+t("compact: counts and verdicts stay, and running it twice changes nothing more",
+  json.dumps(rb.compact(copy.deepcopy(_ca)), sort_keys=True) == json.dumps(_ca, sort_keys=True)
+  and all(_ca["runs"][0]["per_vector"][k]["ok"] == _cb["runs"][0]["per_vector"][k]["ok"] for k in ("same", "miss", "form", "none")))
+_big = {"runs": [{"implementation": "digests", "ours": True, "scored_by": "board", "per_vector": {
+    "v%d" % i: {"ok": True, "reason": None, "result": "sha256:" + hashlib.sha256(b"%d" % i).hexdigest(),
+                "want": "sha256:" + hashlib.sha256(b"%d" % i).hexdigest()} for i in range(400)}}],
+    "pairs": [], "implementations": {}}
+t("compact: a run of 400 reproduced digests packs to under a fifth", rb.packed_len(rb.compact(copy.deepcopy(_big))) * 5 < rb.packed_len(_big))
+_src = open(os.path.join(rb.HERE, "run_board.py"), encoding="utf-8").read()
+t("compact: the board is compacted after its pairs are made (pairs read the full answers)",
+  "fit(clean(tidy(compact(board))))" in _src and _src.index('"pairs": pairs') < _src.index("fit(clean(tidy(compact(board))))"))
+
 print("")
 if fail:
     print("FAIL %d (tsunagi)" % fail); sys.exit(1)

@@ -884,6 +884,24 @@ def step_ok(key, val):
     return False
 
 
+def compact(board):
+    """In a run the board scored, a case answered with exactly the value it wanted is written as {"ok": true} (with any
+    other field it had, such as "reason"), without "result" and "want": the value is the corpus's own, pinned in this
+    repository, so writing it twice for every passing case added only bytes (2026-12-09: YORIAI's rows of digests were
+    most of the board, which travels in job outputs GitHub caps at 1 MB). A case answered otherwise keeps both, and so
+    does an ok case whose "want" names a set of answers rather than one value. Pairs are made before this, from the
+    full answers, and a run an implementation scored itself is left as it reported."""
+    for r in board.get("runs") or []:
+        pv = r.get("per_vector")
+        if r.get("scored_by") != "board" or not isinstance(pv, dict):
+            continue
+        for e in pv.values():
+            if (isinstance(e, dict) and e.get("ok") is True and "result" in e and "want" in e
+                    and e["result"] is not None and e["result"] == e["want"]):
+                del e["result"], e["want"]
+    return board
+
+
 def clean(obj):
     """The board as JSON every reader can read: a string half of a surrogate pair becomes U+FFFD, a number that is
     not finite becomes null. Nothing an implementation wrote can then stop the board from being written."""
@@ -1854,7 +1872,7 @@ def main():
                          "not_run": sum(1 for r in rows if r.get("status") != "ran")}}
     if ledger is not None:
         board["ledger_vlc"] = ledger
-    board = fit(clean(tidy(board)))
+    board = fit(clean(tidy(compact(board))))
     board["board_sha256"] = hashlib.sha256(canonical({k: v for k, v in board.items() if k != "board_sha256"}).encode()).hexdigest()
     os.makedirs(a.out, exist_ok=True)
     hist = update_history(prev, board)
