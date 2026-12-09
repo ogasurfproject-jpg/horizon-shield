@@ -11,6 +11,7 @@ on:
       - "tools/trace_anchor/hs_trace_checkpoint_test.py"
       - "tools/trace_anchor/hs_trace_signature.py"
       - "workers/hs-ledger/nenrin/survive-v0/kept/export.jsonl"
+      - "tools/tsunagi/expected/nenrin-cll-proofs-v1/**"
       - ".github/workflows/nenrin-cll.yml"
   push:
     branches: [main]
@@ -34,3 +35,5 @@ jobs:
           python-version: "3.11"
       - name: The tool against the CLL-02 known answers, the kept export, every proof and two checkers, offline
         run: python3 -I tools/nenrin_cll/nenrin_cll_test.py
+      - name: The board's nenrin-cll-proofs-v1 cases are made again from the kept export, byte for byte
+        run: python3 -I tools/nenrin_cll/board_cases.py --check

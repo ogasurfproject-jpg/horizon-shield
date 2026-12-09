@@ -741,6 +741,44 @@ with tempfile.TemporaryDirectory() as stand:   # a stand-in with trace-tests' sh
                                                      "@in", "@out"], stand, {}, stand, {})
     t("TRACE policy resolution: a checkout whose check does not load answers an error for every vector",
       code == 0 and len(result) == 13 and all("did not load" in v.get("error", "") for v in result.values()))
+NCLLC = "nenrin-cll-proofs-v1"
+ncll_runs = {i["id"]: [r for r in i["runs"] if r["corpus"].startswith(NCLLC + "/")] for i in trc_impls}
+ncll_pairs = [p for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]
+              if p.get("corpus", "").startswith(NCLLC + "/")]
+t("the NENRIN ledger's real MMR proofs: the TRACE registry's own adapter and this project's checkpoint reader run on both "
+  "groups (14 inclusion, 12 consistency), no other TRACE row, no setup step",
+  sorted((r["corpus"], r["total"]) for r in ncll_runs["agentrust-trace-verify"]) == [(NCLLC + "/mmr_consistency", 12), (NCLLC + "/mmr_inclusion", 14)]
+  and all(r["cmd"] == ["python3", "-I", "-B", "@board/adapters/trace_registry_adapter_batch.py", "@impl", "@in", "@out"] for r in ncll_runs["agentrust-trace-verify"])
+  and sorted((r["corpus"], r["total"]) for r in ncll_runs["hs-trace-checkpoint-reader"]) == [(NCLLC + "/mmr_consistency", 12), (NCLLC + "/mmr_inclusion", 14)]
+  and all(r["cmd"] == ["python3", "-I", "-B", "hs_trace_checkpoint_batch.py", "@in", "@out"] and r["cwd"] == "@board/adapters" for r in ncll_runs["hs-trace-checkpoint-reader"])
+  and all(ncll_runs[i] == [] for i in ncll_runs if i not in ("agentrust-trace-verify", "hs-trace-checkpoint-reader"))
+  and all("setup" not in r for rs in ncll_runs.values() for r in rs))
+t("the board scores the registry's adapter with this project's checkpoint reader on each of the two groups",
+  sorted((p["corpus"], p["a"], p["b"], p["scored_by"]) for p in ncll_pairs)
+  == [(NCLLC + "/mmr_consistency", "agentrust-trace-verify", "hs-trace-checkpoint-reader", "board"),
+      (NCLLC + "/mmr_inclusion", "agentrust-trace-verify", "hs-trace-checkpoint-reader", "board")])
+t("integrity: the NENRIN proofs are guarded like the corpora",
+  os.path.join(rb.HERE, "expected", NCLLC, "cases.json") in rb.snapshot())
+for _op, _n in (("mmr_inclusion", 14), ("mmr_consistency", 12)):
+    ncases, nbatch_ = rb.TRACE.load(NCLLC + "/" + _op)
+    code, result, secs, tail = rb.run_batch(nbatch_, ["python3", "-I", "-B", "hs_trace_checkpoint_batch.py", "@in", "@out"],
+                                            os.path.join(rb.HERE, "adapters"), {}, None, {})
+    t("NENRIN proofs: this project's checkpoint reader, run through its adapter as the board runs it, reproduces %d/%d on %s"
+      % (_n, _n, _op), code == 0 and rb.TRACE.score(NCLLC + "/" + _op, ncases, result, _n)["reproduced"] == _n)
+with tempfile.TemporaryDirectory() as stand:   # the registry adapter's protocol, on a stand-in answering from the pinned cases
+    os.makedirs(os.path.join(stand, "tools"))
+    pinned = os.path.join(rb.HERE, "expected", NCLLC, "cases.json")
+    with open(os.path.join(stand, "tools", "conformance_adapter.py"), "w") as f:
+        f.write("import json, sys\nr = json.load(sys.stdin)\nassert list(r) == ['id', 'operation', 'input']\n"
+                "w = {c['id']: c['expected'] for c in json.load(open(%r))['cases']}\n" % pinned
+                + "print(json.dumps({'id': r['id'], 'accepted': w[r['id']]}))\n")
+    ok = True
+    for _op in ("mmr_inclusion", "mmr_consistency"):
+        cs, bt = rb.TRACE.load(NCLLC + "/" + _op)
+        c, res, _s, _t = rb.run_batch(bt, ["python3", "-I", "-B", "@board/adapters/trace_registry_adapter_batch.py", "@impl", "@in", "@out"],
+                                      stand, {}, stand, {})
+        ok = ok and c == 0 and rb.TRACE.score(NCLLC + "/" + _op, cs, res, len(cs))["reproduced"] == len(cs)
+    t("NENRIN proofs: the registry adapter's protocol (id, operation and input in, one Boolean out) carries both groups, on a stand-in", ok)
 v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",

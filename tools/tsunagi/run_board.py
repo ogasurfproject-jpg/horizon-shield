@@ -67,7 +67,9 @@ board writes each signed record (@in), the implementation writes the status it g
 same parse: trace-policy-resolution-v1, the 13 vectors of conformance/tests/vectors/policy-resolution at e349f18f with
 their 4 policy bundles and manifest, copied into expected/ and each file pinned by its sha256. The board writes each record
 and the verifier's expected policy hash, with the bundles and the manifest once (@in), the implementation writes the
-TR-POL-003 status it gives (pass, fail, skip or unverified) (@out), and the board compares it with TRACE's.
+TR-POL-003 status it gives (pass, fail, skip or unverified) (@out), and the board compares it with TRACE's. Real MMR proofs
+over this project's NENRIN ledger, under the same parse and in the TRACE registry corpus's shapes:
+nenrin-cll-proofs-v1/<operation>, 26 cases made by tools/nenrin_cll/board_cases.py, pinned by their sha256.
 
 The ERC-8404 V4 lab (parse "batch_v4lab_referee"): erc8404-v4-lab-v0, the lab's own 109 controls and the report bytes,
 result bytes and stage trace its matrix expects for each, copied from the zip the lab's author publishes (pinned by its

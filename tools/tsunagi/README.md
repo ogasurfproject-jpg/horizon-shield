@@ -154,6 +154,14 @@ answer (`result`) beside the expected value (`want`).
   `agentrust-trace-verify`, the registry's `verify_claim_signature`; and `hs-trace-signature-reader`, this project's reader.
   The board scores the pair of TRACE's check with this project's reader. With every expectation a pass, a cell shows that
   the signatures verify; that the ad-hoc forms do not is held by TRACE's own test and this project's reader's test.
+- **Refereed by the board, real MMR proofs over this project's NENRIN ledger** (`"parse": "batch_trace_referee"`):
+  `nenrin-cll-proofs-v1/<operation>`, 26 cases made by `tools/nenrin_cll/board_cases.py` from the first 478 entries of the
+  ledger's kept export (draft-mih-scitt-checkpointed-local-log-02's MMR), pinned by sha256 in `trace_corpus.py`:
+  `mmr_inclusion` 14 and `mmr_consistency` 12, half real proofs expected true and half each changed in one place
+  expected false. The cases are in the TRACE registry corpus's shapes, so the batch and the answer are that corpus's.
+  `agentrust-trace-verify` (the registry's own adapter) and `hs-trace-checkpoint-reader` read both groups, and the board
+  scores the pair. The expectations are this project's; an outside reader's green cell says code this project did not
+  write agrees with them.
 - **Refereed by the board, TRACE's policy-resolution vectors** (`"parse": "batch_trace_referee"`):
   `trace-policy-resolution-v1`, the 13 vectors of `conformance/tests/vectors/policy-resolution` in `agentrust-io/trace-spec`
   at e349f18f (Apache-2.0) with the 4 policy bundles under `policies/` and the manifest `resolutions.json`, 18 files copied

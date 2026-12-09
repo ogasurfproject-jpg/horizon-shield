@@ -23,6 +23,7 @@ NAME = "trace-anchor-inclusion-v1"
 REG = "trace-registry-verifier-v1"
 CAN = "trace-canonicalization-v1"
 POL = "trace-policy-resolution-v1"
+NCLL = "nenrin-cll-proofs-v1"
 
 
 def check(what, cond):
@@ -124,7 +125,8 @@ def main():
     check("the board knows the anchor vectors, 27, the registry corpus's five groups, 28 cases between them, the 4 "
           "canonicalization vectors and the 13 policy-resolution vectors",
           tc.CORPORA == {NAME: 27, REG + "/batch_inclusion": 16, REG + "/producer_signature": 4, REG + "/mmr_inclusion": 3,
-                         REG + "/mmr_consistency": 2, REG + "/checkpoint_signature": 3, CAN: 4, POL: 13}
+                         REG + "/mmr_consistency": 2, REG + "/checkpoint_signature": 3, CAN: 4, POL: 13,
+                         NCLL + "/mmr_inclusion": 14, NCLL + "/mmr_consistency": 12}
           and refused_with(lambda: tc.load("x"), "no corpus") and refused_with(lambda: tc.load(REG + "/x"), "no corpus"))
     check("loading twice gives the same cases and batch", tc.load(NAME) == (cases, batch) and copy.deepcopy(batch) == batch)
 
@@ -365,6 +367,34 @@ def main():
         tc.POLICY_DIR = saved_dir
         shutil.rmtree(tmp)
     check("the policy-resolution vectors load the same twice", tc.load(POL) == (pcases, pbatch))
+
+    # real MMR proofs over this project's NENRIN ledger
+    ni, nib = tc.load(NCLL + "/mmr_inclusion")
+    nc, ncb = tc.load(NCLL + "/mmr_consistency")
+    check("the NENRIN proofs: 14 inclusion and 12 consistency cases, as many refused as accepted in each, ids used once",
+          (len(ni), sum(ni.values()), len(nc), sum(nc.values())) == (14, 7, 12, 6) and not set(ni) & set(nc))
+    check("the batch is the registry corpus's shape, so the registry's readers read it unchanged, and carries no expectation",
+          nib["schema"] == ncb["schema"] == "tsunagi-trace-registry-batch-v1"
+          and all(set(c) == {"id", "operation", "input"} for c in nib["cases"] + ncb["cases"])
+          and {c["operation"] for c in nib["cases"]} == {"mmr_inclusion"} and {c["operation"] for c in ncb["cases"]} == {"mmr_consistency"})
+    doc = json.load(open(os.path.join(tc.NCLL_DIR, tc.NCLL_FILE), encoding="utf-8"))
+    check("the cases name where they come from: the kept export's first 478 entries, by the SHA-256 of those lines and the "
+          "478th entry", doc["source"]["entries"] == 478 and len(doc["source"]["first_lines_sha256"]) == 64
+          and len(doc["source"]["head_entry_sha256"]) == 64 and doc["format"] == NCLL)
+    r = tc.score(NCLL + "/mmr_inclusion", ni, perfect(ni), 14)
+    check("the pinned answers reproduce 14, scored by the board", r["reproduced"] == 14 and r["scored_by"] == "board")
+    bad = perfect(ni)
+    first_true = next(k for k, v in ni.items() if v)
+    bad[first_true] = {"value": 1}
+    check("1 for true counts against the case, as in the registry's groups",
+          tc.score(NCLL + "/mmr_inclusion", ni, bad, 14)["reproduced"] == 13
+          and "not a JSON Boolean" in tc.score(NCLL + "/mmr_inclusion", ni, bad, 14)["per_vector"][first_true]["problem"])
+    saved = tc.NCLL_PIN
+    try:
+        tc.NCLL_PIN = "0" * 64
+        check("a copy that is not the pinned bytes is refused", refused_with(lambda: tc.load(NCLL + "/mmr_inclusion"), "pinned sha256"))
+    finally:
+        tc.NCLL_PIN = saved
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("TRACE_CORPUS_SELFTEST ok" if not FAILS else "TRACE_CORPUS_SELFTEST NG")
