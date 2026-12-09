@@ -380,18 +380,21 @@ trc_impls = [i for i in impls if any(r["parse"] == "batch_trace_referee" for r i
 trc_runs = [r for i in trc_impls for r in i["runs"] if r["parse"] == "batch_trace_referee"]
 t("every TRACE-anchor-refereed run names a pinned corpus and counts all of its cases",
   trc_runs and all(r["corpus"] in rb.TRACE.CORPORA and r["total"] == len(rb.TRACE.load(r["corpus"])[0]) for r in trc_runs))
-t("the TRACE anchor rows are TRACE's own check and this project's reader, which says what it was written from, with a "
-  "pair between them the board scores",
-  sorted(i["id"] for i in trc_impls) == ["agentrust-trace-tests", "hs-trace-anchor-reader"]
-  and [i["ours"] for i in sorted(trc_impls, key=lambda i: i["id"])] == [False, True]
+_trc_pairs = [{p.get("a"), p.get("b")} for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]
+              if p.get("corpus") == "trace-anchor-inclusion-v1" and p.get("scored_by") == "board"]
+t("the TRACE anchor rows are TRACE's own check, the TRACE registry's verifier and this project's reader, which says what it "
+  "was written from; the board scores a pair of each of TRACE's two with this project's reader, and none between TRACE's two",
+  sorted(i["id"] for i in trc_impls) == ["agentrust-trace-tests", "agentrust-trace-verify", "hs-trace-anchor-reader"]
+  and [i["ours"] for i in sorted(trc_impls, key=lambda i: i["id"])] == [False, False, True]
   and "written_from" in [i for i in trc_impls if i["ours"]][0]
-  and any({p.get("a"), p.get("b")} == {"agentrust-trace-tests", "hs-trace-anchor-reader"} and p.get("scored_by") == "board"
-          for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]))
+  and sorted(map(sorted, _trc_pairs)) == [["agentrust-trace-tests", "hs-trace-anchor-reader"],
+                                          ["agentrust-trace-verify", "hs-trace-anchor-reader"]])
 t("TRACE's check runs through the board's adapter in the checkout, and this project's reader from the board's adapters, "
   "neither with a setup step",
   all("setup" not in r for r in trc_runs)
   and {i["id"]: i["runs"][0]["cmd"] for i in trc_impls} == {
       "agentrust-trace-tests": ["python3", "-I", "-B", "@board/adapters/trace_tests_anchor_batch.py", "@impl", "@in", "@out"],
+      "agentrust-trace-verify": ["python3", "-I", "-B", "@board/adapters/trace_verify_cli_batch.py", "@impl", "@in", "@out"],
       "hs-trace-anchor-reader": ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"]})
 t("integrity: TRACE's vectors and this project's reader are guarded like the corpora",
   os.path.join(rb.HERE, "expected", "trace-anchor-inclusion-v1", "12-wrong-root.json") in rb.snapshot()
@@ -427,6 +430,31 @@ with tempfile.TemporaryDirectory() as stand:   # a stand-in with trace-tests' sh
     t("TRACE anchor: a checkout whose check does not load answers an error for every vector, not a pass",
       code == 0 and isinstance(result, dict) and len(result) == 27 and all("error" in v for v in result.values())
       and rb.TRACE.score("trace-anchor-inclusion-v1", tcases, result, 27)["reproduced"] == 0)
+with tempfile.TemporaryDirectory() as stand:   # a stand-in with trace-verify's command line, deciding with this project's reader
+    pkg = os.path.join(stand, "src", "trace_verify")
+    os.makedirs(pkg)
+    open(os.path.join(pkg, "__init__.py"), "w").close()
+    with open(os.path.join(pkg, "__main__.py"), "w") as f:
+        f.write("import argparse, importlib.util, json, sys\n"
+                "s = importlib.util.spec_from_file_location('r', %r)\n" % os.path.join(rb.ROOT, "tools", "trace_anchor", "hs_trace_anchor.py")
+                + "m = importlib.util.module_from_spec(s); s.loader.exec_module(m)\n"
+                "a = argparse.ArgumentParser(); [a.add_argument(x) for x in ('--claim', '--proof', '--entry')]\n"
+                "a.add_argument('--no-verify-signature', action='store_true'); a.add_argument('--json', action='store_true')\n"
+                "o = a.parse_args()\n"
+                "c, p, e = (json.load(open(x)) for x in (o.claim, o.proof, o.entry))\n"
+                "if e is None: sys.exit(2)\n"
+                "sys.exit(0 if m.tr_anc_002(c, p, e)[0] == 'pass' else 1)\n")
+    code, result, secs, tail = rb.run_batch(tbatch, ["python3", "-I", "-B", "@board/adapters/trace_verify_cli_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    r = rb.TRACE.score("trace-anchor-inclusion-v1", tcases, result, 27)
+    t("TRACE anchor: the adapter for trace-verify reads its exit code (0 pass, 1 and 2 fail), on a stand-in with its command line",
+      code == 0 and r["reproduced"] == 27)
+    with open(os.path.join(pkg, "__main__.py"), "w") as f:
+        f.write("import sys\nsys.exit(3)\n")
+    code, result, secs, tail = rb.run_batch(tbatch, ["python3", "-I", "-B", "@board/adapters/trace_verify_cli_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    t("TRACE anchor: an exit code trace-verify does not document is an error for that vector, not a fail",
+      code == 0 and isinstance(result, dict) and all("error" in v and "exit 3" in v["error"] for v in result.values()))
 v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",
