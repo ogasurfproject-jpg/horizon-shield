@@ -369,12 +369,64 @@ t("every tasuki-refereed run names a pinned corpus and counts all of its cases",
 t("the tasuki rows are this project's two (Python and JavaScript), each saying it is not independent",
   sorted(i["id"] for i in tsk_impls) == ["hs-tasuki-js", "hs-tasuki-python"] and all(i["ours"] for i in tsk_impls)
   and all("not independent" in i["note"] or "not an independent" in i["note"] for i in tsk_impls))
-t("no pair counts the two tasuki rows as two people agreeing",
-  not any({p.get("a"), p.get("b")} & {"hs-tasuki-js", "hs-tasuki-python"} for p in spec.get("pairs", [])))
+t("no pair counts the two tasuki rows as two people agreeing",   # the pairs of implementations.json, not the differential test's spec
+  not any({p.get("a"), p.get("b")} & {"hs-tasuki-js", "hs-tasuki-python"}
+          for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]))
 t("integrity: the tasuki vectors, TASUKI.md and tasuki.mjs are guarded like the corpora",
   os.path.join(rb.NENRIN, "tasuki-v0", "vectors", "tasuki-walk-v1.json") in rb.snapshot()
   and os.path.join(rb.NENRIN, "tasuki-v0", "tasuki.mjs") in rb.snapshot())
 t("the tasuki walk's referee is one the board scores itself", "batch_tasuki_referee" in rb.BOARD_SCORED)
+trc_impls = [i for i in impls if any(r["parse"] == "batch_trace_referee" for r in i["runs"])]
+trc_runs = [r for i in trc_impls for r in i["runs"] if r["parse"] == "batch_trace_referee"]
+t("every TRACE-anchor-refereed run names a pinned corpus and counts all of its cases",
+  trc_runs and all(r["corpus"] in rb.TRACE.CORPORA and r["total"] == len(rb.TRACE.load(r["corpus"])[0]) for r in trc_runs))
+t("the TRACE anchor rows are TRACE's own check and this project's reader, which says what it was written from, with a "
+  "pair between them the board scores",
+  sorted(i["id"] for i in trc_impls) == ["agentrust-trace-tests", "hs-trace-anchor-reader"]
+  and [i["ours"] for i in sorted(trc_impls, key=lambda i: i["id"])] == [False, True]
+  and "written_from" in [i for i in trc_impls if i["ours"]][0]
+  and any({p.get("a"), p.get("b")} == {"agentrust-trace-tests", "hs-trace-anchor-reader"} and p.get("scored_by") == "board"
+          for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]))
+t("TRACE's check runs through the board's adapter in the checkout, and this project's reader from the board's adapters, "
+  "neither with a setup step",
+  all("setup" not in r for r in trc_runs)
+  and {i["id"]: i["runs"][0]["cmd"] for i in trc_impls} == {
+      "agentrust-trace-tests": ["python3", "-I", "-B", "@board/adapters/trace_tests_anchor_batch.py", "@impl", "@in", "@out"],
+      "hs-trace-anchor-reader": ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"]})
+t("integrity: TRACE's vectors and this project's reader are guarded like the corpora",
+  os.path.join(rb.HERE, "expected", "trace-anchor-inclusion-v1", "12-wrong-root.json") in rb.snapshot()
+  and os.path.join(rb.ROOT, "tools", "trace_anchor", "hs_trace_anchor.py") in rb.snapshot())
+t("TRACE's anchor referee is one the board scores itself", "batch_trace_referee" in rb.BOARD_SCORED)
+tcases, tbatch = rb.TRACE.load("trace-anchor-inclusion-v1")
+code, result, secs, tail = rb.run_batch(tbatch, ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"],
+                                        os.path.join(rb.HERE, "adapters"), {}, None, {})
+r = rb.TRACE.score("trace-anchor-inclusion-v1", tcases, result, 27)
+t("TRACE anchor: this project's reader, run through its adapter as the board runs it, reproduces 27/27",
+  code == 0 and r["reproduced"] == 27)
+with tempfile.TemporaryDirectory() as stand:   # a stand-in with trace-tests' shape, which answers from this project's reader
+    mdir = os.path.join(stand, "conformance", "src", "trace_tests", "modules")
+    os.makedirs(mdir)
+    open(os.path.join(stand, "conformance", "src", "trace_tests", "__init__.py"), "w").close()
+    open(os.path.join(mdir, "__init__.py"), "w").close()
+    with open(os.path.join(mdir, "tr_anc.py"), "w") as f:
+        f.write("import importlib.util, types\n"
+                "s = importlib.util.spec_from_file_location('r', %r)\n" % os.path.join(rb.ROOT, "tools", "trace_anchor", "hs_trace_anchor.py")
+                + "m = importlib.util.module_from_spec(s); s.loader.exec_module(m)\n"
+                "def check(claim, receipt=None, entry=None):\n"
+                "    st = m.tr_anc_002(claim, receipt, entry)[0]\n"
+                "    return [types.SimpleNamespace(code='TR-ANC-001', status=types.SimpleNamespace(value='pass')),\n"
+                "            types.SimpleNamespace(code='TR-ANC-002', status=types.SimpleNamespace(value=st))]\n")
+    code, result, secs, tail = rb.run_batch(tbatch, ["python3", "-I", "-B", "@board/adapters/trace_tests_anchor_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    r = rb.TRACE.score("trace-anchor-inclusion-v1", tcases, result, 27)
+    t("TRACE anchor: the adapter for TRACE's check reads the TR-ANC-002 finding of tr_anc.check, on a stand-in with its shape",
+      code == 0 and r["reproduced"] == 27)
+    os.remove(os.path.join(mdir, "tr_anc.py"))
+    code, result, secs, tail = rb.run_batch(tbatch, ["python3", "-I", "-B", "@board/adapters/trace_tests_anchor_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    t("TRACE anchor: a checkout whose check does not load answers an error for every vector, not a pass",
+      code == 0 and isinstance(result, dict) and len(result) == 27 and all("error" in v for v in result.values())
+      and rb.TRACE.score("trace-anchor-inclusion-v1", tcases, result, 27)["reproduced"] == 0)
 v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",

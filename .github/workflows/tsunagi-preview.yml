@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - "tools/tsunagi/**"
+      - "tools/trace_anchor/**"
       # The corpora the board scores against (GUARDED in tools/tsunagi/run_board.py), so that a pull request changing
       # one runs the offline checks, which read each corpus against its pin. 2026-12-09: #196 changed the
       # a2a-card-sign-v01 s3 group, its own checks did not include these, and the pin stopped every run after the merge.
@@ -87,6 +88,10 @@ jobs:
         run: python3 -I tools/tsunagi/v4lab_corpus_test.py
       - name: How the board referees the tasuki walk (the Python walk and tasuki.mjs), offline
         run: python3 -I tools/tsunagi/tasuki_corpus_test.py
+      - name: How the board referees TRACE's anchor inclusion vectors, offline
+        run: python3 -I tools/tsunagi/trace_corpus_test.py
+      - name: This project's TRACE anchor reader on TRACE's vectors and on its own checks, offline
+        run: python3 -I tools/trace_anchor/hs_trace_anchor_test.py
       - name: How tsunagi-conformance-outside fetches an outside repository at one commit, offline
         run: python3 -I tools/tsunagi/selftest/fetch_at_test.py
       - name: How the Go adapter is built inside the SDK's checkout, offline

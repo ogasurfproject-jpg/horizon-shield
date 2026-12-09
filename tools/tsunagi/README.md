@@ -113,6 +113,15 @@ answer (`result`) beside the expected value (`want`).
   `hs-tasuki-python` and `hs-tasuki-js` (a second implementation written from TASUKI.md without reading the Python), are
   this project's and are not a pair of independent implementations. TASUKI.md section 11 says what the vectors cannot
   carry (settle->recompute by recomputation, the network, the clock, a witness answer).
+- **Refereed by the board, TRACE's anchor inclusion vectors** (`"parse": "batch_trace_referee"`): `trace-anchor-inclusion-v1`,
+  the 27 numbered vectors of TRACE's conformance suite (`agentrust-io/trace-spec`, `conformance/tests/vectors/anchor-inclusion`
+  at e349f18f, Apache-2.0), copied byte for byte into `tools/tsunagi/expected/trace-anchor-inclusion-v1/` and each pinned by
+  its sha256 in `trace_corpus.py`. Each holds a claim, a receipt and the TR-ANC-002 status TRACE expects (Registry Anchor
+  Format v1, section 5.1): 9 pass and 18 fail. The board writes `{"vectors": [{"id", "claim", "receipt", "entry"}]}`, with
+  the registry entry TRACE's own test builds from the receipt (null where the receipt carries no root and count), your
+  command writes `{"<name>": {"value": "pass" | "fail"}}`, and the board compares each status with TRACE's. Two rows:
+  `agentrust-trace-tests`, TRACE's own `tr_anc.check` at the head of its default branch, and `hs-trace-anchor-reader`, this
+  project's reader written from the specification (`tools/trace_anchor/`); the board scores the pair between them.
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it
