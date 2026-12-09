@@ -63,7 +63,11 @@ compares it with the registry's expectation.
 TRACE's canonicalization vectors, under the same parse: trace-canonicalization-v1, the 4 vectors of TRACE's conformance
 suite (conformance/tests/vectors/canonicalization at e349f18f), copied into expected/ and each pinned by its sha256. The
 board writes each signed record (@in), the implementation writes the status it gives the record's embedded signature
-(@out), and the board compares it with the TR-SIG status TRACE's vector expects.
+(@out), and the board compares it with the TR-SIG status TRACE's vector expects. TRACE's policy-resolution vectors, under the
+same parse: trace-policy-resolution-v1, the 13 vectors of conformance/tests/vectors/policy-resolution at e349f18f with
+their 4 policy bundles and manifest, copied into expected/ and each file pinned by its sha256. The board writes each record
+and the verifier's expected policy hash, with the bundles and the manifest once (@in), the implementation writes the
+TR-POL-003 status it gives (pass, fail, skip or unverified) (@out), and the board compares it with TRACE's.
 
 The ERC-8404 V4 lab (parse "batch_v4lab_referee"): erc8404-v4-lab-v0, the lab's own 109 controls and the report bytes,
 result bytes and stage trace its matrix expects for each, copied from the zip the lab's author publishes (pinned by its

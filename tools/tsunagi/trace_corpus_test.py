@@ -1,8 +1,10 @@
 """Offline checks of trace_corpus.py, the board's referee for TRACE's anchor inclusion vectors, the TRACE registry's
-portable verifier corpus and TRACE's canonicalization vectors: python3 -I tools/tsunagi/trace_corpus_test.py
+portable verifier corpus, TRACE's canonicalization vectors and its policy-resolution vectors:
+python3 -I tools/tsunagi/trace_corpus_test.py
 
 No network and no TRACE checkout: the answers are built from the pinned expectations, then broken one way at a time.
 """
+import base64
 import copy
 import hashlib
 import json
@@ -20,6 +22,7 @@ COUNT = [0]
 NAME = "trace-anchor-inclusion-v1"
 REG = "trace-registry-verifier-v1"
 CAN = "trace-canonicalization-v1"
+POL = "trace-policy-resolution-v1"
 
 
 def check(what, cond):
@@ -118,10 +121,10 @@ def main():
     finally:
         tc.DIR = saved_dir
         shutil.rmtree(tmp)
-    check("the board knows the anchor vectors, 27, the registry corpus's five groups, 28 cases between them, and the 4 "
-          "canonicalization vectors",
+    check("the board knows the anchor vectors, 27, the registry corpus's five groups, 28 cases between them, the 4 "
+          "canonicalization vectors and the 13 policy-resolution vectors",
           tc.CORPORA == {NAME: 27, REG + "/batch_inclusion": 16, REG + "/producer_signature": 4, REG + "/mmr_inclusion": 3,
-                         REG + "/mmr_consistency": 2, REG + "/checkpoint_signature": 3, CAN: 4}
+                         REG + "/mmr_consistency": 2, REG + "/checkpoint_signature": 3, CAN: 4, POL: 13}
           and refused_with(lambda: tc.load("x"), "no corpus") and refused_with(lambda: tc.load(REG + "/x"), "no corpus"))
     check("loading twice gives the same cases and batch", tc.load(NAME) == (cases, batch) and copy.deepcopy(batch) == batch)
 
@@ -298,6 +301,70 @@ def main():
         tc.CANON_FILES.update(saved)
         shutil.rmtree(tmp)
     check("the canonicalization vectors load the same twice", tc.load(CAN) == (ccases, cbatch))
+
+    # TRACE's policy-resolution vectors
+    pcases, pbatch = tc.load(POL)
+    check("18 files pinned, 34,526 bytes, 13 vectors, 4 bundles and the manifest, the same commit as the anchor vectors",
+          len(tc.POLICY_FILES) == 18 and sum(len(tc.read_policy_file(r)) for r in tc.POLICY_FILES) == 34526
+          and sum(1 for r in tc.POLICY_FILES if r.startswith("policies/")) == 4 and "resolutions.json" in tc.POLICY_FILES
+          and tc.POLICY_SOURCE["commit"] == tc.SOURCE["commit"])
+    check("the 13 expected statuses are TRACE's: 3 pass, 7 fail, 1 skip, 2 unverified, as the README's table gives them",
+          pcases == {"no-policy-uri": "skip", "resolved-and-matches": "pass", "digest-mismatch-minimal-mutation": "fail",
+                     "digest-mismatch-different-object": "fail", "referent-unreachable-no-route": "unverified",
+                     "resolved-and-matches-sha384": "pass", "digest-bound-to-other-referent": "fail",
+                     "policy-uri-is-a-relative-reference": "fail", "sha384-bound-to-other-referent": "fail",
+                     "policy-uri-carries-a-space": "fail", "referent-unreachable-route-fails": "unverified",
+                     "expected-policy-matches": "pass", "expected-policy-differs": "fail"})
+    check("the batch names the corpus, the schema, and the commit, path and licence the vectors were copied from",
+          pbatch["corpus"] == POL and pbatch["schema"] == "tsunagi-trace-policy-batch-v1"
+          and pbatch["source"] == {"repo": "agentrust-io/trace-spec", "commit": tc.SOURCE["commit"],
+                                   "path": "conformance/tests/vectors/policy-resolution", "license": "Apache-2.0"})
+    check("the batch hands each vector its record and the expected policy hash (12 and 13 only), and no expected status",
+          all(set(v) == {"id", "record", "expected_policy_hash"} for v in pbatch["vectors"])
+          and sorted(v["id"] for v in pbatch["vectors"] if v["expected_policy_hash"]) == ["expected-policy-differs", "expected-policy-matches"]
+          and "tr_pol_003" not in json.dumps(pbatch) and '"boundary"' not in json.dumps(pbatch))
+    pdir = {k: base64.b64decode(v) for k, v in pbatch["policy_dir"].items()}
+    check("the batch hands the policy directory once: the manifest and the 4 bundles, each its pinned bytes",
+          sorted(pdir) == sorted(r for r in tc.POLICY_FILES if not r[:2].isdigit())
+          and all(hashlib.sha256(b).hexdigest() == tc.POLICY_FILES[r] for r, b in pdir.items()))
+    man = json.loads(pdir["resolutions.json"])
+    cited = {v["id"]: v["record"].get("policy", {}).get("policy_uri") for v in pbatch["vectors"]}
+    check("TRACE's two holes are kept: 05 cites a URI the manifest lacks, 11 a URI mapped to a bundle that is not there",
+          cited["referent-unreachable-no-route"] not in man and man[cited["referent-unreachable-route-fails"]] not in pdir)
+    r = tc.score(POL, pcases, perfect(pcases), 13)
+    check("the pinned statuses reproduce all 13, scored by the board", r["reproduced"] == 13 and r["scored_by"] == "board")
+    bad = perfect(pcases)
+    bad["no-policy-uri"] = {"value": "pass"}
+    bad["referent-unreachable-no-route"] = {"value": "fail"}
+    bad["resolved-and-matches"] = {"value": "PASS"}
+    r = tc.score(POL, pcases, bad, 13)
+    check("skip answered pass, unverified answered fail, and PASS in capitals each count against that vector alone",
+          r["reproduced"] == 10 and "not one of pass, fail, skip, unverified" in r["per_vector"]["resolved-and-matches"]["problem"]
+          and r["per_vector"]["no-policy-uri"]["result"] == "pass")
+    saved = dict(tc.POLICY_FILES)
+    try:
+        tc.POLICY_FILES["policies/policy-bundle-other.json"] = "0" * 64
+        check("a policy copy that is not the pinned bytes is refused by name",
+              refused_with(lambda: tc.load(POL), "trace-policy-resolution-v1/policies/policy-bundle-other.json"))
+    finally:
+        tc.POLICY_FILES.clear()
+        tc.POLICY_FILES.update(saved)
+    tmp = tempfile.mkdtemp()
+    saved_dir = tc.POLICY_DIR
+    try:
+        d = os.path.join(tmp, "p")
+        shutil.copytree(tc.POLICY_DIR, d)
+        tc.POLICY_DIR = d
+        open(os.path.join(d, "policies", "policy-bundle-gone.json"), "w").write("{}")
+        check("a policy folder holding a file that is not pinned is refused (the bundle 11 cites must stay missing)",
+              refused_with(lambda: tc.load(POL), "other files than the 18 pinned"))
+        os.remove(os.path.join(d, "policies", "policy-bundle-gone.json"))
+        os.remove(os.path.join(d, "resolutions.json"))
+        check("a policy folder missing a pinned file is refused", refused_with(lambda: tc.load(POL), "other files than the 18 pinned"))
+    finally:
+        tc.POLICY_DIR = saved_dir
+        shutil.rmtree(tmp)
+    check("the policy-resolution vectors load the same twice", tc.load(POL) == (pcases, pbatch))
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("TRACE_CORPUS_SELFTEST ok" if not FAILS else "TRACE_CORPUS_SELFTEST NG")

@@ -1,6 +1,7 @@
 """TRACE's corpora on the TSUNAGI board (parse "batch_trace_referee"): TRACE's anchor inclusion vectors,
 trace-anchor-inclusion-v1, the TRACE registry's portable verifier corpus, trace-registry-verifier-v1, one group for each
-of its five operations, and TRACE's canonicalization vectors, trace-canonicalization-v1.
+of its five operations, TRACE's canonicalization vectors, trace-canonicalization-v1, and TRACE's policy-resolution vectors,
+trace-policy-resolution-v1.
 
 trace-anchor-inclusion-v1. The board scores this itself. It reads the 27 numbered vector files of TRACE's conformance suite,
 conformance/tests/vectors/anchor-inclusion/ in github.com/agentrust-io/trace-spec at commit
@@ -60,10 +61,34 @@ What a pass shows: that this code, at this commit, verifies the embedded signatu
 TRACE says the producer signed. With every expectation a pass, a reader that accepts every signature would pass too; the
 boundary half (that the ad-hoc forms do not verify) is held by TRACE's test and by this project's reader's own test, not by
 this group. Not a whole-record verdict: no freshness, policy, key registration or revocation is checked.
+
+trace-policy-resolution-v1. The board scores this itself too. It reads the data files of TRACE's conformance suite,
+conformance/tests/vectors/policy-resolution/ in github.com/agentrust-io/trace-spec at commit
+e349f18f20b09e18fca9e6c64e2e3b3e5e989e66 (Apache-2.0), the same commit as the other TRACE vectors: the 13 numbered vector
+files, the 4 policy bundles under policies/ and the manifest resolutions.json, 18 files and 34,526 bytes, copied byte for
+byte into expected/trace-policy-resolution-v1/ and each pinned by sha256 below. Its README and its generator are not
+copied, and nothing of them runs here. Each vector holds a record and the status TRACE expects for its TR-POL-003
+finding: does the policy bundle the record cites at policy.policy_uri hash to the digest policy.bundle_hash declares?
+The four statuses are pass, fail, skip (nothing cited) and unverified (the bundle could not be read). Two vectors, 12 and
+13, are run with an expected policy hash, which the vector records beside the record (context.expected_policy_hash) and
+TRACE's runner takes from the verifier, never from the record. The expectations are TRACE's own; the board adds none.
+
+The batch (@in) hands each vector its record and its expected policy hash, or null, and hands once the policy directory
+those records cite: the manifest and the 4 bundles, each file's exact bytes in base64 under its relative path. The two
+holes are TRACE's own: the URI vector 05 cites is not in the manifest, and the file the manifest gives for vector 11's URI
+is not among the bundles. The expected status is not in the batch. The answer file (@out) is one JSON object keyed by
+vector name; each value is {"value": "pass"}, {"value": "fail"}, {"value": "skip"} or {"value": "unverified"}, or
+{"error": "<why>"}.
+
+What a pass shows: that this code, at this commit, gives TR-POL-003 the status TRACE's vectors give on each of the 13,
+resolving the bundles from the directory the batch hands it. Nothing here fetches over a network, as the vectors' README
+says of them, and nothing about the rest of a record's conformance is measured.
 """
+import base64
 import hashlib
 import json
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = {"repo": "agentrust-io/trace-spec", "commit": "e349f18f20b09e18fca9e6c64e2e3b3e5e989e66",
@@ -130,9 +155,36 @@ CANON_PINNED = (
 CANON_FILES = {f: sha for sha, f in CANON_PINNED}
 # The ad-hoc serializers TRACE's test (test_canonicalization_boundary.py, AD_HOC) names, which diverges_under draws from.
 AD_HOC = ("sort_keys_default", "sort_keys_compact", "sort_keys_compact_utf8")
+POLICY = "trace-policy-resolution-v1"
+POLICY_SOURCE = {"repo": "agentrust-io/trace-spec", "commit": "e349f18f20b09e18fca9e6c64e2e3b3e5e989e66",
+                 "path": "conformance/tests/vectors/policy-resolution", "license": "Apache-2.0"}
+POLICY_DIR = os.path.join(HERE, "expected", POLICY)
+POLICY_PINNED = (
+    ("108357db0edf74e03329b16ab26f6a37f7c2a52214a295143ae255b44316acfe", "01-no-policy-uri.json"),
+    ("3b1228fc534d1e0f9fd888e6c77a15672f64ba7255eb09067c702edb94dadf6d", "02-resolved-and-matches.json"),
+    ("5e15b7f4ec642cafc67605d286a81414201286e663786900a1f7fad236893193", "03-digest-mismatch-minimal-mutation.json"),
+    ("8182e4869b5caa85ac345a3536a691ba3c9f51eb9bac6698047ffc019a565e1e", "04-digest-mismatch-different-object.json"),
+    ("6010ecc13d49931b90d32b2cde2e6a3f74a1630d76e2d67f39d07e8d6b16b9c8", "05-referent-unreachable-no-route.json"),
+    ("ae8311ee3605081b4f4d62fc273ff9c3122dda4a240bf9a2fe56cd642a4e62f6", "06-resolved-and-matches-sha384.json"),
+    ("bbb850139c42b8c21bf265c7ac115e292d54666ac655c47e8f2652f75f47dd98", "07-digest-bound-to-other-referent.json"),
+    ("c423272d3d64d971d6b2a3a98b2c62caf0595861377f70022a3ebfe00fe443b2", "08-policy-uri-is-a-relative-reference.json"),
+    ("0d66d191357a99509b9dba3d94e3dbd8f71fcad5c4f52ecd76d54fb344910c44", "09-sha384-bound-to-other-referent.json"),
+    ("aa9bbd7d406d82918dc8151b935ffc331ab84f9d8fd876a544ef9e4b02ed25b8", "10-policy-uri-carries-a-space.json"),
+    ("085c30f5bafc4cd16c7981cf51cf87ac35c035cba523861bfb47ac45e8561ba1", "11-referent-unreachable-route-fails.json"),
+    ("b6ea50ee109bb2a3d7708d06c76ed52bff60fed09e76bb261500480605da8b4f", "12-expected-policy-matches.json"),
+    ("a913aabe302a65e3f4b1146dbb7db9376c16e3050b9abe43b2e94f63912881f0", "13-expected-policy-differs.json"),
+    ("d8764863e75e702ff64e53951eb3d005a84858979598f7f0bda11fc901416adc", "policies/policy-bundle-base.json"),
+    ("1248932d38677845463158e5b93b7d1e3f78b1fffdef6d23e25c1d2926d5e3d5", "policies/policy-bundle-onebyte.json"),
+    ("9dd48a5dc2efc67c3873a38c95aae17bc49345b48d09e6629f177ac0a5ff79cc", "policies/policy-bundle-other.json"),
+    ("23905737177574be26e1212264b88ffe81e06e99aab1fe6115ebbb2e9205109c", "policies/policy-bundle-unrelated.json"),
+    ("9cf20786bfc16e5e0fe9a0b26253a13c0c5e4f917ae08d922fdbc3e6bca76d1d", "resolutions.json"),
+)
+POLICY_FILES = {f: sha for sha, f in POLICY_PINNED}
+POLICY_STATUSES = ("pass", "fail", "skip", "unverified")
 CORPORA = {"trace-anchor-inclusion-v1": 27}
 CORPORA.update({"%s/%s" % (REGISTRY, op): n for op, n in OPERATIONS.items()})
 CORPORA[CANON] = 4
+CORPORA[POLICY] = 13
 
 
 def is_registry(name):
@@ -172,6 +224,36 @@ def _load_canon():
         vectors.append({"id": nm, "record": v["record"]})
     return cases, {"schema": "tsunagi-trace-canonicalization-batch-v1", "corpus": CANON, "source": CANON_SOURCE,
                    "vectors": vectors}
+
+
+def read_policy_file(rel):
+    raw = open(os.path.join(POLICY_DIR, *rel.split("/")), "rb").read()
+    if hashlib.sha256(raw).hexdigest() != POLICY_FILES[rel]:
+        raise ValueError("tools/tsunagi/expected/%s/%s does not match its pinned sha256" % (POLICY, rel))
+    return raw
+
+
+def _load_policy():
+    present = sorted(os.path.relpath(os.path.join(dp, f), POLICY_DIR).replace(os.sep, "/")
+                     for dp, _, fs in os.walk(POLICY_DIR) for f in fs)
+    if present != sorted(POLICY_FILES):
+        raise ValueError("expected/%s holds other files than the 18 pinned ones" % POLICY)
+    raw = {rel: read_policy_file(rel) for rel in sorted(POLICY_FILES)}
+    cases, vectors = {}, []
+    for rel in sorted(r for r in raw if re.match(r"^[0-9]{2}-.*\.json$", r)):
+        v = json.loads(raw[rel].decode("utf-8"))
+        nm = v.get("name")
+        if not isinstance(nm, str) or nm in cases:
+            raise ValueError("%s: no name, or a name used twice" % rel)
+        want = (v.get("expected") or {}).get("tr_pol_003")
+        ctx = v.get("context")
+        if want not in POLICY_STATUSES or not isinstance(v.get("record"), dict) or not isinstance(ctx, dict):
+            raise ValueError("%s is not a record, its context and an expected TR-POL-003 status" % rel)
+        cases[nm] = want
+        vectors.append({"id": nm, "record": v["record"], "expected_policy_hash": ctx.get("expected_policy_hash")})
+    pdir = {rel: base64.b64encode(raw[rel]).decode("ascii") for rel in sorted(raw) if not re.match(r"^[0-9]{2}-", rel)}
+    return cases, {"schema": "tsunagi-trace-policy-batch-v1", "corpus": POLICY, "source": POLICY_SOURCE,
+                   "policy_dir": pdir, "vectors": vectors}
 
 
 def _unique(pairs):
@@ -240,6 +322,11 @@ def load(name):
         if len(cases) != CORPORA[name]:
             raise ValueError("%s holds %d cases, not %d" % (name, len(cases), CORPORA[name]))
         return cases, batch
+    if name == POLICY:
+        cases, batch = _load_policy()
+        if len(cases) != CORPORA[name]:
+            raise ValueError("%s holds %d vectors, not %d" % (name, len(cases), CORPORA[name]))
+        return cases, batch
     if name == CANON:
         cases, batch = _load_canon()
         if len(cases) != CORPORA[name]:
@@ -266,22 +353,25 @@ def load(name):
 
 def score(name, cases, result, total):
     """Compare every answer with the expected one: TRACE's TR-ANC-002 status for the anchor vectors, its TR-SIG status for
-    the canonicalization vectors, the registry's true or false for its corpus. A missing case, an error, an answer of any other shape or type (for the registry, 1 and "true"
+    the canonicalization vectors and its TR-POL-003 status for the policy-resolution vectors, the registry's true or false for
+    its corpus. A missing case, an error, an answer of any other shape or type (for the registry, 1 and "true"
     are not true) and an extra case count against the implementation."""
     registry = is_registry(name)
+    statuses = POLICY_STATUSES if name == POLICY else STATUSES
     per, n = {}, 0
     ok_out = isinstance(result, dict)
     for k, want in cases.items():
         a = result.get(k) if ok_out else None
         e = {"ok": False, "result": None, "reason": None, "want": want}
         if (isinstance(a, dict) and set(a) == {"value"}
-                and (type(a["value"]) is bool if registry else isinstance(a["value"], str) and a["value"] in STATUSES)):
+                and (type(a["value"]) is bool if registry else isinstance(a["value"], str) and a["value"] in statuses)):
             e["result"] = a["value"]
             e["ok"] = a["value"] == want
         elif isinstance(a, dict) and "error" in a:
             e["problem"] = "error: " + str(a["error"])[:200]
         elif isinstance(a, dict) and set(a) == {"value"}:
-            e["problem"] = (("an answer that is not a JSON Boolean: " if registry else "a status that is neither pass nor fail: ")
+            e["problem"] = (("an answer that is not a JSON Boolean: " if registry else "a status that is neither pass nor fail: "
+                             if statuses == STATUSES else "a status that is not one of %s: " % ", ".join(statuses))
                             + json.dumps(a["value"], ensure_ascii=False)[:80])
         else:
             e["problem"] = "missing" if a is None else "neither {value} alone nor {error}"

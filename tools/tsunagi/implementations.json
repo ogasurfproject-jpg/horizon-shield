@@ -2755,7 +2755,7 @@
       "repo": "https://github.com/agentrust-io/trace-spec.git",
       "language": "Python",
       "license": "Apache-2.0",
-      "note": "TRACE's own conformance suite (conformance/, the trace-tests package): its TR-ANC-002 check, trace_tests.modules.tr_anc.check, at the head of trace-spec's default branch, on the 27 anchor inclusion vectors of the same repository as copied at e349f18f (tools/tsunagi/expected/trace-anchor-inclusion-v1/). The board's adapter (tools/tsunagi/adapters/trace_tests_anchor_batch.py) calls it the way TRACE's own test does (conformance/tests/test_anchor_vectors.py), with a registry entry that agrees with the receipt, and decides nothing. A green cell says this code, at this commit, gave every vector the TR-ANC-002 status the vectors give. The check and the vectors come from the same repository, so a green cell is TRACE's suite agreeing with its own vectors, run outside TRACE's own CI. Its run on trace-canonicalization-v1 is TRACE's TR-SIG check, trace_tests.modules.tr_sig.check, on the 4 canonicalization vectors of the same repository as copied at e349f18f (tools/tsunagi/expected/trace-canonicalization-v1/): records signed over their RFC 8785 bytes where json.dumps gives other bytes. The board's adapter (tools/tsunagi/adapters/trace_tests_sig_batch.py) gives each record to the check the way TRACE's runner does and reads the status of its TR-SIG-005 finding; the check uses rfc8785 and cryptography, which the board's job installs at pinned versions. A green cell there says the check verified all 4 signatures; the check and the vectors come from the same repository.",
+      "note": "TRACE's own conformance suite (conformance/, the trace-tests package): its TR-ANC-002 check, trace_tests.modules.tr_anc.check, at the head of trace-spec's default branch, on the 27 anchor inclusion vectors of the same repository as copied at e349f18f (tools/tsunagi/expected/trace-anchor-inclusion-v1/). The board's adapter (tools/tsunagi/adapters/trace_tests_anchor_batch.py) calls it the way TRACE's own test does (conformance/tests/test_anchor_vectors.py), with a registry entry that agrees with the receipt, and decides nothing. A green cell says this code, at this commit, gave every vector the TR-ANC-002 status the vectors give. The check and the vectors come from the same repository, so a green cell is TRACE's suite agreeing with its own vectors, run outside TRACE's own CI. Its run on trace-canonicalization-v1 is TRACE's TR-SIG check, trace_tests.modules.tr_sig.check, on the 4 canonicalization vectors of the same repository as copied at e349f18f (tools/tsunagi/expected/trace-canonicalization-v1/): records signed over their RFC 8785 bytes where json.dumps gives other bytes. The board's adapter (tools/tsunagi/adapters/trace_tests_sig_batch.py) gives each record to the check the way TRACE's runner does and reads the status of its TR-SIG-005 finding; the check uses rfc8785 and cryptography, which the board's job installs at pinned versions. A green cell there says the check verified all 4 signatures; the check and the vectors come from the same repository. Its run on trace-policy-resolution-v1 is TRACE's TR-POL-003 check, trace_tests.modules.tr_pol.check, on the 13 policy-resolution vectors of the same repository as copied at e349f18f with their 4 bundles and manifest (tools/tsunagi/expected/trace-policy-resolution-v1/): does the bundle a record cites at policy_uri hash to its bundle_hash. The board's adapter (tools/tsunagi/adapters/trace_tests_policy_batch.py) writes the bundles and the manifest the batch hands it to a temporary folder, resolves a URI as TRACE's own test does (the manifest, then the bytes on disk), and reads the status of the TR-POL-003 finding: pass, fail, skip or unverified. A green cell there says the check gave every vector the status TRACE's vectors give; the check and the vectors come from the same repository.",
       "runs": [
         {
           "corpus": "trace-anchor-inclusion-v1",
@@ -2786,6 +2786,21 @@
           ],
           "parse": "batch_trace_referee",
           "total": 4
+        },
+        {
+          "corpus": "trace-policy-resolution-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_tests_policy_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 13
         }
       ]
     },
@@ -3033,6 +3048,31 @@
           ],
           "parse": "batch_trace_referee",
           "total": 3
+        }
+      ]
+    },
+    {
+      "id": "hs-trace-policy-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's reader of TRACE's TR-POL-003 (tools/trace_anchor/hs_trace_policy.py, Python standard library only): whether the policy bundle a record cites at policy.policy_uri hashes to policy.bundle_hash, with the verifier's expected policy hash when one is given. The board's adapter (tools/tsunagi/adapters/hs_trace_policy_batch.py) writes the bundles and the manifest the batch hands it to a temporary folder and calls the reader's tr_pol_003() with a resolver over that folder, and decides nothing. A green cell says this reader gave the 13 vectors the statuses TRACE's vectors give; it reads no other part of a record's conformance.",
+      "written_from": "TRACE v0.2 (agentrust-io/trace-spec, spec/trace-v0.2.md at e349f18f, section 3.3 step 5 and section 4.3), the claim schema's policy block (schema/trace-claim.json at e349f18f: the bundle_hash pattern and policy_uri of format uri), RFC 3986 for the absolute URI and its characters, and the README of the policy-resolution vectors (conformance/tests/vectors/policy-resolution/README.md at e349f18f); trace-tests' tr_pol.py was opened only after the reader gave the 13 statuses, to write the board's adapter for it, and the reader shares no code with trace-tests",
+      "runs": [
+        {
+          "corpus": "trace-policy-resolution-v1",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_trace_policy_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 13
         }
       ]
     }
@@ -3456,6 +3496,13 @@
       "b": "hs-trace-signature-reader",
       "scored_by": "board",
       "what": "TRACE's 4 canonicalization vectors, records signed over their RFC 8785 bytes where json.dumps gives other bytes, answered by TRACE's own TR-SIG check and by a reader written from TRACE v0.2 section 3.2.2, RFC 8785 and RFC 8032 by a different author, and compared by the board; the status of every vector must agree"
+    },
+    {
+      "corpus": "trace-policy-resolution-v1",
+      "a": "agentrust-trace-tests",
+      "b": "hs-trace-policy-reader",
+      "scored_by": "board",
+      "what": "TRACE's 13 policy-resolution vectors, whether the bundle a record cites hashes to the digest it declares, answered by TRACE's own TR-POL-003 check and by a reader written from TRACE v0.2, the claim schema and the vectors' README by a different author, and compared by the board; the status of every vector must agree"
     }
   ],
   "differential": {
