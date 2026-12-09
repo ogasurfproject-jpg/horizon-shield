@@ -65,13 +65,20 @@ without `signature`. JCS refuses what section 3.2.2 refuses: an integer outside 
 an integer, an unpaired surrogate. It does not check freshness (`iat`), revocation (section 3.2.3), a key's
 `active_since`, or whether a registered key belongs to who it says.
 
+`record_signature(record)` checks a record's embedded signature under the key the record itself carries in `cnf.jwk`,
+which must be a public Ed25519 OKP JWK (one carrying private key material is refused), over the JCS form of the record
+without `signature`. Whether that key is the producer's is not its question; `registry_producer_signature` is the check
+against a registered key.
+
 On the TSUNAGI board it is the row `hs-trace-signature-reader`, on the registry corpus's 4 producer signature cases
-(`trace-registry-verifier-v1/producer_signature`), beside the registry's own adapter, and the board compares the two case
-by case.
+(`trace-registry-verifier-v1/producer_signature`), beside the registry's own adapter, and on TRACE's 4 canonicalization
+vectors (`trace-canonicalization-v1`), beside TRACE's own TR-SIG check; the board compares each pair case by case.
 
 `hs_trace_signature_test.py` checks Ed25519 against RFC 8032's tests 1 to 3, each changed one way at a time (S plus the
 group order included), JCS against the rules above, base64url's canonical form, and the registry's 4 cases with inputs
-changed one way at a time. Where `rfc8785` and `cryptography` are installed, as in the board's jobs, it also compares JCS
+changed one way at a time. It checks TRACE's 4 canonicalization records: each verifies under its `cnf.jwk`, the bytes of
+each `json.dumps` form the vector names differ from its JCS bytes and do not verify, and each record changed one way is
+refused. Where `rfc8785` and `cryptography` are installed, as in the board's jobs, it also compares JCS
 bytes with `rfc8785` on 1000 random objects and Ed25519 verdicts with `cryptography` on 100 random keys.
 
 ## The checkpoint reader

@@ -1,5 +1,5 @@
-"""Offline checks of trace_corpus.py, the board's referee for TRACE's anchor inclusion vectors and the TRACE registry's
-portable verifier corpus: python3 -I tools/tsunagi/trace_corpus_test.py
+"""Offline checks of trace_corpus.py, the board's referee for TRACE's anchor inclusion vectors, the TRACE registry's
+portable verifier corpus and TRACE's canonicalization vectors: python3 -I tools/tsunagi/trace_corpus_test.py
 
 No network and no TRACE checkout: the answers are built from the pinned expectations, then broken one way at a time.
 """
@@ -19,6 +19,7 @@ FAILS = []
 COUNT = [0]
 NAME = "trace-anchor-inclusion-v1"
 REG = "trace-registry-verifier-v1"
+CAN = "trace-canonicalization-v1"
 
 
 def check(what, cond):
@@ -117,9 +118,10 @@ def main():
     finally:
         tc.DIR = saved_dir
         shutil.rmtree(tmp)
-    check("the board knows the anchor vectors, 27, and the registry corpus's five groups, 28 cases between them",
+    check("the board knows the anchor vectors, 27, the registry corpus's five groups, 28 cases between them, and the 4 "
+          "canonicalization vectors",
           tc.CORPORA == {NAME: 27, REG + "/batch_inclusion": 16, REG + "/producer_signature": 4, REG + "/mmr_inclusion": 3,
-                         REG + "/mmr_consistency": 2, REG + "/checkpoint_signature": 3}
+                         REG + "/mmr_consistency": 2, REG + "/checkpoint_signature": 3, CAN: 4}
           and refused_with(lambda: tc.load("x"), "no corpus") and refused_with(lambda: tc.load(REG + "/x"), "no corpus"))
     check("loading twice gives the same cases and batch", tc.load(NAME) == (cases, batch) and copy.deepcopy(batch) == batch)
 
@@ -222,6 +224,80 @@ def main():
         tc.REGISTRY_PIN = saved_pin
         shutil.rmtree(tmp)
     check("the registry's groups load the same twice", all(tc.load(REG + "/" + op) == groups[op] for op in tc.OPERATIONS))
+
+    # TRACE's canonicalization vectors
+    ccases, cbatch = tc.load(CAN)
+    craw = {f: tc.read_canon(f) for f in tc.CANON_FILES}
+    check("the 4 canonicalization vectors, each pinned, 8,663 bytes between them, the same commit as the anchor vectors",
+          sorted(tc.CANON_FILES) == ["01-non-ascii-values.json", "02-non-bmp-values.json", "03-utf16-key-order.json",
+                                     "04-utf16-key-order-nested.json"]
+          and sum(os.path.getsize(os.path.join(tc.CANON_DIR, f)) for f in tc.CANON_FILES) == 8663
+          and all(hashlib.sha256(open(os.path.join(tc.CANON_DIR, f), "rb").read()).hexdigest() == sha
+                  for f, sha in tc.CANON_FILES.items())
+          and tc.CANON_SOURCE["commit"] == tc.SOURCE["commit"])
+    check("each is named once and expected to pass TR-SIG, as TRACE's vectors say, and names the ad-hoc forms it diverges "
+          "under from the three TRACE's test has",
+          ccases == {"non-ascii-values": "pass", "non-bmp-values": "pass", "utf16-key-order": "pass",
+                     "utf16-key-order-nested": "pass"}
+          and all(v["expected_tr_sig"] == "PASS" and set(v["diverges_under"]) <= set(tc.AD_HOC) for v in craw.values()))
+    check("the batch names the corpus, the schema, and the commit, path and licence the vectors were copied from",
+          cbatch["corpus"] == CAN and cbatch["schema"] == "tsunagi-trace-canonicalization-batch-v1"
+          and cbatch["source"] == {"repo": "agentrust-io/trace-spec", "commit": tc.SOURCE["commit"],
+                                   "path": "conformance/tests/vectors/canonicalization", "license": "Apache-2.0"})
+    check("the batch hands each vector its record alone, the pinned file's own, and no expected status or diverges_under",
+          all(set(v) == {"id", "record"} for v in cbatch["vectors"])
+          and {v["id"]: v["record"] for v in cbatch["vectors"]} == {v["name"]: v["record"] for v in craw.values()}
+          and "PASS" not in json.dumps([v["id"] for v in cbatch["vectors"]]) and "diverges" not in json.dumps(cbatch))
+    r = tc.score(CAN, ccases, perfect(ccases), 4)
+    check("the pinned statuses reproduce all 4, scored by the board", r["reproduced"] == 4 and r["scored_by"] == "board")
+    bad = perfect(ccases)
+    bad["non-bmp-values"] = {"value": "fail"}
+    bad["utf16-key-order"] = {"value": "PASS"}
+    bad["utf16-key-order-nested"] = {"error": "no TR-SIG-005 finding"}
+    r = tc.score(CAN, ccases, bad, 4)
+    check("a fail, \"PASS\" in capitals, and an error each count against that vector alone",
+          r["reproduced"] == 1 and r["per_vector"]["non-ascii-values"]["ok"]
+          and r["per_vector"]["non-bmp-values"]["result"] == "fail"
+          and "neither pass nor fail" in r["per_vector"]["utf16-key-order"]["problem"]
+          and r["per_vector"]["utf16-key-order-nested"]["problem"].startswith("error"))
+    saved = dict(tc.CANON_FILES)
+    try:
+        tc.CANON_FILES["02-non-bmp-values.json"] = "0" * 64
+        check("a canonicalization copy that is not the pinned bytes is refused by name",
+              refused_with(lambda: tc.load(CAN), "trace-canonicalization-v1/02-non-bmp-values.json"))
+    finally:
+        tc.CANON_FILES.clear()
+        tc.CANON_FILES.update(saved)
+    tmp = tempfile.mkdtemp()
+    saved_dir = tc.CANON_DIR
+    try:
+        d = os.path.join(tmp, "c")
+        shutil.copytree(tc.CANON_DIR, d)
+        tc.CANON_DIR = d
+        open(os.path.join(d, "05-made-up.json"), "w").write("{}")
+        check("a canonicalization folder holding another file is refused",
+              refused_with(lambda: tc.load(CAN), "other files than the 4 pinned"))
+        os.remove(os.path.join(d, "05-made-up.json"))
+        doc = json.load(open(os.path.join(d, "01-non-ascii-values.json"), encoding="utf-8"))
+
+        def as_pinned_c(obj):
+            text = json.dumps(obj)
+            open(os.path.join(d, "01-non-ascii-values.json"), "w", encoding="utf-8").write(text)
+            tc.CANON_FILES["01-non-ascii-values.json"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        as_pinned_c(dict(doc, diverges_under=["sort_keys_default", "made_up"]))
+        check("even pinned, a vector naming a form TRACE's test does not have is refused",
+              refused_with(lambda: tc.load(CAN), "diverges under"))
+        as_pinned_c(dict(doc, expected_tr_sig="pass"))
+        check("even pinned, an expected status that is not PASS or FAIL is refused",
+              refused_with(lambda: tc.load(CAN), "diverges under"))
+        as_pinned_c(dict(doc, name="non-bmp-values"))
+        check("even pinned, a name used twice is refused", refused_with(lambda: tc.load(CAN), "a name used twice"))
+    finally:
+        tc.CANON_DIR = saved_dir
+        tc.CANON_FILES.clear()
+        tc.CANON_FILES.update(saved)
+        shutil.rmtree(tmp)
+    check("the canonicalization vectors load the same twice", tc.load(CAN) == (ccases, cbatch))
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("TRACE_CORPUS_SELFTEST ok" if not FAILS else "TRACE_CORPUS_SELFTEST NG")

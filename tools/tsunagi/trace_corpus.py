@@ -1,6 +1,6 @@
 """TRACE's corpora on the TSUNAGI board (parse "batch_trace_referee"): TRACE's anchor inclusion vectors,
-trace-anchor-inclusion-v1, and the TRACE registry's portable verifier corpus, trace-registry-verifier-v1, one group for each
-of its five operations.
+trace-anchor-inclusion-v1, the TRACE registry's portable verifier corpus, trace-registry-verifier-v1, one group for each
+of its five operations, and TRACE's canonicalization vectors, trace-canonicalization-v1.
 
 trace-anchor-inclusion-v1. The board scores this itself. It reads the 27 numbered vector files of TRACE's conformance suite,
 conformance/tests/vectors/anchor-inclusion/ in github.com/agentrust-io/trace-spec at commit
@@ -39,6 +39,27 @@ id; each value is {"value": true} (accepted) or {"value": false} (refused), a JS
 What a pass shows: that this code, at this commit, accepts and refuses each case of that operation as the registry's corpus
 expects. The corpus's README calls it a bounded regression corpus: not a new normative format, a full independent oracle, a
 conformance level, or complete TRACE, certificate or registry-history verification. A pass shows no more than that.
+
+trace-canonicalization-v1. The board scores this itself as well. It reads the 4 vector files of TRACE's conformance suite,
+conformance/tests/vectors/canonicalization/ in github.com/agentrust-io/trace-spec at commit
+e349f18f20b09e18fca9e6c64e2e3b3e5e989e66 (Apache-2.0), the same commit as the anchor vectors, copied byte for byte into
+expected/trace-canonicalization-v1/ and each pinned by sha256 below. Each file holds a signed TRACE record, the TR-SIG
+status TRACE expects for it (expected_tr_sig, "PASS" for all 4) and diverges_under, the ad-hoc serializers (json.dumps with
+sort_keys and the separators and ensure_ascii TRACE's test names) whose bytes the signature does not verify over. TRACE v0.2
+section 3.2.2 says the signature is over the RFC 8785 form, and these records sit where RFC 8785 and those serializers give
+different bytes: values outside ASCII, outside the Basic Multilingual Plane, and member names whose UTF-16 order is not
+their code point order, at the top and nested. TRACE's own test (conformance/tests/test_canonicalization_boundary.py) holds
+each to both: it verifies over the RFC 8785 bytes, and not over the bytes of each form it names. The expectations are
+TRACE's own; the board adds none.
+
+The batch (@in) hands each vector its record and nothing else: not the expected status and not diverges_under. The answer
+file (@out) is one JSON object keyed by vector name; each value is {"value": "pass"} or {"value": "fail"}, the status the
+implementation gives the record's embedded signature under the key the record carries (cnf.jwk), or {"error": "<why>"}.
+
+What a pass shows: that this code, at this commit, verifies the embedded signature of each of the 4 records over the bytes
+TRACE says the producer signed. With every expectation a pass, a reader that accepts every signature would pass too; the
+boundary half (that the ad-hoc forms do not verify) is held by TRACE's test and by this project's reader's own test, not by
+this group. Not a whole-record verdict: no freshness, policy, key registration or revocation is checked.
 """
 import hashlib
 import json
@@ -96,8 +117,22 @@ REGISTRY_PIN = "0f50fe28b95197084d8b0b241a7d3904a8da449cf3a4e0d0a429decd4305a7e7
 # and both outcomes for each operation; the board refuses its copy the same way, and by its pin.
 OPERATIONS = {"batch_inclusion": 16, "producer_signature": 4, "mmr_inclusion": 3, "mmr_consistency": 2,
               "checkpoint_signature": 3}
+CANON = "trace-canonicalization-v1"
+CANON_SOURCE = {"repo": "agentrust-io/trace-spec", "commit": "e349f18f20b09e18fca9e6c64e2e3b3e5e989e66",
+                "path": "conformance/tests/vectors/canonicalization", "license": "Apache-2.0"}
+CANON_DIR = os.path.join(HERE, "expected", CANON)
+CANON_PINNED = (
+    ("43e2d76ab67f944b5f57d583e4e084f12c0598c0e5d7963bd74816f619d87154", "01-non-ascii-values.json"),
+    ("bdc3d511dd2941e9a2dbdae7199403dec317d4b1e5415b17982dda8b1b86cd12", "02-non-bmp-values.json"),
+    ("22b68288c2db09b31f91fac70a4ce9aa03b44668589a5401b7a0674f30827b4c", "03-utf16-key-order.json"),
+    ("7ae2634497d7306a56ad5657de484bcbfa28b3dbcb11cf63afec4245e47b0b2a", "04-utf16-key-order-nested.json"),
+)
+CANON_FILES = {f: sha for sha, f in CANON_PINNED}
+# The ad-hoc serializers TRACE's test (test_canonicalization_boundary.py, AD_HOC) names, which diverges_under draws from.
+AD_HOC = ("sort_keys_default", "sort_keys_compact", "sort_keys_compact_utf8")
 CORPORA = {"trace-anchor-inclusion-v1": 27}
 CORPORA.update({"%s/%s" % (REGISTRY, op): n for op, n in OPERATIONS.items()})
+CORPORA[CANON] = 4
 
 
 def is_registry(name):
@@ -109,6 +144,34 @@ def read_pinned(fname):
     if hashlib.sha256(raw).hexdigest() != FILES[fname]:
         raise ValueError("tools/tsunagi/expected/trace-anchor-inclusion-v1/%s does not match its pinned sha256" % fname)
     return json.loads(raw.decode("utf-8"))
+
+
+def read_canon(fname):
+    raw = open(os.path.join(CANON_DIR, fname), "rb").read()
+    if hashlib.sha256(raw).hexdigest() != CANON_FILES[fname]:
+        raise ValueError("tools/tsunagi/expected/%s/%s does not match its pinned sha256" % (CANON, fname))
+    return json.loads(raw.decode("utf-8"))
+
+
+def _load_canon():
+    present = sorted(f for f in os.listdir(CANON_DIR) if f.endswith(".json"))
+    if present != sorted(CANON_FILES):
+        raise ValueError("expected/%s holds other files than the 4 pinned ones" % CANON)
+    cases, vectors = {}, []
+    for fname in sorted(CANON_FILES):
+        v = read_canon(fname)
+        nm = v.get("name")
+        if not isinstance(nm, str) or nm in cases:
+            raise ValueError("%s: no name, or a name used twice" % fname)
+        want = v.get("expected_tr_sig")
+        div = v.get("diverges_under")
+        if (want not in ("PASS", "FAIL") or not isinstance(v.get("record"), dict) or not isinstance(div, list) or not div
+                or not set(div) <= set(AD_HOC)):
+            raise ValueError("%s is not a record, an expected TR-SIG status and the serializers it diverges under" % fname)
+        cases[nm] = want.lower()
+        vectors.append({"id": nm, "record": v["record"]})
+    return cases, {"schema": "tsunagi-trace-canonicalization-batch-v1", "corpus": CANON, "source": CANON_SOURCE,
+                   "vectors": vectors}
 
 
 def _unique(pairs):
@@ -177,6 +240,11 @@ def load(name):
         if len(cases) != CORPORA[name]:
             raise ValueError("%s holds %d cases, not %d" % (name, len(cases), CORPORA[name]))
         return cases, batch
+    if name == CANON:
+        cases, batch = _load_canon()
+        if len(cases) != CORPORA[name]:
+            raise ValueError("%s holds %d vectors, not %d" % (name, len(cases), CORPORA[name]))
+        return cases, batch
     present = sorted(f for f in os.listdir(DIR) if f.endswith(".json"))
     if present != sorted(FILES):
         raise ValueError("expected/trace-anchor-inclusion-v1 holds other files than the 27 pinned ones")
@@ -197,8 +265,8 @@ def load(name):
 
 
 def score(name, cases, result, total):
-    """Compare every answer with the expected one: TRACE's TR-ANC-002 status for the anchor vectors, the registry's true or
-    false for its corpus. A missing case, an error, an answer of any other shape or type (for the registry, 1 and "true"
+    """Compare every answer with the expected one: TRACE's TR-ANC-002 status for the anchor vectors, its TR-SIG status for
+    the canonicalization vectors, the registry's true or false for its corpus. A missing case, an error, an answer of any other shape or type (for the registry, 1 and "true"
     are not true) and an extra case count against the implementation."""
     registry = is_registry(name)
     per, n = {}, 0
