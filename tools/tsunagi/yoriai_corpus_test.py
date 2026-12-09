@@ -23,7 +23,8 @@ def check(what, cond):
 
 
 COMMIT = {"ee6069c": "ee6069c12ca282e74f321222f0f256af1cd2587d", "299e481": "299e481ee94f8237b04d4d362154cbb8c71a8eb0",
-          "e032452": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c", "c06aafa": "c06aafac43e2a2026f89dac6d1aba92b009a502e"}
+          "e032452": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c", "c06aafa": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
+          "4009985": "40099852e478b700f37bdfa9a761c04a84ca6ff6"}
 
 
 def perfect(cases):
@@ -235,6 +236,53 @@ def main():
     check("the corpora of the first three pins are what they were: 111, 424, 72, 438, 51, 31",
           [yc.CORPORA[k] for k in ("yoriai-measure-v2", "yoriai-log-v1", "yoriai-witness-v1", "yoriai-log-v1-0.16.2", "yoriai-select-v1",
                                    "yoriai-convert-v1")] == [111, 424, 72, 438, 51, 31])
+
+    # the fifth pin (v0.16.5): all five files new, each a corpus of its own; the earlier corpora unchanged
+    m1, _ = yc.load("yoriai-measure-v2")
+    m5, b5 = yc.load("yoriai-measure-v2-0.16.5")
+    check("measure 0.16.5: 120 vectors, the first 111 those of the first pin, the same names and the same values",
+          len(m5) == 120 and all(m5["measure %d" % k] == m1["measure %d" % k] for k in range(111)))
+    s1, _ = yc.load("yoriai-select-v1")
+    s5, _ = yc.load("yoriai-select-v1-0.16.5")
+    check("select 0.16.5: 54 vectors, the first 51 those of v0.16.2", len(s5) == 54 and all(s5["select %d" % k] == s1["select %d" % k] for k in range(51)))
+    w1, _ = yc.load("yoriai-witness-v1")
+    w5, wb5 = yc.load("yoriai-witness-v1-0.16.5")
+    check("witness 0.16.5: 73 vectors, every one of the first pin's 72 unchanged, and report 8 added",
+          len(w5) == 73 and all(w5[k] == v for k, v in w1.items()) and sorted(set(w5) - set(w1)) == ["report 8"])
+    l2, _ = yc.load("yoriai-log-v1-0.16.2")
+    l5, lb5 = yc.load("yoriai-log-v1-0.16.5")
+    added = sorted(set(l5) - set(l2))
+    check("log 0.16.5: 452 vectors, every one of v0.16.2's 438 unchanged, and 7 receipts and 7 published answers added",
+          len(l5) == 452 and all(l5[k] == v for k, v in l2.items()) and len(added) == 14
+          and sum(1 for k in added if k.startswith("receipt: ")) == 7 and sum(1 for k in added if k.startswith("publication: ")) == 7)
+    check("log and witness 0.16.5: the batch carries the attestors file, the same bytes as at the first pin",
+          lb5.get("real_attestors") == wb5.get("real_attestors") and isinstance(lb5.get("real_attestors", {}).get("attestors"), list)
+          and yc.FILES_0165["attestors.json"] == yc.FILES["attestors.json"])
+    c4, _ = yc.load("yoriai-convert-v1-0.16.4")
+    c5, cb5 = yc.load("yoriai-convert-v1-0.16.5")
+    check("convert 0.16.5: 47 vectors, 12 refusals with their exact text as at v0.16.4, the first 34 those of v0.16.4",
+          len(c5) == 47 and sum(1 for c in c5.values() if set(c) == {"error"}) == 12
+          and all(c5["convert %d" % k] == c4["convert %d" % k] for k in range(34)))
+    check("0.16.5: every batch names the tag v0.16.5 and its commit",
+          all(yc.load(n)[1]["source"] == {"repo": "ogasurfproject-jpg/yoriai", "commit": COMMIT["4009985"], "tag": "v0.16.5"}
+              for n in yc.CORPORA if n.endswith("-0.16.5")))
+    check("measure 0.16.5: compared on the keys of expected only, as at the first pin",
+          "yoriai-measure-v2-0.16.5" in yc.BY_EXPECTED_KEYS and "yoriai-select-v1-0.16.5" in yc.BY_EXPECTED_KEYS)
+    saved5 = dict(yc.FILES_0165)
+    try:
+        yc.FILES_0165["measure-v2.json"] = "0" * 64
+        try:
+            yc.load("yoriai-measure-v2-0.16.5")
+            refused = False
+        except Exception as e:
+            refused = "yoriai-4009985/measure-v2.json" in str(e)
+        check("measure 0.16.5: a copy that is not the pinned bytes is refused by name", refused)
+    finally:
+        yc.FILES_0165.clear()
+        yc.FILES_0165.update(saved5)
+    check("the corpora of the first four pins are what they were: 111, 424, 72, 438, 51, 31, 45",
+          [yc.CORPORA[k] for k in ("yoriai-measure-v2", "yoriai-log-v1", "yoriai-witness-v1", "yoriai-log-v1-0.16.2", "yoriai-select-v1",
+                                   "yoriai-convert-v1", "yoriai-convert-v1-0.16.4")] == [111, 424, 72, 438, 51, 31, 45])
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("YORIAI_CORPUS_SELFTEST ok" if not FAILS else "YORIAI_CORPUS_SELFTEST NG")

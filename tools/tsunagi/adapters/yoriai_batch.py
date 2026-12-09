@@ -22,11 +22,11 @@ def main(impl, inp, outp):
             out[name] = {"error": "%s: %s" % (type(e).__name__, str(e)[:200])}
 
     corpus = b["corpus"]
-    if corpus == "yoriai-measure-v2":
+    if corpus in ("yoriai-measure-v2", "yoriai-measure-v2-0.16.5"):
         import yoriai_measure as ym
         for v in b["vectors"]:
             put(v["id"], lambda v=v: ym.measure(v["input"]))
-    elif corpus in ("yoriai-log-v1", "yoriai-log-v1-0.16.2"):
+    elif corpus in ("yoriai-log-v1", "yoriai-log-v1-0.16.2", "yoriai-log-v1-0.16.5"):
         import afterai_core as ac
         import yoriai_log as yl
         real = [a["address"].lower() for a in b["real_attestors"]["attestors"]]   # what yoriai_witness.load_attestors gives
@@ -112,7 +112,7 @@ def main(impl, inp, outp):
                                                                     s["public_key"])[0])})
         for v in b.get("publications", []):   # in the vector file from v0.16.2 on, as vectors/check_log_python.py calls it
             put(v["id"], lambda v=v: [[n, ok] for n, ok, _ in yl.check_publication(v["publication"], v["proof"], v["key"])])
-    elif corpus == "yoriai-witness-v1":
+    elif corpus in ("yoriai-witness-v1", "yoriai-witness-v1-0.16.5"):
         import yoriai_witness as yw
         real = [a["address"].lower() for a in b["real_attestors"]["attestors"]]
         test = [b["test_attestor"]]
@@ -134,11 +134,11 @@ def main(impl, inp, outp):
         for v in b["reports"]:
             att = test if v["attestors"] == "test" else (real if v["attestors"] == "real" else v["attestors"])
             put(v["id"], lambda v=v, att=att: yw.witness_report(v["witnesses"], v["votes"], att, v["endpoints"]))
-    elif corpus == "yoriai-select-v1":
+    elif corpus in ("yoriai-select-v1", "yoriai-select-v1-0.16.5"):
         import yoriai_select as ys
         for v in b["vectors"]:
             put(v["id"], lambda v=v: ys.select(v["input"]))
-    elif corpus in ("yoriai-convert-v1", "yoriai-convert-v1-0.16.4"):
+    elif corpus in ("yoriai-convert-v1", "yoriai-convert-v1-0.16.4", "yoriai-convert-v1-0.16.5"):
         import yoriai_convert as ycv
         for v in b["vectors"]:
             def convert(v=v):

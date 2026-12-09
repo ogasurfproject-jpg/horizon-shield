@@ -22,8 +22,10 @@ of the AER-1 conformance runners (zambodotdev/aer-1, conformance.py and conforma
 
 YORIAI's vectors (parse "batch_yoriai_referee"): yoriai-measure-v2, yoriai-log-v1 and yoriai-witness-v1, from YORIAI's own
 vector files pinned in expected/yoriai-ee6069c/, and yoriai-log-v1-0.16.2 and yoriai-select-v1, from those of its tag v0.16.2
-pinned in expected/yoriai-299e481/, yoriai-convert-v1, from that of its tag v0.16.3 pinned in expected/yoriai-e032452/, and
-yoriai-convert-v1-0.16.4, from that of its tag v0.16.4 pinned in expected/yoriai-c06aafa/.
+pinned in expected/yoriai-299e481/, yoriai-convert-v1, from that of its tag v0.16.3 pinned in expected/yoriai-e032452/,
+yoriai-convert-v1-0.16.4, from that of its tag v0.16.4 pinned in expected/yoriai-c06aafa/, and the five of its tag v0.16.5
+(yoriai-measure-v2-0.16.5, yoriai-log-v1-0.16.5, yoriai-witness-v1-0.16.5, yoriai-select-v1-0.16.5, yoriai-convert-v1-0.16.5)
+pinned in expected/yoriai-4009985/.
 The board writes what YORIAI's checks hand an implementation (@in), the
 implementation writes the value it computed for each vector (@out), and the board compares every value with the pinned one
 (yoriai_corpus.py). Vectors are named as YORIAI's checks name a failure.

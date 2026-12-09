@@ -25,10 +25,10 @@ const put = async (name, f) => {
   }
 };
 
-if (b.corpus === "yoriai-measure-v2") {
+if (b.corpus === "yoriai-measure-v2" || b.corpus === "yoriai-measure-v2-0.16.5") {
   const { measure } = await mod("js/measure.js");
   for (const v of b.vectors) await put(v.id, () => measure(v.input));
-} else if (b.corpus === "yoriai-log-v1" || b.corpus === "yoriai-log-v1-0.16.2") {
+} else if (b.corpus === "yoriai-log-v1" || b.corpus === "yoriai-log-v1-0.16.2" || b.corpus === "yoriai-log-v1-0.16.5") {
   const L = await mod("js/log.js");
   const { sha256 } = await mod("js/measure.js");
   const td = new TextDecoder();
@@ -98,10 +98,10 @@ if (b.corpus === "yoriai-measure-v2") {
   }));
   // in the vector file from v0.16.2 on, as vectors/check_log_js.mjs calls it
   for (const v of b.publications ?? []) await put(v.id, async () => (await L.checkPublication(v.publication, v.proof, { key: v.key })).map(([n, ok]) => [n, ok]));
-} else if (b.corpus === "yoriai-select-v1") {
+} else if (b.corpus === "yoriai-select-v1" || b.corpus === "yoriai-select-v1-0.16.5") {
   const { select } = await mod("js/select.js");
   for (const v of b.vectors) await put(v.id, () => select(v.input));
-} else if (b.corpus === "yoriai-convert-v1" || b.corpus === "yoriai-convert-v1-0.16.4") {
+} else if (b.corpus === "yoriai-convert-v1" || b.corpus === "yoriai-convert-v1-0.16.4" || b.corpus === "yoriai-convert-v1-0.16.5") {
   const { fromPromptfoo, fromInspect, fromDeepeval } = await mod("js/convert.js"); // fromDeepeval from v0.16.4
   for (const v of b.vectors) await put(v.id, () => {
     const o = v.options ?? {};
@@ -113,7 +113,7 @@ if (b.corpus === "yoriai-measure-v2") {
       throw e;
     }
   });
-} else if (b.corpus === "yoriai-witness-v1") {
+} else if (b.corpus === "yoriai-witness-v1" || b.corpus === "yoriai-witness-v1-0.16.5") {
   const W = await mod("js/witness.js");
   const real = b.real_attestors.attestors.map((a) => a.address.toLowerCase());
   const test = [b.test_attestor];
