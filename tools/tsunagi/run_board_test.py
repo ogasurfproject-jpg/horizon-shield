@@ -540,6 +540,7 @@ t("integrity: workers/a2a-task-evidence/canon-v0 (the module this project's row 
 import copy, types
 S0, S3, S4 = "a2a-card-sign-v01/s0-control", "a2a-card-sign-v01/s3-unknown-fields (unknown-retain)", "a2a-card-sign-v01/s4-dual-name"
 S3N = "a2a-card-sign-v01/s3-unknown-fields"   # the same group under a name that holds no reading (2026-12-07, the official SDKs)
+S3I = "a2a-card-sign-v01/s3-unknown-isolated"   # four cards by kuangmi-bit, one undefined field each (2026-12-09, #202)
 c0, k0 = rb.load_a2a_card_corpus(S0)
 c3, k3 = rb.load_a2a_card_corpus(S3)
 t("a2a card: the s3 group's name without a reading is the same directory and the same pin",
@@ -635,11 +636,13 @@ r = rb.score_a2a_card(c0, k0, bad, R0, None, 5)
 t("a2a card: an error is kept and is not a refusal", r["reproduced"] == 4 and r["per_vector"]["S0-REJECT-005"]["problem"].startswith("error: verify"))
 a2a_runs = [(i, r) for i in impls for r in i["runs"] if r["parse"] == "a2a_card_readings"]
 t("a2a card: the runs the board scores itself are the four official SDKs that verify signatures on s0, three of them on s3"
-  " (JS stays on s0), and Probity on s3 and s4",
+  " and s3-unknown-isolated (JS stays on s0), and Probity on s3 and s4",
   sorted((i["id"], r["corpus"]) for i, r in a2a_runs) == sorted([("a2aproject-a2a-python", S0), ("a2aproject-a2a-dotnet", S0),
                                                                   ("a2aproject-a2a-js", S0), ("a2aproject-a2a-go", S0),
                                                                   ("a2aproject-a2a-python", S3N), ("a2aproject-a2a-dotnet", S3N),
                                                                   ("a2aproject-a2a-go", S3N),
+                                                                  ("a2aproject-a2a-python", S3I), ("a2aproject-a2a-dotnet", S3I),
+                                                                  ("a2aproject-a2a-go", S3I),
                                                                   ("probity-a2a-card-readers", S3), ("probity-a2a-card-readers", S4)]))
 _G = "@hs/workers/a2a-card-sign/interop-matrix/vectors/a2a-card-sign-v01/"
 _js = [r for i in impls if i["id"] == "a2aproject-a2a-js" for r in i["runs"]]
@@ -650,14 +653,19 @@ t("a2a card: the JS SDK is built in its own checkout and its verifier runs throu
   and "['npm', 'ci', '--no-audit', '--no-fund'], ['npm', 'run', 'build']" in _js[0]["setup"][4])
 _go0 = [r for r in _go if r["corpus"] == S0]
 _go3 = [r for r in _go if r["corpus"] == S3N]
+_go3i = [r for r in _go if r["corpus"] == S3I]
 t("a2a card: the Go SDK's verifier is built from the board's adapter inside the SDK's own module and runs on this repository's copy of s0",
-  len(_go) == 2 and len(_go0) == 1 and _go0[0]["parse"] == "a2a_card_readings" and _go0[0]["readings"] == ["*"] and _go0[0]["total"] == 5
+  len(_go) == 3 and len(_go0) == 1 and _go0[0]["parse"] == "a2a_card_readings" and _go0[0]["readings"] == ["*"] and _go0[0]["total"] == 5
   and _go0[0]["cmd"] == ["@impl/.tsunagi/a2a_go_card", _G + "s0-control", _G + "testkey_jwks.json"]
   and _go0[0]["setup"][-1] == "@board/adapters/a2a_go_card/main.go" and "'go', 'build'" in _go0[0]["setup"][4])
 t("a2a card: the same Go build runs on s3 as served, so a field AgentCard does not define stays in what is checked: unknown-retain",
   len(_go3) == 1 and _go3[0]["parse"] == "a2a_card_readings" and _go3[0]["readings"] == ["unknown-retain"] and _go3[0]["total"] == 13
   and _go3[0]["cmd"] == ["@impl/.tsunagi/a2a_go_card", _G + "s3-unknown-fields", _G + "testkey_jwks.json"]
   and _go3[0]["setup"] == _go0[0]["setup"])
+t("a2a card: the same Go call on s3-unknown-isolated, under the same reading (unknown-retain), 4 cases",
+  len(_go3i) == 1 and _go3i[0]["readings"] == ["unknown-retain"] and _go3i[0]["total"] == 4
+  and _go3i[0]["cmd"] == ["@impl/.tsunagi/a2a_go_card", _G + "s3-unknown-isolated", _G + "testkey_jwks.json"]
+  and _go3i[0]["setup"] == _go0[0]["setup"])
 _gosrc = open(os.path.join(rb.HERE, "adapters", "a2a_go_card", "main.go"), encoding="utf-8").read()
 t("a2a go adapter: Verify once per signature on the bytes as served, the test key set only, no network, errors kept apart from verdicts",
   "verifier.Verify(context.Background(), v.ServedCard, &card.Signatures[i])" in _gosrc and "a2acrypto.KeyResolverFunc" in _gosrc
@@ -666,11 +674,16 @@ _dn = [i for i in impls if i["id"] == "a2aproject-a2a-dotnet"]
 _dn_runs = {(r["parse"], r["corpus"]): r for r in (_dn[0]["runs"] if _dn else [])}
 _dn_board, _dn_own = _dn_runs.get(("a2a_card_readings", S0), {}), _dn_runs.get(("dotnet_test", S0), {})
 _dn_s3 = _dn_runs.get(("a2a_card_readings", S3N), {})
+_dn_s3i = _dn_runs.get(("a2a_card_readings", S3I), {})
 t("a2a card: the .NET rows are the SDK's own tests and the board's adapter on s0, and the same adapter on s3 as served: unknown-retain",
-  sorted(_dn_runs) == sorted([("dotnet_test", S0), ("a2a_card_readings", S0), ("a2a_card_readings", S3N)])
+  sorted(_dn_runs) == sorted([("dotnet_test", S0), ("a2a_card_readings", S0), ("a2a_card_readings", S3N), ("a2a_card_readings", S3I)])
   and _dn_s3.get("setup") == _dn_board.get("setup") and _dn_s3.get("cmd", [])[:2] == _dn_board.get("cmd", [])[:2]
   and _dn_s3.get("cmd", [])[2:] == [_G + "s3-unknown-fields", _G + "testkey_jwks.json"]
   and _dn_s3.get("readings") == ["unknown-retain"] and _dn_s3.get("total") == 13)
+t("a2a card: the same .NET call on s3-unknown-isolated, under the same reading (unknown-retain), 4 cases",
+  _dn_s3i.get("setup") == _dn_board.get("setup") and _dn_s3i.get("cmd", [])[:2] == _dn_board.get("cmd", [])[:2]
+  and _dn_s3i.get("cmd", [])[2:] == [_G + "s3-unknown-isolated", _G + "testkey_jwks.json"]
+  and _dn_s3i.get("readings") == ["unknown-retain"] and _dn_s3i.get("total") == 4)
 t("a2a card: the .NET SDK's own interop tests run beside the board's run, filtered to them, on one framework, 11 of 11",
   _dn_own.get("corpus") == S0 and _dn_own.get("total") == 11 and "--filter" in _dn_own.get("cmd", [])
   and _dn_own["cmd"][_dn_own["cmd"].index("-f") + 1] == "net10.0" and "--no-build" in _dn_own["cmd"]
@@ -704,11 +717,13 @@ t("a2a card: every such run names a pinned group, counts all of its cases, and d
 _py = {r["corpus"]: r for i, r in a2a_runs if i["id"] == "a2aproject-a2a-python"}
 t("a2a card: the Python SDK runs through the board's adapter in its own environment, on this repository's copy of s0, and on s3"
   " read the way its client reads a card it has fetched: unknown-exclude",
-  sorted(_py) == sorted([S0, S3N])
+  sorted(_py) == sorted([S0, S3N, S3I])
   and all(r["cmd"][:6] == ["uv", "run", "-q", "python", "-I", "@board/adapters/a2a_sdk_card.py"] for r in _py.values())
   and _py[S0]["cmd"][6:] == [_G + "s0-control", _G + "testkey_jwks.json"] and _py[S0]["readings"] == ["*"]
   and _py[S3N]["cmd"][6:] == [_G + "s3-unknown-fields", _G + "testkey_jwks.json", "resolver"]
-  and _py[S3N]["readings"] == ["unknown-exclude"] and _py[S3N]["total"] == 13 and _py[S3N]["setup"] == _py[S0]["setup"])
+  and _py[S3N]["readings"] == ["unknown-exclude"] and _py[S3N]["total"] == 13 and _py[S3N]["setup"] == _py[S0]["setup"]
+  and _py[S3I]["cmd"][6:] == [_G + "s3-unknown-isolated", _G + "testkey_jwks.json", "resolver"]
+  and _py[S3I]["readings"] == ["unknown-exclude"] and _py[S3I]["total"] == 4 and _py[S3I]["setup"] == _py[S0]["setup"])
 t("a2a card: Probity's runs name the frozen copy the board checks byte for byte",
   all(r.get("upstream", "").startswith(r["cwd"] + "/") for i, r in a2a_runs if i["id"] == "probity-a2a-card-readers"))
 t("a2a card: the referee is one the board scores itself", "a2a_card_readings" in rb.BOARD_SCORED)
