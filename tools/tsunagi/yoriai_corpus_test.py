@@ -24,7 +24,7 @@ def check(what, cond):
 
 COMMIT = {"ee6069c": "ee6069c12ca282e74f321222f0f256af1cd2587d", "299e481": "299e481ee94f8237b04d4d362154cbb8c71a8eb0",
           "e032452": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c", "c06aafa": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
-          "4009985": "40099852e478b700f37bdfa9a761c04a84ca6ff6"}
+          "4009985": "40099852e478b700f37bdfa9a761c04a84ca6ff6", "2c5aeba": "2c5aeba387eb840176d1f9da01c71e6b14bba5b0"}
 
 
 def perfect(cases):
@@ -283,6 +283,106 @@ def main():
     check("the corpora of the first four pins are what they were: 111, 424, 72, 438, 51, 31, 45",
           [yc.CORPORA[k] for k in ("yoriai-measure-v2", "yoriai-log-v1", "yoriai-witness-v1", "yoriai-log-v1-0.16.2", "yoriai-select-v1",
                                    "yoriai-convert-v1", "yoriai-convert-v1-0.16.4")] == [111, 424, 72, 438, 51, 31, 45])
+
+    # the sixth pin (v0.16.6): log and witness new bytes, measure, select and convert the fifth pin's; the earlier corpora unchanged
+    l6, lb6 = yc.load("yoriai-log-v1-0.16.6")
+    added = sorted(set(l6) - set(l5))
+    check("log 0.16.6: 454 vectors, every one of v0.16.5's 452 unchanged, and 2 receipts added",
+          len(l6) == 454 and all(l6[k] == v for k, v in l5.items()) and len(added) == 2 and all(k.startswith("receipt: ") for k in added))
+    enc_ids = [v["id"] for v in lb6["receipts"] if "enclaves" in v]
+    check("log 0.16.6: one added receipt is checked with the enclaves of the attestors file, the other without",
+          len(enc_ids) == 1 and enc_ids[0] in added and [v["enclaves"] for v in lb6["receipts"] if "enclaves" in v] == ["real"])
+    crt = open(os.path.join(yc.DIR_0166, "confidential_space_root.crt"), encoding="ascii").read()
+    re6 = lb6.get("real_enclaves") or []
+    check("log 0.16.6: the batch hands over the enclave entry of the attestors file with its pinned root as root_pem",
+          len(re6) == 1 and re6[0]["kind"] == "gcp-confidential-space" and re6[0]["root_pem"] == crt
+          and {k: v for k, v in re6[0].items() if k != "root_pem"} == lb6["real_attestors"]["enclaves"][0])
+    check("log 0.16.6: the root's DER is the root_sha256 the entry names", yc.der_sha256(crt) == re6[0]["root_sha256"])
+    check("log 0.16.6: the attestors are the same addresses as at the first pin, and the entry for the enclave is new",
+          lb6["real_attestors"]["attestors"] == lb5["real_attestors"]["attestors"] and "enclaves" not in lb5["real_attestors"])
+    check("the batches of the earlier pins carry no enclaves",
+          all("real_enclaves" not in loaded[n][1] and all("enclaves" not in v for v in loaded[n][1].get("receipts", []))
+              for n in loaded if not n.endswith("-0.16.6")))
+    ans = perfect(l6)
+    ans[enc_ids[0]]["value"] = [[n, not ok] for n, ok in l6[enc_ids[0]]]
+    res = yc.score("yoriai-log-v1-0.16.6", l6, ans, 454)
+    check("log 0.16.6: the receipt with the enclaves, its checks turned over, fails that vector and no other",
+          [k for k, e in res["per_vector"].items() if not e["ok"]] == [enc_ids[0]] and res["reproduced"] == 453)
+
+    w6, wb6 = yc.load("yoriai-witness-v1-0.16.6")
+    kinds = {}
+    for k in w6:
+        kinds[k.rsplit(" ", 1)[0]] = kinds.get(k.rsplit(" ", 1)[0], 0) + 1
+    check("witness 0.16.6: 217 vectors, every one of v0.16.5's 73 unchanged, and 20 service, 51 sha2, 32 pss and 41 enclave added",
+          len(w6) == 217 and all(w6[k] == v for k, v in w5.items())
+          and {k: v for k, v in kinds.items() if k in ("service", "sha2", "pss", "enclave")} == {"service": 20, "sha2": 51, "pss": 32, "enclave": 41})
+    check("witness 0.16.6: a service record is scored on its checks and its finding, a provider record on its checks",
+          all(set(w6["service %d" % k]) == {"checks", "finding"} for k in range(20))
+          and all((set(w6[v["id"]]) == {"checks", "finding"}) if v["kind"] == "service" else isinstance(w6[v["id"]], list) for v in wb6["enclave"]))
+    check("witness 0.16.6: the batch carries no checks, no finding and no known answer",
+          all(not ({"checks", "finding", "ok", "output"} & set(v)) for part in ("service", "enclave", "sha2", "pss") for v in wb6[part])
+          and all(set(v) == {"id", "alg", "input"} for v in wb6["sha2"])
+          and all(set(v) == {"id", "alg", "n", "e", "message", "signature", "salt"} for v in wb6["pss"]))
+    doc6 = yc.read_pinned("witness-v1.json", "2c5aeba")
+    e6 = doc6["enclave"]
+    check("witness 0.16.6: each record comes with the attestors and the enclave entries YORIAI's checks give it",
+          all(v["attestors"] == ([doc6["test_attestor"]] if c["attestors"] == "test" else c["attestors"])
+              and v["enclaves"] == (([e6["enclave_ita"]] if c["enclaves"] == "ita" else c["enclaves"]) if "enclaves" in c else [e6["enclave"]])
+              for v, c in zip(wb6["enclave"], e6["cases"])))
+    check("witness 0.16.6: the cases on Intel Trust Authority get the entry that names its root",
+          any(c.get("enclaves") == "ita" for c in e6["cases"])
+          and all("ita" in v["enclaves"][0] for v, c in zip(wb6["enclave"], e6["cases"]) if c.get("enclaves") == "ita"))
+    check("witness 0.16.6: a provider record hands over expect and endpoints, a service record its endpoint",
+          all(("endpoint" in v) if v["kind"] == "service" else ({"expect", "endpoints"} <= set(v)) for v in wb6["enclave"])
+          and all(set(v) == {"id", "record", "attestors", "endpoint"} for v in wb6["service"]))
+    ans = perfect(w6)
+    ans["service 0"]["value"] = dict(ans["service 0"]["value"], finding="something else")
+    ans["pss 0"]["value"] = not w6["pss 0"]
+    ans["sha2 0"]["value"] = "00" + w6["sha2 0"][2:]
+    res = yc.score("yoriai-witness-v1-0.16.6", w6, ans, 217)
+    check("witness 0.16.6: another finding, a turned verdict and a changed digest each fail that vector and no other",
+          sorted(k for k, e in res["per_vector"].items() if not e["ok"]) == sorted(["service 0", "pss 0", "sha2 0"]) and res["reproduced"] == 214)
+    check("0.16.6: both batches name the tag v0.16.6 and its commit",
+          all(yc.load(n)[1]["source"] == {"repo": "ogasurfproject-jpg/yoriai", "commit": COMMIT["2c5aeba"], "tag": "v0.16.6"}
+              for n in ("yoriai-log-v1-0.16.6", "yoriai-witness-v1-0.16.6")))
+    check("the three files the sixth pin does not copy are pinned by the fifth pin's sha256",
+          yc.SAME_AT_0166 == {k: yc.FILES_0165[k] for k in ("measure-v2.json", "select-v1.json", "convert-v1.json")})
+    spec = json.load(open(os.path.join(HERE, "implementations.json"), encoding="utf-8"))
+    rows6 = [i for i in spec["implementations"] if i["id"] in ("yoriai-python-0.16.6", "yoriai-js-0.16.6")]
+    want_runs = [("yoriai-measure-v2-0.16.5", 120), ("yoriai-log-v1-0.16.6", 454), ("yoriai-witness-v1-0.16.6", 217),
+                 ("yoriai-select-v1-0.16.5", 54), ("yoriai-convert-v1-0.16.5", 47)]
+    check("rows yoriai-python-0.16.6 and yoriai-js-0.16.6: pinned to the tag's commit, the five corpora with their totals (892)",
+          len(rows6) == 2 and all(r["pin"] == COMMIT["2c5aeba"] and [(x["corpus"], x["total"]) for x in r["runs"]] == want_runs
+                                  and all(x["parse"] == "batch_yoriai_referee" and yc.CORPORA[x["corpus"]] == x["total"] for x in r["runs"])
+                                  for r in rows6) and sum(t for _, t in want_runs) == 892)
+    saved6 = dict(yc.FILES_0166)
+    try:
+        for f, corpus in (("witness-v1.json", "yoriai-witness-v1-0.16.6"), ("confidential_space_root.crt", "yoriai-log-v1-0.16.6")):
+            yc.FILES_0166[f] = "0" * 64
+            try:
+                yc.load(corpus)
+                refused = False
+            except Exception as e:
+                refused = ("yoriai-2c5aeba/" + f) in str(e)
+            yc.FILES_0166.clear()
+            yc.FILES_0166.update(saved6)
+            check("0.16.6: a copy of %s that is not the pinned bytes is refused by name" % f, refused)
+    finally:
+        yc.FILES_0166.clear()
+        yc.FILES_0166.update(saved6)
+    att6 = yc.read_pinned("attestors.json", "2c5aeba")
+    att6["enclaves"][0]["root_sha256"] = "0" * 64
+    try:
+        yc.real_enclaves("2c5aeba", att6)
+        refused = False
+    except ValueError as e:
+        refused = "is not the certificate root_sha256 names" in str(e)
+    check("0.16.6: a root whose DER is not the root_sha256 its entry names is refused, as load_enclaves refuses it", refused)
+    check("the corpora of the first five pins are what they were: 111, 424, 72, 438, 51, 31, 45, 120, 54, 73, 452, 47",
+          [yc.CORPORA[k] for k in ("yoriai-measure-v2", "yoriai-log-v1", "yoriai-witness-v1", "yoriai-log-v1-0.16.2", "yoriai-select-v1",
+                                   "yoriai-convert-v1", "yoriai-convert-v1-0.16.4", "yoriai-measure-v2-0.16.5", "yoriai-select-v1-0.16.5",
+                                   "yoriai-witness-v1-0.16.5", "yoriai-log-v1-0.16.5", "yoriai-convert-v1-0.16.5")]
+          == [111, 424, 72, 438, 51, 31, 45, 120, 54, 73, 452, 47])
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("YORIAI_CORPUS_SELFTEST ok" if not FAILS else "YORIAI_CORPUS_SELFTEST NG")

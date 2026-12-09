@@ -1,0 +1,49 @@
+{
+ "about": "Attestors whose signature a yoriai-witness-v1 record may carry. Each address was read from Reclaim Protocol's own sources on the date shown, from YORIAI's operator's computer and again from a second network. A checker accepts a witness only when the signer is listed here. To add an attestor, add its address with where it was read. An attestor that runs in an enclave and makes a new key at every boot is listed under enclaves by the image it runs, with the root certificate its tokens must chain to (WITNESS.md, section 13). YORIAI's own attestor on Google Confidential Space with Intel TDX is listed since 2026-12-08; the record its entry was made from is in witness/first-run-enclave/.",
+ "attestors": [
+  {
+   "address": "0x244897572368eadf65bfbc5aec98d8e5443a9072",
+   "operator": "Reclaim Protocol",
+   "url": "wss://attestor.reclaimprotocol.org/ws",
+   "seen_at": [
+    "https://attestor.reclaimprotocol.org/address",
+    "https://api.reclaimprotocol.org/api/attestors"
+   ],
+   "fetched": "2026-12-04"
+  },
+  {
+   "address": "0x15ea90114bffea9bb996e8775bf6ca0a338e97e5",
+   "operator": "Reclaim Protocol",
+   "seen_at": [
+    "https://api.reclaimprotocol.org/api/attestors"
+   ],
+   "fetched": "2026-12-04"
+  },
+  {
+   "address": "0x1be31a94361a391bbafb2a4ccd704f57dc04d4bb",
+   "operator": "Reclaim Protocol",
+   "seen_at": [
+    "https://api.reclaimprotocol.org/api/attestors"
+   ],
+   "fetched": "2026-12-04"
+  }
+ ],
+ "enclaves": [
+  {
+   "kind": "gcp-confidential-space",
+   "operator": "YORIAI (Yakumo Co., Ltd.)",
+   "url": "wss://attestor.yoriai-ai.com/ws",
+   "source": "7d2cf6c77cdccc5e95da866a9a6ec6ffcc5c167f",
+   "image_digests": [
+    "sha256:ad5453d4bbe9fa2f1fa31ea7a426e69f102f1f866ffc60dbfd5f1045731987b0"
+   ],
+   "audience": "https://reclaimprotocol.org",
+   "hardware": [
+    "GCP_INTEL_TDX"
+   ],
+   "root": "confidential_space_root.crt",
+   "root_sha256": "148b293821bb0c6a317f413c8ba475814091cb22d49b9e3c94198db8e8f86c39",
+   "added": "2026-12-08"
+  }
+ ]
+}

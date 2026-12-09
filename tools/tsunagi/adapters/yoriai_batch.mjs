@@ -28,7 +28,7 @@ const put = async (name, f) => {
 if (b.corpus === "yoriai-measure-v2" || b.corpus === "yoriai-measure-v2-0.16.5") {
   const { measure } = await mod("js/measure.js");
   for (const v of b.vectors) await put(v.id, () => measure(v.input));
-} else if (b.corpus === "yoriai-log-v1" || b.corpus === "yoriai-log-v1-0.16.2" || b.corpus === "yoriai-log-v1-0.16.5") {
+} else if (b.corpus === "yoriai-log-v1" || b.corpus === "yoriai-log-v1-0.16.2" || b.corpus === "yoriai-log-v1-0.16.5" || b.corpus === "yoriai-log-v1-0.16.6") {
   const L = await mod("js/log.js");
   const { sha256 } = await mod("js/measure.js");
   const td = new TextDecoder();
@@ -67,7 +67,9 @@ if (b.corpus === "yoriai-measure-v2" || b.corpus === "yoriai-measure-v2-0.16.5")
   for (const v of t.nodes_consistency) await put(v.id, () => L.consistencyProofAt(v.first, v.second, get).map(L.hex));
   for (const v of b.receipts) {
     const attestors = v.attestors === "real" ? b.real_attestors.attestors.map((a) => a.address) : (v.attestors ?? null);
-    await put(v.id, async () => (await L.checkReceipt(v.receipt, { key: v.key, request: v.request, answer: v.answer, attestors })).map(([n, ok]) => [n, ok]));
+    // from v0.16.6: "real" is the enclaves of the attestors file, each with its root as root_pem, as vectors/check_log_js.mjs builds them
+    const enclaves = v.enclaves === "real" ? b.real_enclaves : [];
+    await put(v.id, async () => (await L.checkReceipt(v.receipt, { key: v.key, request: v.request, answer: v.answer, attestors, enclaves })).map(([n, ok]) => [n, ok]));
   }
   const o = b.ots;
   const walk = (n) => L.otsWalk(n).map(([k, w, m]) => [k, w, L.hex(m)]);
@@ -113,7 +115,7 @@ if (b.corpus === "yoriai-measure-v2" || b.corpus === "yoriai-measure-v2-0.16.5")
       throw e;
     }
   });
-} else if (b.corpus === "yoriai-witness-v1" || b.corpus === "yoriai-witness-v1-0.16.5") {
+} else if (b.corpus === "yoriai-witness-v1" || b.corpus === "yoriai-witness-v1-0.16.5" || b.corpus === "yoriai-witness-v1-0.16.6") {
   const W = await mod("js/witness.js");
   const real = b.real_attestors.attestors.map((a) => a.address.toLowerCase());
   const test = [b.test_attestor];
@@ -131,6 +133,26 @@ if (b.corpus === "yoriai-measure-v2" || b.corpus === "yoriai-measure-v2-0.16.5")
   for (const v of b.reports) {
     const att = v.attestors === "test" ? test : v.attestors === "real" ? real : v.attestors;
     await put(v.id, () => W.witnessReport(v.witnesses, v.votes, att, v.endpoints));
+  }
+  // from v0.16.6, as vectors/check_witness_js.mjs calls them: the service witnessed (WITNESS.md, section 12), then attestors
+  // in an enclave (section 13). The board hands each record with the attestors and enclave entries the check gives it.
+  if (b.service || b.sha2 || b.pss || b.enclave) {
+    const { measure } = await mod("js/measure.js");
+    const E = await mod("js/enclave.js");
+    const service = (v, enclaves) => {
+      const res = W.checkServiceWitness(v.record, { attestors: v.attestors, endpoint: v.endpoint || null, measure, ...(enclaves ? { enclaves } : {}) });
+      return { checks: res.checks.map(([n, ok]) => [n, ok]), finding: res.finding };
+    };
+    for (const v of b.service ?? []) await put(v.id, () => service(v));
+    const H = { sha256: E.sha256, sha384: E.sha384, sha512: E.sha512 };
+    for (const v of b.sha2 ?? []) await put(v.id, () => W.bytesToHex(H[v.alg](W.hexToBytes(v.input))));
+    for (const v of b.pss ?? []) {
+      await put(v.id, () => E.rsaPssVerify(BigInt("0x" + v.n), BigInt("0x" + v.e), v.alg, W.hexToBytes(v.message), W.hexToBytes(v.signature), v.salt));
+    }
+    for (const v of b.enclave ?? []) {
+      await put(v.id, () => (v.kind === "service" ? service(v, v.enclaves)
+        : W.checkWitness(v.record, { attestors: v.attestors, expect: v.expect, endpoints: v.endpoints, enclaves: v.enclaves }).checks.map(([n, ok]) => [n, ok])));
+    }
   }
 } else {
   console.error(`unknown corpus ${JSON.stringify(b.corpus)}`);

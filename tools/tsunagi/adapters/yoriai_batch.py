@@ -5,6 +5,7 @@
 Reads a batch the board wrote (tools/tsunagi/yoriai_corpus.py), calls YORIAI's own functions the way its vectors/check_*.py
 do, and writes {vector name: {"value": ...}} or {"error": ...} for every vector. It judges nothing: the board compares.
 """
+import hashlib
 import json
 import os
 import sys
@@ -26,7 +27,7 @@ def main(impl, inp, outp):
         import yoriai_measure as ym
         for v in b["vectors"]:
             put(v["id"], lambda v=v: ym.measure(v["input"]))
-    elif corpus in ("yoriai-log-v1", "yoriai-log-v1-0.16.2", "yoriai-log-v1-0.16.5"):
+    elif corpus in ("yoriai-log-v1", "yoriai-log-v1-0.16.2", "yoriai-log-v1-0.16.5", "yoriai-log-v1-0.16.6"):
         import afterai_core as ac
         import yoriai_log as yl
         real = [a["address"].lower() for a in b["real_attestors"]["attestors"]]   # what yoriai_witness.load_attestors gives
@@ -78,8 +79,11 @@ def main(impl, inp, outp):
             put(v["id"], lambda v=v: [x.hex() for x in yl.consistency_proof_at(v["first"], v["second"], get)])
         for v in b["receipts"]:
             att = real if v["attestors"] == "real" else v["attestors"]
-            put(v["id"], lambda v=v, att=att: [[n, ok] for n, ok, _ in yl.check_receipt(v["receipt"], v["key"], v["request"],
-                                                                                       v["answer"], None, att)])
+            # from v0.16.6: "real" is the enclaves of the attestors file, with their roots, as vectors/check_log_python.py
+            # loads them (yoriai_witness.load_enclaves); an older checkout's check_receipt takes no enclaves
+            enc = (b["real_enclaves"],) if v.get("enclaves") == "real" else ()
+            put(v["id"], lambda v=v, att=att, enc=enc: [[n, ok] for n, ok, _ in yl.check_receipt(v["receipt"], v["key"], v["request"],
+                                                                                                v["answer"], None, att, *enc)])
         o = b["ots"]
         for v in o["real"]:
             def real_ots(v=v):
@@ -112,7 +116,7 @@ def main(impl, inp, outp):
                                                                     s["public_key"])[0])})
         for v in b.get("publications", []):   # in the vector file from v0.16.2 on, as vectors/check_log_python.py calls it
             put(v["id"], lambda v=v: [[n, ok] for n, ok, _ in yl.check_publication(v["publication"], v["proof"], v["key"])])
-    elif corpus in ("yoriai-witness-v1", "yoriai-witness-v1-0.16.5"):
+    elif corpus in ("yoriai-witness-v1", "yoriai-witness-v1-0.16.5", "yoriai-witness-v1-0.16.6"):
         import yoriai_witness as yw
         real = [a["address"].lower() for a in b["real_attestors"]["attestors"]]
         test = [b["test_attestor"]]
@@ -134,6 +138,32 @@ def main(impl, inp, outp):
         for v in b["reports"]:
             att = test if v["attestors"] == "test" else (real if v["attestors"] == "real" else v["attestors"])
             put(v["id"], lambda v=v, att=att: yw.witness_report(v["witnesses"], v["votes"], att, v["endpoints"]))
+
+        # from v0.16.6, as vectors/check_witness_python.py calls them: the service witnessed (WITNESS.md, section 12), then
+        # attestors in an enclave (section 13). The board hands each record with the attestors and enclave entries the
+        # check gives it.
+        def service(v, **kw):
+            res = yw.check_service_witness(v["record"], v["attestors"], endpoint=v["endpoint"], **kw)
+            return {"checks": [[n, ok] for n, ok, _ in res["checks"]], "finding": res["finding"]}
+        for v in b.get("service", []):
+            put(v["id"], lambda v=v: service(v))
+        for v in b.get("sha2", []):   # the check computes the SHA-2 known answers with Python's hashlib
+            put(v["id"], lambda v=v: hashlib.new(v["alg"], bytes.fromhex(v["input"])).hexdigest())
+
+        def pss(v):
+            import yoriai_enclave as ye
+            return ye.rsa_pss_verify(int(v["n"], 16), int(v["e"], 16), v["alg"], bytes.fromhex(v["message"]),
+                                     bytes.fromhex(v["signature"]), v["salt"])
+        for v in b.get("pss", []):
+            put(v["id"], lambda v=v: pss(v))
+
+        def enclave(v):
+            if v["kind"] == "service":
+                return service(v, enclaves=v["enclaves"])
+            res = yw.check_witness(v["record"], v["attestors"], v["expect"], v["endpoints"], enclaves=v["enclaves"])
+            return [[n, ok] for n, ok, _ in res["checks"]]
+        for v in b.get("enclave", []):
+            put(v["id"], lambda v=v: enclave(v))
     elif corpus in ("yoriai-select-v1", "yoriai-select-v1-0.16.5"):
         import yoriai_select as ys
         for v in b["vectors"]:
