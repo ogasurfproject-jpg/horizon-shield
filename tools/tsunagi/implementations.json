@@ -2221,6 +2221,170 @@
       ]
     },
     {
+      "id": "yoriai-python-0.16.6",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+      "pin": "2c5aeba387eb840176d1f9da01c71e6b14bba5b0",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "Reference implementations by YORIAI (Yakumo Co., Ltd.), whose representative director also runs this board; not independent implementations. This row is the Python one (python/) at the tag v0.16.6, commit 2c5aeba387eb, the commit npm records as the source of yoriai 0.16.6. It runs the five vector files of that commit. measure-v2.json, select-v1.json and convert-v1.json are the same bytes as at v0.16.5, so it runs those corpora as they are: yoriai-measure-v2-0.16.5 (120), yoriai-select-v1-0.16.5 (54) and yoriai-convert-v1-0.16.5 (47). log-v1.json and witness-v1.json are new bytes, pinned in tools/tsunagi/expected/yoriai-2c5aeba/ with the attestors file and the root certificate of the enclave it lists: log-v1.json (454: the 452 of v0.16.5 unchanged, and two receipts whose witness record an attestor in an enclave signed, one checked with the enclaves of the attestors file and one without) and witness-v1.json (217: the 73 of v0.16.5 unchanged, 20 records of calls to the service itself, and, for attestors in an enclave, 51 SHA-2 known answers, 32 RSA-PSS verifications and 41 records); 892 vectors in all. The rows pinned to ee6069c12ca2, 299e481ee94f, e032452cc3d3, c06aafac43e2 and 40099852e478 are not changed. The board's adapter (tools/tsunagi/adapters/yoriai_batch.py) calls YORIAI's own functions the way its vectors/check_*.py do; it decides nothing, and the board compares every value with the pinned vectors itself (tools/tsunagi/yoriai_corpus.py). YORIAI's own check prints VECTORS_PASS; that is YORIAI's check, not this cell.",
+      "runs": [
+        {
+          "corpus": "yoriai-measure-v2-0.16.5",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 120
+        },
+        {
+          "corpus": "yoriai-log-v1-0.16.6",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 454
+        },
+        {
+          "corpus": "yoriai-witness-v1-0.16.6",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 217
+        },
+        {
+          "corpus": "yoriai-select-v1-0.16.5",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 54
+        },
+        {
+          "corpus": "yoriai-convert-v1-0.16.5",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/yoriai_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 47
+        }
+      ]
+    },
+    {
+      "id": "yoriai-js-0.16.6",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": "https://github.com/ogasurfproject-jpg/yoriai.git",
+      "pin": "2c5aeba387eb840176d1f9da01c71e6b14bba5b0",
+      "language": "JavaScript (Node 20 or later)",
+      "license": "Apache-2.0",
+      "note": "Reference implementations by YORIAI (Yakumo Co., Ltd.), whose representative director also runs this board; not independent implementations. This row is the JavaScript one (js/) at the tag v0.16.6, commit 2c5aeba387eb, the commit npm records as the source of yoriai 0.16.6. It runs the five vector files of that commit. measure-v2.json, select-v1.json and convert-v1.json are the same bytes as at v0.16.5, so it runs those corpora as they are: yoriai-measure-v2-0.16.5 (120), yoriai-select-v1-0.16.5 (54) and yoriai-convert-v1-0.16.5 (47). log-v1.json and witness-v1.json are new bytes, pinned in tools/tsunagi/expected/yoriai-2c5aeba/ with the attestors file and the root certificate of the enclave it lists: log-v1.json (454: the 452 of v0.16.5 unchanged, and two receipts whose witness record an attestor in an enclave signed, one checked with the enclaves of the attestors file and one without) and witness-v1.json (217: the 73 of v0.16.5 unchanged, 20 records of calls to the service itself, and, for attestors in an enclave, 51 SHA-2 known answers, 32 RSA-PSS verifications and 41 records); 892 vectors in all. The rows pinned to ee6069c12ca2, 299e481ee94f, e032452cc3d3, c06aafac43e2 and 40099852e478 are not changed. The board's adapter (tools/tsunagi/adapters/yoriai_batch.mjs) calls YORIAI's own functions the way its vectors/check_*.mjs do; it decides nothing, and the board compares every value with the pinned vectors itself (tools/tsunagi/yoriai_corpus.py). YORIAI's own check prints VECTORS_PASS; that is YORIAI's check, not this cell.",
+      "runs": [
+        {
+          "corpus": "yoriai-measure-v2-0.16.5",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 120
+        },
+        {
+          "corpus": "yoriai-log-v1-0.16.6",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 454
+        },
+        {
+          "corpus": "yoriai-witness-v1-0.16.6",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 217
+        },
+        {
+          "corpus": "yoriai-select-v1-0.16.5",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 54
+        },
+        {
+          "corpus": "yoriai-convert-v1-0.16.5",
+          "cwd": "@impl",
+          "cmd": [
+            "node",
+            "@board/adapters/yoriai_batch.mjs",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_yoriai_referee",
+          "total": 47
+        }
+      ]
+    },
+    {
       "id": "hs-x402-receipt-reader",
       "ours": true,
       "author": "ogasurfproject-jpg",

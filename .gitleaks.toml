@@ -77,6 +77,12 @@
 # 2026-12-05: 証拠票の一式(evidence/business/)の MANIFEST.json は、一式の各 file の sha256 を file の名ごとに持つ。
 # v0/openapi.json の行は、generic-api-key が名前の api(openapi)に反応する。値は file の digest で、鍵でも秘密でもない。
 # その行の形(名と 64 桁の 16 進)だけを許す。
+# 2026-12-09: 寄合(YORIAI)の tag v0.16.6 の適合ベクタの写し(tools/tsunagi/expected/yoriai-2c5aeba/ の log-v1.json と witness-v1.json)は、
+# enclave の中の attestor の記録(寄合の WITNESS.md 13 節)を持ち、その "report" の欄に attestation の token(JWT)がある。
+# witness-v1.json の 54 件は寄合が試験用の使い捨ての root と鍵で作った試験の token、log-v1.json の 2 件は寄合の attestor が 2026-12-08 に
+# Google Confidential Space から受けた token(寿命 1 時間で既に切れている、audience は https://reclaimprotocol.org)。どれも寄合の公開の
+# repo の同じ file にある値で、鍵でも秘密でもない。gitleaks の jwt の規則が反応する(56 件)。この 2 つの写しは yoriai_corpus.py が
+# sha256 で留めていて、1 byte でも変えれば盤が読まないので、その 2 つの file だけ許す。
 title = "horizon-shield gitleaks config"
 
 [extend]
@@ -123,4 +129,5 @@ paths = [
   '''workers/hs-ledger/nenrin/witness-answer-v0/answers/keys/[a-z0-9.-]+/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json''',
   '''tools/peer_head/captures/invinoveritas_ledger_20261203T120510Z\.json''',
   '''data/furui-blind-08/ja2/sheet\.jsonl''',
+  '''tools/tsunagi/expected/yoriai-2c5aeba/(log|witness)-v1\.json''',
 ]
