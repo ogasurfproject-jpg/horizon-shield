@@ -51,6 +51,12 @@ copies changed one way each. The board writes each case's world and instant (@in
 causes and [link, state, follows] per link (@out), and the board compares them with the vectors, whose sha256 is pinned in
 expected/ (tasuki_corpus.py). Both rows are this project's; the vectors are its own walk's.
 
+TRACE's anchor inclusion vectors (parse "batch_trace_referee"): trace-anchor-inclusion-v1, the 27 numbered vectors of TRACE's
+conformance suite (agentrust-io/trace-spec, conformance/tests/vectors/anchor-inclusion at e349f18f, Apache-2.0), copied into
+expected/ and each pinned by its sha256. The board writes each vector's claim and receipt with the registry entry TRACE's own
+test builds from the receipt (@in), the implementation writes the TR-ANC-002 status it gives (@out), and the board compares
+it with the status TRACE's vector expects (trace_corpus.py).
+
 The ERC-8404 V4 lab (parse "batch_v4lab_referee"): erc8404-v4-lab-v0, the lab's own 109 controls and the report bytes,
 result bytes and stage trace its matrix expects for each, copied from the zip the lab's author publishes (pinned by its
 sha256) into expected/. The board writes the rows as the lab's replay hands them to its models (@in), the implementation
@@ -120,6 +126,7 @@ GUARDED = [os.path.join(NENRIN, d) for d in ("interop-v0", "interop-v0.1", "inte
                                              "vate-s3-v0", "tasuki-v0")] + [HERE, os.path.join(ROOT, "tools", "erc8404"),
                                                                os.path.join(ROOT, "tools", "x402_receipt"),
                                                                os.path.join(ROOT, "tools", "x402_check_payment"),
+                                                               os.path.join(ROOT, "tools", "trace_anchor"),
                                                                os.path.join(ROOT, "workers", "a2a-card-sign", "interop-matrix", "vectors"),
                                                                os.path.join(ROOT, "workers", "a2a-task-evidence", "canon-v0")]
 
@@ -620,8 +627,18 @@ def _tasuki():
     return mod
 
 
+def _trace():
+    """trace_corpus.py beside this file: TRACE's anchor inclusion vectors, pinned here and refereed by the board (parse
+    "batch_trace_referee"). Loaded by path like the referee, before any outside code runs."""
+    spec = importlib.util.spec_from_file_location("tsunagi_trace_corpus", os.path.join(HERE, "trace_corpus.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 PAYMENT = _payment()
 TASUKI = _tasuki()
+TRACE = _trace()
 
 
 def _v4lab():
@@ -1312,6 +1329,7 @@ def run_board(spec, ext_dir, local=None, providers=None):
     receipt = {n: RECEIPT.load(n) for n in RECEIPT.CORPORA}
     payment = {n: PAYMENT.load(n) for n in PAYMENT.CORPORA}
     tasuki = {n: TASUKI.load(n) for n in TASUKI.CORPORA}
+    trace = {n: TRACE.load(n) for n in TRACE.CORPORA}
     v4lab = {n: V4LAB.load(n) for n in V4LAB.CORPORA}
     # only the groups a row here uses: a run for one row in someone else's CI (ci_run.py, the reusable conformance
     # workflow) checks out the board without workers/a2a-card-sign
@@ -1429,7 +1447,8 @@ def run_board(spec, ext_dir, local=None, providers=None):
                     rows.append(row)
                     continue
                 if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee",
-                                    "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee"):
+                                    "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee",
+                                    "batch_trace_referee"):
                     if run["parse"] == "batch_referee":
                         cases, _ = corpora[run["corpus"]]
                         step = "batch|%d|%s" % (ri, run["corpus"])
@@ -1452,6 +1471,9 @@ def run_board(spec, ext_dir, local=None, providers=None):
                         elif run["parse"] == "batch_tasuki_referee":
                             cases, batch = tasuki[run["corpus"]]
                             score = lambda c, r, t, name=run["corpus"]: TASUKI.score(name, c, r, t)  # noqa: E731
+                        elif run["parse"] == "batch_trace_referee":
+                            cases, batch = trace[run["corpus"]]
+                            score = lambda c, r, t, name=run["corpus"]: TRACE.score(name, c, r, t)  # noqa: E731
                         elif run["parse"] == "batch_v4lab_referee":
                             cases, batch = v4lab[run["corpus"]]
                             score = lambda c, r, t, name=run["corpus"]: V4LAB.score(name, c, r, t)  # noqa: E731
@@ -1615,7 +1637,8 @@ def differential(spec, heads, dirs, vectors, snap=None):
 
 
 BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee",
-                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee", "a2a_card_readings")
+                "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee", "batch_trace_referee",
+                "a2a_card_readings")
 
 
 def cell_key(r):

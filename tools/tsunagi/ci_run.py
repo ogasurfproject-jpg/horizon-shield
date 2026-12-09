@@ -82,6 +82,9 @@ def corpora(rb):
     for name in rb.TASUKI.CORPORA:
         cases, _ = rb.TASUKI.load(name)
         out[name] = ("batch_tasuki_referee", len(cases))
+    for name in rb.TRACE.CORPORA:
+        cases, _ = rb.TRACE.load(name)
+        out[name] = ("batch_trace_referee", len(cases))
     return out
 
 

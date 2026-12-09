@@ -2747,6 +2747,57 @@
           "total": 7
         }
       ]
+    },
+    {
+      "id": "agentrust-trace-tests",
+      "ours": false,
+      "author": "agentrust-io",
+      "repo": "https://github.com/agentrust-io/trace-spec.git",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "note": "TRACE's own conformance suite (conformance/, the trace-tests package): its TR-ANC-002 check, trace_tests.modules.tr_anc.check, at the head of trace-spec's default branch, on the 27 anchor inclusion vectors of the same repository as copied at e349f18f (tools/tsunagi/expected/trace-anchor-inclusion-v1/). The board's adapter (tools/tsunagi/adapters/trace_tests_anchor_batch.py) calls it the way TRACE's own test does (conformance/tests/test_anchor_vectors.py), with a registry entry that agrees with the receipt, and decides nothing. A green cell says this code, at this commit, gave every vector the TR-ANC-002 status the vectors give. The check and the vectors come from the same repository, so a green cell is TRACE's suite agreeing with its own vectors, run outside TRACE's own CI.",
+      "runs": [
+        {
+          "corpus": "trace-anchor-inclusion-v1",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_tests_anchor_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 27
+        }
+      ]
+    },
+    {
+      "id": "hs-trace-anchor-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's reader of a TRACE registry anchor (tools/trace_anchor/hs_trace_anchor.py, Python standard library only): TR-ANC-002, whether a claim is proven included in the batch a registry entry commits to. The board's adapter (tools/tsunagi/adapters/hs_trace_anchor_batch.py) calls its tr_anc_002() and decides nothing. A green cell says this reader gave every one of TRACE's 27 vectors the status the vectors give; it checks no signature, no other part of a record's conformance, and not the registry's append-only property.",
+      "written_from": "TRACE Registry Anchor Format v1 (agentrust-io/trace-spec, spec/registry-anchor-v1.md at e349f18f, sections 1 to 3, 5.1 and 6) and the vectors; it shares no code with trace-tests or with the JavaScript cross-check beside the vectors",
+      "runs": [
+        {
+          "corpus": "trace-anchor-inclusion-v1",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_trace_anchor_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 27
+        }
+      ]
     }
   ],
   "pairs": [
@@ -3112,6 +3163,13 @@
       "b": "zambodotdev-aer-1-js",
       "scored_by": "board",
       "what": "the serializers of AER-1's Python and JavaScript conformance runners against each other, case by case"
+    },
+    {
+      "corpus": "trace-anchor-inclusion-v1",
+      "a": "agentrust-trace-tests",
+      "b": "hs-trace-anchor-reader",
+      "scored_by": "board",
+      "what": "TRACE's 27 anchor inclusion vectors, answered by TRACE's own TR-ANC-002 check and by a reader written from the specification by a different author, and compared by the board; the status of every vector must agree"
     }
   ],
   "differential": {
