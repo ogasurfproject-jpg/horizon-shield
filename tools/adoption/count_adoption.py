@@ -20,6 +20,9 @@ Five numbers, each from a source a stranger can read, none typed by hand:
                                repository, a party named with a reserved test name (RFC 2606, RFC 6761) is not counted.
   external_evidence_producers  distinct outside identities that signed anything the evidence layer keeps: a
                                ledger witness walk, a contract, an agreement record. The union of the above.
+                               2026-12-09: an identity close to this project (related_identities in registry.json: a
+                               membership or a board seat, with the reason) is never outside. Wherever it signed (a
+                               walk, a contract, an agreement) it is named apart and not counted in any number above.
   outside_trace_pins           distinct TRACE signing keys (RFC 7638 thumbprints) not listed as ours whose records
                                were pinned with trace-pin-v0. Source: every nenrin-trace-pin-batch-v0 entry on the
                                ledger plus the pending pool (GET /evidence/trace/pending). The TRACE registry asked
@@ -113,6 +116,19 @@ def ours(identity, our):
     return any(s == o or s.endswith("." + o) for o in our)
 
 
+def related_ids(reg):
+    """2026-12-09: the ids of related_identities in registry.json, lower case"""
+    return [str(x.get("id")).strip().lower() for x in reg.get("related_identities") or []
+            if isinstance(x, dict) and isinstance(x.get("id"), str) and x["id"].strip()]
+
+
+def related(identity, rel):
+    """2026-12-09: an identity close to this project (related_identities): named apart, never an outside identity. A
+    subdomain of one is the same; any case."""
+    s = (identity or "").strip().lower()
+    return any(s == r or s.endswith("." + r) for r in rel)
+
+
 KINDS = ("implementation", "reproduction", "integration")
 
 
@@ -155,10 +171,10 @@ def implementations(reg):
             "items": items}
 
 
-def ledger_witnesses(our, our_names=()):
+def ledger_witnesses(our, our_names=(), rel=()):
     head = get_json(LEDGER + "/ledger/head")
     n = int(head["n"])
-    signed, unsigned, batches, unreadable, trace, refused = {}, {}, 0, [], [], []
+    signed, unsigned, batches, unreadable, trace, refused, close = {}, {}, 0, [], [], [], {}
     for i in range(1, n + 1):
         try:
             e = get_json("%s/ledger/%d" % (LEDGER, i))
@@ -190,12 +206,17 @@ def ledger_witnesses(our, our_names=()):
             if d:
                 if shared_host(d):
                     refused.append({"entry": i, "signed_domain": d.lower()})
-                elif not ours(d, our):
+                elif ours(d, our):
+                    pass
+                elif related(d, rel):   # 2026-12-09: close to this project, named apart, not counted
+                    close.setdefault(d.strip().lower(), []).append(i)
+                else:
                     signed.setdefault(d.lower(), []).append(i)
             elif r.get("witness_name") and not ours(r["witness_name"], our) and not any(x in r["witness_name"].lower() for x in our_names):
                 unsigned.setdefault(r["witness_name"], []).append(i)
     return {"ledger_n": n, "ledger_head": head.get("head"), "witness_batches": batches, "unreadable_entries": unreadable, "refused_shared_host": refused,
             "signed_domains": {k: sorted(set(v)) for k, v in sorted(signed.items())},
+            "related_domains": {k: sorted(set(v)) for k, v in sorted(close.items())},
             "unsigned_names": {k: sorted(set(v)) for k, v in sorted(unsigned.items())}, "trace_pins_anchored": trace}
 
 
@@ -226,6 +247,7 @@ def published_contracts(reg, our):
     match. Rows that cannot be fetched or checked are listed with the reason and not counted."""
     out, problems = [], []
     rows = reg.get("published_contracts") or []
+    rel = related_ids(reg)
     if not rows:
         return out, problems
     try:
@@ -251,7 +273,8 @@ def published_contracts(reg, our):
             problems.append({"contract_url": url, "why": "verify_contract: %s" % v.get("verdict")}); continue
         domains = [str(x.get("domain") or "").lower() for x in d.get("parties") or [] if isinstance(x, dict)]
         out.append({"contract_id": d.get("contract_id"), "file": url, "contract_sha256": csha, "parties": domains,
-                    "outside_parties": [x for x in domains if x and not ours(x, our)], "published_by_the_parties": True,
+                    "outside_parties": [x for x in domains if x and not ours(x, our) and not related(x, rel)],
+                    "related_parties": [x for x in domains if x and not ours(x, our) and related(x, rel)], "published_by_the_parties": True,
                     "settlement_url": r.get("settlement_url"), "settlement": recompute_settlement(r, body, csha)})
     return out, problems
 
@@ -304,7 +327,7 @@ def recompute_settlement(row, contract_bytes, csha):
         shutil.rmtree(tdir, ignore_errors=True)
 
 
-def contracts(our, published=(), published_problems=()):
+def contracts(our, published=(), published_problems=(), rel=()):
     out, repo_refused, repo_skipped = [], [], 0
     skip = tuple(os.path.join(MUSUBI, d) + os.sep for d in NOT_CONTRACT_RECORDS)
     for p in tracked(MUSUBI, True):
@@ -339,7 +362,8 @@ def contracts(our, published=(), published_problems=()):
         if any(o["contract_id"] == cid for o in out):
             continue
         out.append({"contract_id": cid, "file": os.path.relpath(p, ROOT), "parties": domains,
-                    "outside_parties": [x for x in domains if x and not ours(x, our)]})
+                    "outside_parties": [x for x in domains if x and not ours(x, our) and not related(x, rel)],
+                    "related_parties": [x for x in domains if x and not ours(x, our) and related(x, rel)]})
     for c in published:
         if not any(o["contract_id"] == c["contract_id"] for o in out):
             out.append(c)
@@ -352,7 +376,7 @@ def contracts(our, published=(), published_problems=()):
             "repo_test_material_skipped": {"dirs": ["workers/hs-ledger/nenrin/musubi-v0/" + d for d in NOT_CONTRACT_RECORDS], "json_files": repo_skipped}}
 
 
-def agreements(our):
+def agreements(our, rel=()):
     out = []
     for p in tracked(AGREEMENT, False):
         try:
@@ -366,7 +390,8 @@ def agreements(our):
             continue
         parties = [str((x or {}).get("domain") or "").lower() for x in d.get("parties") or []]
         out.append({"file": os.path.relpath(p, ROOT), "parties": parties,
-                    "outside_parties": [x for x in parties if x and not ours(x, our)]})
+                    "outside_parties": [x for x in parties if x and not ours(x, our) and not related(x, rel)],
+                    "related_parties": [x for x in parties if x and not ours(x, our) and related(x, rel)]})
     return out
 
 
@@ -393,13 +418,14 @@ def ci_reproductions():
 def measure():
     reg = json.load(io.open(REG, encoding="utf-8"))
     our = [o.lower() for o in reg["our_identities"]]
+    rel = related_ids(reg)
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     m, not_measured = {}, []
 
     m["independent_implementations"] = implementations(reg)
 
     try:
-        w = ledger_witnesses(our, [x.lower() for x in reg.get("our_names", [])])
+        w = ledger_witnesses(our, [x.lower() for x in reg.get("our_names", [])], rel)
     except Exception as e:
         w = None
         not_measured.append({"metric": "independent_witnesses", "reason": "ledger not readable: %s" % e})
@@ -422,10 +448,13 @@ def measure():
         not_measured.append({"metric": "outside_trace_pins", "reason": "not readable: %s" % e})
 
     pub, pub_problems = published_contracts(reg, our)
-    c = contracts(our, pub, pub_problems)
+    c = contracts(our, pub, pub_problems, rel)
     m["external_contracts"] = {"count": c["with_an_outside_party"], **c}
 
-    ag = agreements(our)
+    ag = agreements(our, rel)
+    close = set(((w or {}).get("related_domains") or {}))
+    for it in list(c["items"]) + list(ag):
+        close.update(it.get("related_parties") or [])
     producers = {}
     for d, entries in ((w or {}).get("signed_domains") or {}).items():
         producers.setdefault(d, set()).add("ledger witness walk")
@@ -439,6 +468,8 @@ def measure():
         "count": len(producers) if w is not None else None,
         "identities": [{"id": k, "via": sorted(v)} for k, v in sorted(producers.items())],
         "agreements_signed_by_both": ag,
+        "related_not_counted": sorted(close),
+        "related_identities": reg.get("related_identities") or [],
     }
     if w is None:
         not_measured.append({"metric": "external_evidence_producers", "reason": "depends on the ledger, which was not readable"})
@@ -466,6 +497,9 @@ def readme_block(d):
                               m["external_evidence_producers"], m["third_party_ci_reproductions"])
     wl = wit.get("ledger") or {}
     doms = ", ".join("`%s`" % k for k in (wl.get("signed_domains") or {})) or "none"
+    # 2026-12-09: domains close to this project are named after the count, not in it (a count without the key prints as before)
+    close = ", ".join("`%s`" % k for k in (wl.get("related_domains") or {}))
+    close = ("; not counted, close to this project: %s (`related_identities` in [`tools/adoption/registry.json`](tools/adoption/registry.json))" % close) if close else ""
     pool = wit["reverification_pool"]
     lines = [
         START,
@@ -481,13 +515,15 @@ def readme_block(d):
          % ", ".join("%s %d row%s by %d author%s" % (k, v["count"], "" if v["count"] == 1 else "s", v["distinct_authors"], "" if v["distinct_authors"] == 1 else "s")
                      for k, v in imp["other_kinds"].items())) if imp.get("other_kinds") else None,
         "| Outside domains that signed a walk and filed it to the ledger | %s | every `nenrin-witness-batch-v1` entry on the ledger |"
-        % (fmt(wit["count"]) if wit["count"] is None else "%d (%s)" % (wit["count"], doms)),
+        % (fmt(wit["count"]) if wit["count"] is None else "%d (%s)%s" % (wit["count"], doms, close)),
         ("| Re-verification pool | %d member(s) in %s control cluster(s), %d clusters needed for a quorum | `%s`, clusters from `%s` |" % (len(pool["admitted"]), pool["control_clusters"], pool["quorum_of_independent_controls_needed"], pool["file"], pool.get("diversity_file", ""))
          if pool.get("control_clusters") is not None else
          "| Re-verification pool | %d member(s), %d independent control clusters needed for a quorum | `%s` |" % (len(pool["admitted"]), pool["quorum_of_independent_controls_needed"], pool["file"])),
         "| MUSUBI contracts signed with an outside party | %d (with no party from this project: %d) | the signed contracts in `workers/hs-ledger/nenrin/musubi-v0/`, and contracts the parties publish themselves, listed in `registry.json` and signature-checked |" % (con["with_an_outside_party"], con["with_no_party_from_us"]),
         "| ...of which settled final, the parties' settlement recomputed here byte for byte | %d | the settle verifier of the version each settlement names, run on the parties' own contract, event and header view |" % con.get("settled_final_recomputed", 0),
-        "| Outside identities that signed evidence (walk, contract or agreement) | %s | the three rows above and the agreement records |" % fmt(pro["count"]),
+        "| Outside identities that signed evidence (walk, contract or agreement) | %s | the three rows above and the agreement records |"
+        % (fmt(pro["count"]) + (("; not counted, close to this project: %s" % ", ".join("`%s`" % k for k in pro["related_not_counted"]))
+                                 if pro["count"] is not None and pro.get("related_not_counted") else "")),
         "| Outside TRACE signing keys whose records were pinned with trace-pin-v0 | %s | every `nenrin-trace-pin-batch-v0` entry on the ledger and the pending pool |" % fmt((m.get("outside_trace_pins") or {}).get("count")),
         "| Public repositories created from conduct-witness-template whose reproduce run succeeded in the last 30 days | %s | GitHub API |" % fmt(ci.get("count")),
         "",

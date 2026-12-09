@@ -1,6 +1,6 @@
 {
   "schema": "hs-adoption-registry-v1",
-  "what_this_is": "The hand-kept half of the weekly adoption count: implementations written by people who do not work for this project that reproduced our bytes or verdicts. Each row names one public place where the reproduction can be read. Each row has a kind: implementation (code of the author's own that reproduced our bytes or verdicts), reproduction (a rerun of our own code that matched) or integration (our vectors or records taken into someone else's tests or mapping). Only implementations feed the implementation count; the other kinds are reported apart. tools/adoption/count_adoption.py checks every link still answers and counts the rows; it adds nothing by itself. Add a row only with a link a stranger can open.",
+  "what_this_is": "The hand-kept half of the weekly adoption count: implementations written by people who do not work for this project that reproduced our bytes or verdicts. Each row names one public place where the reproduction can be read. Each row has a kind: implementation (code of the author's own that reproduced our bytes or verdicts), reproduction (a rerun of our own code that matched) or integration (our vectors or records taken into someone else's tests or mapping). Only implementations feed the implementation count; the other kinds are reported apart. tools/adoption/count_adoption.py checks every link still answers and counts the rows; it adds nothing by itself. Add a row only with a link a stranger can open. related_identities lists identities close to this project (a membership or a board seat), which the count names apart and never counts as outside.",
   "our_identities": [
     "horizonshield.dev",
     "the-horizons-innovation.com",
@@ -16,6 +16,13 @@
     "ogasurfproject"
   ],
   "our_trace_key_thumbprints": [],
+  "related_identities": [
+    {
+      "id": "ovaic.org",
+      "since": "2026-12-09",
+      "why": "The HORIZONs Co., Ltd. is a member of the Open Verifiable AI Consortium, and its representative sits on the consortium's Board from 2026-11-30, as the consortium discloses on its governance page. A witness this close to the operator is named apart and not counted as an outside identity. TOOSHI check 16 (tools/tooshi/tooshi_daily.py, RELATED_WITNESSES) names the same domain."
+    }
+  ],
   "implementations": [
     {
       "who": "kuangmi-bit",

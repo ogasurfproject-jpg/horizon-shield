@@ -215,6 +215,15 @@ Added on 2026-11-06 (16, how many outside witnesses sign the day roots):
                    The key_url is read by key_url_get, not http_get: at most 64 KiB and 20 s per read, twice at most, and
                    a body larger or slower than that is refused at once. A body nested too deeply to parse is no key. Any
                    other failure in one witness's key check sets that witness aside (not_served) and the run goes on.
+                   2026-12-09: a witness close to the operator is named apart and not counted, from the run of 2026-12-10
+                   on. RELATED_WITNESSES lists each such signed_domain (a subdomain of one is the same) with the anchor
+                   from which it applies and why; related_identities in tools/adoption/registry.json names the same
+                   domains for the weekly count, and a selftest holds the two equal. ovaic.org is the first: The
+                   HORIZONs Co., Ltd. is a member of the Open Verifiable AI Consortium, and its representative sits on
+                   the consortium's Board from 2026-11-30, as the consortium discloses on its governance page. Such a
+                   domain's day answers are listed in facts.related (its latest batch and the reason), its key is not
+                   read, and it does not count toward the line. A run before 2026-12-10 counts as before, so the days
+                   already published read the same. 9 still reads and checks every signed answer, a related one too.
 
 Added on 2026-11-07 (24, the gateway runs only the payload the door is shown):
     24             content_mismatch: the scene mismatch of the store's own agent (seki-heartbeat runs/<day>/RUN.json, the
@@ -1990,6 +1999,14 @@ POOL_LINE = 3                            # 16: ok from this many distinct outsid
 POOL_PURPOSES = ("furui-day-v0: ", "tooshi-day-v0: ")   # the two kinds of witness-answer-v0 (a day root recomputed and signed)
 POOL_SCAN = 600                          # 16: at most this many ledger entries are read back from the head (about 190 in 30 days on 2026-11-06)
 OWN_GITHUB = ("github.com/ogasurfproject-jpg",)
+# 16 (2026-12-09): signed_domains close to the operator, each with the anchor (03:47 UTC) from which it is named apart and
+# not counted, and why. related_identities in tools/adoption/registry.json names the same domains; a selftest holds the two equal.
+RELATED_WITNESSES = {
+    "ovaic.org": ("2026-12-10T03:47:00Z", "The HORIZONs Co., Ltd. is a member of the Open Verifiable AI Consortium, and its "
+                                          "representative sits on the consortium's Board from 2026-11-30, as the consortium "
+                                          "discloses on its governance page"),
+}
+RELATED_REGISTRY = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "adoption", "registry.json"))
 DAY_ROOT_SCAN = 60                       # 6: entries read after an early batch to rule out a second one                    # days read back (the longest deadline is 7 days)
 HEARTBEAT_RUNS = "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/seki-heartbeat/runs/"
 SETTLE_PLACES = {"hs-seki-demo": HEARTBEAT_RUNS}   # 17: where a paid store's calls are settled (its agent's day files)
@@ -2492,6 +2509,17 @@ def own_witness(d):
     return any(d == z or d.endswith("." + z) for z in OWN_ZONES)
 
 
+def related_witness(d, hi):
+    """16 (2026-12-09): (the RELATED_WITNESSES domain, why) when the signed_domain d is that domain or a subdomain of it and
+    the run's anchor hi is at or after the anchor from which it applies; None otherwise"""
+    d = d.strip().lower()
+    for z in sorted(RELATED_WITNESSES):
+        since, why = RELATED_WITNESSES[z]
+        if (d == z or d.endswith("." + z)) and hi >= when(since):
+            return z, why
+    return None
+
+
 SSH_ED25519_LINE = re.compile(r"^ssh-ed25519[ \t]+([A-Za-z0-9+/]+={0,2})(?:[ \t]+[\x20-\x7e\t]*)?\Z")
 
 
@@ -2560,7 +2588,7 @@ def check_witness_pool(get, now):
     hi = anchor(now)
     lo = hi - POOL_WINDOW
     win = [iso(lo), iso(hi)]
-    last, other, read, sha_of = {}, set(), 0, {}
+    last, other, read, sha_of, rel = {}, set(), 0, {}, {}
     try:
         s, h = get(LEDGER + "/ledger/head")
         n = h.get("n") if s == 200 and isinstance(h, dict) else None
@@ -2598,6 +2626,11 @@ def check_witness_pool(get, now):
                 if not (isinstance(r.get("purpose"), str) and r["purpose"].startswith(POOL_PURPOSES)):
                     other.add(d)
                     continue
+                rw = related_witness(d, hi)
+                if rw:   # 2026-12-09: close to the operator; named apart, its key not read, not counted
+                    if d not in rel:
+                        rel[d] = {"signed_domain": d, "last_entry": e.get("n", i + 1), "last_signed": day, "related_to": rw[0], "why": rw[1]}
+                    continue
                 if d not in last:   # entries are read from the newest, so the first seen is the latest
                     last[d] = {"signed_domain": d, "last_entry": e.get("n", i + 1), "last_signed": day}
                     sha_of[d] = r.get("sha")
@@ -2617,10 +2650,12 @@ def check_witness_pool(get, now):
         else:
             (unread if k == "unread" else not_served).append({"signed_domain": x["signed_domain"], "why": why})
     facts = {"window": win, "line": POOL_LINE, "distinct": len(doms), "domains": doms, "entries_read": read,
-             "other_purposes_only": len(other - set(last)), "served": len(served), "not_served": not_served, "unread": unread}
+             "other_purposes_only": len(other - set(last) - set(rel)), "served": len(served), "not_served": not_served, "unread": unread}
+    if rel:
+        facts["related"] = sorted(rel.values(), key=lambda x: x["signed_domain"])
     names = ", ".join("%s (latest batch %s, entry %s)" % (x["signed_domain"], x["last_signed"], x["last_entry"]) for x in served) or "none"
     aside = "; ".join("%s: %s" % (x["signed_domain"], x["why"]) for x in not_served + unread)
-    tail = (". Set aside: " + aside) if aside else ""
+    tail = ((". Set aside: " + aside) if aside else "") + ((". Not counted, close to the operator (facts.related): " + ", ".join(sorted(rel))) if rel else "")
     if len(served) >= POOL_LINE:
         st = "notice" if aside else "ok"
         return c(cid, st, "%d outside witnesses signed a FURUI or TOOSHI day in the 30 days before %s and their domains still serve that key: %s%s" % (len(served), iso(hi), names, tail), **facts)
@@ -4474,6 +4509,43 @@ def selftest():
     x16r5 = p16(REAL5, **{KU("ovaic.org"): "down"})
     cases.append(("16 notice on the shape of 2026-11-15: five witnesses, ovaic.org's host does not answer (served 4, ovaic.org named)",
                   (x16r5["state"], x16r5["facts"]["served"], [x["signed_domain"] for x in x16r5["facts"]["not_served"]]), ("notice", 4, ["ovaic.org"])))
+    # 16 (2026-12-09): a witness close to the operator (RELATED_WITNESSES) is named apart and not counted from the run of 2026-12-10
+    NOW16R = datetime.datetime(2026, 12, 10, 5, 0, tzinfo=datetime.timezone.utc)
+    RA, RB, RC = (pool_rec(d, purpose="furui-day-v0: 2026-12-07") for d in ("a.example", "b.example", "c.example"))
+    RO, ROS = pool_rec("ovaic.org", purpose="furui-day-v0: 2026-12-07"), pool_rec("Witness.OVAIC.org", purpose="tooshi-day-v0: 2026-12-08")
+    ROW = pool_rec("ovaic.org", purpose="a2a-conduct-walk-v1: https://x")
+
+    def rel_world(recs):
+        return world(cc=True, **{LEDGER + "/ledger/head": (200, {"n": 3, "head": "ab" * 32}),
+                                 LEDGER + "/ledger/3?format=json": pool_batch(3, "2026-12-09T00:30:31.000Z", recs),
+                                 LEDGER + "/ledger/2?format=json": (200, {"n": 2, "created_at": "2026-11-01T00:30:00.000Z", "record_canonical": "{}"})})
+    x16rel = check_witness_pool(rel_world([RA, RB, RO]), NOW16R)
+    cases.append(("16 red from 2026-12-10: ovaic.org is close to the operator, named apart with its latest batch and not counted (served 2)",
+                  (x16rel["state"], x16rel["facts"]["served"], x16rel["facts"]["distinct"],
+                   [(x["signed_domain"], x["last_entry"], x["last_signed"], x["related_to"]) for x in x16rel["facts"]["related"]],
+                   "close to the operator (facts.related): ovaic.org" in x16rel["why"]),
+                  ("red", 2, 2, [("ovaic.org", 3, "2026-12-09", "ovaic.org")], True)))
+    x16pre = check_witness_pool(rel_world([RA, RB, RO]), NOW16R - datetime.timedelta(days=1))
+    cases.append(("16 ok on 2026-12-09: before the rule's anchor the same batch counts ovaic.org as before, so the days already published read the same",
+                  (x16pre["state"], x16pre["facts"]["served"], "related" in x16pre["facts"]), ("ok", 3, False)))
+    x16rel6 = check_witness_pool(rel_world([RA, RB, RC, RO, ROS, ROW]), NOW16R)
+    cases.append(("16 ok from 2026-12-10: three outside witnesses count; ovaic.org and a subdomain of it in any case are named apart; its walk stays a walk",
+                  (x16rel6["state"], x16rel6["facts"]["served"], [x["signed_domain"] for x in x16rel6["facts"]["related"]], x16rel6["facts"]["other_purposes_only"]),
+                  ("ok", 3, ["ovaic.org", "witness.ovaic.org"], 0)))
+    SEENR = []
+    gR = rel_world([RA, RB, RO])
+    check_witness_pool(lambda u, raw=False: (SEENR.append(u), gR(u, raw))[1], NOW16R)
+    cases.append(("16 from 2026-12-10: a related witness's record and key_url are not read",
+                  sorted(u for u in SEENR if "/witness/" in u or "/.well-known/" in u), sorted([WR(RA), WR(RB), KU("a.example"), KU("b.example")])))
+    cases.append(("16 related_witness: a subdomain or another case is related, look-alikes are not, and nothing is related before its anchor",
+                  [related_witness(d, anchor(NOW16R)) is not None for d in ("ovaic.org", "OVAIC.ORG ", "a.ovaic.org", "notovaic.org", "ovaic.org.example")]
+                  + [related_witness("ovaic.org", anchor(NOW16R) - datetime.timedelta(seconds=1)) is not None],
+                  [True, True, True, False, False, False]))
+    reg_ids = sorted(RELATED_WITNESSES)
+    if os.path.exists(RELATED_REGISTRY):   # in a checkout of the repository: the weekly count's list must name the same domains
+        with open(RELATED_REGISTRY, encoding="utf-8") as f:
+            reg_ids = sorted(str(x.get("id", "")).strip().lower() for x in json.load(f).get("related_identities", []))
+    cases.append(("16: RELATED_WITNESSES names the same domains as related_identities in tools/adoption/registry.json", reg_ids, sorted(RELATED_WITNESSES)))
     SEEN16 = []
     g16 = world(cc=True, **pool_world(POOL3[:2] + [pool_rec("c.example", purpose="a2a-conduct-walk-v1: https://x"), pool_rec("horizonshield.dev")]))
     check_witness_pool(lambda u, raw=False: (SEEN16.append(u), g16(u, raw))[1], now)
