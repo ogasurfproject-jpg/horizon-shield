@@ -77,6 +77,12 @@
      "event_id": "65e0877b6c5a22538206ccaab0ee39c85c00f014dc5719ff8a0f622a293e6d61",
      "head_hash": "b6e24bf9913c7050c513663db3a53f4dd9bcfecd1cd58fb685390e3352603c1d",
      "n": 469
+    },
+    "472": {
+     "event_created_at": 1796778783,
+     "event_id": "8ec5eee181c69b15af8e48c46e07cf2131157ef2f9da32adce182bc78d47932b",
+     "head_hash": "39ecd4c64b1a609f23d0255820984aa2c1f39e6d2e2b6b7b237a4475ad3aea7e",
+     "n": 478
     }
    }
   }
