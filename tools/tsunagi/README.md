@@ -9,6 +9,11 @@ What a green cell establishes: that this code, at this commit, reproduced this c
 that the corpus is right, that the code is correct elsewhere, or anything about who wrote it. A green cell is not an
 endorsement, and a red one is written down, never hidden.
 
+In `board.json` each run the board scored keeps its answers case by case (`per_vector`). Since 2026-12-09 a case
+answered with exactly the value the corpus expects is written as `{"ok": true}`: that value is the corpus's own, pinned
+in this repository, and repeating it for every passing case only added bytes. A case answered otherwise keeps the
+answer (`result`) beside the expected value (`want`).
+
 ## How a cell is scored
 
 - **Refereed by the board** (`"parse": "batch_referee"`, NENRIN corpora). The board writes the fixtures to one batch
