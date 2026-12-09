@@ -2811,7 +2811,7 @@
       "repo": "https://github.com/agentrust-io/trace-registry.git",
       "language": "Python",
       "license": "Apache-2.0",
-      "note": "The TRACE registry's own verifier, trace-verify (src/trace_verify; its inclusion check uses the standard library only; on PyPI as trace-verify), which Registry Anchor Format v1 names in section 7, at the head of trace-registry's default branch, on TRACE's 27 anchor inclusion vectors (trace-anchor-inclusion-v1). The board's adapter (tools/tsunagi/adapters/trace_verify_cli_batch.py) writes each vector's claim, receipt and entry to files unchanged and runs the checkout's own command, python -m trace_verify --claim --proof --entry --no-verify-signature --json, from its src/; the vectors' signatures are opaque strings, so the signature check is off. Its exit code is the answer: 0 is pass, 1 (does not verify) and 2 (input it cannot read, such as a receipt or an entry that is not there) are fail, as section 5.1 counts any failure as not proven included. A green cell says this command, at this commit, gave every vector the TR-ANC-002 status TRACE's vectors give; it comes from TRACE's own organization, as the vectors do. Its five runs on trace-registry-verifier-v1 are the registry's own portable verifier corpus (conformance/verifier-v1.json, copied at 7eab4ee4 into tools/tsunagi/expected/trace-registry-verifier-v1/), one group per operation. The board's adapter (tools/tsunagi/adapters/trace_registry_adapter_batch.py) runs the checkout's own adapter, tools/conformance_adapter.py, once per case from the checkout's root, hands it what the registry's runner hands it, and reads its reply as that runner does; its producer and checkpoint signature checks use cryptography and rfc8785, which the board's job installs at pinned versions. A green cell there says the registry's own adapter, at this commit, accepts and refuses every case of that operation as the registry's corpus expects; the adapter and the corpus come from the same repository. Its run on trace-canonicalization-v1, TRACE's 4 canonicalization vectors, calls the registry's own signature check, trace_verify._signature.verify_claim_signature, on each record with the key the record carries in cnf.jwk (tools/tsunagi/adapters/trace_verify_record_batch.py): True is pass, False is fail, and an exception is that vector's error. A green cell there says the registry's check verified all 4 signatures over the bytes TRACE says were signed.",
+      "note": "The TRACE registry's own verifier, trace-verify (src/trace_verify; its inclusion check uses the standard library only; on PyPI as trace-verify), which Registry Anchor Format v1 names in section 7, at the head of trace-registry's default branch, on TRACE's 27 anchor inclusion vectors (trace-anchor-inclusion-v1). The board's adapter (tools/tsunagi/adapters/trace_verify_cli_batch.py) writes each vector's claim, receipt and entry to files unchanged and runs the checkout's own command, python -m trace_verify --claim --proof --entry --no-verify-signature --json, from its src/; the vectors' signatures are opaque strings, so the signature check is off. Its exit code is the answer: 0 is pass, 1 (does not verify) and 2 (input it cannot read, such as a receipt or an entry that is not there) are fail, as section 5.1 counts any failure as not proven included. A green cell says this command, at this commit, gave every vector the TR-ANC-002 status TRACE's vectors give; it comes from TRACE's own organization, as the vectors do. Its five runs on trace-registry-verifier-v1 are the registry's own portable verifier corpus (conformance/verifier-v1.json, copied at 7eab4ee4 into tools/tsunagi/expected/trace-registry-verifier-v1/), one group per operation. The board's adapter (tools/tsunagi/adapters/trace_registry_adapter_batch.py) runs the checkout's own adapter, tools/conformance_adapter.py, once per case from the checkout's root, hands it what the registry's runner hands it, and reads its reply as that runner does; its producer and checkpoint signature checks use cryptography and rfc8785, which the board's job installs at pinned versions. A green cell there says the registry's own adapter, at this commit, accepts and refuses every case of that operation as the registry's corpus expects; the adapter and the corpus come from the same repository. Its run on trace-canonicalization-v1, TRACE's 4 canonicalization vectors, calls the registry's own signature check, trace_verify._signature.verify_claim_signature, on each record with the key the record carries in cnf.jwk (tools/tsunagi/adapters/trace_verify_record_batch.py): True is pass, False is fail, and an exception is that vector's error. A green cell there says the registry's check verified all 4 signatures over the bytes TRACE says were signed. Its runs on nenrin-cll-proofs-v1 are the same adapter on real MMR proofs over this project's NENRIN ledger (26 cases made from its kept export, in the registry corpus's shapes): the registry's own code checks this project's ledger every night. A green cell there says it accepted the real proofs and refused each changed one.",
       "runs": [
         {
           "corpus": "trace-anchor-inclusion-v1",
@@ -2917,6 +2917,36 @@
           ],
           "parse": "batch_trace_referee",
           "total": 4
+        },
+        {
+          "corpus": "nenrin-cll-proofs-v1/mmr_inclusion",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_registry_adapter_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 14
+        },
+        {
+          "corpus": "nenrin-cll-proofs-v1/mmr_consistency",
+          "cwd": "@impl",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/trace_registry_adapter_batch.py",
+            "@impl",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 12
         }
       ]
     },
@@ -3004,7 +3034,7 @@
       "author": "ogasurfproject-jpg",
       "repo": null,
       "language": "Python",
-      "note": "This project's reader of the TRACE registry's MMR checkpoints (tools/trace_anchor/hs_trace_checkpoint.py, Python standard library only, with the Ed25519 of hs_trace_signature.py beside it): MMR inclusion and consistency proofs, and a checkpoint's signature under a pinned key. The board's adapter (tools/tsunagi/adapters/hs_trace_checkpoint_batch.py) calls it on the 3 mmr_inclusion, 2 mmr_consistency and 3 checkpoint_signature cases of the TRACE registry's portable verifier corpus and decides nothing. Its MMR is checked offline against the CLL -02 known-answer vectors, which are generated from the draft text. A green cell says this reader accepted and refused the cases of that operation as the registry's corpus expects; it checks no checkpoint's place in a chain, and not whether the pinned key is the registry's.",
+      "note": "This project's reader of the TRACE registry's MMR checkpoints (tools/trace_anchor/hs_trace_checkpoint.py, Python standard library only, with the Ed25519 of hs_trace_signature.py beside it): MMR inclusion and consistency proofs, and a checkpoint's signature under a pinned key. The board's adapter (tools/tsunagi/adapters/hs_trace_checkpoint_batch.py) calls it on the 3 mmr_inclusion, 2 mmr_consistency and 3 checkpoint_signature cases of the TRACE registry's portable verifier corpus and decides nothing. Its MMR is checked offline against the CLL -02 known-answer vectors, which are generated from the draft text. A green cell says this reader accepted and refused the cases of that operation as the registry's corpus expects; it checks no checkpoint's place in a chain, and not whether the pinned key is the registry's. On nenrin-cll-proofs-v1, real MMR proofs over this project's NENRIN ledger in the registry corpus's shapes, the same adapter runs on both groups beside the registry's own adapter.",
       "written_from": "the MMR profile (draft-bryce-cose-receipts-mmr-profile-03, now draft-ietf-scitt-receipts-mmr-profile) as draft-mih-scitt-checkpointed-local-log-02 and its known-answer vectors use it, for positions, heights, peaks, included_root, the leaf value and the interior hash; the TRACE registry's docs/mmr-checkpoint.md and schema/registry-entry.schema.json for the checkpoint and the proofs, docs/evidence/witness-2026-09-07/README.md for what the key signs (the ASCII lowercase SHA-256 hex digest of sorted-key compact JSON over nine members), and the corpus's README (agentrust-io/trace-registry at 7eab4ee4); trace-verify's src/trace_verify/_mmr.py and _checkpoint.py were read beside them, and are the only source for two constructions the documents leave unwritten: the bagging of the peaks into one root, and how the signing body's JSON writes characters outside ASCII. It shares no code with trace-verify",
       "runs": [
         {
@@ -3048,6 +3078,34 @@
           ],
           "parse": "batch_trace_referee",
           "total": 3
+        },
+        {
+          "corpus": "nenrin-cll-proofs-v1/mmr_inclusion",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_trace_checkpoint_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 14
+        },
+        {
+          "corpus": "nenrin-cll-proofs-v1/mmr_consistency",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_trace_checkpoint_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 12
         }
       ]
     },
@@ -3503,6 +3561,20 @@
       "b": "hs-trace-policy-reader",
       "scored_by": "board",
       "what": "TRACE's 13 policy-resolution vectors, whether the bundle a record cites hashes to the digest it declares, answered by TRACE's own TR-POL-003 check and by a reader written from TRACE v0.2, the claim schema and the vectors' README by a different author, and compared by the board; the status of every vector must agree"
+    },
+    {
+      "corpus": "nenrin-cll-proofs-v1/mmr_inclusion",
+      "a": "agentrust-trace-verify",
+      "b": "hs-trace-checkpoint-reader",
+      "scored_by": "board",
+      "what": "the 14 mmr_inclusion cases of real MMR proofs over this project's NENRIN ledger and each changed in one place, answered by the TRACE registry's own adapter and by this project's checkpoint reader, and compared by the board; the answer for every case must agree"
+    },
+    {
+      "corpus": "nenrin-cll-proofs-v1/mmr_consistency",
+      "a": "agentrust-trace-verify",
+      "b": "hs-trace-checkpoint-reader",
+      "scored_by": "board",
+      "what": "the 12 mmr_consistency cases of real MMR proofs over this project's NENRIN ledger and each changed in one place, answered by the TRACE registry's own adapter and by this project's checkpoint reader, and compared by the board; the answer for every case must agree"
     }
   ],
   "differential": {

@@ -1,7 +1,8 @@
 """TRACE's corpora on the TSUNAGI board (parse "batch_trace_referee"): TRACE's anchor inclusion vectors,
 trace-anchor-inclusion-v1, the TRACE registry's portable verifier corpus, trace-registry-verifier-v1, one group for each
-of its five operations, TRACE's canonicalization vectors, trace-canonicalization-v1, and TRACE's policy-resolution vectors,
-trace-policy-resolution-v1.
+of its five operations, TRACE's canonicalization vectors, trace-canonicalization-v1, TRACE's policy-resolution vectors,
+trace-policy-resolution-v1, and real MMR proofs over this project's NENRIN ledger in the registry's shapes,
+nenrin-cll-proofs-v1, one group for each of its two operations.
 
 trace-anchor-inclusion-v1. The board scores this itself. It reads the 27 numbered vector files of TRACE's conformance suite,
 conformance/tests/vectors/anchor-inclusion/ in github.com/agentrust-io/trace-spec at commit
@@ -83,6 +84,20 @@ vector name; each value is {"value": "pass"}, {"value": "fail"}, {"value": "skip
 What a pass shows: that this code, at this commit, gives TR-POL-003 the status TRACE's vectors give on each of the 13,
 resolving the bundles from the directory the batch hands it. Nothing here fetches over a network, as the vectors' README
 says of them, and nothing about the rest of a record's conformance is measured.
+
+nenrin-cll-proofs-v1/<operation>. The board scores this itself as well. Unlike the groups above it is this project's own
+data: real proofs over the NENRIN ledger, so that readers written by others check this project's ledger every night.
+expected/nenrin-cll-proofs-v1/cases.json (pinned by sha256 below) holds 26 cases made by tools/nenrin_cll/board_cases.py
+from the first 478 entries of workers/hs-ledger/nenrin/survive-v0/kept/export.jsonl, which it pins by the SHA-256 of
+those lines and the 478th entry_sha256, so the cases stay as they are when the export grows. The MMR is the one
+draft-mih-scitt-checkpointed-local-log-02 uses (leaf = SHA-256(0x00 || entry_sha256)). mmr_inclusion has 14 cases and
+mmr_consistency 12: 13 real proofs expected true, and each of them changed in one place, expected false. Each case is in
+the TRACE registry corpus's shape, {"id", "operation", "input", "expected"} with a "note" saying what it is, so the
+batch (@in) and the answer file (@out) are the registry corpus's: id, operation and input in, a JSON Boolean out.
+
+What a pass shows: that this code, at this commit, accepts the ledger's real proofs and refuses each changed one, as made
+by this project's own tool. The expectations are this project's, not a third party's; what an outside reader adds is
+that code this project did not write agrees with them.
 """
 import base64
 import hashlib
@@ -184,11 +199,50 @@ POLICY_STATUSES = ("pass", "fail", "skip", "unverified")
 CORPORA = {"trace-anchor-inclusion-v1": 27}
 CORPORA.update({"%s/%s" % (REGISTRY, op): n for op, n in OPERATIONS.items()})
 CORPORA[CANON] = 4
+NCLL = "nenrin-cll-proofs-v1"
+NCLL_DIR = os.path.join(HERE, "expected", NCLL)
+NCLL_FILE = "cases.json"
+NCLL_PIN = "e0d103eff7da3fbe82f78a1d6b65abe39394022081390e4e8c70c6dea7759085"
+NCLL_SOURCE = {"repo": "ogasurfproject-jpg/horizon-shield", "made_by": "tools/nenrin_cll/board_cases.py",
+               "from": "workers/hs-ledger/nenrin/survive-v0/kept/export.jsonl, its first 478 entries", "license": "this repository's"}
+NCLL_OPERATIONS = {"mmr_inclusion": 14, "mmr_consistency": 12}
+CORPORA.update({"%s/%s" % (NCLL, op): n for op, n in NCLL_OPERATIONS.items()})
 CORPORA[POLICY] = 13
 
 
 def is_registry(name):
     return name.startswith(REGISTRY + "/")
+
+
+def is_ncll(name):
+    return name.startswith(NCLL + "/")
+
+
+def _load_ncll(name):
+    op = name[len(NCLL) + 1:]
+    if sorted(os.listdir(NCLL_DIR)) != [NCLL_FILE]:
+        raise ValueError("expected/%s holds other files than %s" % (NCLL, NCLL_FILE))
+    raw = open(os.path.join(NCLL_DIR, NCLL_FILE), "rb").read()
+    if hashlib.sha256(raw).hexdigest() != NCLL_PIN:
+        raise ValueError("tools/tsunagi/expected/%s/%s does not match its pinned sha256" % (NCLL, NCLL_FILE))
+    corpus = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_no_constant)
+    if not isinstance(corpus, dict) or corpus.get("format") != NCLL or not isinstance(corpus.get("cases"), list):
+        raise ValueError("%s is not the %s corpus" % (NCLL_FILE, NCLL))
+    ids, outcomes = set(), {}
+    for c in corpus["cases"]:
+        if (not isinstance(c, dict) or set(c) != {"id", "operation", "input", "expected", "note"} or not isinstance(c["id"], str)
+                or c["id"] in ids or c["operation"] not in NCLL_OPERATIONS or type(c["expected"]) is not bool):
+            raise ValueError("%s holds a case that is not an id used once, one of the two operations, an input, a note and "
+                             "an expected true or false" % NCLL_FILE)
+        ids.add(c["id"])
+        outcomes.setdefault(c["operation"], []).append(c["expected"])
+    if ({k: len(v) for k, v in outcomes.items()} != NCLL_OPERATIONS
+            or any(v.count(True) != v.count(False) for v in outcomes.values())):
+        raise ValueError("%s does not hold the 26 cases, as many refused as accepted in each operation" % NCLL_FILE)
+    mine = [c for c in corpus["cases"] if c["operation"] == op]
+    return {c["id"]: c["expected"] for c in mine}, {
+        "schema": "tsunagi-trace-registry-batch-v1", "corpus": name, "source": NCLL_SOURCE,
+        "cases": [{"id": c["id"], "operation": c["operation"], "input": c["input"]} for c in mine]}
 
 
 def read_pinned(fname):
@@ -322,6 +376,11 @@ def load(name):
         if len(cases) != CORPORA[name]:
             raise ValueError("%s holds %d cases, not %d" % (name, len(cases), CORPORA[name]))
         return cases, batch
+    if is_ncll(name):
+        cases, batch = _load_ncll(name)
+        if len(cases) != CORPORA[name]:
+            raise ValueError("%s holds %d cases, not %d" % (name, len(cases), CORPORA[name]))
+        return cases, batch
     if name == POLICY:
         cases, batch = _load_policy()
         if len(cases) != CORPORA[name]:
@@ -356,7 +415,7 @@ def score(name, cases, result, total):
     the canonicalization vectors and its TR-POL-003 status for the policy-resolution vectors, the registry's true or false for
     its corpus. A missing case, an error, an answer of any other shape or type (for the registry, 1 and "true"
     are not true) and an extra case count against the implementation."""
-    registry = is_registry(name)
+    registry = is_registry(name) or is_ncll(name)
     statuses = POLICY_STATUSES if name == POLICY else STATUSES
     per, n = {}, 0
     ok_out = isinstance(result, dict)

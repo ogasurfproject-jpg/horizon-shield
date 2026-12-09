@@ -31,5 +31,10 @@ What the test covers:
 - Each proof changed one way at a time is refused by both.
 - A rewritten history is caught by whoever kept an earlier checkpoint.
 
+`board_cases.py` makes the TSUNAGI board's `nenrin-cll-proofs-v1` cases from the kept export's first 478 entries: 13 real
+proofs and each changed in one place, in the TRACE registry corpus's shapes (`--write`, `--check`). The cases stay as they
+are when the export grows; the board pins them by sha256, and other people's readers of that corpus shape check this
+ledger's real proofs every night.
+
 Nothing is signed: a signed checkpoint needs a key, and no key is made here. Nothing here changes the ledger itself; it
 reads the public export.
