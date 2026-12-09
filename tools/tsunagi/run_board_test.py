@@ -394,11 +394,13 @@ t("every TRACE-anchor-refereed run names a pinned corpus and counts all of its c
   trc_runs and all(r["corpus"] in rb.TRACE.CORPORA and r["total"] == len(rb.TRACE.load(r["corpus"])[0]) for r in trc_runs))
 _trc_pairs = [{p.get("a"), p.get("b")} for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]
               if p.get("corpus") == "trace-anchor-inclusion-v1" and p.get("scored_by") == "board"]
-t("the TRACE anchor rows are TRACE's own check, the TRACE registry's verifier and this project's reader, which says what it "
-  "was written from; the board scores a pair of each of TRACE's two with this project's reader, and none between TRACE's two",
-  sorted(i["id"] for i in trc_impls) == ["agentrust-trace-tests", "agentrust-trace-verify", "hs-trace-anchor-reader"]
-  and [i["ours"] for i in sorted(trc_impls, key=lambda i: i["id"])] == [False, False, True]
-  and "written_from" in [i for i in trc_impls if i["ours"]][0]
+t("the TRACE rows are TRACE's own check, the TRACE registry's verifier and this project's two readers, each saying what "
+  "it was written from; on the anchor vectors the board scores a pair of each of TRACE's two with this project's reader, "
+  "and none between TRACE's two",
+  sorted(i["id"] for i in trc_impls) == ["agentrust-trace-tests", "agentrust-trace-verify", "hs-trace-anchor-reader",
+                                         "hs-trace-signature-reader"]
+  and [i["ours"] for i in sorted(trc_impls, key=lambda i: i["id"])] == [False, False, True, True]
+  and all("written_from" in i for i in trc_impls if i["ours"])
   and sorted(map(sorted, _trc_pairs)) == [["agentrust-trace-tests", "hs-trace-anchor-reader"],
                                           ["agentrust-trace-verify", "hs-trace-anchor-reader"]])
 t("TRACE's check runs through the board's adapter in the checkout, and this project's reader from the board's adapters, "
@@ -407,7 +409,8 @@ t("TRACE's check runs through the board's adapter in the checkout, and this proj
   and {i["id"]: i["runs"][0]["cmd"] for i in trc_impls} == {
       "agentrust-trace-tests": ["python3", "-I", "-B", "@board/adapters/trace_tests_anchor_batch.py", "@impl", "@in", "@out"],
       "agentrust-trace-verify": ["python3", "-I", "-B", "@board/adapters/trace_verify_cli_batch.py", "@impl", "@in", "@out"],
-      "hs-trace-anchor-reader": ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"]})
+      "hs-trace-anchor-reader": ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"],
+      "hs-trace-signature-reader": ["python3", "-I", "-B", "hs_trace_signature_batch.py", "@in", "@out"]})
 t("integrity: TRACE's vectors and this project's reader are guarded like the corpora",
   os.path.join(rb.HERE, "expected", "trace-anchor-inclusion-v1", "12-wrong-root.json") in rb.snapshot()
   and os.path.join(rb.ROOT, "tools", "trace_anchor", "hs_trace_anchor.py") in rb.snapshot())
@@ -479,11 +482,14 @@ t("the TRACE registry's corpus: the registry's own adapter runs on all five grou
           for r in reg_runs["agentrust-trace-verify"])
   and [(r["corpus"], r["cmd"]) for r in reg_runs["hs-trace-anchor-reader"]]
   == [(REG + "/batch_inclusion", ["python3", "-I", "-B", "hs_trace_anchor_batch.py", "@in", "@out"])]
+  and [(r["corpus"], r["cmd"], r["cwd"]) for r in reg_runs["hs-trace-signature-reader"]]
+  == [(REG + "/producer_signature", ["python3", "-I", "-B", "hs_trace_signature_batch.py", "@in", "@out"], "@board/adapters")]
   and reg_runs["agentrust-trace-tests"] == [])
-t("the TRACE registry's corpus: the board scores one pair, the registry's adapter with this project's reader, on "
-  "batch_inclusion, the one operation both read",
+t("the TRACE registry's corpus: the board scores two pairs, the registry's adapter with this project's anchor reader on "
+  "batch_inclusion and with its signature reader on producer_signature, the operations each reads",
   [(p["corpus"], p["a"], p["b"], p["scored_by"]) for p in reg_pairs]
-  == [(REG + "/batch_inclusion", "agentrust-trace-verify", "hs-trace-anchor-reader", "board")])
+  == [(REG + "/batch_inclusion", "agentrust-trace-verify", "hs-trace-anchor-reader", "board"),
+      (REG + "/producer_signature", "agentrust-trace-verify", "hs-trace-signature-reader", "board")])
 t("integrity: the registry's corpus is guarded like the corpora",
   os.path.join(rb.HERE, "expected", REG, "verifier-v1.json") in rb.snapshot())
 rcases, rbatch = rb.TRACE.load(REG + "/batch_inclusion")
@@ -498,6 +504,19 @@ code, result, secs, tail = rb.run_batch(mbatch, ["python3", "-I", "-B", "hs_trac
 t("TRACE registry: on an operation it does not read, this project's reader answers an error for each case, not a refusal",
   code == 0 and isinstance(result, dict) and sorted(result) == sorted(mcases)
   and all("error" in v and "does not read" in v["error"] for v in result.values()))
+scases, sbatch = rb.TRACE.load(REG + "/producer_signature")
+code, result, secs, tail = rb.run_batch(sbatch, ["python3", "-I", "-B", "hs_trace_signature_batch.py", "@in", "@out"],
+                                        os.path.join(rb.HERE, "adapters"), {}, None, {})
+r = rb.TRACE.score(REG + "/producer_signature", scases, result, 4)
+t("TRACE registry: this project's signature reader, run through its adapter as the board runs it, reproduces 4/4 on "
+  "producer_signature", code == 0 and r["reproduced"] == 4 and all(type(v["value"]) is bool for v in result.values()))
+code, result, secs, tail = rb.run_batch(rbatch, ["python3", "-I", "-B", "hs_trace_signature_batch.py", "@in", "@out"],
+                                        os.path.join(rb.HERE, "adapters"), {}, None, {})
+t("TRACE registry: on batch_inclusion, which it does not read, the signature reader answers an error for each case",
+  code == 0 and isinstance(result, dict) and sorted(result) == sorted(rcases)
+  and all("error" in v and "does not read" in v["error"] for v in result.values()))
+t("integrity: this project's signature reader is guarded like the corpora",
+  os.path.join(rb.ROOT, "tools", "trace_anchor", "hs_trace_signature.py") in rb.snapshot())
 with tempfile.TemporaryDirectory() as stand:   # a stand-in in the registry adapter's place, speaking its protocol
     os.makedirs(os.path.join(stand, "tools"))
     pinned = os.path.join(rb.HERE, "expected", REG, "verifier-v1.json")

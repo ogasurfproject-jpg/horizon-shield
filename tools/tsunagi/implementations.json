@@ -2913,6 +2913,31 @@
           "total": 16
         }
       ]
+    },
+    {
+      "id": "hs-trace-signature-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's reader of a TRACE record's embedded signature and of the TRACE registry's producer-key check (tools/trace_anchor/hs_trace_signature.py, Python standard library only, with RFC 8785 JCS and RFC 8032 Ed25519 written there). The board's adapter (tools/tsunagi/adapters/hs_trace_signature_batch.py) calls its registry_producer_signature() on the 4 producer_signature cases of the TRACE registry's portable verifier corpus and decides nothing. A green cell says this reader accepted and refused the 4 cases as the registry's corpus expects; it checks no freshness, revocation or key ownership.",
+      "written_from": "TRACE v0.2 (agentrust-io/trace-spec, spec/trace-v0.2.md at e349f18f, section 3.2.2), RFC 8785, RFC 8032 and RFC 4648, and the TRACE registry's producer-key schema and the corpus's README (agentrust-io/trace-registry at 7eab4ee4); it shares no code with trace-verify or trace-tests",
+      "runs": [
+        {
+          "corpus": "trace-registry-verifier-v1/producer_signature",
+          "cwd": "@board/adapters",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_trace_signature_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_trace_referee",
+          "total": 4
+        }
+      ]
     }
   ],
   "pairs": [
@@ -3299,6 +3324,13 @@
       "b": "hs-trace-anchor-reader",
       "scored_by": "board",
       "what": "the 16 batch inclusion cases of the TRACE registry's portable verifier corpus, answered by the registry's own adapter and by a reader written from the specification and the registry's documents by a different author, and compared by the board; the answer for every case must agree"
+    },
+    {
+      "corpus": "trace-registry-verifier-v1/producer_signature",
+      "a": "agentrust-trace-verify",
+      "b": "hs-trace-signature-reader",
+      "scored_by": "board",
+      "what": "the 4 producer_signature cases of the TRACE registry's portable verifier corpus, answered by the registry's own adapter and by a reader written from TRACE v0.2 section 3.2.2, RFC 8785 and RFC 8032 by a different author, and compared by the board; the answer for every case must agree"
     }
   ],
   "differential": {

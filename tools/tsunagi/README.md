@@ -134,9 +134,11 @@ answer (`result`) beside the expected value (`want`).
   `{"cases": [{"id", "operation", "input"}]}`, what the registry's runner hands an adapter, your command writes
   `{"<case id>": {"value": true | false}}` (a JSON Boolean and nothing else), and the board compares each with the registry's.
   `agentrust-trace-verify` runs the registry's own adapter, `tools/conformance_adapter.py`, once per case on all five groups
-  (`adapters/trace_registry_adapter_batch.py`, which reads each reply as the registry's runner does), and
-  `hs-trace-anchor-reader` reads `batch_inclusion` alone, under both of the registry's anchor-leaf constructions. The board
-  scores that pair on `batch_inclusion`. The corpus's README calls it a bounded regression corpus, not a conformance level.
+  (`adapters/trace_registry_adapter_batch.py`, which reads each reply as the registry's runner does).
+  `hs-trace-anchor-reader` reads `batch_inclusion` alone, under both of the registry's anchor-leaf constructions, and
+  `hs-trace-signature-reader` reads `producer_signature` alone (TRACE v0.2 section 3.2.2, with JCS and Ed25519 written in
+  the reader). The board scores the registry's adapter with each of the two on the group it reads. The corpus's README
+  calls it a bounded regression corpus, not a conformance level.
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it
