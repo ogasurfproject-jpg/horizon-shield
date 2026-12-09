@@ -73,6 +73,29 @@ def main():
     check("a reserved test name is never a party",
           [C.reserved_name(x) for x in ["principal.synthetic.invalid", "a.example", "example.com", "x.example.org", "agent-passport.org", "examplecorp.com", "localhost"]],
           [True, True, True, True, False, False, True])
+    # 2026-12-09: an identity close to this project (related_identities) is named apart and never counted as outside
+    wr = C.ledger_witnesses(our, ["horizon shield", "toshikatsu oga"], ["babyblueviper.com"])
+    check("a related domain, or a subdomain of one, is named apart with its entries and not counted",
+          (sorted(wr["signed_domains"]), wr["related_domains"]), (["github.com/alice", "pipavlo82.github.io"], {"api.babyblueviper.com": [2, 3]}))
+    check("without related ids the count is as before, and the related list is empty", (sorted(w["signed_domains"]), w["related_domains"]),
+          (["api.babyblueviper.com", "github.com/alice", "pipavlo82.github.io"], {}))
+    check("related(): a subdomain and another case are related, a look-alike is not",
+          [C.related(x, ["ovaic.org"]) for x in ("ovaic.org", "A.OVAIC.org ", "notovaic.org", "ovaic.org.example", "")], [True, True, False, False, False])
+    check("related_ids(): the ids of related_identities, lower case; a row without an id is skipped",
+          C.related_ids({"related_identities": [{"id": "OVAIC.org", "why": "x"}, {"why": "no id"}, "not a row", {"id": "  "}]}), ["ovaic.org"])
+    with_out = [x for x in c["items"] if x["outside_parties"]]
+    if with_out:
+        x0 = with_out[0]["outside_parties"][0]
+        cr = C.contracts(our, (), (), [x0])
+        check("a related party of a committed contract is named apart and is no outside party",
+              (any(x0 in it["outside_parties"] for it in cr["items"]), any(x0 in it["related_parties"] for it in cr["items"])), (False, True))
+    ag0 = [x for x in C.agreements(our) if x["outside_parties"]]
+    if ag0:
+        a0 = ag0[0]["outside_parties"][0]
+        check("a related party of an agreement record is named apart and is no outside party",
+              (any(a0 in it["outside_parties"] for it in C.agreements(our, [a0])), any(a0 in it["related_parties"] for it in C.agreements(our, [a0]))), (False, True))
+    real_reg = json.load(open(os.path.join(HERE, "registry.json"), encoding="utf-8"))
+    check("the registry names ovaic.org as related, with a reason", [(x["id"], bool(x.get("why"))) for x in real_reg.get("related_identities", [])], [("ovaic.org", True)])
     # a contract two outside parties keep in their own repository, listed in the registry by URL
     try:
         import base64, tempfile
@@ -133,6 +156,16 @@ def main():
         "external_evidence_producers": {"count": None}, "third_party_ci_reproductions": {"count": None}}}
     blk = C.readme_block(d)
     check("an unreadable source prints 'not measured', never 0 (witnesses, producers, TRACE pins, CI)", blk.count("not measured"), 4)
+    check("an unreadable source names nothing close to this project", "close to this project" in blk, False)
+    d3 = json.loads(json.dumps(d))
+    d3["metrics"]["independent_witnesses"].update(count=1, ledger={"signed_domains": {"a.example": [1]}, "related_domains": {"ovaic.org": [2]}})
+    d3["metrics"]["external_evidence_producers"] = {"count": 1, "related_not_counted": ["ovaic.org"]}
+    blk3 = C.readme_block(d3)
+    check("2026-12-09: the README names a related domain after the counts, never in them",
+          ("| 1 (`a.example`); not counted, close to this project: `ovaic.org` (" in blk3, "| 1; not counted, close to this project: `ovaic.org` |" in blk3), (True, True))
+    d4 = json.loads(json.dumps(d3))
+    del d4["metrics"]["independent_witnesses"]["ledger"]["related_domains"], d4["metrics"]["external_evidence_producers"]["related_not_counted"]
+    check("a count kept before 2026-12-09 (no related keys) prints as before", ("close to this project" in C.readme_block(d4), "| 1 (`a.example`) |" in C.readme_block(d4)), (False, True))
     real_get = C.get
     C.get = lambda url, accept="", timeout=20: (200, b"")
     try:
