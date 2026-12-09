@@ -10,16 +10,34 @@ for the scoring job (fetch_commit): no branch head is checked out on the way, no
 symlink is checked out as a plain file holding its target's name. HEAD must then be COMMIT. Each --copy puts the file
 SRC at DEST, a path inside DIR (the board's Go adapter goes into the SDK's module this way, as the board's own setup
 does). COMMAND then runs in DIR, and its exit code is this script's. Nothing is sent anywhere.
+
+A failed fetch, and a failed COMMAND, run once more after a pause of FETCH_AT_RETRY_PAUSE seconds (15 unless the
+environment says otherwise), and the first failure is said on stderr: a one-off download error in the fetch or in the
+repository's own setup is not what the job measures (2026-12-09: the .NET SDK's setup failed once and passed when the
+job was run again). The second exit code is the answer. A COMMAND that cannot be started is not run again.
 """
 import os
 import re
 import shutil
 import subprocess
 import sys
+import time
+
+PAUSE = float(os.environ.get("FETCH_AT_RETRY_PAUSE", "15"))
 
 
 def say(msg):
     print("fetch_at: " + msg, file=sys.stderr, flush=True)
+
+
+def twice(what, run):
+    """run() once, and once more after PAUSE seconds if it failed. The second exit code is the answer."""
+    code = run()
+    if code != 0:
+        say("exit %d from %s; running it once more in %g seconds" % (code, what, PAUSE))
+        time.sleep(PAUSE)
+        code = run()
+    return code
 
 
 def parse(argv):
@@ -60,10 +78,11 @@ def main(argv):
              ("checkout", ["git", "-C", dest, "-c", "core.symlinks=false", "-c", "core.hooksPath=/dev/null",
                            "checkout", "-q", "--detach", commit])]
     for what, argv_ in steps:
-        r = subprocess.run(argv_, env=env)
-        if r.returncode != 0:
-            say("exit %d from git %s" % (r.returncode, what))
-            return r.returncode
+        run = lambda argv_=argv_: subprocess.run(argv_, env=env).returncode  # noqa: E731
+        code = twice("git fetch", run) if what == "fetch" else run()
+        if code != 0:
+            say("exit %d from git %s" % (code, what))
+            return code
     head = subprocess.run(["git", "-C", dest, "rev-parse", "HEAD"], env=env, capture_output=True, text=True).stdout.strip()
     if head != commit:
         say("HEAD of %s is %r, not %s" % (dest, head, commit))
@@ -80,7 +99,7 @@ def main(argv):
     if not cmd:
         return 0
     try:
-        return subprocess.run(cmd, cwd=dest).returncode
+        return twice("the setup command", lambda: subprocess.run(cmd, cwd=dest).returncode)
     except FileNotFoundError as e:
         say("could not run %s: %s" % (cmd[0], e))
         return 127

@@ -182,7 +182,8 @@ def _summary_lines(corpus, row, impl, board):
     if row.get("problem"):
         lines += ["", "Problem: %s" % row["problem"]]
     if row.get("stderr_tail"):
-        lines += ["", "End of your command's stderr:", "", "```", row["stderr_tail"], "```"]
+        lines += ["", "End of your command's output (stderr, then stdout, where it wrote both):", "", "```", row["stderr_tail"],
+                  "```"]
     lines += ["", "A pass shows that this code, at this commit, reproduced these cases on this run. It does not show that the "
               "cases cover the specification, or that the code is correct beyond them."]
     return lines

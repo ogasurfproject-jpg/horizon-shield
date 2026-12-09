@@ -2,7 +2,8 @@
 """Offline checks of fetch_at.py on a repository made here: it fetches exactly the commit asked for, checks a symlink out
 as a plain file, puts each --copy inside the directory, runs the command there and returns its exit code, and refuses a
 directory that exists, a commit that is not a full sha, a commit the repository does not have and a --copy that leaves
-the directory. No network.
+the directory. A failed command runs once more and its second exit code is the answer; one that cannot be started does
+not. No network, and no pause between the two runs (FETCH_AT_RETRY_PAUSE=0).
 
     python3 -I tools/tsunagi/selftest/fetch_at_test.py
 """
@@ -14,7 +15,8 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL = os.path.join(HERE, "fetch_at.py")
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="t",
-           GIT_COMMITTER_EMAIL="t@example.invalid", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+           GIT_COMMITTER_EMAIL="t@example.invalid", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+           FETCH_AT_RETRY_PAUSE="0")
 FAILED = []
 
 
@@ -78,7 +80,22 @@ def main():
         r = tool(src, second[:12], "short", cwd=work)
         check("a commit that is not a full sha is refused", r.returncode == 2 and not os.path.exists(os.path.join(work, "short")))
         r = tool(src, "0" * 40, "absent", cwd=work)
-        check("a commit the repository does not have fails", r.returncode != 0, "exit %d" % r.returncode)
+        check("a commit the repository does not have fails, after the fetch is tried once more",
+              r.returncode != 0 and "from git fetch; running it once more" in r.stderr, "exit %d" % r.returncode)
+
+        # A failed command runs once more; the second exit code is the answer, and the first failure is said.
+        count = ("import os, sys; n = int(open('n').read()) + 1 if os.path.exists('n') else 1; open('n', 'w').write(str(n)); "
+                 "sys.exit(%s)")
+        r = tool(src, second, "flaky", "--", sys.executable, "-I", "-c", count % "3 if n == 1 else 0", cwd=work)
+        check("a command that fails once and then passes is a pass, run twice, its first failure said",
+              r.returncode == 0 and open(os.path.join(work, "flaky", "n")).read() == "2"
+              and "exit 3 from the setup command; running it once more" in r.stderr, "exit %d: %s" % (r.returncode, r.stderr))
+        r = tool(src, second, "broken", "--", sys.executable, "-I", "-c", count % "5 if n == 1 else 6", cwd=work)
+        check("a command that fails twice is not run a third time, and its second exit code is the tool's",
+              r.returncode == 6 and open(os.path.join(work, "broken", "n")).read() == "2", "exit %d" % r.returncode)
+        r = tool(src, second, "nocmd", "--", os.path.join(t, "no-such-command"), cwd=work)
+        check("a command that cannot be started is 127 and is not run again",
+              r.returncode == 127 and "could not run" in r.stderr and "once more" not in r.stderr, "exit %d" % r.returncode)
         r = tool(src, second, "esc", "--copy", extra, "../outside.go", cwd=work)
         check("a --copy that leaves the directory is refused", r.returncode == 2 and not os.path.exists(os.path.join(work, "outside.go")))
         r = tool(src, second, "odd", "--nope", cwd=work)

@@ -696,6 +696,17 @@ def plain_head(text, cap=600):
     return s[:cap]
 
 
+def tails(err, out, cap=300):
+    """The end of what outside code printed, each stream through plain(): stderr then stdout when it wrote both, else the
+    one it wrote. Keeping stdout only when stderr was empty lost the cause whenever a tool wrote a progress line to
+    stderr and its error to stdout (2026-12-09: in tsunagi-conformance-outside the .NET SDK's setup failed, and its
+    reason kept fetch_at's line on stderr, not dotnet build's error on stdout)."""
+    e, o = plain(err or "", cap), plain(out or "", cap)
+    if e and o:
+        return "stderr: %s ; stdout: %s" % (plain(err, cap // 2), plain(out, cap - cap // 2))
+    return e or o
+
+
 def bounded(v, depth=0):
     """A value an implementation wrote, as the board keeps it: at most 8 levels, 5000 entries at the top (no corpus is
     near that) and 500 below, 2000 characters per string, integers within 64 bits. What is cut says so. No answer can
@@ -1100,7 +1111,7 @@ def fetch_commit(repo, dest, commit, timeout=600):
             return False, "the fetch ran out of the %d seconds it had" % timeout
         code, out, err, _ = sh(argv, env=env, timeout=round(left, 1))
         if code != 0:
-            return False, plain(err or out, 200)
+            return False, tails(err, out, 200)
     if head(dest) != commit:
         return False, "the fetched commit is not %s" % commit
     return True, ""
@@ -1239,7 +1250,7 @@ def run_batch_raw(cases_batch, cmd, cwd, env, impl_dir, vectors):
         argv = [expand(x, impl_dir, HERE, vectors, io) for x in cmd]
         code, out, err, secs = sh(argv, cwd=cwd, env=env)
         data = _file_b64(io["@out"])
-    return [code, data, secs, plain(err or out)]
+    return [code, data, secs, tails(err, out)]
 
 
 def run_batch(cases_batch, cmd, cwd, env, impl_dir, vectors, iid=None, key=None):
@@ -1395,7 +1406,7 @@ def run_board(spec, ext_dir, local=None, providers=None):
                     code, out, err, secs = outside(impl["id"], skey,
                                                    lambda: sh([expand(x, impl_dir, HERE, vectors) for x in run["setup"]], cwd=cwd, env=env))
                     if code != 0:
-                        row.update({"status": "not_run", "reason": "setup failed (exit %d): %s" % (code, plain(err or out))})
+                        row.update({"status": "not_run", "reason": "setup failed (exit %d): %s" % (code, tails(err, out))})
                         tampered = after_outside(impl["id"], skey, snap)
                         if tampered:
                             row.update({"tampered_with": tampered[:20],
@@ -1415,7 +1426,7 @@ def run_board(spec, ext_dir, local=None, providers=None):
                     row.update({"status": "ran", "exit": code, "seconds": secs, "readings": run["readings"],
                                 "stdout_sha256": hashlib.sha256(out.encode()).hexdigest(), **res})
                     if report is None or code != 0:
-                        row["stderr_tail"] = plain(err or out)
+                        row["stderr_tail"] = tails(err, out)
                     tampered = after_outside(impl["id"], step, snap)
                     if tampered:
                         row.update({"passed": False, "tampered_with": tampered[:20],
@@ -1444,7 +1455,7 @@ def run_board(spec, ext_dir, local=None, providers=None):
                     res = score_crosswalk(E, report, run.get("mode", "rerun"), records_dir, run["total"], ours)
                     row.update({"status": "ran", "exit": code, "seconds": secs, **res})
                     if report is None or code != 0:
-                        row["stderr_tail"] = plain(err or out)
+                        row["stderr_tail"] = tails(err, out)
                     tampered = after_outside(impl["id"], step, snap)
                     if tampered:
                         row.update({"passed": False, "tampered_with": tampered[:20],
@@ -1594,7 +1605,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
             try:
                 batch = json.load(open(gen, encoding="utf-8"))
             except (OSError, ValueError):
-                return {"status": "not_run", "reason": "the generator failed (exit %d): %s" % (code, plain(err or out))}
+                return {"status": "not_run", "reason": "the generator failed (exit %d): %s" % (code, tails(err, out))}
     if not isinstance(batch, list) or not all(isinstance(c, dict) and isinstance(c.get("name"), str) for c in batch):
         return {"status": "not_run", "reason": "the fresh bundles are not a list of named cases"}
     results, skipped = {}, {}
