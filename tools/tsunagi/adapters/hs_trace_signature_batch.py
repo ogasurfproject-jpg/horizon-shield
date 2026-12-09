@@ -7,7 +7,9 @@
 Reads a group of the TRACE registry's portable verifier corpus as the board writes it (tools/tsunagi/trace_corpus.py) and
 calls the reader's registry_producer_signature(input) for each producer_signature case, writing
 {"<case id>": {"value": true or false}}. The reader reads no other operation, and a case of another one is answered as
-an error, as is a case where the reader raised. It judges nothing: the board compares every answer with the corpus.
+an error, as is a case where the reader raised. Given TRACE's canonicalization vectors (trace-canonicalization-v1) instead,
+it calls the reader's record_signature(record) for each vector and writes {"<name>": {"value": "pass" or "fail"}}. It
+judges nothing: the board compares every answer with the corpus.
 """
 import importlib.util
 import json
@@ -32,7 +34,17 @@ def main(argv):
     inp, outp = argv
     r = _reader()
     out = {}
-    for c in json.load(open(inp, encoding="utf-8"))["cases"]:
+    batch = json.load(open(inp, encoding="utf-8"))
+    if batch.get("schema") == "tsunagi-trace-canonicalization-batch-v1":
+        for v in batch["vectors"]:
+            try:
+                out[v["id"]] = {"value": "pass" if r.record_signature(v["record"])[0] else "fail"}
+            except Exception as e:  # a vector's exception is that vector's answer, not the run's end
+                out[v["id"]] = {"error": "%s: %s" % (type(e).__name__, str(e)[:200])}
+        with open(outp, "w", encoding="utf-8") as fh:
+            json.dump(out, fh, ensure_ascii=False)
+        return 0
+    for c in batch["cases"]:
         try:
             if c["operation"] != "producer_signature":
                 raise ValueError("this reader does not read the operation %s" % c["operation"])

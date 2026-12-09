@@ -2,13 +2,16 @@
 
 No network. Ed25519 against RFC 8032's own test vectors (section 7.1, tests 1 to 3) and each changed one way at a time;
 RFC 8785 against the examples of its own text and against the rules TRACE v0.2 section 3.2.2 adds; base64url's canonical
-form; and the TRACE registry's four producer_signature cases (the copy the board pins in
-tools/tsunagi/expected/trace-registry-verifier-v1/), with inputs changed one way at a time. Where the rfc8785 and
+form; the TRACE registry's four producer_signature cases (the copy the board pins in
+tools/tsunagi/expected/trace-registry-verifier-v1/), with inputs changed one way at a time; and TRACE's four
+canonicalization vectors (the copy the board pins in tools/tsunagi/expected/trace-canonicalization-v1/): each record
+verifies, and does not over the bytes of each ad-hoc json.dumps form it names. Where the rfc8785 and
 cryptography packages are installed (the board's jobs install both), it also compares JCS bytes with rfc8785 on random
 objects and Ed25519 verdicts with cryptography on random keys; without them those two checks say they were skipped.
 """
 import base64
 import importlib.util
+import json
 import os
 import random
 import sys
@@ -127,6 +130,54 @@ def main():
     check("refusal is (False, why) and acceptance (True, why), never another value",
           all(isinstance(g, tuple) and type(g[0]) is bool and isinstance(g[1], str) and g[1] for g in got.values())
           and rp(None)[0] is False and rp({"claim": [], "producer_id": "x", "registered_keys": []})[0] is False)
+
+    # TRACE's canonicalization vectors: each record verifies over its JCS bytes, and not over the bytes of the ad-hoc
+    # forms it names (TRACE's conformance/tests/test_canonicalization_boundary.py, AD_HOC, written out the same way)
+    ad_hoc = {
+        "sort_keys_default": lambda d: json.dumps(d, sort_keys=True).encode(),
+        "sort_keys_compact": lambda d: json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode(),
+        "sort_keys_compact_utf8": lambda d: json.dumps(d, sort_keys=True, separators=(",", ":"),
+                                                       ensure_ascii=False).encode("utf-8"),
+    }
+    ccases, cbatch = tc.load("trace-canonicalization-v1")
+    cvec = {f: tc.read_canon(f) for f in tc.CANON_FILES}
+    rs = s.record_signature
+    check("TRACE's 4 canonicalization records: each embedded signature verifies under its cnf.jwk, as TRACE expects",
+          all(rs(v["record"])[0] is True for v in cbatch["vectors"]) and set(ccases.values()) == {"pass"})
+
+    def raw_verifies(rec, body):
+        return s.ed25519_verify(s.b64url_decode(rec["cnf"]["jwk"]["x"], 32, "x"), body,
+                                s.b64url_decode(rec["signature"], 64, "sig"))
+    boundary = []
+    for f, v in sorted(cvec.items()):
+        rec = v["record"]
+        body = {k: x for k, x in rec.items() if k != "signature"}
+        boundary.append(raw_verifies(rec, s.jcs_bytes(body))
+                        and all(ad_hoc[n](body) != s.jcs_bytes(body) and not raw_verifies(rec, ad_hoc[n](body))
+                                for n in v["diverges_under"]))
+    check("and each is a boundary: the bytes of every ad-hoc form it names differ from its JCS bytes and do not verify "
+          "(2 vectors name 2 forms, 2 name all 3)",
+          all(boundary) and len(boundary) == 4
+          and sorted(len(v["diverges_under"]) for v in cvec.values()) == [2, 2, 3, 3])
+    check("the forms a vector does not name give its JCS bytes: sort_keys_compact_utf8 on the two that do not name it",
+          all(ad_hoc["sort_keys_compact_utf8"]({k: x for k, x in v["record"].items() if k != "signature"})
+              == s.jcs_bytes({k: x for k, x in v["record"].items() if k != "signature"})
+              for v in cvec.values() if "sort_keys_compact_utf8" not in v["diverges_under"]))
+    rec = cbatch["vectors"][0]["record"]
+    jwk = rec["cnf"]["jwk"]
+    other_x = base64.urlsafe_b64encode(bytes.fromhex(RFC8032[0][0])).decode().rstrip("=")
+    check("a record is refused when changed one way: a value, a member added, the signature's first character, another "
+          "key (RFC 8032's test 1)",
+          not rs(dict(rec, data_class=rec["data_class"] + "x"))[0] and not rs(dict(rec, extra=1))[0]
+          and not rs(dict(rec, signature=("B" if rec["signature"][0] != "B" else "C") + rec["signature"][1:]))[0]
+          and not rs(dict(rec, cnf={"jwk": dict(jwk, x=other_x)}))[0] and other_x != jwk["x"])
+    check("... and the key's crv, a private d beside the key, no cnf and no signature are refused with a reason",
+          not rs(dict(rec, cnf={"jwk": dict(jwk, crv="X25519")}))[0]
+          and "private" in rs(dict(rec, cnf={"jwk": dict(jwk, d=jwk["x"])}))[1]
+          and not rs({k: x for k, x in rec.items() if k != "cnf"})[0]
+          and not rs({k: x for k, x in rec.items() if k != "signature"})[0]
+          and rs(None) == (False, "the record is not a JSON object"))
+    check("member order does not matter", rs(dict(reversed(list(rec.items()))))[0] is True)
 
     # against the reference libraries, where installed
     try:

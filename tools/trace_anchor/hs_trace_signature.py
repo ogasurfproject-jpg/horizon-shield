@@ -10,6 +10,9 @@ form of the record with that member absent, encoded as UTF-8. And from the TRACE
 maps a producer_id to an Ed25519 public key as an OKP JWK whose x is the unpadded base64url of 32 bytes, and the
 producer a record names must be the one selected. It shares no code with trace-verify or trace-tests.
 
+record_signature(record) answers (True, why) or (False, why) for one record's embedded signature under the key the record
+carries in cnf.jwk, which must be a public OKP Ed25519 JWK; it is what the board's TRACE canonicalization group asks.
+
 registry_producer_signature(data) answers (True, why) or (False, why) for one producer_signature input of the registry's
 portable verifier corpus: a decoded claim, the selected producer_id, and registered_keys, a list of producer-key entries.
 What it requires, in order:
@@ -227,6 +230,38 @@ def registry_producer_signature(data):
     if ed25519_verify(public, message, signature):
         return True, "the signature verifies over the JCS form of the claim under the producer's registered key"
     return False, "the signature does not verify over the JCS form of the claim under the producer's registered key"
+
+
+PRIVATE_JWK = ("d", "p", "q", "dp", "dq", "qi", "oth", "k")
+
+
+def record_signature(record):
+    """(True, why) when a TRACE record's embedded signature verifies under the key the record itself carries, cnf.jwk
+    (TRACE v0.2 section 3.2.2), over the JCS form of the record without "signature"; else (False, why). The key must be a
+    public OKP Ed25519 JWK: a JWK carrying private key material is refused. Whether the key is the producer's is not checked here; registry_producer_signature() is the check against a registered key."""
+    if not isinstance(record, dict):
+        return False, "the record is not a JSON object"
+    try:
+        cnf = record.get("cnf")
+        jwk = cnf.get("jwk") if isinstance(cnf, dict) else None
+        if not isinstance(jwk, dict):
+            raise Refused("the record carries no key in cnf.jwk")
+        if any(k in jwk for k in PRIVATE_JWK):
+            raise Refused("cnf.jwk carries private key material")
+        if jwk.get("kty") != "OKP" or jwk.get("crv") != "Ed25519":
+            raise Refused("cnf.jwk is not an Ed25519 OKP JWK")
+        if not isinstance(record.get("signature"), str):
+            raise Refused("the record carries no embedded signature string (TRACE v0.2 section 3.2.2)")
+        public = b64url_decode(jwk.get("x"), 32, "cnf.jwk.x")
+        signature = b64url_decode(record["signature"], 64, "the signature")
+        message = jcs_bytes({k: v for k, v in record.items() if k != "signature"})
+    except Refused as e:
+        return False, str(e)
+    except RecursionError:
+        return False, "the record is nested too deeply to read"
+    if ed25519_verify(public, message, signature):
+        return True, "the signature verifies over the JCS form of the record under its cnf.jwk"
+    return False, "the signature does not verify over the JCS form of the record under its cnf.jwk"
 
 
 def main(argv):

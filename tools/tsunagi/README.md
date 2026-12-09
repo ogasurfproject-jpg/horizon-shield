@@ -143,6 +143,17 @@ answer (`result`) beside the expected value (`want`).
   root, and how the signing body's JSON writes characters outside ASCII). The board scores the registry's
   adapter with each of the three on the groups it reads, so every group has a pair. The corpus's README calls it a bounded
   regression corpus, not a conformance level.
+- **Refereed by the board, TRACE's canonicalization vectors** (`"parse": "batch_trace_referee"`): `trace-canonicalization-v1`,
+  the 4 vectors of `conformance/tests/vectors/canonicalization` in `agentrust-io/trace-spec` at e349f18f (Apache-2.0), copied
+  byte for byte into `tools/tsunagi/expected/trace-canonicalization-v1/` and each pinned by its sha256 in `trace_corpus.py`.
+  Each is a signed TRACE record where RFC 8785 and `json.dumps` give different bytes (values outside ASCII and outside the
+  Basic Multilingual Plane, member names whose UTF-16 order is not their code point order), with the TR-SIG status TRACE
+  expects, a pass for all 4. The board writes `{"vectors": [{"id", "record"}]}`, your command writes
+  `{"<name>": {"value": "pass" | "fail"}}` for the record's embedded signature under its `cnf.jwk`, and the board compares
+  each with TRACE's. Three rows: `agentrust-trace-tests`, TRACE's own `tr_sig.check` (its TR-SIG-005 finding);
+  `agentrust-trace-verify`, the registry's `verify_claim_signature`; and `hs-trace-signature-reader`, this project's reader.
+  The board scores the pair of TRACE's check with this project's reader. With every expectation a pass, a cell shows that
+  the signatures verify; that the ad-hoc forms do not is held by TRACE's own test and this project's reader's test.
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it

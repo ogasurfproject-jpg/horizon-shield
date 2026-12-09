@@ -60,6 +60,10 @@ parse: trace-registry-verifier-v1/<operation>, the 28 cases of conformance/verif
 7eab4ee4), copied into expected/ and pinned by its sha256, one group per operation. The board writes each case's id,
 operation and input (@in), the implementation writes true (accepted) or false (refused) for each (@out), and the board
 compares it with the registry's expectation.
+TRACE's canonicalization vectors, under the same parse: trace-canonicalization-v1, the 4 vectors of TRACE's conformance
+suite (conformance/tests/vectors/canonicalization at e349f18f), copied into expected/ and each pinned by its sha256. The
+board writes each signed record (@in), the implementation writes the status it gives the record's embedded signature
+(@out), and the board compares it with the TR-SIG status TRACE's vector expects.
 
 The ERC-8404 V4 lab (parse "batch_v4lab_referee"): erc8404-v4-lab-v0, the lab's own 109 controls and the report bytes,
 result bytes and stage trace its matrix expects for each, copied from the zip the lab's author publishes (pinned by its

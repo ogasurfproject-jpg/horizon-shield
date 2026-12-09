@@ -576,6 +576,99 @@ with tempfile.TemporaryDirectory() as stand:   # a stand-in in the registry adap
         bad = bad and c == 0 and isinstance(res, dict) and sorted(res) == sorted(cs) and all("error" in v for v in res.values())
     t("TRACE registry: a reply the registry's runner would not take (1 for true, another id, another member, a member "
       "twice, a second reply) and a non-zero exit are each an error, never a refusal", bad)
+CAN = "trace-canonicalization-v1"
+can_runs = {i["id"]: [r for r in i["runs"] if r["corpus"] == CAN] for i in trc_impls}
+can_pairs = [p for p in json.load(open(os.path.join(rb.HERE, "implementations.json"), encoding="utf-8"))["pairs"]
+             if p.get("corpus") == CAN]
+t("TRACE's canonicalization vectors: TRACE's own TR-SIG check and the registry's signature check run through the board's "
+  "adapters in their checkouts, this project's signature reader from the board's adapters, all 4 counted, no setup step; "
+  "the anchor and checkpoint readers do not run on them",
+  [(r["cmd"], r["cwd"], r["total"]) for r in can_runs["agentrust-trace-tests"]]
+  == [(["python3", "-I", "-B", "@board/adapters/trace_tests_sig_batch.py", "@impl", "@in", "@out"], "@impl", 4)]
+  and [(r["cmd"], r["cwd"], r["total"]) for r in can_runs["agentrust-trace-verify"]]
+  == [(["python3", "-I", "-B", "@board/adapters/trace_verify_record_batch.py", "@impl", "@in", "@out"], "@impl", 4)]
+  and [(r["cmd"], r["cwd"], r["total"]) for r in can_runs["hs-trace-signature-reader"]]
+  == [(["python3", "-I", "-B", "hs_trace_signature_batch.py", "@in", "@out"], "@board/adapters", 4)]
+  and can_runs["hs-trace-anchor-reader"] == [] and can_runs["hs-trace-checkpoint-reader"] == []
+  and all("setup" not in r for rs in can_runs.values() for r in rs))
+t("on the canonicalization vectors the board scores one pair, TRACE's own check with this project's signature reader",
+  [(p["a"], p["b"], p["scored_by"]) for p in can_pairs] == [("agentrust-trace-tests", "hs-trace-signature-reader", "board")])
+t("integrity: the canonicalization vectors are guarded like the corpora",
+  os.path.join(rb.HERE, "expected", CAN, "03-utf16-key-order.json") in rb.snapshot())
+ncases, nbatch = rb.TRACE.load(CAN)
+code, result, secs, tail = rb.run_batch(nbatch, ["python3", "-I", "-B", "hs_trace_signature_batch.py", "@in", "@out"],
+                                        os.path.join(rb.HERE, "adapters"), {}, None, {})
+r = rb.TRACE.score(CAN, ncases, result, 4)
+t("TRACE canonicalization: this project's signature reader, run through its adapter as the board runs it, reproduces 4/4",
+  code == 0 and r["reproduced"] == 4 and all(v.get("value") == "pass" for v in result.values()))
+_bad = json.loads(json.dumps(nbatch))
+for _v in _bad["vectors"]:
+    _v["record"]["data_class"] += "x"
+code, result, secs, tail = rb.run_batch(_bad, ["python3", "-I", "-B", "hs_trace_signature_batch.py", "@in", "@out"],
+                                        os.path.join(rb.HERE, "adapters"), {}, None, {})
+t("TRACE canonicalization: the same reader answers fail for every record changed by one character, so 0/4",
+  code == 0 and all(v.get("value") == "fail" for v in result.values()) and rb.TRACE.score(CAN, ncases, result, 4)["reproduced"] == 0)
+_reader = os.path.join(rb.ROOT, "tools", "trace_anchor", "hs_trace_signature.py")
+with tempfile.TemporaryDirectory() as stand:   # a stand-in with trace-tests' shape, deciding with this project's reader
+    src = os.path.join(stand, "conformance", "src", "trace_tests")
+    os.makedirs(os.path.join(src, "modules"))
+    open(os.path.join(src, "__init__.py"), "w").close()
+    open(os.path.join(src, "modules", "__init__.py"), "w").close()
+    with open(os.path.join(src, "loader.py"), "w") as f:
+        f.write("def extract_trace(record, fmt):\n    assert fmt == 'trace'\n    return record\n")
+    with open(os.path.join(src, "modules", "tr_sig.py"), "w") as f:
+        f.write("import importlib.util, types\n"
+                "s = importlib.util.spec_from_file_location('r', %r)\n" % _reader
+                + "m = importlib.util.module_from_spec(s); s.loader.exec_module(m)\n"
+                "def check(trace, record, fmt, level=0):\n"
+                "    assert trace is record and fmt == 'trace' and level == 0\n"
+                "    st = 'pass' if m.record_signature(record)[0] else 'fail'\n"
+                "    return [types.SimpleNamespace(code='TR-SIG-004', status=types.SimpleNamespace(value='pass')),\n"
+                "            types.SimpleNamespace(code='TR-SIG-005', status=types.SimpleNamespace(value=st))]\n")
+    code, result, secs, tail = rb.run_batch(nbatch, ["python3", "-I", "-B", "@board/adapters/trace_tests_sig_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    t("TRACE canonicalization: the adapter for TRACE's check gives each record to tr_sig.check as TRACE's runner does and "
+      "reads its TR-SIG-005 finding, on a stand-in with its shape",
+      code == 0 and rb.TRACE.score(CAN, ncases, result, 4)["reproduced"] == 4)
+    with open(os.path.join(src, "modules", "tr_sig.py"), "w") as f:
+        f.write("import types\ndef check(trace, record, fmt, level=0):\n"
+                "    return [types.SimpleNamespace(code='TR-SIG-004', status=types.SimpleNamespace(value='pass'))]\n")
+    code, result, secs, tail = rb.run_batch(nbatch, ["python3", "-I", "-B", "@board/adapters/trace_tests_sig_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    t("TRACE canonicalization: a check that gives no TR-SIG-005 finding is an error for each vector, not a pass",
+      code == 0 and all(v.get("error") == "no TR-SIG-005 finding" for v in result.values()))
+    os.remove(os.path.join(src, "modules", "tr_sig.py"))
+    code, result, secs, tail = rb.run_batch(nbatch, ["python3", "-I", "-B", "@board/adapters/trace_tests_sig_batch.py", "@impl",
+                                                     "@in", "@out"], stand, {}, stand, {})
+    t("TRACE canonicalization: a checkout whose check does not load answers an error for every vector",
+      code == 0 and len(result) == 4 and all("did not load" in v.get("error", "") for v in result.values()))
+with tempfile.TemporaryDirectory() as stand:   # a stand-in with trace-verify's verify_claim_signature, from this project's reader
+    pkg = os.path.join(stand, "src", "trace_verify")
+    os.makedirs(pkg)
+    open(os.path.join(pkg, "__init__.py"), "w").close()
+
+    def stand_sig(body):
+        with open(os.path.join(pkg, "_signature.py"), "w") as f:
+            f.write("import importlib.util\n"
+                    "s = importlib.util.spec_from_file_location('r', %r)\n" % _reader
+                    + "m = importlib.util.module_from_spec(s); s.loader.exec_module(m)\n" + body)
+    stand_sig("def verify_claim_signature(claim, public_key_jwk):\n"
+              "    assert public_key_jwk is claim['cnf']['jwk']\n"
+              "    return m.record_signature(claim)[0]\n")
+    code, result, secs, tail = rb.run_batch(nbatch, ["python3", "-I", "-B", "@board/adapters/trace_verify_record_batch.py",
+                                                     "@impl", "@in", "@out"], stand, {}, stand, {})
+    t("TRACE canonicalization: the adapter for trace-verify calls verify_claim_signature(record, record's cnf.jwk), True "
+      "pass and False fail, on a stand-in with its name", code == 0 and rb.TRACE.score(CAN, ncases, result, 4)["reproduced"] == 4)
+    stand_sig("def verify_claim_signature(claim, public_key_jwk):\n    raise ValueError('malformed')\n")
+    code, result, secs, tail = rb.run_batch(nbatch, ["python3", "-I", "-B", "@board/adapters/trace_verify_record_batch.py",
+                                                     "@impl", "@in", "@out"], stand, {}, stand, {})
+    t("TRACE canonicalization: a ValueError from trace-verify is an error for that vector, not a fail",
+      code == 0 and all("ValueError: malformed" in v.get("error", "") for v in result.values()))
+    stand_sig("def verify_claim_signature(claim, public_key_jwk):\n    return 1\n")
+    code, result, secs, tail = rb.run_batch(nbatch, ["python3", "-I", "-B", "@board/adapters/trace_verify_record_batch.py",
+                                                     "@impl", "@in", "@out"], stand, {}, stand, {})
+    t("TRACE canonicalization: an answer from trace-verify that is not True is a fail, never a pass",
+      code == 0 and all(v.get("value") == "fail" for v in result.values()))
 v4_impls = [i for i in impls if any(r["parse"] == "batch_v4lab_referee" for r in i["runs"])]
 v4_runs = [r for i in v4_impls for r in i["runs"] if r["parse"] == "batch_v4lab_referee"]
 t("every V4-lab-refereed run names a pinned corpus and counts all of its cases",
