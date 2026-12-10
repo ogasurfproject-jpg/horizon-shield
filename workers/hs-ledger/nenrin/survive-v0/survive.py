@@ -30,7 +30,7 @@ Dependencies: Python 3.8+, opentimestamps (pinned in requirements.txt). Nothing 
 import argparse, datetime, email.utils, hashlib, io, json, os, socket, sys, tarfile, time, urllib.error, urllib.parse, urllib.request
 
 SCHEMA = "nenrin-survive-drill-v0"
-VERSION = "0.2.2"
+VERSION = "0.2.3"
 # 2026-12-09: the copy this drill reads has to be the one THIS repository keeps. A fork that
 # runs the keep job into itself but reads the canonical repository's copy compares two
 # different ledgers: entry 469's proof was in the fork's kept/ and not yet in the
@@ -678,6 +678,10 @@ def _judge(atts, answers):
 
 
 FRESH_PROOF_S = 6 * 3600   # 0.2.1: an entry made this recently may have no proof in the copy yet
+# 0.2.3 (2026-12-10): a copy older than this is its own finding (copy_too_old), apart from the ledger's findings. A
+# rebuilt old copy says nothing about the entries made since; on 12-09 the Software Heritage copy was 38.8 hours old
+# and the drill was green on it. The verdict warns when one rebuilt copy is old, and is red when no rebuilt copy is new.
+COPY_MAX_AGE_S = 36 * 3600
 _wall = time.time           # the drill's wall clock (the tests set their own)
 
 
@@ -874,6 +878,14 @@ def drill(source, work, fenced, get=http_get, ahead=None, explorer_cache=None):
             "that entries %s (%d) are anchored as their proofs say: an explorer did not answer for their blocks "
             "(anchors.unconfirmed says what each one answered); nothing disagreed with them" % (_ranges(un), len(un)))
     cp = prov.get("copy") if isinstance(prov, dict) else None
+    if cp and cat is not None:
+        wall = _wall()
+        if wall - cat > COPY_MAX_AGE_S:
+            rep["copy_too_old"] = {"basis": cbasis, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(cat)),
+                                   "hours": round((wall - cat) / 3600.0, 1), "limit_hours": COPY_MAX_AGE_S // 3600}
+            rep["does_not_establish"].append(
+                "that the ledger as it is now survives: the copy was made %s hours before the drill (%s, %s), over the %d hours "
+                "a copy may be old; copy_too_old" % (rep["copy_too_old"]["hours"], cbasis, rep["copy_too_old"]["at"], COPY_MAX_AGE_S // 3600))
     if cp:
         rep["copy"] = cp
         if cp.get("kind") != "latest_visit":
@@ -911,6 +923,12 @@ def verdict(drills):
         return 1, lines + ["::error::copy problems in: " + ", ".join(red)]
     if "rebuilt" not in outcomes.values():
         return 1, lines + ["::error::no copy could be rebuilt today"]
+    # 0.2.3: a rebuilt copy older than COPY_MAX_AGE_S is a finding of its own; red when every rebuilt copy is that old
+    old = {s: reps[s].get("copy_too_old") for s, o in outcomes.items() if o == "rebuilt" and isinstance(reps[s].get("copy_too_old"), dict)}
+    for s, c in sorted(old.items()):
+        lines.append("::warning::%s: copy_too_old: the copy was made %s hours before the drill (over %s)" % (s, c.get("hours"), c.get("limit_hours")))
+    if old and len(old) == list(outcomes.values()).count("rebuilt"):
+        return 1, lines + ["::error::copy_too_old: every copy rebuilt today is older than %d hours (%s)" % (COPY_MAX_AGE_S // 3600, ", ".join(sorted(old)))]
     today = {}
     for s, o in outcomes.items():
         if o != "rebuilt":
