@@ -1342,7 +1342,10 @@ the rule set, the decision and the marks. No content text is in the record.
   endpoint's host (record_sha256, ledger_n, decision, the closed part of a 0.4
   content block, revoked; no text). \`agreements[]\` lists the anchored agreements
   the verifier found attributable to the parties' domains (key_urls_checked);
-  any other is named in not_counted as attribution_withheld.
+  any other is named in not_counted as attribution_withheld. Both lists are read
+  from every ledger entry; measurements from the newest 400 entries only.
+  \`scan\` says which entries were read (measurements_read, agreements_read,
+  complete) and, in does_not_establish, what was not looked at.
 - \`GET ${origin}/furui-check-day/{canonical_sha256}\`, a content check runner's
   signed daily root (furui-check-day-v0): the RFC 6962 root of the day's signed
   check envelopes and their count, nothing else. \`GET ${origin}/furui-check-day\`
@@ -2274,6 +2277,29 @@ async function handle(request, env) {
       // its own (kvPre). The loop, its order and everything it writes are unchanged.
       const kvE = await kvGetMany(env, ns.map((n) => `entry:${n}`));
       const entries = ns.map((n) => { const r = kvE.map.get(`entry:${n}`); return [n, r ? JSON.parse(r) : null]; });
+      // 2026-12-10 (resume_all_agreements_v1): an agreement or an admission in an entry older than the newest 400 left
+      // agreements[] and admissions[] without a word (that day entry 83's agreement went, 7 became 6). The older entries
+      // are read too, in bulk, and only the agreement batches among them are kept (a substring test before any parse):
+      // they go through the loop below like the others, so agreements[] and admissions[] cover every entry. Witness walks
+      // and batches keep the ceiling; scan says which entries were read for them and how many were not.
+      const nsOld = [];
+      for (let n = seq - ns.length; n >= 1; n--) nsOld.push(n);
+      // If the bulk read fails, kvGetMany falls back to one get a key, as for the newest 400: the same bytes, or a failed
+      // Résumé where the Worker's limit on calls a request is passed. It never answers with the older entries left out.
+      const kvO = nsOld.length ? await kvGetMany(env, nsOld.map((n) => `entry:${n}`)) : { map: new Map(), ops: 0, bulk: true };
+      let oldAgreementBatches = 0;
+      for (const n of nsOld) {
+        const r = kvO.map.get(`entry:${n}`);
+        if (!r || r.indexOf("nenrin-agreement-batch-v1") < 0) continue;
+        let e = null;
+        try { e = JSON.parse(r); } catch { e = null; }
+        if (!e || typeof e.record_canonical !== "string") continue;
+        let ab = null;
+        try { ab = JSON.parse(e.record_canonical); } catch { ab = null; }
+        if (!(ab && ab.schema === "nenrin-agreement-batch-v1" && Array.isArray(ab.records))) continue;
+        entries.push([n, e]);
+        oldAgreementBatches++;
+      }
       const kvKeys = [];
       for (const [, e] of entries) {
         if (!e) continue;
@@ -2511,7 +2537,14 @@ async function handle(request, env) {
         evaluated_at,
         subject_responses,
         not_counted,
-        scan: { seq, entries_read: ns.length, ceiling: 400, out_of_scope },
+        scan: { seq, entries_read: ns.length, ceiling: 400, out_of_scope,
+          measurements_read: { from_n: ns.length ? ns[ns.length - 1] : 0, to_n: ns.length ? ns[0] : 0 },
+          agreements_read: { from_n: seq >= 1 ? 1 : 0, to_n: seq },
+          not_read_for_measurements: nsOld.length, agreement_batches_older_than_the_ceiling: oldAgreementBatches,
+          complete: nsOld.length === 0,
+          does_not_establish: nsOld.length
+            ? [`that this endpoint has no measurement in entries 1 to ${nsOld[0]}: they were not read for measurements (ceiling ${ns.length}); agreements[] and admissions[] cover every entry`]
+            : [] },
         recompute: {
           how: "for each measurements[i]: GET record_url (the stored bytes) and confirm sha256(bytes) == record_sha256; if anchor.batch_sha256 is set, GET " + origin + "/ledger/{source_ledger_n}?format=raw, confirm sha256(batch bytes) == anchor.batch_sha256 and that record_sha256 is listed in records[].sha; GET anchor.ots and run `ots verify`; then canonical(resume without resume_sha256) with sorted keys and no whitespace, sha256 == resume_sha256",
           reference: "workers/hs-ledger/nenrin/resume-v1/ (python + node, byte-match)",
@@ -2530,7 +2563,7 @@ async function handle(request, env) {
       // that the body, and resume_sha256 with it, are byte for byte what they were
       // 2026-12-03: and how the agreement intake's rows were read: from its KV (kv-bulk or kv-single, in how many calls,
       // for how many rows) or through the service binding (binding)
-      return json(envelope, 200, { "x-hs-kv-read": `${kvE.bulk && kvR.bulk ? "bulk" : "single"}; ops=${1 + kvE.ops + kvR.ops}`,
+      return json(envelope, 200, { "x-hs-kv-read": `${kvE.bulk && kvR.bulk && kvO.bulk ? "bulk" : "single"}; ops=${1 + kvE.ops + kvR.ops + kvO.ops}`,
         "x-hs-intake-read": kvI ? `${kvI.bulk ? "kv-bulk" : "kv-single"}; ops=${kvI.ops}; rows=${intakePre.size}` : "binding" });
     }
 

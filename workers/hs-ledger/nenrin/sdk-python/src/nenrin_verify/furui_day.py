@@ -753,10 +753,24 @@ def resume_admission(endpoint, record_sha, get=http_get, bitcoin_header=False, h
     if not lines:
         nc = r.get("not_counted")
         hold = [x for x in (nc if isinstance(nc, list) else []) if isinstance(x, dict) and x.get("record_sha256") == record_sha and x.get("kind") == "admission"]
+        # 2026-12-10: "no record" and "not read" are told apart. not_listed only when the Resume read admissions in every
+        # entry: scan.agreements_read from entry 1 to scan.seq, or (a ledger before that field) scan.entries_read >= scan.seq.
+        # Otherwise not_listed_not_every_entry_read: the record may be in an entry the Resume did not read.
+        sc = r.get("scan") if isinstance(r.get("scan"), dict) else {}
+        ar = sc.get("agreements_read") if isinstance(sc.get("agreements_read"), dict) else None
+        # the four ports apply the same rule: scan.seq an integer >= 0, and either agreements_read an object with from_n 1
+        # and to_n equal to seq, or (agreements_read not an object) scan.entries_read an integer >= seq
+        seq = sc.get("seq")
+        if not _isint(seq, 0):
+            every = False
+        elif ar is not None:
+            every = _isint(ar.get("from_n"), 1) and ar.get("from_n") == 1 and _isint(ar.get("to_n"), 0) and ar.get("to_n") == seq
+        else:
+            every = _isint(sc.get("entries_read"), 0) and sc.get("entries_read") >= seq
         if any(x.get("why") in UNANCHORED for x in hold):
             run.put("not_yet", "not_anchored_yet")
         else:
-            run.put("fail", "not_listed")
+            run.put("fail", "not_listed" if every else "not_listed_not_every_entry_read")
         return run.result("resume-admission", args)
     if len(lines) > 1:
         run.put("fail", "listed_twice")

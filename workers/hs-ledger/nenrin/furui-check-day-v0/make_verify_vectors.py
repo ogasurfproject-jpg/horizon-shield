@@ -139,7 +139,7 @@ def admission_record(rp="shield.example", decision="admit", v04=True, **cont):
 
 
 def resume_world(endpoint="https://agent.shield.example/a2a", rec=None, entry=280, height=971111, line_over=None, not_counted=None, listed=True,
-                 ots_height=None, batch_rows=None, tamper_resume=False, discrepancies=None):
+                 ots_height=None, batch_rows=None, tamper_resume=False, discrepancies=None, scan="default"):
     rec = rec or admission_record()
     rc = json.dumps(rec, separators=(",", ":"))
     rs = h(rc)
@@ -158,7 +158,9 @@ def resume_world(endpoint="https://agent.shield.example/a2a", rec=None, entry=28
     if tamper_resume:
         resume["admissions"][0]["decision"] = "admit"
     env = dict(resume, evaluated_at="2026-11-06T04:05:00Z", subject_responses=[], not_counted=not_counted or [],
-               scan={"seq": 300, "entries_read": 300, "ceiling": 400, "out_of_scope": 0}, recompute={"how": "see the ledger"})
+               scan={"seq": 300, "entries_read": 300, "ceiling": 400, "out_of_scope": 0} if scan == "default" else scan, recompute={"how": "see the ledger"})
+    if scan is None:
+        del env["scan"]
     w = {LEDGER + "/resume?endpoint=" + F._enc_component(endpoint): jbody(env),
          LEDGER + "/admission/" + rs: jbody({"canonical_sha256": rs, "record_canonical": rc, "report": {"record_schema": "a2a-admission-v0"}, "status": "anchored",
                                              "ledger_entry": entry, "ledger_url": LEDGER + "/ledger/%d" % entry, "submitted_at": "2026-11-04T03:47:10.000Z"})}
@@ -347,6 +349,28 @@ w, rs, ep = resume_world(tamper_resume=True)
 add("resume fail 1: a line changed after resume_sha256 was computed", "resume-admission", {"endpoint": ep, "record_sha256": rs}, w, "fail", 1, "resume_sha256_does_not_recompute")
 w, rs, ep = resume_world(listed=False)
 add("resume fail 2: the record is not listed and not in not_counted", "resume-admission", {"endpoint": ep, "record_sha256": rs}, w, "fail", 2, "not_listed")
+# 2026-12-10: "no record" (not_listed) only when the Resume says it read admissions in every entry; otherwise
+# not_listed_not_every_entry_read. scan is outside resume_sha256, so only the envelope changes.
+SC = {"seq": 450, "entries_read": 400, "ceiling": 400, "out_of_scope": 0}
+for name, scan, code in (
+    ("every entry read (agreements_read 1 to seq), not listed", dict(SC, agreements_read={"from_n": 1, "to_n": 450}), "not_listed"),
+    ("agreements read from entry 51 only, not listed", dict(SC, agreements_read={"from_n": 51, "to_n": 450}), "not_listed_not_every_entry_read"),
+    ("agreements_read stops before seq, not listed", dict(SC, agreements_read={"from_n": 1, "to_n": 449}), "not_listed_not_every_entry_read"),
+    ("agreements_read from_n is true, not 1", dict(SC, agreements_read={"from_n": True, "to_n": 450}), "not_listed_not_every_entry_read"),
+    ("agreements_read to_n is the string of seq", dict(SC, agreements_read={"from_n": 1, "to_n": "450"}), "not_listed_not_every_entry_read"),
+    ("a ledger before agreements_read: entries_read below seq (the 400 ceiling), not listed", SC, "not_listed_not_every_entry_read"),
+    ("a ledger before agreements_read: entries_read equal to seq, not listed", {"seq": 300, "entries_read": 300, "ceiling": 400, "out_of_scope": 0}, "not_listed"),
+    ("a ledger before agreements_read: entries_read above seq, not listed", {"seq": 300, "entries_read": 301, "ceiling": 400, "out_of_scope": 0}, "not_listed"),
+    ("agreements_read null: read as a ledger before it (entries_read equal to seq)", {"seq": 300, "entries_read": 300, "ceiling": 400, "out_of_scope": 0, "agreements_read": None}, "not_listed"),
+    ("seq is a string, not listed", {"seq": "450", "entries_read": 450, "ceiling": 400, "out_of_scope": 0}, "not_listed_not_every_entry_read"),
+    ("seq is negative, not listed", {"seq": -1, "entries_read": 0, "ceiling": 400, "out_of_scope": 0}, "not_listed_not_every_entry_read"),
+    ("scan is not an object, not listed", [450, 400], "not_listed_not_every_entry_read"),
+    ("no scan, not listed", None, "not_listed_not_every_entry_read"),
+):
+    w, rs, ep = resume_world(listed=False, scan=scan)
+    add("resume fail 2: " + name, "resume-admission", {"endpoint": ep, "record_sha256": rs}, w, "fail", 2, code)
+w, rs, ep = resume_world(scan=dict(SC, agreements_read={"from_n": 51, "to_n": 450}))
+add("resume ok: listed, though not every entry was read (scan does not matter when the line is there)", "resume-admission", {"endpoint": ep, "record_sha256": rs}, w, "ok")
 w, rs, ep = resume_world(line_over={"note": "x"})
 add("resume fail 2: the line carries a field outside the closed set", "resume-admission", {"endpoint": ep, "record_sha256": rs}, w, "fail", 2, "line_not_closed")
 w, rs, ep = resume_world(line_over={"ledger_n": 0})

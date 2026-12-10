@@ -6380,6 +6380,916 @@
      "ledger_entry": null,
      "merkle_root": null,
      "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: every entry read (agreements_read 1 to seq), not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 450,\n  \"entries_read\": 400,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0,\n  \"agreements_read\": {\n   \"from_n\": 1,\n   \"to_n\": 450\n  }\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed_not_every_entry_read"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: agreements read from entry 51 only, not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 450,\n  \"entries_read\": 400,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0,\n  \"agreements_read\": {\n   \"from_n\": 51,\n   \"to_n\": 450\n  }\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed_not_every_entry_read"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: agreements_read stops before seq, not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 450,\n  \"entries_read\": 400,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0,\n  \"agreements_read\": {\n   \"from_n\": 1,\n   \"to_n\": 449\n  }\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed_not_every_entry_read"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: agreements_read from_n is true, not 1",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 450,\n  \"entries_read\": 400,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0,\n  \"agreements_read\": {\n   \"from_n\": true,\n   \"to_n\": 450\n  }\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed_not_every_entry_read"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: agreements_read to_n is the string of seq",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 450,\n  \"entries_read\": 400,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0,\n  \"agreements_read\": {\n   \"from_n\": 1,\n   \"to_n\": \"450\"\n  }\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed_not_every_entry_read"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: a ledger before agreements_read: entries_read below seq (the 400 ceiling), not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 450,\n  \"entries_read\": 400,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: a ledger before agreements_read: entries_read equal to seq, not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 300,\n  \"entries_read\": 300,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: a ledger before agreements_read: entries_read above seq, not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 300,\n  \"entries_read\": 301,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: agreements_read null: read as a ledger before it (entries_read equal to seq)",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 300,\n  \"entries_read\": 300,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0,\n  \"agreements_read\": null\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed_not_every_entry_read"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: seq is a string, not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": \"450\",\n  \"entries_read\": 450,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed_not_every_entry_read"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: seq is negative, not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": -1,\n  \"entries_read\": 0,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed_not_every_entry_read"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: scan is not an object, not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": [\n  450,\n  400\n ],\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "fail",
+      "not_listed_not_every_entry_read"
+     ],
+     [
+      3,
+      "skipped",
+      null
+     ],
+     [
+      4,
+      "skipped",
+      null
+     ],
+     [
+      5,
+      "skipped",
+      null
+     ]
+    ],
+    "verdict": "fail"
+   },
+   "name": "resume fail 2: no scan, not listed",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"b37d23978b4296ac70cabfed3060bbb6fa6888a3fcb74c36e1a45fd7f870ade6\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": 971111,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": 280,
+     "merkle_root": "4baa27fd0418be24417e0fa7bf78a1afc954f18ff3d6c33c8c11c1e7cdf471ab",
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
+     "resume_sha256": "8df4c62502fac3d9f35fe0d6dc5c6af95510027ded2bf3c783f2a6616890a416"
+    },
+    "steps": [
+     [
+      1,
+      "ok",
+      null
+     ],
+     [
+      2,
+      "ok",
+      null
+     ],
+     [
+      3,
+      "ok",
+      null
+     ],
+     [
+      4,
+      "ok",
+      null
+     ],
+     [
+      5,
+      "ok",
+      null
+     ]
+    ],
+    "verdict": "ok"
+   },
+   "name": "resume ok: listed, though not every entry was read (scan does not matter when the line is there)",
+   "note": "",
+   "world": {
+    "https://ledger.horizonshield.dev/admission/6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da": {
+     "body": "{\n \"canonical_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"a2a-admission-v0\\\",\\\"admission_id\\\":\\\"109d79437bb9079b50bca1cf364a334ff8edbd7bab38997d73e8450e7122a9e5\\\",\\\"relying_party\\\":{\\\"domain\\\":\\\"shield.example\\\",\\\"key_url\\\":\\\"https://shield.example/.well-known/keys.json\\\"},\\\"decision\\\":\\\"admit\\\",\\\"rules\\\":{\\\"version\\\":\\\"0.4\\\"},\\\"publication\\\":\\\"public\\\",\\\"content\\\":{\\\"rules\\\":\\\"a2a-content-check-v1\\\",\\\"input_commit\\\":\\\"165f3551b7fd0c057765e292c11111d655a29c5bdcfe007da4cc301cd652cf02\\\",\\\"check_sha256\\\":\\\"b55ca6a5ccca462991fe2b09e668cfe30065d6bc12b13e6312090577f483e5a1\\\",\\\"rules_sha256\\\":\\\"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\\\",\\\"scope_sha256\\\":\\\"5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33\\\",\\\"decision\\\":\\\"pass\\\",\\\"marks\\\":[],\\\"unread\\\":false,\\\"answered\\\":true,\\\"checked\\\":true}}\",\n \"report\": {\n  \"record_schema\": \"a2a-admission-v0\"\n },\n \"status\": \"anchored\",\n \"ledger_entry\": 280,\n \"ledger_url\": \"https://ledger.horizonshield.dev/ledger/280\",\n \"submitted_at\": \"2026-11-04T03:47:10.000Z\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280/ots": {
+     "body_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI/RO35RFyjT3ssTAL5lTLPwpXhSwQO45hQjQazRTpPYDwEOoYZZEnwPSvF9osoL6fQeII/wCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ/Egzp7WTDIfiWYHsjwmzPp7m8NqI4rlB2josds75nIh1T0IAAWIlg1z1xkBA+eiOw==",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/ledger/280?format=json": {
+     "body": "{\n \"n\": 280,\n \"work\": \"NENRIN agreement batch (2 records)\",\n \"claim_sha256\": \"fd13b7e511728d3decb1300be654cb3f0a57852c103b8e6142341acd14e93d80\",\n \"record_canonical\": \"{\\\"schema\\\":\\\"nenrin-agreement-batch-v1\\\",\\\"anchored_at\\\":\\\"2026-11-05T00:30:01.000Z\\\",\\\"count\\\":2,\\\"records\\\":[{\\\"canonical_sha256\\\":\\\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\\",\\\"record_schema\\\":\\\"a2a-agreement-v1\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"agreement-intake 0.3.0\\\"},{\\\"canonical_sha256\\\":\\\"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\\\",\\\"record_schema\\\":\\\"a2a-admission-v0\\\",\\\"verdict\\\":\\\"accepted\\\",\\\"verifier_version\\\":\\\"admission-intake 0.4.0\\\"}]}\",\n \"schema\": \"v0-plain\",\n \"created_at\": \"2026-11-05T00:30:02.000Z\",\n \"ots_status\": \"confirmed\",\n \"bitcoin_block\": 971111,\n \"block_time\": \"2026-11-05 01:12 UTC\",\n \"stamped_at\": null,\n \"anchored_by\": \"schedule\"\n}",
+     "status": 200
+    },
+    "https://ledger.horizonshield.dev/resume?endpoint=https%3A%2F%2Fagent.shield.example%2Fa2a": {
+     "body": "{\n \"schema\": \"nenrin-resume-v1\",\n \"perma_id\": \"https://agent.shield.example\",\n \"measured_endpoint\": \"https://agent.shield.example/a2a\",\n \"agent_card_url\": \"https://agent.shield.example/.well-known/agent-card.json\",\n \"counts\": {\n  \"PASS\": 0,\n  \"FAIL\": 0\n },\n \"witness_diversity\": {\n  \"distinct_names\": 0,\n  \"distinct_vantages\": 0\n },\n \"measurements\": [],\n \"discrepancies\": [],\n \"rings\": [],\n \"agreements\": [],\n \"admissions\": [\n  {\n   \"record_sha256\": \"f5f03f0e1a1f35fd731faf79daa3a06bc81241d0aa2cceb2664898590bac07ba\",\n   \"ledger_n\": 200,\n   \"decision\": \"refuse\",\n   \"content\": null,\n   \"revoked\": false\n  },\n  {\n   \"record_sha256\": \"6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da\",\n   \"ledger_n\": 280,\n   \"decision\": \"admit\",\n   \"content\": {\n    \"checked\": true,\n    \"decision\": \"pass\",\n    \"marks\": [],\n    \"rules_sha256\": \"6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0\"\n   },\n   \"revoked\": false\n  }\n ],\n \"freshness\": {\n  \"last_measured\": null,\n  \"oldest_measurement\": null,\n  \"current_now\": \"2026-11-06T04:05:00Z\",\n  \"period_days\": 30\n },\n \"resume_sha256\": \"8df4c62502fac3d9f35fe0d6dc5c6af95510027ded2bf3c783f2a6616890a416\",\n \"evaluated_at\": \"2026-11-06T04:05:00Z\",\n \"subject_responses\": [],\n \"not_counted\": [],\n \"scan\": {\n  \"seq\": 450,\n  \"entries_read\": 400,\n  \"ceiling\": 400,\n  \"out_of_scope\": 0,\n  \"agreements_read\": {\n   \"from_n\": 51,\n   \"to_n\": 450\n  }\n },\n \"recompute\": {\n  \"how\": \"see the ledger\"\n }\n}",
+     "status": 200
+    }
+   }
+  },
+  {
+   "args": {
+    "endpoint": "https://agent.shield.example/a2a",
+    "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da"
+   },
+   "command": "resume-admission",
+   "expect": {
+    "facts": {
+     "bitcoin_block": null,
+     "endpoint": "https://agent.shield.example/a2a",
+     "ledger_entry": null,
+     "merkle_root": null,
+     "record_sha256": "6bab8ed8b3071cb683d1084b61666440d3ba4a92fb9202bf8382437c57b979da",
      "resume_sha256": "6167885b3a67eae7cb1dac67bd965675486382cada12fb1bacacd83bd74bfc8f"
     },
     "steps": [

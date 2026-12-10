@@ -17,11 +17,11 @@ A release is a GitHub release `nenrin-verify-java-vX.Y.Z` of this repository wit
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-java -jar nenrin-verify-java-0.3.0.jar furui-day 2026-11-03 --leaf 0
-java -jar nenrin-verify-java-0.3.0.jar furui-day 2026-11-10 --leaf 0 --runner 2
-java -jar nenrin-verify-java-0.3.0.jar resume-admission https://shield.the-horizons-innovation.com/ <record_sha256>
-java -jar nenrin-verify-java-0.3.0.jar furui-day 2026-11-03 --leaf 0 --bitcoin-header
-java -jar nenrin-verify-java-0.3.0.jar furui-vectors verify_vectors.json
+java -jar nenrin-verify-java-0.3.1.jar furui-day 2026-11-03 --leaf 0
+java -jar nenrin-verify-java-0.3.1.jar furui-day 2026-11-10 --leaf 0 --runner 2
+java -jar nenrin-verify-java-0.3.1.jar resume-admission https://shield.the-horizons-innovation.com/ <record_sha256>
+java -jar nenrin-verify-java-0.3.1.jar furui-day 2026-11-03 --leaf 0 --bitcoin-header
+java -jar nenrin-verify-java-0.3.1.jar furui-vectors verify_vectors.json
 ```
 
 Or build it yourself (no build tool):
@@ -33,6 +33,8 @@ jar --create --file nenrin-verify.jar --manifest manifest.txt -C out .
 java -jar nenrin-verify.jar furui-vectors ../furui-check-day-v0/verify_vectors.json
 java -jar nenrin-verify.jar furui-vectors ../furui-check-day-v0/bitcoin_header_vectors.json
 ```
+
+0.3.1 (2026-12-10): `resume-admission` tells "no record" from "not read". When the record is in neither admissions[] nor not_counted, step 2 says `not_listed` only if the Résumé read admissions in every ledger entry: `scan.seq` an integer of 0 or more, and either `scan.agreements_read` an object with `from_n` 1 and `to_n` equal to `scan.seq`, or (a ledger from before that field, `agreements_read` not an object) `scan.entries_read` an integer of `scan.seq` or more. Otherwise step 2 fails with `not_listed_not_every_entry_read`: the record may be in an entry the Résumé did not read. Before, a ledger past the Résumé's 400-entry ceiling gave `not_listed` for a record in an entry it never read. The verdict stays fail either way. The shared vectors (furui-check-day-v0/verify_vectors.json) hold 14 new cases (99 in all); the Python, JavaScript, Go and Java ports give the same answer to each. npm 0.10.2, PyPI 0.11.2 and Go v0.6.2 do the same.
 
 `--runner 1|2` (0.3.0, furui-day) (1 when left out): runner 2 reads runner-2's day tree at `https://furui.horizonshield.dev/furui2/day/`, and wants key_id runner-2 on the day record and on the envelope and runner_id runner-2 on the day record (a runner-1 record may name runner_id runner-1 or leave it out; a record that names another runner is refused at step 5). Without the flag the answers are those of the version before, except that a runner-1 day record that names runner_id runner-1 is now read instead of refused for its shape. `Furui.furuiDay(day, leaf, g, bitcoinHeader, headerGet, runner)` in the library.
 

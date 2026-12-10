@@ -448,7 +448,7 @@ const TOOLS = [
     name: "nenrin_resume",
     title: "Recorded conduct history of an endpoint (NENRIN résumé)",
     description:
-      "Return the NENRIN résumé of an agent or MCP endpoint: every recorded measurement that touches its origin (by the gate and by outside witnesses, signed or not), which are Bitcoin-anchored, discrepancies, rings, agreements[] (anchored agreements), admissions[] (the anchored admissions whose relying party is on the endpoint's host: record_sha256, ledger entry, decision, the closed part of a 0.4 content block, revoked; no text), and the records not counted with the reason. Includes resume_sha256 and a recompute recipe. A history, not a score. Absent means no record, not a negative finding.",
+      "Return the NENRIN résumé of an agent or MCP endpoint: every recorded measurement that touches its origin (by the gate and by outside witnesses, signed or not), which are Bitcoin-anchored, discrepancies, rings, agreements[] (anchored agreements), admissions[] (the anchored admissions whose relying party is on the endpoint's host: record_sha256, ledger entry, decision, the closed part of a 0.4 content block, revoked; no text), and the records not counted with the reason. Includes resume_sha256 and a recompute recipe. agreements[] and admissions[] are read from every ledger entry; measurements from the newest 400 entries only, and scan says which (measurements_read, agreements_read, complete, does_not_establish). A history, not a score. Absent means no record in the entries scan says were read, not a negative finding.",
     inputSchema: {
       type: "object",
       properties: { endpoint: { type: "string", description: "https URL of the agent or MCP endpoint, e.g. https://mcp.horizonshield.dev/mcp" } },

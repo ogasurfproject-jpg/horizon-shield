@@ -464,7 +464,17 @@ export async function resumeAdmission(endpoint, recordSha, getf = httpGet, opts 
   if (!lines.length) {
     const nc = get(r, "not_counted");
     const hold = (Array.isArray(nc) ? nc : []).filter((x) => isObj(x) && x.record_sha256 === recordSha && x.kind === "admission");
-    if (hold.some((x) => UNANCHORED.includes(x.why))) run.put("not_yet", "not_anchored_yet"); else run.put("fail", "not_listed");
+    // 2026-12-10: "no record" and "not read" are told apart. not_listed only when the Résumé read admissions in every
+    // entry: scan.agreements_read from entry 1 to scan.seq, or (a ledger before that field) scan.entries_read >= scan.seq.
+    // Otherwise not_listed_not_every_entry_read: the record may be in an entry the Résumé did not read.
+    const sc = isObj(get(r, "scan")) ? r.scan : {};
+    const ar = isObj(sc.agreements_read) ? sc.agreements_read : null;
+    // every entry read: scan.seq an integer >= 0, and either agreements_read an object with from_n 1 and to_n equal to
+    // seq, or (agreements_read not an object) scan.entries_read an integer >= seq. The four ports apply the same rule.
+    const int0 = (v, lo) => Number.isSafeInteger(v) && v >= lo;
+    const all = int0(sc.seq, 0) && (ar !== null ? int0(ar.from_n, 1) && ar.from_n === 1 && int0(ar.to_n, 0) && ar.to_n === sc.seq
+                                                : int0(sc.entries_read, 0) && sc.entries_read >= sc.seq);
+    if (hold.some((x) => UNANCHORED.includes(x.why))) run.put("not_yet", "not_anchored_yet"); else run.put("fail", all ? "not_listed" : "not_listed_not_every_entry_read");
     return done();
   }
   if (lines.length > 1) { run.put("fail", "listed_twice"); return done(); }
