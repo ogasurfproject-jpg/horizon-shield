@@ -1233,10 +1233,27 @@ func ResumeAdmissionWith(endpoint, recordSha string, get FuruiGet, o FuruiOpts) 
 				held = true
 			}
 		}
+		// 2026-12-10: "no record" (not_listed) only when the Résumé read admissions in every entry; otherwise
+		// not_listed_not_every_entry_read. The rule is the same in the four ports: scan.seq an integer >= 0, and either
+		// scan.agreements_read an object with from_n 1 and to_n equal to seq, or (agreements_read not an object)
+		// scan.entries_read an integer >= seq.
+		every := false
+		sc := Get(ro, "scan")
+		if seq, ok := fInt(fGet(sc, "seq"), 0); ok && isObj(sc) {
+			if ar := fGet(sc, "agreements_read"); isObj(ar) {
+				from, fok := fInt(fGet(ar, "from_n"), 1)
+				to, tok := fInt(fGet(ar, "to_n"), 0)
+				every = fok && from == 1 && tok && to == seq
+			} else if er, eok := fInt(fGet(sc, "entries_read"), 0); eok && er >= seq {
+				every = true
+			}
+		}
 		if held {
 			r.put("not_yet", "not_anchored_yet")
-		} else {
+		} else if every {
 			r.put("fail", "not_listed")
+		} else {
+			r.put("fail", "not_listed_not_every_entry_read")
 		}
 		return done()
 	}

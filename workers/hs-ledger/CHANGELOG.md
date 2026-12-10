@@ -2,6 +2,12 @@
 
 Started on 2026-10-30. Earlier changes are in the git history.
 
+## 2026-12-10
+
+- GET /resume reads agreements and admissions in every ledger entry (resume_all_agreements_v1). It read only the newest 400 entries for everything, so an agreement batch older than that fell out of agreements[] without a word: on 2026-12-10 the agreement in entry 83 dropped out and the shield's agreements[] went from 7 to 6. The entries below the ceiling are now read in bulk too (kvGetMany, 100 keys a call), and only agreement batches among them are used. Measurements still come from the newest 400 entries. The envelope's scan (outside resume_sha256) says which: measurements_read {from_n, to_n}, agreements_read {from_n: 1, to_n: seq}, not_read_for_measurements, agreement_batches_older_than_the_ceiling, complete, and does_not_establish. resume_sha256 changes where an agreement comes back.
+- test/resume_ceiling.test.mjs: a ledger of 450 entries with an agreement and an admission in entry 10; the worker before this change lists neither.
+- nenrin-verify (npm 0.10.2, PyPI 0.11.2, Go v0.6.2, Java 0.3.1): resume-admission says not_listed only when the Résumé read every entry, otherwise not_listed_not_every_entry_read. The hs-jidec-mcp description of nenrin_resume says the same.
+
 ## 2026-12-08
 
 - GET /ledger/pending reads its entries in bulk (pending_bulk_v1). It read entry:1..seq one KV get after another; at 460 entries the stamper's step (scripts/jidec_stamp.py) took 42 to 59 s against a 60 s read limit, and the runs of 2026-12-07 15:17 and 16:17 UTC timed out three times each, so nothing was stamped or upgraded for two hours. The entries are now read with kvGetMany (100 keys a call, key by key where the binding cannot answer in bulk), as GET /resume reads them: 460 entries in 6 KV calls, 1,200 entries in 13. The answer is the same byte for byte (test/pending_bulk.test.mjs compares it with the worker before the change: the same entries in the same order, a missing entry left out, a broken entry failing the request the same way). The answer now carries x-hs-kv-read, as /resume does.

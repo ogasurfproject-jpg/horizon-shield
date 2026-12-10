@@ -725,8 +725,25 @@ public final class Furui {
                 if (isObj(x) && strEq(get(x, "record_sha256"), recordSha) && strEq(get(x, "kind"), "admission")
                     && (strEq(get(x, "why"), "not_yet_anchored") || strEq(get(x, "why"), "confirmed_without_block_time"))) held = true;
             }
+            // 2026-12-10: "no record" (not_listed) only when the Résumé read admissions in every entry; otherwise
+            // not_listed_not_every_entry_read. The same rule in the four ports: scan.seq an integer >= 0, and either
+            // scan.agreements_read an object with from_n 1 and to_n equal to seq, or (agreements_read not an object)
+            // scan.entries_read an integer >= seq.
+            boolean every = false;
+            Object sc = get(rv, "scan");
+            Long seq = isObj(sc) ? integer(get(sc, "seq"), 0) : null;
+            if (seq != null) {
+                Object ar = get(sc, "agreements_read");
+                if (isObj(ar)) {
+                    Long from = integer(get(ar, "from_n"), 1), to = integer(get(ar, "to_n"), 0);
+                    every = from != null && from == 1L && to != null && to.longValue() == seq.longValue();
+                } else {
+                    Long er = integer(get(sc, "entries_read"), 0);
+                    every = er != null && er >= seq;
+                }
+            }
             if (held) run.put("not_yet", "not_anchored_yet");
-            else run.put("fail", "not_listed");
+            else run.put("fail", every ? "not_listed" : "not_listed_not_every_entry_read");
             return run.result(cmd, args);
         }
         if (lines.size() > 1) { run.put("fail", "listed_twice"); return run.result(cmd, args); }

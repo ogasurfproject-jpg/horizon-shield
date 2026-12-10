@@ -192,6 +192,10 @@ repository's main branch) and the relying party's `key_url`. The output carries 
 holds shows that each handoff left a record that names the one before it; it does not show that any judgment in it was
 right. The JavaScript twin comes next.
 
+## 0.11.2
+
+- `resume-admission` tells "no record" from "not read". When the record is in neither admissions[] nor not_counted, step 2 says `not_listed` only if the Résumé read admissions in every ledger entry: `scan.seq` an integer of 0 or more, and either `scan.agreements_read` an object with `from_n` 1 and `to_n` equal to `scan.seq`, or (a ledger from before that field, `agreements_read` not an object) `scan.entries_read` an integer of `scan.seq` or more. Otherwise step 2 fails with `not_listed_not_every_entry_read`: the record may be in an entry the Résumé did not read. Before, a ledger past the Résumé's 400-entry ceiling gave `not_listed` for a record in an entry it never read. The verdict stays fail either way. The shared vectors (furui-check-day-v0/verify_vectors.json) hold 14 new cases (99 in all); the Python, JavaScript, Go and Java ports give the same answer to each. npm 0.10.2, Go v0.6.2 and Java 0.3.1 do the same.
+
 ## 0.11.1
 
 - Verifier change (verifier_version 0.1.8, with npm 0.10.1 and Go v0.6.1): with `require_signatures` false, step 2d

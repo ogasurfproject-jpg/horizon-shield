@@ -35,7 +35,9 @@ resume(sha の対象): schema, perma_id, measured_endpoint, agent_card_url, coun
 measurements[i]: measured_at(=walked_at), record_sha256, outcome(PASS|FAIL), n_pass, n_total, base, purpose, witness{name,vantage,key_url}, record_url, anchor{bitcoin_block,block_time,ots,batch_sha256}, source_ledger_n
 admissions[i](2026-11-02 に足した。11 節): record_sha256, ledger_n, decision, content(null か {checked, decision, marks, rules_sha256}), revoked
 順序: entry 昇順 → 束ね内順(第三者が再現できる順)。
-envelope(sha の外): evaluated_at(freshness の評価時刻、再計算に必要), not_counted[], scan{seq,entries_read,ceiling,out_of_scope}, recompute{how,reference,evaluated_at_needed}
+envelope(sha の外): evaluated_at(freshness の評価時刻、再計算に必要), not_counted[], scan{seq,entries_read,ceiling,out_of_scope,measurements_read{from_n,to_n},agreements_read{from_n,to_n},not_read_for_measurements,agreement_batches_older_than_the_ceiling,complete,does_not_establish[]}, recompute{how,reference,evaluated_at_needed}
+
+2026-12-10 (resume_all_agreements_v1): agreements[] and admissions[] are read from every ledger entry, including agreement batches older than the 400-entry ceiling (read in bulk, 100 keys a call, like the newest 400). measurements[] still come from the newest 400 entries; scan.does_not_establish says what was not read for them. If a bulk read fails, the entries are read one key at a time as below the ceiling: the answer is the same bytes, or no answer when the Worker's limit on calls a request is passed. An answer that leaves out older entries is never given. A reader (nenrin-verify resume-admission) says not_listed only when scan.agreements_read runs from 1 to scan.seq, and not_listed_not_every_entry_read otherwise. Before this, an agreement in an entry older than the ceiling dropped out of agreements[] without a word (on 2026-12-10 the agreement in entry 83 did, and one Résumé went from 7 agreements to 6).
 resume_sha256 = sha256(canonical(resume から resume_sha256 を除いたもの))、canonical = キー辞書順・空白無し・非 ASCII 生(make_ring と同一)。
 
 ## 5. ソフトに付ける 5 つの堀(不変条件、構造で強制)

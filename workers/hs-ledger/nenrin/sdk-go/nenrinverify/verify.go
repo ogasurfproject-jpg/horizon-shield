@@ -18,7 +18,7 @@ import (
 const VerifierVersion = "0.1.8"
 
 // PortVersion is the version of this Go port.
-const PortVersion = "0.6.1"
+const PortVersion = "0.6.2"
 
 const (
 	linkPrefix           = "nenrin-exec://"
