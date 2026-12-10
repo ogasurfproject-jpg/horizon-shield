@@ -78,11 +78,12 @@
     "accept_any": 4,
     "reject_any": 1,
     "reading_dependent": 10,
-    "total": 48,
+    "total": 68,
     "absent_required": 11,
     "unknown_fields": 13,
     "dual_name": 5,
-    "unknown_fields_isolated": 4
+    "unknown_fields_isolated": 4,
+    "presence_seven": 20
   },
   "groups": [
     "s0-control",
@@ -90,7 +91,8 @@
     "s2-absent-required",
     "s3-unknown-fields",
     "s4-dual-name",
-    "s3-unknown-isolated"
+    "s3-unknown-isolated",
+    "s5-rule1-seven-inputs"
   ],
   "observed": {
     "note": "Not part of the expectations. What each SDK's own verifier returned on each served card, on the date and versions below.",
@@ -659,6 +661,86 @@
     {
       "path": "s3-unknown-isolated/S3-G-016E.json",
       "sha256": "4d7b2d1cdee1265a19d12044187a37ea008279f928c0f9575e23e3494d90234c"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-001.json",
+      "sha256": "7d75145f9fd3a53fd46f7bac4c22843daa0f56d741c1e31c786afcd08da289f6"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-002.json",
+      "sha256": "6b99d70923477434f014ab7df9f5536b2b7835290d0042261c4cf07ef782051d"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-003.json",
+      "sha256": "e1401069fbd2d51c97e5d69b5b7ef7d3ea19fb4f38edaa1ced80c71f6596bfc1"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-004.json",
+      "sha256": "9bc729edb247f4da921cef6b6f33085f6a5b2dc1c4f00d2428f9672bae70d032"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-005.json",
+      "sha256": "f489d6095b6beb58b83cdfdf3525baff8cec84bf4e9c76ddc58d64c6135978cd"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-006.json",
+      "sha256": "5b2113e1c27c51cb516461f86c51bb02033bfedddc5f50089077bcd363b84bfa"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-007.json",
+      "sha256": "8fa1360d8c779c9ea5a0c010444f49a741f3b543313b889987340c39e34d1c54"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-008.json",
+      "sha256": "39f86c41a26ab175da92f3b9c3aa717d2ef03668f7a4c76355efe7e6c38aed9e"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-009.json",
+      "sha256": "9d2eab17a796c4f74e063438f93452030702f473ddce232e16cdb909d2b3e6a5"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-010.json",
+      "sha256": "088bc2525ec4110a4207427dd432091b2d13cce34a928897796297b17e1053b1"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-011.json",
+      "sha256": "5a85bdf6fdc9845663a76ff59560176ca06a7fe86666236bec5475f1db2b6998"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-012.json",
+      "sha256": "c44e6ebb05dc4a7b721165d9ce1a86ef3117e97f3cfc7776eeffba145919b2ea"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-013.json",
+      "sha256": "8e0ca3debba2152fc67d8c255593f8b30e3d9b01f4fb12f095d06595a82b414e"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-014.json",
+      "sha256": "37f18c34b633b6615642cde85f40d1959099ad83d0d67b4268048654d283057f"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-015.json",
+      "sha256": "ddbe4f69a15fc7c1b9791f1b7b7d4225ccb5674905a64c186e4b64c9cc615998"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-016.json",
+      "sha256": "b077e6788f4a90e64bb2ee813a989d89165f6b4a4dbc0bec695cf64f50601a3c"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-017.json",
+      "sha256": "c1e54da2299f41fadab3b92c670d97f5a75eb0190237aa178493964bda21ff55"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-018.json",
+      "sha256": "cf6d7beb57e59f0b297e44c34217e7c9c15cca5b504006c7cf6121b947c89b5f"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-REJECT-019.json",
+      "sha256": "dba8b4fce80824212a7a04555884a1c6abf6f0c97f2ce1986415611e3a86a864"
+    },
+    {
+      "path": "s5-rule1-seven-inputs/S5-REJECT-020.json",
+      "sha256": "a2e4e7f270a2941f21d7c918a9011fed7204efbb21d71e67beb5fbf1050c2e5e"
     }
   ],
   "s2_readings": {
@@ -1011,5 +1093,193 @@
     "sentence": "https://github.com/a2aproject/A2A/issues/2122#issuecomment-6077328276",
     "note": "Readings named only for S1-009 and S1-010. On every other vector field-level-prune equals prune-empty and rule-1-element-collapse equals rule-1-served-scope (rule-1-as-written on s0 and s1), because no other card carries an empty element."
   },
-  "generator_s1e": "vectors_s1e.py"
+  "generator_s1e": "vectors_s1e.py",
+  "s5_readings": {
+    "axis": "presence",
+    "inputs": [
+      {
+        "n": 1,
+        "case": "as_printed",
+        "what": "the card as the section serves it"
+      },
+      {
+        "n": 2,
+        "case": "no_streaming",
+        "what": "capabilities.streaming absent (optional keyword)"
+      },
+      {
+        "n": 3,
+        "case": "no_push_notifications",
+        "what": "capabilities.pushNotifications absent (optional keyword)"
+      },
+      {
+        "n": 4,
+        "case": "description_empty",
+        "what": "description \"\" (REQUIRED, at its default)"
+      },
+      {
+        "n": 5,
+        "case": "no_description",
+        "what": "description absent (REQUIRED)"
+      },
+      {
+        "n": 6,
+        "case": "skills_empty",
+        "what": "skills [] (REQUIRED repeated, at its default)"
+      },
+      {
+        "n": 7,
+        "case": "no_skills",
+        "what": "skills absent (REQUIRED repeated)"
+      }
+    ],
+    "served_card": "a2aproject/A2A docs/specification.md at 33e0c1a62d5d, section 8.4.1, first JSON block (the card as served)",
+    "readings": [
+      "rule-1-as-written",
+      "rule-1-served-scope",
+      "rule-1-descriptor-scope",
+      "rule-1-element-collapse",
+      "prune-empty",
+      "served-as-is"
+    ],
+    "note": "rule-1-as-written is applied to the card as served, so on inputs 5 and 7 (a REQUIRED field absent) it equals rule-1-served-scope; rule-1-descriptor-scope emits the absent REQUIRED field at its default and so gives input 4's cover for input 5 and input 6's for input 7. rule-1-element-collapse equals rule-1-served-scope here: no array element is empty. Rule 1 (both scopes) separates the seven inputs; prune-empty (a2a-sdk 1.2.1, @a2a-js/sdk 1.3.0) joins 4 with 5 and 6 with 7; descriptor-scope joins the same pairs the other way.",
+    "covers": {
+      "rule-1-as-written": [
+        "431/27aa442d",
+        "413/ad657d82",
+        "405/3d756577",
+        "393/d4b20207",
+        "376/199add9f",
+        "354/d399b764",
+        "342/77796082"
+      ],
+      "rule-1-served-scope": [
+        "431/27aa442d",
+        "413/ad657d82",
+        "405/3d756577",
+        "393/d4b20207",
+        "376/199add9f",
+        "354/d399b764",
+        "342/77796082"
+      ],
+      "rule-1-descriptor-scope": [
+        "431/27aa442d",
+        "413/ad657d82",
+        "405/3d756577",
+        "393/d4b20207",
+        "393/d4b20207",
+        "354/d399b764",
+        "354/d399b764"
+      ],
+      "rule-1-element-collapse": [
+        "431/27aa442d",
+        "413/ad657d82",
+        "405/3d756577",
+        "393/d4b20207",
+        "376/199add9f",
+        "354/d399b764",
+        "342/77796082"
+      ],
+      "prune-empty": [
+        "431/27aa442d",
+        "413/ad657d82",
+        "405/3d756577",
+        "376/199add9f",
+        "376/199add9f",
+        "342/77796082",
+        "342/77796082"
+      ],
+      "served-as-is": [
+        "447/edded178",
+        "429/a5747c51",
+        "421/b51cfa1d",
+        "409/3d626ff5",
+        "392/2bb8ed28",
+        "370/90907e4e",
+        "358/81c3c47c"
+      ]
+    }
+  },
+  "s5_sdk_forms": {
+    "note": "a2a-sdk 1.2.1 run by this corpus on each input (matrix.py py_canon): equal to prune-empty on all seven. @a2a-js/sdk 1.3.0 was not run here; kuangmi-bit reported the same covers as a2a-sdk 1.2.1 (issuecomment-7531506944).",
+    "cases": {
+      "as_printed": {
+        "a2a-python-1.2.1": {
+          "equals": "prune-empty",
+          "sha256": "27aa442d7d9ce4454fa872ebe90bc3a9cf3d53ed40261694288f1ae9ca7eb2be",
+          "len": 431
+        }
+      },
+      "no_streaming": {
+        "a2a-python-1.2.1": {
+          "equals": "prune-empty",
+          "sha256": "ad657d82442446ec7120df514979bafc24a21f7f7daf0fbe288eea68a01727b4",
+          "len": 413
+        }
+      },
+      "no_push_notifications": {
+        "a2a-python-1.2.1": {
+          "equals": "prune-empty",
+          "sha256": "3d756577f81c3d305d12922c0deeae84240729c7a17cc70d73b6e0cee8d134a4",
+          "len": 405
+        }
+      },
+      "description_empty": {
+        "a2a-python-1.2.1": {
+          "equals": "prune-empty",
+          "sha256": "199add9fbe3b3a3c214a50dd7319c679e10d9d0c848257eff11ec8a349d1259f",
+          "len": 376
+        }
+      },
+      "no_description": {
+        "a2a-python-1.2.1": {
+          "equals": "prune-empty",
+          "sha256": "199add9fbe3b3a3c214a50dd7319c679e10d9d0c848257eff11ec8a349d1259f",
+          "len": 376
+        }
+      },
+      "skills_empty": {
+        "a2a-python-1.2.1": {
+          "equals": "prune-empty",
+          "sha256": "7779608253ceed36c39fe847f5fb8bf864d5efb9f80c7b0ac1fddd3f4c4747b5",
+          "len": 342
+        }
+      },
+      "no_skills": {
+        "a2a-python-1.2.1": {
+          "equals": "prune-empty",
+          "sha256": "7779608253ceed36c39fe847f5fb8bf864d5efb9f80c7b0ac1fddd3f4c4747b5",
+          "len": 342
+        }
+      }
+    }
+  },
+  "s5_go_observed": {
+    "source": [
+      "https://github.com/a2aproject/A2A/issues/2122#issuecomment-7531506944",
+      "https://github.com/a2aproject/A2A/issues/2122#issuecomment-7573586789"
+    ],
+    "by": "kuangmi-bit",
+    "implementation": "a2a-go/v2 at 1f826801 (main), test key of testkey_jwks.json, no network",
+    "note": "As reported, not recomputed by this corpus (which does not run outside code). The served-bytes column equals this corpus's served-as-is on all seven; the parse -> marshal column is the cover a signer gets by parsing the card and serializing it again, and is not one of the readings.",
+    "served_bytes": [
+      "447/edded178",
+      "429/a5747c51",
+      "421/b51cfa1d",
+      "409/3d626ff5",
+      "392/2bb8ed28",
+      "370/90907e4e",
+      "358/81c3c47c"
+    ],
+    "parse_then_marshal": [
+      "431/27aa442d",
+      "431/27aa442d",
+      "431/27aa442d",
+      "393/d4b20207",
+      "393/d4b20207",
+      "354/d399b764",
+      "356/4bc0bbd9"
+    ]
+  },
+  "generator_s5": "s5-rule1-seven-inputs/make_vectors.py"
 }

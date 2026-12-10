@@ -404,6 +404,11 @@ A2A_CARD_CORPORA = {
     # group of its own, so s3-unknown-fields keeps the 13 cards results elsewhere were scored against.
     "a2a-card-sign-v01/s3-unknown-isolated":
         ("s3-unknown-isolated", "c103c5d1dbcf9496e55382fb7d144fa1f0f6f853f5f844e1bc1d754bb5bc056f"),
+    # The seven inputs of A2A#2122 (kuangmi-bit, issuecomment-7531506944 and 7573586789): the section's example and six
+    # variants that differ by the presence of one value, 20 cards, under six readings. A group of its own, so the groups
+    # above keep the cards results elsewhere were scored against.
+    "a2a-card-sign-v01/s5-rule1-seven-inputs":
+        ("s5-rule1-seven-inputs", "fad654ddf4183b4ed9ce5e275df58b3ad8ec54af1fb09db6ea108e457f417909"),
 }
 
 
