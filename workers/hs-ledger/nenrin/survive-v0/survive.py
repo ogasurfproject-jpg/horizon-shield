@@ -30,7 +30,7 @@ Dependencies: Python 3.8+, opentimestamps (pinned in requirements.txt). Nothing 
 import argparse, datetime, email.utils, hashlib, io, json, os, socket, sys, tarfile, time, urllib.error, urllib.parse, urllib.request
 
 SCHEMA = "nenrin-survive-drill-v0"
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 # 2026-12-09: the copy this drill reads has to be the one THIS repository keeps. A fork that
 # runs the keep job into itself but reads the canonical repository's copy compares two
 # different ledgers: entry 469's proof was in the fork's kept/ and not yet in the
@@ -681,6 +681,34 @@ FRESH_PROOF_S = 6 * 3600   # 0.2.1: an entry made this recently may have no proo
 _wall = time.time           # the drill's wall clock (the tests set their own)
 
 
+def _iso_ts(iso):
+    """Seconds since the epoch of an ISO 8601 time with an offset or Z (as Software Heritage writes it), or None."""
+    if not isinstance(iso, str) or not iso:
+        return None
+    try:
+        d = datetime.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        return None
+    return d.timestamp()
+
+
+def copy_time(prov):
+    """The time the copy was made, as (seconds, the field it came from), or (None, None).
+
+    0.2.2: copy.revision_date (the commit the copy holds), or copy.visit_date when there is no revision date. A copy
+    read straight from the branch (github, a local directory) has no copy time: it is as of the drill."""
+    cp = prov.get("copy") if isinstance(prov, dict) else None
+    if not isinstance(cp, dict):
+        return None, None
+    for k in ("revision_date", "visit_date"):
+        t = _iso_ts(cp.get(k))
+        if t is not None:
+            return t, "copy." + k
+    return None, None
+
+
 def _age_s(entry, now):
     """Seconds from the entry's created_at to now, or None when created_at is missing or not a UTC time."""
     ca = entry.get("created_at") if isinstance(entry, dict) else None
@@ -693,7 +721,7 @@ def _age_s(entry, now):
     return now - t
 
 
-def check_anchors(d, entries, get=http_get, explorer_cache=None, now=None):
+def check_anchors(d, entries, get=http_get, explorer_cache=None, now=None, copy_at=None, copy_basis=None):
     from opentimestamps.core.timestamp import DetachedTimestampFile
     from opentimestamps.core.serialize import StreamDeserializationContext
     from opentimestamps.core.notary import BitcoinBlockHeaderAttestation
@@ -706,7 +734,13 @@ def check_anchors(d, entries, get=http_get, explorer_cache=None, now=None):
             # six hours can be in the copy before its proof is (on 2026-12-05 the peer heads entry 446 was made at 02:54Z
             # and the drill read the copy at 03:25Z). Such an entry is pending, and listed as not yet kept; an older
             # entry with no proof, or one whose created_at cannot be read, is still a finding.
-            age = _age_s(entries[n], now)
+            # 0.2.2: counted from the time the copy was made, not from the drill. On 2026-12-10 the drill read a copy
+            # made on 12-09 at 03:19:42Z; entry 478 was made 25 minutes before that, so the copy could not hold its proof,
+            # but counted from the drill it was 24 hours old and became a finding (run 48463260894). An entry made after
+            # the copy time (it cannot be in such a copy; kept for a copy whose dates are wrong) is counted from the drill.
+            age = _age_s(entries[n], copy_at) if copy_at is not None else None
+            if age is None or age < 0:
+                age = _age_s(entries[n], now)
             if age is not None and 0 <= age < FRESH_PROOF_S:
                 pending.append(n); not_yet_kept.append(n); continue
             failed.append({"n": n, "why": "ots_missing"}); continue
@@ -742,7 +776,11 @@ def check_anchors(d, entries, get=http_get, explorer_cache=None, now=None):
     failed.sort(key=lambda x: x["n"])
     log("anchors: %d confirmed by both explorers, %d unconfirmed, %d failed, %d pending (%d requests, %.0f s)"
         % (len(confirmed), len(unconfirmed), len(failed), len(pending), ses.requests, _clock() - ses.t0))
+    fresh_from = {"basis": copy_basis if copy_at is not None else "drill_clock",
+                  "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(copy_at if copy_at is not None else now)),
+                  "hours": FRESH_PROOF_S // 3600}
     return {"confirmed": len(confirmed), "pending": pending, "failed": failed, "unconfirmed": unconfirmed, "not_yet_kept": not_yet_kept,
+            "fresh_from": fresh_from,
             "first_block": min((c["block"] for c in confirmed), default=None),
             "last_block": max((c["block"] for c in confirmed), default=None),
             "explorers": [host_of(e) for e in EXPLORERS], "asked": ses.report()}
@@ -802,7 +840,8 @@ def drill(source, work, fenced, get=http_get, ahead=None, explorer_cache=None):
     log("copy: %d entries from %s" % (len(entries), prov.get("custodian") if isinstance(prov, dict) else source))
     dig = check_digests(d, entries)
     ch = check_chain(d, entries)
-    an = check_anchors(d, entries, get, explorer_cache=explorer_cache)
+    cat, cbasis = copy_time(prov)
+    an = check_anchors(d, entries, get, explorer_cache=explorer_cache, copy_at=cat, copy_basis=cbasis)
     clean = (not dig["failed"] and ch["broken_at"] is None and not an["failed"]
              and all(r["result"] in ("match", "beyond_rebuilt_range") for r in ch["stamped_heads"]))
     rep = {
@@ -825,8 +864,10 @@ def drill(source, work, fenced, get=http_get, ahead=None, explorer_cache=None):
     if an.get("not_yet_kept"):
         nk = an["not_yet_kept"]
         rep["does_not_establish"].append(
-            "that entries %s (%d) have a proof: they were made less than %d hours before this drill and the copy holds no proof "
-            "for them yet; they are counted as pending" % (_ranges(nk), len(nk), FRESH_PROOF_S // 3600))
+            "that entries %s (%d) have a proof: they were made less than %d hours before %s and the copy holds no proof "
+            "for them yet; they are counted as pending" % (_ranges(nk), len(nk), FRESH_PROOF_S // 3600,
+                                                           "this drill" if an["fresh_from"]["basis"] == "drill_clock" else
+                                                           "the copy was made (%s, %s)" % (an["fresh_from"]["basis"], an["fresh_from"]["at"])))
     if an.get("unconfirmed"):
         un = [x["n"] for x in an["unconfirmed"]]
         rep["does_not_establish"].append(

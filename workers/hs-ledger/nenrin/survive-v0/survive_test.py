@@ -642,6 +642,55 @@ try:
         ok("the same copy seven hours later: findings", r["outcome"] == "findings" and r["anchors"]["failed"][0]["why"] == "ots_missing", r.get("outcome"))
     finally:
         S._wall = saved_wall
+
+    print("23. a copy from an earlier day: an entry with no proof is counted from the copy's time, not the drill's (2026-12-10)")
+    d = os.path.join(tmp, "dayold"); ent, roots, _ = build_ledger(d, pending_n=())
+    os.remove(os.path.join(d, "ledger", "5.ots"))     # entry 5 was made at 2026-09-05T00:00:00Z
+    day_later = ts("2026-09-06T01:00:00Z")
+    t1, b1 = S.copy_time({"copy": {"revision_date": "2026-09-05T10:00:00+09:00", "visit_date": "2026-09-05T03:00:00.500000+00:00"}})
+    ok("the copy time is copy.revision_date, with its offset", t1 == ts("2026-09-05T01:00:00Z") and b1 == "copy.revision_date", (t1, b1))
+    t2, b2 = S.copy_time({"copy": {"revision_date": None, "visit_date": "2026-09-05T03:00:00.500000+00:00"}})
+    ok("without a revision date, copy.visit_date", t2 == ts("2026-09-05T03:00:00Z") + 0.5 and b2 == "copy.visit_date", (t2, b2))
+    ok("a copy read from the branch has no copy time", S.copy_time({"custodian": "github"}) == (None, None)
+       and S.copy_time({"copy": {"revision_date": "not a date"}}) == (None, None))
+    a = S.check_anchors(d, ent, Explorer(roots), now=day_later, copy_at=t1, copy_basis=b1)
+    ok("a day-old copy made 1 hour after the entry: pending, not a finding", a["failed"] == [] and a["pending"] == [5]
+       and a["not_yet_kept"] == [5] and a["fresh_from"] == {"basis": "copy.revision_date", "at": "2026-09-05T01:00:00Z", "hours": 6}, a)
+    a = S.check_anchors(d, ent, Explorer(roots), now=day_later, copy_at=ts("2026-09-05T07:00:00Z"), copy_basis="copy.revision_date")
+    ok("a day-old copy made 7 hours after the entry: a finding (ots_missing)", a["failed"] == [{"n": 5, "why": "ots_missing"}]
+       and a["not_yet_kept"] == [], a)
+    a = S.check_anchors(d, ent, Explorer(roots), now=day_later)
+    ok("the same day-old copy with no copy time: counted from the drill, a finding as before", a["failed"] == [{"n": 5, "why": "ots_missing"}]
+       and a["fresh_from"]["basis"] == "drill_clock", a)
+    a = S.check_anchors(d, ent, Explorer(roots), now=ts("2026-09-05T00:30:00Z"), copy_at=ts("2026-09-04T23:00:00Z"), copy_basis="copy.revision_date")
+    ok("an entry made after the copy time is counted from the drill: 30 minutes, pending", a["failed"] == [] and a["not_yet_kept"] == [5], a)
+    a = S.check_anchors(d, ent, Explorer(roots), now=day_later, copy_at=ts("2026-09-04T23:00:00Z"), copy_basis="copy.revision_date")
+    ok("an entry made after the copy time, a day before the drill: a finding", a["failed"] == [{"n": 5, "why": "ots_missing"}], a)
+    os.remove(os.path.join(d, "ledger", "2.ots"))     # entry 2 was made on 2026-09-02, days before the copy
+    a = S.check_anchors(d, ent, Explorer(roots), now=day_later, copy_at=t1, copy_basis=b1)
+    ok("an entry days older than the copy with no proof is still a finding", a["failed"] == [{"n": 2, "why": "ots_missing"}]
+       and a["not_yet_kept"] == [5], a)
+    ent4 = dict(ent); ent4[5] = dict(ent[5], created_at="2026-12-09T02:55:05.741Z")   # entry 478 of the ledger, 12-10
+    a = S.check_anchors(d, {5: ent4[5]}, Explorer(roots), now=ts("2026-12-10T03:20:00Z"),
+                        copy_at=S._iso_ts("2026-12-09T03:19:42Z"), copy_basis="copy.revision_date")
+    ok("the drill of 2026-12-10 (entry made 02:55:05.741Z, copy 03:19:42Z, drill a day later): pending", a["failed"] == [] and a["pending"] == [5], a)
+    d = os.path.join(tmp, "dayold2"); ent, roots, _ = build_ledger(d, pending_n=())
+    os.remove(os.path.join(d, "ledger", "5.ots"))
+    saved = (S._wall, S.copy_from_dir)
+    try:
+        S._wall = lambda: day_later
+        for rd, outcome in (("2026-09-05T01:00:00Z", "rebuilt"), ("2026-09-05T07:00:00Z", "findings")):
+            S.copy_from_dir = lambda path, rd=rd: (os.path.abspath(path), {"custodian": "local", "path": os.path.abspath(path),
+                                                   "copy": {"kind": "cooked_ahead", "revision_date": rd, "visit_date": rd,
+                                                            "is_todays_visit": False}})
+            r = run(d, Explorer(roots))
+            ok("the drill on a day-old copy dated %s: %s, and the report says what time it counted from" % (rd, outcome),
+               r["outcome"] == outcome and r["anchors"]["fresh_from"]["basis"] == "copy.revision_date"
+               and r["anchors"]["fresh_from"]["at"] == rd
+               and (outcome == "findings" or any("made less than 6 hours before the copy was made (copy.revision_date, %s)" % rd in x
+                                                for x in r["does_not_establish"])), r.get("outcome"))
+    finally:
+        S._wall, S.copy_from_dir = saved
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
