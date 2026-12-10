@@ -691,6 +691,38 @@ try:
                                                 for x in r["does_not_establish"])), r.get("outcome"))
     finally:
         S._wall, S.copy_from_dir = saved
+
+    # ---- 24. 0.2.3: a copy too old is its own finding (copy_too_old) ----
+    d = os.path.join(tmp, "oldcopy"); ent, roots, _ = build_ledger(d, pending_n=())
+    saved = (S._wall, S.copy_from_dir)
+    try:
+        for rd, hrs in (("2026-09-05T01:00:00Z", 23.0), ("2026-09-04T12:00:00Z", 36.0), ("2026-09-04T10:47:00Z", 37.2)):
+            S._wall = lambda: ts("2026-09-06T00:00:00Z")
+            S.copy_from_dir = lambda path, rd=rd: (os.path.abspath(path), {"custodian": "local", "path": os.path.abspath(path),
+                                                   "copy": {"kind": "cooked_ahead", "revision_date": rd, "visit_date": rd,
+                                                            "is_todays_visit": False}})
+            r = run(d, Explorer(roots))
+            too = r.get("copy_too_old")
+            want = hrs > 36
+            ok("a copy %s hours old: outcome %s, copy_too_old %s" % (hrs, r["outcome"], "set" if want else "not set"),
+               r["outcome"] == "rebuilt" and (too is not None) == want
+               and (not want or (too["hours"] == hrs and too["limit_hours"] == 36 and too["basis"] == "copy.revision_date"
+                                 and any("copy_too_old" in x for x in r["does_not_establish"]))), (r.get("outcome"), too))
+        S.copy_from_dir = lambda path: (os.path.abspath(path), {"custodian": "local", "path": os.path.abspath(path)})
+        r = run(d, Explorer(roots))
+        ok("a copy with no date of its own (github, a directory): no copy_too_old", "copy_too_old" not in r, r.get("copy_too_old"))
+    finally:
+        S._wall, S.copy_from_dir = saved
+    old = dict(rp("rebuilt", 418), copy_too_old={"hours": 38.8, "limit_hours": 36})
+    rc, L = verdict_of("old1", old, rp("rebuilt", 437))
+    ok("12-09 again (the Software Heritage copy 38.8 h old, GitHub's new): green, with a copy_too_old warning",
+       rc == 0 and any("swh: copy_too_old" in x for x in L), L)
+    rc, L = verdict_of("old2", old, rp("custodian_unavailable"))
+    ok("the only rebuilt copy is too old: red", rc == 1 and any("every copy rebuilt today is older than 36 hours (swh)" in x for x in L), L)
+    rc, L = verdict_of("old3", old, dict(rp("rebuilt", 437), copy_too_old={"hours": 40, "limit_hours": 36}))
+    ok("both rebuilt copies too old: red", rc == 1 and any("(github, swh)" in x for x in L), L)
+    rc, L = verdict_of("old4", rp("findings", 418), old)
+    ok("findings still come first", rc == 1 and any("copy problems in: swh" in x for x in L), L)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
