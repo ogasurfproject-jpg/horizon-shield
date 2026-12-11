@@ -1,6 +1,6 @@
 {
   "kind": "nenrin-issuer-keys-index-v0",
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "issuers": {
     "https://accounts.google.com": {
       "IfNM3apngkbozG7VnhAJThGwR4Z8jDQyPlOxxBiYB3s": {
@@ -16,16 +16,16 @@
         "kty": "RSA",
         "alg": "RS256",
         "first_seen": "2026-10-16",
-        "last_seen": "2026-12-10",
-        "days": 56
+        "last_seen": "2026-12-11",
+        "days": 57
       },
       "G3QW1OEJ2QwQ4E82sP2x1M1sjZiGm7QcENINET3TQzg": {
         "kid": "9e7b714e8bfb4ef03bac2570eb322bfb7d686ee9",
         "kty": "RSA",
         "alg": "RS256",
         "first_seen": "2026-11-06",
-        "last_seen": "2026-12-10",
-        "days": 35
+        "last_seen": "2026-12-11",
+        "days": 36
       }
     },
     "https://login.microsoftonline.com/defcf0d5-8cff-40af-a160-a0aa1bb6a912/v2.0": {
@@ -90,16 +90,16 @@
         "kty": "RSA",
         "alg": null,
         "first_seen": "2026-10-27",
-        "last_seen": "2026-12-10",
-        "days": 45
+        "last_seen": "2026-12-11",
+        "days": 46
       },
       "rjP94lOoE_cy62cwq6zudOz3JynVzZmq0Y1WDNJJZFk": {
         "kid": "xH9DJH3N086Ags8JL6IQzeQh1p8",
         "kty": "RSA",
         "alg": null,
         "first_seen": "2026-11-01",
-        "last_seen": "2026-12-10",
-        "days": 40
+        "last_seen": "2026-12-11",
+        "days": 41
       },
       "nzyqEeOTmemod8U06w_E0VZCYoiPQeQsJ9IgkSDxP34": {
         "kid": "e1ApdTPqxaLoJi3AWK4InqBnqV4",
@@ -114,24 +114,32 @@
         "kty": "RSA",
         "alg": null,
         "first_seen": "2026-11-23",
-        "last_seen": "2026-12-10",
-        "days": 18
+        "last_seen": "2026-12-11",
+        "days": 19
       },
       "j633dqvTUrxxFeeWDLgLWiSnI79Hpy35sUj-jIH1_3M": {
         "kid": "i65MunI1gao7pz6iN-vOMXkb6HM",
         "kty": "RSA",
         "alg": null,
         "first_seen": "2026-12-05",
-        "last_seen": "2026-12-10",
-        "days": 6
+        "last_seen": "2026-12-11",
+        "days": 7
       },
       "XvRAYoKIqCfmnGfqGOWPQQupEEskD80bGBiT4wOEYm4": {
         "kid": "L_r3E7strwNcMbhoe1XiB1oEDdM",
         "kty": "RSA",
         "alg": null,
         "first_seen": "2026-12-07",
-        "last_seen": "2026-12-10",
-        "days": 4
+        "last_seen": "2026-12-11",
+        "days": 5
+      },
+      "izYSmPnqJk7jCupmDiPvM8FJIqhW7v9Ysk5sMO1PlC0": {
+        "kid": "EgDOU3OcVpxY7QWXKDiGesdZig0",
+        "kty": "RSA",
+        "alg": null,
+        "first_seen": "2026-12-11",
+        "last_seen": "2026-12-11",
+        "days": 1
       }
     },
     "https://token.actions.githubusercontent.com": {
@@ -140,32 +148,32 @@
         "kty": "RSA",
         "alg": "RS256",
         "first_seen": "2026-10-16",
-        "last_seen": "2026-12-10",
-        "days": 56
+        "last_seen": "2026-12-11",
+        "days": 57
       },
       "IaUT3lQI9_oMUrAGSc5OfFvf_ydeKlfRLDfzlZpZg0I": {
         "kid": "cc413527-173f-5a05-976e-9c52b1d7b431",
         "kty": "RSA",
         "alg": "RS256",
         "first_seen": "2026-10-16",
-        "last_seen": "2026-12-10",
-        "days": 56
+        "last_seen": "2026-12-11",
+        "days": 57
       },
       "KHUvQMUT0ESksixJdfmYF8g10iKPa4arCcHN7q4UjvQ": {
         "kid": "38826b17-6a30-5f9b-b169-8beb8202f723",
         "kty": "RSA",
         "alg": "RS256",
         "first_seen": "2026-10-16",
-        "last_seen": "2026-12-10",
-        "days": 56
+        "last_seen": "2026-12-11",
+        "days": 57
       },
       "lYJVFtyAAOvNlyPJu6p3KhgNjkPFfPb8vrxKXsWuhEw": {
         "kid": "38E9B30B3A023A1B72309921A69A42FCC496C42C",
         "kty": "RSA",
         "alg": "RS256",
         "first_seen": "2026-10-16",
-        "last_seen": "2026-12-10",
-        "days": 56
+        "last_seen": "2026-12-11",
+        "days": 57
       }
     }
   }
