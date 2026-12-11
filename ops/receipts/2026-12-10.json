@@ -1,0 +1,26 @@
+{
+ "schema": "hs-fair-price-receipt-day-copy-v1",
+ "date": "2026-12-10",
+ "store": "https://mcp.horizonshield.dev/ledger/",
+ "count": 1,
+ "receipts": [
+  {
+   "sha": "f999e9f5818669c7f68ab7c6395f029beebbb25f8f7a1864142333dede2a5f9a",
+   "record": {
+    "claim": {
+     "work": "屋根葺き替え スレート 30坪",
+     "unit": "一式",
+     "fair_min": 900000,
+     "fair_avg": 1400000,
+     "fair_max": 1800000,
+     "source": "HORIZON SHIELD souba-db",
+     "issued_at": "2026-12-10T18:26:15.009Z"
+    },
+    "claim_sha256": "f999e9f5818669c7f68ab7c6395f029beebbb25f8f7a1864142333dede2a5f9a",
+    "bitcoin_block": 949356,
+    "issued_at": "2026-12-10T18:26:15.009Z"
+   }
+  }
+ ],
+ "refused": []
+}
