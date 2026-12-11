@@ -1,0 +1,11 @@
+work: outside-commitment-veronex-batche-deviation-v1
+party: VeroNex VERLAG GmbH
+document: BlindTest_BatchE_DeviationNote_10Dec2026.txt
+sha256: f06e784866f079309ff803e4f11db1e17f2a9ee9ac7a97ba762731dbb80240df
+party seal: VNX-DOC-A24B059C
+received: 2026-12-10T04:20:06Z, by email to The HORIZONs Co., Ltd.
+sealed plan: ledger entry 471 (claim d74a080028d060c2993bd5427f900ca2200128688438e0d80969b31d33b4dd16), sha256 951ba782c4d07f4901809cd2c2e14b8c3c4c7c609724c1a04089f6919ad4c928
+
+This entry records the sha256 that the party sent us for its note of the changes to the blind test whose sealed plan is in ledger entry 471. The party states that the note lists the changes with their times and gives the hashes of the changed files before and after.
+Establishes: that this sha256 was in our hands no later than the time this entry was created, and no later than the block this entry is anchored to.
+Does not establish: what the note says, when the changes were made, that the note lists every change, or any result.
