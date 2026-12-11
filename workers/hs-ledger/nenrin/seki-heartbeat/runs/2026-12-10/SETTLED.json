@@ -1,0 +1,16 @@
+{
+  "schema": "seki-heartbeat-settled-v0",
+  "settle": "v1.20 (v1.12 agrees on the verdict)",
+  "verdict": "within_grant",
+  "status": "final",
+  "view": {
+    "from": 970715,
+    "to": 979676
+  },
+  "ledger_entries": [
+    488,
+    491
+  ],
+  "settlement_sha256": "ecb087bcdf9934eac03c5610d14a03ab2dae910f5d21e9d9c09bf39ca457c982",
+  "recompute": "anchor_compose.py for each record against its ledger entry (?format=raw and /ots), header_view_fetch.py --to 979676 (from runs/<date>/, the tools are in ../../../musubi-v0), then settle_v1_20.py --settle ../../../musubi-v0/seki_demo_v2/contract.json --event execution_report.anchored.json --admission admission_*.anchored.json --relying-key shield.the-horizons-innovation.com=<keys/seki-door.json> --view view.json"
+}
