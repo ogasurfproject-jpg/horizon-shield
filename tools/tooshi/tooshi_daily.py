@@ -3351,6 +3351,22 @@ def with_redo(get, now, checks):
     return checks
 
 
+def _resume_complete():
+    """4c lives in resume_complete.py beside this file (2026-12-10); -I keeps this folder off sys.path, so it is loaded by path"""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("tooshi_resume_complete", os.path.join(os.path.dirname(os.path.abspath(__file__)), "resume_complete.py"))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def check_resume_complete(get, now):
+    """4c: the Resume of the relying party lists every anchored agreement and admission of its host the ledger holds,
+    and the sentinels of old entries (resume_complete.py). Why: on 2026-12-10 the Resume read the newest 400 entries
+    only and older records dropped out without a word; 4 and 4b look at records of the last days and did not see it."""
+    return _resume_complete().check(get, RESUME_ENDPOINT, urllib.parse.urlparse(RESUME_ENDPOINT).hostname, now=now)
+
+
 def run(get, now, trigger="manual", walk_get=None):
     if trigger not in TRIGGERS:
         raise ValueError("trigger must be one of " + ", ".join(TRIGGERS))
@@ -3358,6 +3374,7 @@ def run(get, now, trigger="manual", walk_get=None):
     checks.append(check_settle(get, now))
     checks.append(check_resume(get, now))
     checks.append(check_resume_agreement(get, now))
+    checks.append(check_resume_complete(get, now))
     checks.append(check_content_mismatch(get, now))
     checks.append(check_loss_bound(get, now))
     checks += [check_door_runner(get), check_day_root(get, now), check_leaves(get, now), check_heartbeat(get, now)]
@@ -3448,6 +3465,9 @@ def body(res, sha):
 
 
 def selftest():
+    if _resume_complete().selftest():
+        print("  NG   4c resume_complete selftest")
+        return 1
     now = datetime.datetime(2026, 11, 5, 4, 5, tzinfo=datetime.timezone.utc)
     hsh = globals()["sha"]
     SK, SK2 = b"\x05" * 32, b"\x06" * 32
@@ -4185,7 +4205,7 @@ def selftest():
     def st(get, cid, when=now):
         return [x for x in run(get, when)[0]["checks"] if x["id"] == cid][0]
     S10, S11, S12, S13, S14, S15 = "10_cross_client", "11_main_ci", "12_paid_rows_daily", "13_line_delivery", "14_not_yet_deadline", "15_recovery_fresh"
-    cases.append(("v2: the whole day holds with the six new checks, 16 and 24: every check ok, the verdict green, 23 checks besides 17 (18, 19, 22 and 25 dormant, notices)", (lambda r: (r["verdict"], len([x for x in r["checks"] if x["id"] != "17_paid_call_chain"]), r["counts"]["ok"] - 1))(run(world(cc=True), now)[0]), ("green", 23, 19)))
+    cases.append(("v2: the whole day holds with the six new checks, 16 and 24: every check ok, the verdict green, 24 checks besides 17 (18, 19, 22, 25 and 4c dormant, notices)", (lambda r: (r["verdict"], len([x for x in r["checks"] if x["id"] != "17_paid_call_chain"]), r["counts"]["ok"] - 1))(run(world(cc=True), now)[0]), ("green", 24, 19)))
     cases.append(("10: the draw of 2026-11-07 from five endpoints is the cross client's (cross_client_test.mjs has the same vector)", cross_draw("2026-11-07", list(reversed(CANDS))),
                   ["https://c.example/mcp", "https://d.example/mcp", "https://e.example/mcp"]))
     x10 = st(world(cc=True), S10)
@@ -4778,8 +4798,8 @@ def selftest():
     cases.append(("17: a batch made after 03:47 UTC of the day is not read, so the 04:05 and 11:50 runs give the same 17",
                   (lambda a, b: (a == b, a["state"]))(check_paid_chain(world(cc=True, **chain_world(**L17)), now), check_paid_chain(world(cc=True, **chain_world(**L17)), now.replace(hour=11, minute=50))), (True, "ok")))
     r17 = run(world(cc=True, **chain_world()), now)[0]
-    cases.append(("17: the whole day holds with 17 (one paid call, all four records): every check ok, the verdict green, 24 checks (18, 19 and 22 dormant, 25 a notice)",
-                  (r17["verdict"], len(r17["checks"]), r17["counts"]["ok"], [x["state"] for x in r17["checks"] if x["id"] == S17]), ("green", 24, 20, ["ok"])))
+    cases.append(("17: the whole day holds with 17 (one paid call, all four records): every check ok, the verdict green, 25 checks (18, 19, 22 and 4c dormant, 25 a notice)",
+                  (r17["verdict"], len(r17["checks"]), r17["counts"]["ok"], [x["state"] for x in r17["checks"] if x["id"] == S17]), ("green", 25, 20, ["ok"])))
     cases.append(("17 does not change the states of 1 to 16 (the same run with 17 ok and 17 red)",
                   (lambda a, b: {k: v for k, v in a.items() if k not in (S17, S14)} == {k: v for k, v in b.items() if k not in (S17, S14)})(states(world(cc=True, **chain_world()))[1], states(world(cc=True, **chain_world(recs=((TN, RN),), run_calls=[])))[1]), True))
     # ---- 17 with admission 0.5 (two runners) and 18 (FURUI 1.0) ----
@@ -4876,7 +4896,7 @@ def selftest():
     r5 = run(world(cc=True, **dict(chain_world(recs=((T5, R5),), run_calls=[]), **W2, **KEYS2)), now)
     s5 = {x["id"]: x for x in r5[0]["checks"]}
     cases.append(("run: 17 ok with the 0.5 record, 18 counted (ok) with it; the hand-over key is not in the written result",
-                  (s5[S17]["state"], s5["18_two_runners"]["state"], s5["18_two_runners"]["facts"]["records"], V05_KEY in r5[1], len(r5[0]["checks"])), ("ok", "ok", 1, False, 24)))
+                  (s5[S17]["state"], s5["18_two_runners"]["state"], s5["18_two_runners"]["facts"]["records"], V05_KEY in r5[1], len(r5[0]["checks"])), ("ok", "ok", 1, False, 25)))
     rg = run(world(cc=True, **chain_world()), now)[0]
     sg = {x["id"]: x for x in rg["checks"]}
     cases.append(("a day with no red is green while 18 and 24 are dormant (both notice with facts.dormant; the verdict and 14 do not count them)",

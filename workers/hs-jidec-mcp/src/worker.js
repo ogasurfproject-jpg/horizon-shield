@@ -579,12 +579,25 @@ async function callTool(name, args, env) {
                 : null;
     if (paths === null)
       throw new Error("the ledger answered 200 but not with a list of paths; refusing to report a count this server cannot stand behind.");
+    // 2026-12-10: /paths read only the newest 400 entries and did not say so, and this said "holds no anchored
+    // paths" from it. Now /paths says which entries it read (scan); "absent" is said only when it read every entry.
+    const scan = r.body && !Array.isArray(r.body) && r.body.scan && typeof r.body.scan === "object" ? r.body.scan : null;
+    const complete = !!(scan && scan.complete === true);
+    if (!paths.length && !complete)
+      throw new Error("the ledger answered no paths but does not say it read every entry (" +
+        (scan ? "entries " + JSON.stringify(scan.entries_read) : "no scan field") +
+        "). This is NOT a report that there are no anchored paths; GET /paths/query reads every entry.");
     return {
       lookup: paths.length ? "ok" : "absent",
       count: paths.length,
+      complete,
+      scan: scan || undefined,
       paths: paths,
-      note: paths.length ? undefined
-        : "The ledger was read successfully and holds no anchored paths. This is a fact about the ledger, not a failure of this server.",
+      note: paths.length
+        ? (complete ? undefined : scan
+          ? "Not every anchored path is listed: the list stops at " + scan.limit + " paths, newest first; scan says which entries were read."
+          : "Not every anchored path may be listed: the ledger does not say which entries it read.")
+        : "The ledger read every entry and holds no anchored paths. This is a fact about the ledger, not a failure of this server.",
     };
   }
 

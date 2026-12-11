@@ -1688,7 +1688,19 @@ function resumeMarkdown(r, origin) {
   L.push("PASS " + r.counts.PASS + "   FAIL " + r.counts.FAIL + "   distinct witnesses " + r.witness_diversity.distinct_names + "   distinct vantages " + r.witness_diversity.distinct_vantages);
   L.push("last measured " + (r.freshness.last_measured || "none") + "   oldest " + (r.freshness.oldest_measurement || "none") + "   current_now " + r.freshness.current_now + " (period " + r.freshness.period_days + " d, fail-closed)");
   L.push("");
-  L.push("## measurements, ascending ledger entry");
+  // 2026-12-10: the JSON says which entries were read (scan); the page did not, and "(none anchored yet)" read as all time
+  const sc = r.scan && typeof r.scan === "object" ? r.scan : null;
+  const rng = (x) => (x && typeof x === "object" ? "entries " + x.from_n + " to " + x.to_n : "not stated");
+  L.push("## entries read");
+  L.push("");
+  if (!sc) L.push("not stated: this Resume does not say which ledger entries were read");
+  else {
+    L.push("ledger seq " + sc.seq + "   complete " + sc.complete);
+    L.push("measurements read from " + rng(sc.measurements_read) + "   agreements and admissions read from " + rng(sc.agreements_read));
+    for (const x of Array.isArray(sc.does_not_establish) ? sc.does_not_establish : []) L.push("- does not establish: " + esc(x));
+  }
+  L.push("");
+  L.push("## measurements, ascending ledger entry" + (sc && sc.complete === false ? " (only the entries read, above)" : ""));
   L.push("");
   L.push("| entry | walked_at | outcome | pass/total | witness | vantage | bitcoin block | record |");
   L.push("|---|---|---|---|---|---|---|---|");
@@ -2015,7 +2027,9 @@ async function handle(request, env) {
       return json(out.body, out.status, out.headers);
     }
     if (p === "/agreement/pending" && request.method === "GET") {
-      const listed = await env.LEDGER.list({ prefix: "agr:pending:" });
+      // 2026-12-10: one list() stops at 1000 keys and this did not follow the cursor, so a pool of more than 1000 would
+      // have been answered as 1000 with no word. listAllKeys follows it.
+      const listed = { keys: await listAllKeys(env, "agr:pending:") };
       const out = [];
       for (const k of listed.keys) {
         const raw = await env.LEDGER.get(k.name);
@@ -2579,13 +2593,38 @@ async function handle(request, env) {
       for (let n = seq; n >= 1 && ns.length < 400; n--) ns.push(n);
       const entries = await Promise.all(ns.map((n) => getEntry(env, n).then((e) => [n, e])));
       const out = [];
+      const row = (n, e, obj) => ({ n, path_id: e.claim_sha256, purpose: obj.purpose, verdict: obj.verdict, ots_status: e.ots_status, bitcoin_block: e.bitcoin_block, url: `${origin}/paths/${e.claim_sha256}` });
+      let lowest = seq + 1;
       for (const [n, e] of entries) {
         if (out.length >= 100) break;
+        lowest = n;
         if (!e) continue;
         const obj = asPathV1(e.record_canonical);
-        if (obj) out.push({ n, path_id: e.claim_sha256, purpose: obj.purpose, verdict: obj.verdict, ots_status: e.ots_status, bitcoin_block: e.bitcoin_block, url: `${origin}/paths/${e.claim_sha256}` });
+        if (obj) out.push(row(n, e, obj));
       }
-      return json({ paths: out });
+      // 2026-12-10 (paths_all_entries_v1): the newest 400 entries only, and the answer did not say so. From 2026-11-30
+      // (entry 406) the only path then anchored, entry 6, was outside them and GET /paths answered {"paths": []}, while
+      // GET /paths/{sha} served it. While fewer than 100 paths are found, the older entries are read too, in bulk (a
+      // substring test before any parse), newest first; scan says which entries were read and whether the list stopped
+      // at 100. If the bulk read fails, kvGetMany falls back to one get a key.
+      if (out.length < 100 && lowest > 1) {
+        const nsOld = [];
+        for (let n = lowest - 1; n >= 1; n--) nsOld.push(n);
+        const kvO = await kvGetMany(env, nsOld.map((n) => `entry:${n}`));
+        for (const n of nsOld) {
+          if (out.length >= 100) break;
+          lowest = n;
+          const r = kvO.map.get(`entry:${n}`);
+          if (!r || r.indexOf("jidec-path-v1") < 0) continue;
+          let e = null;
+          try { e = JSON.parse(r); } catch { e = null; }
+          const obj = e && typeof e.record_canonical === "string" ? asPathV1(e.record_canonical) : null;
+          if (obj) out.push(row(n, e, obj));
+        }
+      }
+      const complete = lowest <= 1 || seq === 0;
+      return json({ paths: out, scan: { seq, entries_read: { from_n: seq ? lowest : 0, to_n: seq }, limit: 100, complete,
+        does_not_establish: complete ? [] : [`that entries 1 to ${lowest - 1} hold no path: the list stopped at 100 paths; GET /paths/query reads every entry`] } });
     }
 
     // Reverse index query: find paths that fetched a URL substring or observed a SHA.
