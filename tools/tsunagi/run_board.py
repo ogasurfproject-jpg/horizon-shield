@@ -25,8 +25,10 @@ vector files pinned in expected/yoriai-ee6069c/, and yoriai-log-v1-0.16.2 and yo
 pinned in expected/yoriai-299e481/, yoriai-convert-v1, from that of its tag v0.16.3 pinned in expected/yoriai-e032452/,
 yoriai-convert-v1-0.16.4, from that of its tag v0.16.4 pinned in expected/yoriai-c06aafa/, the five of its tag v0.16.5
 (yoriai-measure-v2-0.16.5, yoriai-log-v1-0.16.5, yoriai-witness-v1-0.16.5, yoriai-select-v1-0.16.5, yoriai-convert-v1-0.16.5)
-pinned in expected/yoriai-4009985/, and yoriai-log-v1-0.16.6 and yoriai-witness-v1-0.16.6, from those of its tag v0.16.6 pinned
-in expected/yoriai-2c5aeba/ with its attestors file and the root certificate of the enclave that file lists.
+pinned in expected/yoriai-4009985/, yoriai-log-v1-0.16.6 and yoriai-witness-v1-0.16.6, from those of its tag v0.16.6 pinned
+in expected/yoriai-2c5aeba/ with its attestors file and the root certificate of the enclave that file lists, and
+yoriai-witness-v1-0.16.7, from that of its tag v0.16.7 pinned in expected/yoriai-5ae8a0d/ with its attestors file and the two
+root certificates that file names (Google's and Intel Trust Authority's).
 The board writes what YORIAI's checks hand an implementation (@in), the
 implementation writes the value it computed for each vector (@out), and the board compares every value with the pinned one
 (yoriai_corpus.py). Vectors are named as YORIAI's checks name a failure.

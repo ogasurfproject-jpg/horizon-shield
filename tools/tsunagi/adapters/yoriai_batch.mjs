@@ -115,7 +115,7 @@ if (b.corpus === "yoriai-measure-v2" || b.corpus === "yoriai-measure-v2-0.16.5")
       throw e;
     }
   });
-} else if (b.corpus === "yoriai-witness-v1" || b.corpus === "yoriai-witness-v1-0.16.5" || b.corpus === "yoriai-witness-v1-0.16.6") {
+} else if (b.corpus === "yoriai-witness-v1" || b.corpus === "yoriai-witness-v1-0.16.5" || b.corpus === "yoriai-witness-v1-0.16.6" || b.corpus === "yoriai-witness-v1-0.16.7") {
   const W = await mod("js/witness.js");
   const real = b.real_attestors.attestors.map((a) => a.address.toLowerCase());
   const test = [b.test_attestor];

@@ -116,7 +116,7 @@ def main(impl, inp, outp):
                                                                     s["public_key"])[0])})
         for v in b.get("publications", []):   # in the vector file from v0.16.2 on, as vectors/check_log_python.py calls it
             put(v["id"], lambda v=v: [[n, ok] for n, ok, _ in yl.check_publication(v["publication"], v["proof"], v["key"])])
-    elif corpus in ("yoriai-witness-v1", "yoriai-witness-v1-0.16.5", "yoriai-witness-v1-0.16.6"):
+    elif corpus in ("yoriai-witness-v1", "yoriai-witness-v1-0.16.5", "yoriai-witness-v1-0.16.6", "yoriai-witness-v1-0.16.7"):
         import yoriai_witness as yw
         real = [a["address"].lower() for a in b["real_attestors"]["attestors"]]
         test = [b["test_attestor"]]

@@ -24,7 +24,8 @@ def check(what, cond):
 
 COMMIT = {"ee6069c": "ee6069c12ca282e74f321222f0f256af1cd2587d", "299e481": "299e481ee94f8237b04d4d362154cbb8c71a8eb0",
           "e032452": "e032452cc3d30a567d2c6d41fe95c41a17b4af7c", "c06aafa": "c06aafac43e2a2026f89dac6d1aba92b009a502e",
-          "4009985": "40099852e478b700f37bdfa9a761c04a84ca6ff6", "2c5aeba": "2c5aeba387eb840176d1f9da01c71e6b14bba5b0"}
+          "4009985": "40099852e478b700f37bdfa9a761c04a84ca6ff6", "2c5aeba": "2c5aeba387eb840176d1f9da01c71e6b14bba5b0",
+          "5ae8a0d": "5ae8a0de1ee7819096595f89029cb470629df016"}
 
 
 def perfect(cases):
@@ -302,7 +303,7 @@ def main():
           lb6["real_attestors"]["attestors"] == lb5["real_attestors"]["attestors"] and "enclaves" not in lb5["real_attestors"])
     check("the batches of the earlier pins carry no enclaves",
           all("real_enclaves" not in loaded[n][1] and all("enclaves" not in v for v in loaded[n][1].get("receipts", []))
-              for n in loaded if not n.endswith("-0.16.6")))
+              for n in loaded if not n.endswith(("-0.16.6", "-0.16.7"))))
     ans = perfect(l6)
     ans[enc_ids[0]]["value"] = [[n, not ok] for n, ok in l6[enc_ids[0]]]
     res = yc.score("yoriai-log-v1-0.16.6", l6, ans, 454)
@@ -383,6 +384,99 @@ def main():
                                    "yoriai-convert-v1", "yoriai-convert-v1-0.16.4", "yoriai-measure-v2-0.16.5", "yoriai-select-v1-0.16.5",
                                    "yoriai-witness-v1-0.16.5", "yoriai-log-v1-0.16.5", "yoriai-convert-v1-0.16.5")]
           == [111, 424, 72, 438, 51, 31, 45, 120, 54, 73, 452, 47])
+
+    # the seventh pin (v0.16.7): witness new bytes, measure, select and convert the fifth pin's, log the sixth pin's; the earlier corpora unchanged
+    w7, wb7 = yc.load("yoriai-witness-v1-0.16.7")
+    kinds = {}
+    for k in w7:
+        kinds[k.rsplit(" ", 1)[0]] = kinds.get(k.rsplit(" ", 1)[0], 0) + 1
+    same = [k for k in w6 if not k.startswith(("enclave ", "pss "))]
+    check("witness 0.16.7: 233 vectors, v0.16.6's 73, 20 service and 51 sha2 unchanged, 32 pss with the same answers, and 57 enclave",
+          len(w7) == 233 and len(same) == 144 and all(w7[k] == w6[k] for k in same) and all(w7["pss %d" % k] == w6["pss %d" % k] for k in range(32))
+          and {k: v for k, v in kinds.items() if k in ("service", "sha2", "pss", "enclave")} == {"service": 20, "sha2": 51, "pss": 32, "enclave": 57})
+    doc7 = yc.read_pinned("witness-v1.json", "5ae8a0d")
+    e7 = doc7["enclave"]
+    names6, names7 = [c["name"] for c in e6["cases"]], [c["name"] for c in e7["cases"]]
+    at = [names7.index(x) for x in names6]
+    check("witness 0.16.7: the 41 enclave records of v0.16.6 are there by name with what they check, 37 in their place and four at 52, 53, 54 and 56",
+          len(set(names7)) == 57 and all(w7["enclave %d" % j] == w6["enclave %d" % i] for i, j in enumerate(at))
+          and at[:37] == list(range(37)) and at[37:] == [52, 53, 54, 56])
+    new7 = [k for k, x in enumerate(names7) if x not in names6]
+    check("witness 0.16.7: 16 enclave records are new, 12 of them checked against the file's entry of the Intel kind",
+          new7 == list(range(37, 52)) + [55] and sum(1 for c in e7["cases"] if c.get("enclaves") == "ita_only") == 12
+          and all(k in new7 for k, c in enumerate(e7["cases"]) if c.get("enclaves") == "ita_only"))
+    named = {"ita": "enclave_ita", "ita_only": "enclave_ita_only"}
+    check("witness 0.16.7: each record comes with the attestors and the enclave entries YORIAI's checks give it",
+          all(v["attestors"] == ([doc7["test_attestor"]] if c["attestors"] == "test" else c["attestors"])
+              and v["enclaves"] == (([e7[named[c["enclaves"]]]] if isinstance(c["enclaves"], str) else c["enclaves"]) if "enclaves" in c else [e7["enclave"]])
+              for v, c in zip(wb7["enclave"], e7["cases"])))
+    only = [v for v, c in zip(wb7["enclave"], e7["cases"]) if c.get("enclaves") == "ita_only"]
+    check("witness 0.16.7: the entry of the Intel kind names Intel's hardware name and an issuer, and carries its root as root_pem",
+          all(len(v["enclaves"]) == 1 and v["enclaves"][0]["kind"] == "gcp-confidential-space-ita" and v["enclaves"][0]["hardware"] == ["INTEL_TDX"]
+              and "issuer" in v["enclaves"][0] and yc.der_sha256(v["enclaves"][0]["root_pem"]) == v["enclaves"][0]["root_sha256"] for v in only))
+    alone = [v for v in wb7["enclave"] if (v["record"].get("attestation") or {}).get("type") == "ita"]
+    check("witness 0.16.7: the records of Intel's token alone carry type, report and the certificates, and no token of Google's",
+          len(alone) >= 12 and all({"type", "report"} <= set(v["record"]["attestation"]) for v in alone)
+          and any(isinstance(v["record"]["attestation"].get("x5c"), list) for v in alone))
+    check("witness 0.16.7: the batch carries no checks, no finding and no known answer",
+          all(not ({"checks", "finding", "ok", "output"} & set(v)) for part in ("service", "enclave", "sha2", "pss") for v in wb7[part]))
+    ans = perfect(w7)
+    k7 = "enclave %d" % new7[0]
+    ans[k7]["value"] = [[n, not ok] for n, ok in w7[k7]]
+    res = yc.score("yoriai-witness-v1-0.16.7", w7, ans, 233)
+    check("witness 0.16.7: a record of Intel's token alone, its checks turned over, fails that vector and no other",
+          [k for k, e in res["per_vector"].items() if not e["ok"]] == [k7] and res["reproduced"] == 232)
+    check("0.16.7: the batch names the tag v0.16.7 and its commit",
+          wb7["source"] == {"repo": "ogasurfproject-jpg/yoriai", "commit": COMMIT["5ae8a0d"], "tag": "v0.16.7"})
+    re7 = wb7.get("real_enclaves") or []
+    crt7 = {f: open(os.path.join(yc.DIR_0167, f), encoding="ascii").read() for f in ("confidential_space_root.crt", "intel_trust_authority_root.crt")}
+    check("0.16.7: the attestors file lists three enclave entries, two of Google's kind and one of the Intel kind, each with its pinned root",
+          [e["kind"] for e in re7] == ["gcp-confidential-space", "gcp-confidential-space", "gcp-confidential-space-ita"]
+          and all(e["root_pem"] == crt7[e["root"]] and yc.der_sha256(e["root_pem"]) == e["root_sha256"] for e in re7)
+          and re7[2]["hardware"] == ["INTEL_TDX"] and re7[0] == lb6["real_enclaves"][0])
+    check("0.16.7: Google's root is the same bytes as at the sixth pin, and the attestors are the same addresses",
+          yc.FILES_0167["confidential_space_root.crt"] == yc.FILES_0166["confidential_space_root.crt"]
+          and wb7["real_attestors"]["attestors"] == lb6["real_attestors"]["attestors"])
+    check("the four files the seventh pin does not copy are pinned by the sha256 of the fifth and sixth pins",
+          yc.SAME_AT_0167 == dict({k: yc.FILES_0165[k] for k in ("measure-v2.json", "select-v1.json", "convert-v1.json")},
+                                  **{"log-v1.json": yc.FILES_0166["log-v1.json"]}))
+    rows7 = [i for i in spec["implementations"] if i["id"] in ("yoriai-python-0.16.7", "yoriai-js-0.16.7")]
+    want_runs = [("yoriai-measure-v2-0.16.5", 120), ("yoriai-log-v1-0.16.6", 454), ("yoriai-witness-v1-0.16.7", 233),
+                 ("yoriai-select-v1-0.16.5", 54), ("yoriai-convert-v1-0.16.5", 47)]
+    check("rows yoriai-python-0.16.7 and yoriai-js-0.16.7: pinned to the tag's commit, the five corpora with their totals (908)",
+          len(rows7) == 2 and all(r["pin"] == COMMIT["5ae8a0d"] and [(x["corpus"], x["total"]) for x in r["runs"]] == want_runs
+                                  and all(x["parse"] == "batch_yoriai_referee" and yc.CORPORA[x["corpus"]] == x["total"] for x in r["runs"])
+                                  for r in rows7) and sum(t for _, t in want_runs) == 908)
+    check("the rows of the sixth pin are what they were",
+          [(r["id"], r["pin"], [(x["corpus"], x["total"]) for x in r["runs"]]) for r in rows6]
+          == [(i, COMMIT["2c5aeba"], [("yoriai-measure-v2-0.16.5", 120), ("yoriai-log-v1-0.16.6", 454), ("yoriai-witness-v1-0.16.6", 217),
+                                      ("yoriai-select-v1-0.16.5", 54), ("yoriai-convert-v1-0.16.5", 47)])
+              for i in ("yoriai-python-0.16.6", "yoriai-js-0.16.6")])
+    saved7 = dict(yc.FILES_0167)
+    try:
+        for f in ("witness-v1.json", "attestors.json", "intel_trust_authority_root.crt"):
+            yc.FILES_0167[f] = "0" * 64
+            try:
+                yc.load("yoriai-witness-v1-0.16.7")
+                refused = False
+            except Exception as e:
+                refused = ("yoriai-5ae8a0d/" + f) in str(e)
+            yc.FILES_0167.clear()
+            yc.FILES_0167.update(saved7)
+            check("0.16.7: a copy of %s that is not the pinned bytes is refused by name" % f, refused)
+    finally:
+        yc.FILES_0167.clear()
+        yc.FILES_0167.update(saved7)
+    att7 = yc.read_pinned("attestors.json", "5ae8a0d")
+    att7["enclaves"][2]["root_sha256"] = "0" * 64
+    try:
+        yc.real_enclaves("5ae8a0d", att7)
+        refused = False
+    except ValueError as e:
+        refused = "is not the certificate root_sha256 names" in str(e)
+    check("0.16.7: an Intel root whose DER is not the root_sha256 its entry names is refused, as load_enclaves refuses it", refused)
+    check("the corpora of the sixth pin are what they were: 454, 217",
+          [yc.CORPORA[k] for k in ("yoriai-log-v1-0.16.6", "yoriai-witness-v1-0.16.6")] == [454, 217])
 
     print("%d checks, %d failed" % (COUNT[0], len(FAILS)))
     print("YORIAI_CORPUS_SELFTEST ok" if not FAILS else "YORIAI_CORPUS_SELFTEST NG")
