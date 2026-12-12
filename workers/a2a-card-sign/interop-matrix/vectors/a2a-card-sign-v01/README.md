@@ -214,6 +214,17 @@ The a2a-go columns (served bytes, and parse then marshal) are in `MANIFEST.json`
 reported them, with the sources. This corpus does not run the Go SDK and did not recompute them; the parse then marshal
 column is not a reading. Which SDK canonicalization equals which reading on each input is under `s5_sdk_forms`.
 
+On the inputs whose fields are all present (1, 4 and 6) the parse then marshal column gives the `rule-1-as-written`
+cover. Where a field is absent it re-emits a value: inputs 2 and 3 get input 1's cover, input 5 gets input 4's (the
+cover `rule-1-descriptor-scope` also gives for input 5), and input 7 gets a cover no reading gives. Scored as a
+verifier, it follows no reading. `verdicts_20261212/synthetic-parse-then-marshal.json` accepts a vector when its cover
+is that column's cover for its input, and the fourth table gives it `rule-1-as-written` 13/20 fa=3,
+`rule-1-served-scope` 13/20 fa=3, `rule-1-descriptor-scope` 15/20 fa=2, `rule-1-element-collapse` 13/20 fa=3,
+`prune-empty` 9/20 fa=5 and `served-as-is` 7/20 fa=6. Two of the three false accepts against rule 1 are S5-REJECT-019
+and S5-REJECT-020. That file is synthetic: `s5_parse_then_marshal_verdicts.py` writes it from the recorded covers, and
+no SDK is run on the served cards. kuangmi-bit reported the same six numbers from a verdict file of their own
+(a2aproject/A2A#2122, issuecomment-7649264348).
+
 To check the group and score a verifier, from `interop-matrix/` (checked with Node 24, and Python 3.9 and 3.14), no
 packages:
 
