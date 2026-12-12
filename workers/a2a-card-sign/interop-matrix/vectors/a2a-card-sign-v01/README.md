@@ -190,6 +190,40 @@ before canonicalizing still verifies it, while a parser that keeps the snake_cas
 whose signature covered `text/plain`. Which form each SDK's canonicalization equals on each case is recorded in
 `MANIFEST.json` under `s4_sdk_forms`.
 
+## Group s5-rule1-seven-inputs: the seven inputs of a2aproject/A2A#2122
+
+Added on 2026-12-10 (#224) from seven variants of the worked example of section 8.4.1 (the card as served) that
+kuangmi-bit ran through the official SDKs on a2aproject/A2A#2122 (issuecomment-7531506944 and 7573586789). The inputs
+differ from one another by the presence of one value only: 1 as printed, 2 no `capabilities.streaming`, 3 no
+`capabilities.pushNotifications`, 4 `description: ""`, 5 no `description`, 6 `skills: []`, 7 no `skills`. Every cover is
+computed by this corpus's own code; for each input there is one vector per distinct cover its readings give
+(`"axis": "presence"`). Every vector names each of the six readings below as accept or reject.
+
+| reading | the 7 vectors it accepts (S5-) |
+|---|---|
+| `rule-1-as-written`, `rule-1-served-scope`, `rule-1-element-collapse` | 001, 003, 005, 007, 010, 013, 016 |
+| `rule-1-descriptor-scope` | 001, 003, 005, 007, 011, 013, 017 |
+| `prune-empty` | 001, 003, 005, 008, 010, 014, 016 |
+| `served-as-is` | 002, 004, 006, 009, 012, 015, 018 |
+
+S5-REJECT-019 and S5-REJECT-020 carry, on inputs 2 and 3, the signature over input 1's rule-1 cover: the cover a signer
+gets by parsing the card and serializing it again. No reading of inputs 2 and 3 gives it, so every reading rejects them.
+A verifier that follows one reading gets 20 of 20.
+
+The a2a-go columns (served bytes, and parse then marshal) are in `MANIFEST.json` under `s5_go_observed` as kuangmi-bit
+reported them, with the sources. This corpus does not run the Go SDK and did not recompute them; the parse then marshal
+column is not a reading. Which SDK canonicalization equals which reading on each input is under `s5_sdk_forms`.
+
+To check the group and score a verifier, from `interop-matrix/` (checked with Node 24, and Python 3.9 and 3.14), no
+packages:
+
+    node vectors_check.mjs vectors/a2a-card-sign-v01
+    python3 score.py vectors/a2a-card-sign-v01 your_verdicts.json
+
+`your_verdicts.json` is `{"name": "...", "verdicts": {"S5-001": true, ...}}`, true where your verifier accepted the
+served card. `score.py` prints the s5 table fourth. `make_vectors.py` in the group's directory rebuilds the 20 files
+byte for byte with a2a-sdk 1.2.1 and rfc8785 0.1.4 installed (`requirements.txt`).
+
 ## Scoring a verifier
 
 `score.py` (beside the generator, no dependencies) takes a verifier's accept/reject verdicts and reports, for each
@@ -198,7 +232,7 @@ verifier that accepts under two readings at once (a transition policy) is scored
 cannot be conformant to any single reading, because every reading-dependent pair has one vector each reading must
 reject. A transition policy therefore has to be declared by the verifier; it cannot be inferred from conformance.
 The 13 s3 vectors and the 4 of s3-unknown-isolated are scored in a second table against `unknown-retain`,
-`unknown-exclude` and `unknown-reject`.
+`unknown-exclude` and `unknown-reject`. The 20 s5 vectors are scored in a fourth table against their six readings.
 
 In a2aproject/a2a-tck, `tck/conformance/card_sign.py` does the same scoring in TCK style and also runs a verifier
 directly: `uv run python -m tck.conformance.card_sign --verifier "node verify.mjs {card} {jwks}"` runs the command once

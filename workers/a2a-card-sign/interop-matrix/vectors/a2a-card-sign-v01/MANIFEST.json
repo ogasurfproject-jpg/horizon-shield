@@ -1257,11 +1257,12 @@
   "s5_go_observed": {
     "source": [
       "https://github.com/a2aproject/A2A/issues/2122#issuecomment-7531506944",
-      "https://github.com/a2aproject/A2A/issues/2122#issuecomment-7573586789"
+      "https://github.com/a2aproject/A2A/issues/2122#issuecomment-7573586789",
+      "https://github.com/a2aproject/A2A/issues/2122#issuecomment-7643038953"
     ],
     "by": "kuangmi-bit",
     "implementation": "a2a-go/v2 at 1f826801 (main), test key of testkey_jwks.json, no network",
-    "note": "As reported, not recomputed by this corpus (which does not run outside code). The served-bytes column equals this corpus's served-as-is on all seven; the parse -> marshal column is the cover a signer gets by parsing the card and serializing it again, and is not one of the readings.",
+    "note": "As reported, not recomputed by this corpus (which does not run outside code; it does not run the Go SDK). The served-bytes column equals this corpus's served-as-is on all seven. parse_then_marshal is not a reading and does not coincide with any of the six. It is what a signer gets by decoding the served card into the SDK's struct and re-encoding it: an absent optional keyword re-emits as its zero value, an absent required string as \"\", an absent required repeated field as null. It therefore joins inputs 1 to 3 and inputs 4 and 5 as it stands, keeps 6 and 7 apart ([] is 2 bytes, null is 4, hence 354 vs 356), and its row 6 equals rule-1-as-written row 6 as a coincidence of that cell only. prune-empty joins 4 with 5 and 6 with 7; this column joins 1 to 3 and 4 and 5. S5-REJECT-019 and S5-REJECT-020 depend on the same shape: inputs 1, 2 and 3 share one parse_then_marshal cover, so a signer that re-serializes cannot keep them apart; the two vectors make that observable on the verifier side, and every reading rejects them. The explanation of this column is kuangmi-bit's (issuecomment-7643038953), who also checked that this record reproduces both columns as measured.",
     "served_bytes": [
       "447/edded178",
       "429/a5747c51",
