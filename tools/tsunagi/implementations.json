@@ -3133,6 +3133,122 @@
           "total": 13
         }
       ]
+    },
+    {
+      "id": "hs-cll-signed-checkpoint-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's independent reader of the CLL signed checkpoint (tools/cll_signed_checkpoint_reader: sig03_check.py, ed_check.py, rc_check.py and oc_check.py, the bytes whose sha256 the run records on checkpointed-local-log issue 272 name), on the vector sets of action-state-group/checkpointed-local-log at ed8cd5e0. The board's adapter (tools/tsunagi/adapters/hs_cll_reader_batch.py) checks those sha256 first, calls each program the way its own main does and decides nothing: the Ed25519 groups under the stricter rule the ed25519 file's note states, the receipts with the outer tag not counted as a level and the RFC 9162 leaf rule. The programs need cryptography and dilithium-py, which the setup installs at pinned versions in a virtual environment of their own, in the system's temporary directory. A green cell says the reader reached the answer the vectors expect on every case of that group; it is one reader of one company, not a pair of independent implementations, and on the pre03 groups it reads the wire form before draft -03.",
+      "written_from": "draft-mih-scitt-checkpointed-local-log-03, RFC 8032, RFC 8949, RFC 9052, RFC 9162, RFC 9679, RFC 9964, the MMR profile's included_root, and the README files and JSON of the two vector sets; nothing was imported from the checkpointed-local-log repository and none of its code was run or read",
+      "runs": [
+        {
+          "corpus": "cll-03-signature-v1",
+          "cwd": "@board/adapters",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import os, subprocess, sys, tempfile\nv = os.path.join(tempfile.gettempdir(), 'tsunagi-hs-cll-venv')\nif not os.path.exists(os.path.join(v, 'bin', 'python')):\n    subprocess.run([sys.executable, '-m', 'venv', v], check=True)\nsubprocess.run([os.path.join(v, 'bin', 'python'), '-m', 'pip', 'install', '--disable-pip-version-check', '-q', 'cryptography==50.0.1', 'dilithium-py==1.5.1'], check=True)\n"
+          ],
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_cll_reader_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_cll_referee",
+          "total": 26
+        },
+        {
+          "corpus": "cll-checkpoint-conformance-pre03-v1/ed25519-raw",
+          "cwd": "@board/adapters",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import os, subprocess, sys, tempfile\nv = os.path.join(tempfile.gettempdir(), 'tsunagi-hs-cll-venv')\nif not os.path.exists(os.path.join(v, 'bin', 'python')):\n    subprocess.run([sys.executable, '-m', 'venv', v], check=True)\nsubprocess.run([os.path.join(v, 'bin', 'python'), '-m', 'pip', 'install', '--disable-pip-version-check', '-q', 'cryptography==50.0.1', 'dilithium-py==1.5.1'], check=True)\n"
+          ],
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_cll_reader_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_cll_referee",
+          "total": 54
+        },
+        {
+          "corpus": "cll-checkpoint-conformance-pre03-v1/ed25519-cose",
+          "cwd": "@board/adapters",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import os, subprocess, sys, tempfile\nv = os.path.join(tempfile.gettempdir(), 'tsunagi-hs-cll-venv')\nif not os.path.exists(os.path.join(v, 'bin', 'python')):\n    subprocess.run([sys.executable, '-m', 'venv', v], check=True)\nsubprocess.run([os.path.join(v, 'bin', 'python'), '-m', 'pip', 'install', '--disable-pip-version-check', '-q', 'cryptography==50.0.1', 'dilithium-py==1.5.1'], check=True)\n"
+          ],
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_cll_reader_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_cll_referee",
+          "total": 14
+        },
+        {
+          "corpus": "cll-checkpoint-conformance-pre03-v1/receipt",
+          "cwd": "@board/adapters",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import os, subprocess, sys, tempfile\nv = os.path.join(tempfile.gettempdir(), 'tsunagi-hs-cll-venv')\nif not os.path.exists(os.path.join(v, 'bin', 'python')):\n    subprocess.run([sys.executable, '-m', 'venv', v], check=True)\nsubprocess.run([os.path.join(v, 'bin', 'python'), '-m', 'pip', 'install', '--disable-pip-version-check', '-q', 'cryptography==50.0.1', 'dilithium-py==1.5.1'], check=True)\n"
+          ],
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_cll_reader_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_cll_referee",
+          "total": 90
+        },
+        {
+          "corpus": "cll-checkpoint-conformance-pre03-v1/outcome",
+          "cwd": "@board/adapters",
+          "setup": [
+            "python3",
+            "-I",
+            "-B",
+            "-c",
+            "import os, subprocess, sys, tempfile\nv = os.path.join(tempfile.gettempdir(), 'tsunagi-hs-cll-venv')\nif not os.path.exists(os.path.join(v, 'bin', 'python')):\n    subprocess.run([sys.executable, '-m', 'venv', v], check=True)\nsubprocess.run([os.path.join(v, 'bin', 'python'), '-m', 'pip', 'install', '--disable-pip-version-check', '-q', 'cryptography==50.0.1', 'dilithium-py==1.5.1'], check=True)\n"
+          ],
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "hs_cll_reader_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_cll_referee",
+          "total": 537
+        }
+      ]
     }
   ],
   "pairs": [

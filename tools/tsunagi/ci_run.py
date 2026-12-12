@@ -85,6 +85,9 @@ def corpora(rb):
     for name in rb.TRACE.CORPORA:
         cases, _ = rb.TRACE.load(name)
         out[name] = ("batch_trace_referee", len(cases))
+    for name in rb.CLL.CORPORA:
+        cases, _ = rb.CLL.load(name)
+        out[name] = ("batch_cll_referee", len(cases))
     return out
 
 

@@ -403,6 +403,30 @@ t("the TRACE rows are TRACE's own check, the TRACE registry's verifier and this 
   and all("written_from" in i for i in trc_impls if i["ours"])
   and sorted(map(sorted, _trc_pairs)) == [["agentrust-trace-tests", "hs-trace-anchor-reader"],
                                           ["agentrust-trace-verify", "hs-trace-anchor-reader"]])
+# 2026-12-12: the CLL signed checkpoint vector sets of checkpointed-local-log at ed8cd5e0 (cll_corpus.py)
+cll_impls = [i for i in impls if any(r["parse"] == "batch_cll_referee" for r in i["runs"])]
+cll_runs = [r for i in cll_impls for r in i["runs"] if r["parse"] == "batch_cll_referee"]
+t("every CLL-refereed run names a pinned group and counts all of its cases",
+  cll_runs and all(r["corpus"] in rb.CLL.CORPORA and r["total"] == len(rb.CLL.load(r["corpus"])[0]) for r in cll_runs))
+t("the CLL row is this project's reader alone, on all five groups, saying what it was written from",
+  [i["id"] for i in cll_impls] == ["hs-cll-signed-checkpoint-reader"] and all(i["ours"] and "written_from" in i for i in cll_impls)
+  and sorted(r["corpus"] for r in cll_runs) == sorted(rb.CLL.CORPORA))
+t("the CLL reader's runs install pinned cryptography and dilithium-py outside the guarded directories, and run the "
+  "board's adapter there",
+  all(r["cwd"] == "@board/adapters" and r["cmd"] == ["python3", "-I", "-B", "hs_cll_reader_batch.py", "@in", "@out"]
+      and "'cryptography==50.0.1', 'dilithium-py==1.5.1'" in r["setup"][-1]
+      and "os.path.join(tempfile.gettempdir(), 'tsunagi-hs-cll-venv')" in r["setup"][-1] for r in cll_runs)
+  and 'VENV = os.path.join(tempfile.gettempdir(), "tsunagi-hs-cll-venv")' in open(os.path.join(rb.HERE, "adapters", "hs_cll_reader_batch.py"), encoding="utf-8").read())
+t("the CLL referee is one the board scores itself", "batch_cll_referee" in rb.BOARD_SCORED)
+t("integrity: the CLL vector sets and their licence are guarded like the corpora",
+  all(os.path.join(rb.HERE, "expected", "cll-ed8cd5e", *f.split("/")) in rb.snapshot() for f in rb.CLL.FILES))
+_cll_sums = dict(l.split()[::-1] for l in open(os.path.join(rb.ROOT, "tools", "cll_signed_checkpoint_reader", "SHA256SUMS"), encoding="utf-8")
+                 if l.strip())
+_cll_ad = open(os.path.join(rb.HERE, "adapters", "hs_cll_reader_batch.py"), encoding="utf-8").read()
+t("the CLL adapter pins the reader's four programs at the sha256 its SHA256SUMS names",
+  all('("%s", "%s")' % (_cll_sums[f], f) in _cll_ad for f in ("sig03_check.py", "ed_check.py", "rc_check.py", "oc_check.py")))
+t("cll_corpus_test.py: the referee's own offline checks pass",
+  __import__("subprocess").run([sys.executable, "-I", os.path.join(rb.HERE, "cll_corpus_test.py")], capture_output=True).returncode == 0)
 t("TRACE's check runs through the board's adapter in the checkout, and this project's reader from the board's adapters, "
   "neither with a setup step",
   all("setup" not in r for r in trc_runs)
