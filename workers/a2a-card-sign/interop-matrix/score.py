@@ -25,6 +25,10 @@ dual-name-tolerate is the specification text at 173695755607, dual-name-refuse i
 a2aproject/A2A#2122. It prints in a third table. Accepting a dual-name vector shows divergence from the proposal, not a
 failure against the current text, so that column prints div= (divergences) beside fa=. S4-REJECT-005 is rejected under
 every reading, so accepting it counts as fa= in both columns, never as div=.
+
+Group s5 (vectors carrying "axis": "presence", the seven inputs of a2aproject/A2A#2122) prints in a fourth table against
+the six readings its vectors name. Every s5 vector names each of the six as accept or reject, so this table reads the
+labels as they are, with no alias. S5-REJECT-019 and 020 are rejected under every reading; accepting one counts as fa=.
 """
 import json, os, sys
 
@@ -33,10 +37,13 @@ READINGS = ["rule-1-served-scope", "rule-1-descriptor-scope", "prune-empty", "se
 ELEMENT_ALIASES = {"field-level-prune": "prune-empty", "rule-1-element-collapse": "rule-1-served-scope"}
 S3_READINGS = ["unknown-retain", "unknown-exclude", "unknown-reject"]
 S4_READINGS = ["dual-name-tolerate", "dual-name-refuse"]
+S5_READINGS = ["rule-1-as-written", "rule-1-served-scope", "rule-1-descriptor-scope", "rule-1-element-collapse", "prune-empty", "served-as-is"]
 
 
 def expected(doc, reading):
     acc = set(doc["accept_under"])
+    if doc.get("axis") == "presence":
+        return reading in acc
     if reading in ELEMENT_ALIASES and reading not in acc | set(doc["reject_under"]):
         reading = ELEMENT_ALIASES[reading]
     if "rule-1-as-written" in acc:
@@ -74,7 +81,8 @@ def main():
     alldocs = load(corpus)
     tables = [(READINGS, [d for d in alldocs if "axis" not in d]),
               (S3_READINGS, [d for d in alldocs if d.get("axis") == "unknown-fields"]),
-              (S4_READINGS, [d for d in alldocs if d.get("axis") == "dual-name"])]
+              (S4_READINGS, [d for d in alldocs if d.get("axis") == "dual-name"]),
+              (S5_READINGS, [d for d in alldocs if d.get("axis") == "presence"])]
     verdicts = [json.load(open(f)) for f in files]
     for n, (readings, docs) in enumerate(tables):
         rows = [(j["name"], score(docs, j["verdicts"], readings)) for j in verdicts]
