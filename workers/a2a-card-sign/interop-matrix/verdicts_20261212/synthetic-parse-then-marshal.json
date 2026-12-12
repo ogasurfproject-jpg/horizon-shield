@@ -1,0 +1,25 @@
+{
+ "name": "synthetic parse then marshal (from recorded covers, no SDK run)",
+ "verdicts": {
+  "S5-001": true,
+  "S5-002": false,
+  "S5-003": false,
+  "S5-004": false,
+  "S5-005": false,
+  "S5-006": false,
+  "S5-007": true,
+  "S5-008": false,
+  "S5-009": false,
+  "S5-010": false,
+  "S5-011": true,
+  "S5-012": false,
+  "S5-013": true,
+  "S5-014": false,
+  "S5-015": false,
+  "S5-016": false,
+  "S5-017": false,
+  "S5-018": false,
+  "S5-REJECT-019": true,
+  "S5-REJECT-020": true
+ }
+}
