@@ -93,6 +93,11 @@
 # "key_id" (a key identifier) and the keys' public_key_hex in checkpoint-conformance-vectors/outcome-vectors.json. They are
 # public test values, not keys anyone keeps secret. generic-api-key reacts to the member names (25 lines). cll_corpus.py
 # pins both files by sha256 and the board refuses a copy changed by one byte, so these two files alone are allowed.
+# 2026-12-12: the copy of YORIAI's witness vectors at its tag v0.16.7 (tools/tsunagi/expected/yoriai-5ae8a0d/witness-v1.json,
+# byte for byte vectors/witness-v1.json of ogasurfproject-jpg/yoriai at 5ae8a0de) carries attestation tokens (JWT) in "report",
+# 69 places and 40 distinct tokens. All are test tokens YORIAI's make_enclave_vectors.mjs made with throwaway roots and keys,
+# shaped like Google Confidential Space's and Intel Trust Authority's; none chains to Google's or Intel's real root. gitleaks' jwt rule reacts
+# to them. yoriai_corpus.py pins the file by sha256 and the board refuses a copy changed by one byte, so this file alone is allowed.
 title = "horizon-shield gitleaks config"
 
 [extend]
@@ -141,5 +146,6 @@ paths = [
   '''tools/peer_head/captures/invinoveritas_ledger_20261203T120510Z\.json''',
   '''data/furui-blind-08/ja2/sheet\.jsonl''',
   '''tools/tsunagi/expected/yoriai-2c5aeba/(log|witness)-v1\.json''',
+  '''tools/tsunagi/expected/yoriai-5ae8a0d/witness-v1\.json''',
   '''tools/tsunagi/expected/cll-ed8cd5e/(cll-03-signature-vectors/vectors|checkpoint-conformance-vectors/outcome-vectors)\.json''',
 ]

@@ -66,6 +66,20 @@ the same attestors, and an enclave entry, YORIAI's own attestor on Google Confid
 beside it (confidential_space_root.crt). A batch of the sixth pin hands an implementation that entry with the root as text in
 root_pem (real_enclaves), as YORIAI's load_enclaves and its log checks build it; the board refuses a root whose DER is not the
 root_sha256 the entry names, as load_enclaves does. The corpora of the earlier pins are not changed by the sixth.
+
+The seventh pin, expected/yoriai-5ae8a0d/ (commit 5ae8a0de1ee7819096595f89029cb470629df016, the tag v0.16.7): measure-v2.json,
+select-v1.json and convert-v1.json are the same bytes as at the fifth pin and log-v1.json the same bytes as at the sixth
+(SAME_AT_0167 has their sha256), so the rows pinned to 5ae8a0d run yoriai-measure-v2-0.16.5, yoriai-select-v1-0.16.5,
+yoriai-convert-v1-0.16.5 and yoriai-log-v1-0.16.6 as they are; the log corpus keeps the attestors file and the enclave entries of
+the sixth pin. witness-v1.json is new bytes: the 73 vectors of the fifth pin, the 20 service records and the 51 SHA-2 known
+answers are unchanged, the 32 RSA-PSS verifications are made again with new throwaway keys and keep their answers, and the
+enclave records are 57. The 41 of the sixth pin are made again with new throwaway certificates and keep their names and what
+they check (37 keep their place, four now stand at 52, 53, 54 and 56), and 16 are new, about a boot whose one verifier is
+Intel Trust Authority: records that carry Intel's token alone ({"type": "ita", "report", "x5c"}) and entries of the kind
+gcp-confidential-space-ita (a case whose enclaves is "ita_only" is checked against the file's enclave_ita_only, as YORIAI's
+checks do). That is yoriai-witness-v1-0.16.7 (233). attestors.json is new bytes: a second image of YORIAI's attestor
+under Google's kind and an entry of the Intel kind, whose root (intel_trust_authority_root.crt) is pinned beside Google's
+(confidential_space_root.crt, the same bytes as at the sixth pin). The corpora of the earlier pins are not changed by the seventh.
 """
 import base64
 import hashlib
@@ -114,20 +128,31 @@ FILES_0166 = {
     "confidential_space_root.crt": "1e9f82db6b86371f80913f246049516a9dc333e28fb1bf3e343d3459347e0d11",
 }
 SAME_AT_0166 = {k: FILES_0165[k] for k in ("measure-v2.json", "select-v1.json", "convert-v1.json")}   # the same bytes at 2c5aeba
+SOURCE_0167 = {"repo": "ogasurfproject-jpg/yoriai", "commit": "5ae8a0de1ee7819096595f89029cb470629df016", "tag": "v0.16.7"}
+DIR_0167 = os.path.join(HERE, "expected", "yoriai-5ae8a0d")
+FILES_0167 = {
+    "witness-v1.json": "44b3ee2310453d477445f3183fd4cadf03bf39e6f549fb073e0c1ed7c38ac686",
+    "attestors.json": "eec0f4a4fab0600a6e7ca2ad6a6c57876c8848c7d24439ae9500dcbb5f0b3895",
+    "confidential_space_root.crt": "1e9f82db6b86371f80913f246049516a9dc333e28fb1bf3e343d3459347e0d11",
+    "intel_trust_authority_root.crt": "25cc5b73638c3a5b44a0e41da6e88d0d871e4f6d8261184542efb4209e75a39f",
+}
+SAME_AT_0167 = dict(SAME_AT_0166, **{"log-v1.json": FILES_0166["log-v1.json"]})   # the same bytes at 5ae8a0d
 PINS = {"ee6069c": (DIR, FILES, SOURCE), "299e481": (DIR_0162, FILES_0162, SOURCE_0162), "e032452": (DIR_0163, FILES_0163, SOURCE_0163),
         "c06aafa": (DIR_0164, FILES_0164, SOURCE_0164), "4009985": (DIR_0165, FILES_0165, SOURCE_0165),
-        "2c5aeba": (DIR_0166, FILES_0166, SOURCE_0166)}
+        "2c5aeba": (DIR_0166, FILES_0166, SOURCE_0166), "5ae8a0d": (DIR_0167, FILES_0167, SOURCE_0167)}
 CORPORA = {"yoriai-measure-v2": 111, "yoriai-log-v1": 424, "yoriai-witness-v1": 72, "yoriai-log-v1-0.16.2": 438, "yoriai-select-v1": 51,
            "yoriai-convert-v1": 31, "yoriai-convert-v1-0.16.4": 45,
            "yoriai-measure-v2-0.16.5": 120, "yoriai-select-v1-0.16.5": 54, "yoriai-witness-v1-0.16.5": 73,
            "yoriai-log-v1-0.16.5": 452, "yoriai-convert-v1-0.16.5": 47,
-           "yoriai-log-v1-0.16.6": 454, "yoriai-witness-v1-0.16.6": 217}
+           "yoriai-log-v1-0.16.6": 454, "yoriai-witness-v1-0.16.6": 217,
+           "yoriai-witness-v1-0.16.7": 233}
 PIN_OF = {"yoriai-measure-v2": "ee6069c", "yoriai-log-v1": "ee6069c", "yoriai-witness-v1": "ee6069c",
           "yoriai-log-v1-0.16.2": "299e481", "yoriai-select-v1": "299e481", "yoriai-convert-v1": "e032452",
           "yoriai-convert-v1-0.16.4": "c06aafa",
           "yoriai-measure-v2-0.16.5": "4009985", "yoriai-select-v1-0.16.5": "4009985", "yoriai-witness-v1-0.16.5": "4009985",
           "yoriai-log-v1-0.16.5": "4009985", "yoriai-convert-v1-0.16.5": "4009985",
-          "yoriai-log-v1-0.16.6": "2c5aeba", "yoriai-witness-v1-0.16.6": "2c5aeba"}
+          "yoriai-log-v1-0.16.6": "2c5aeba", "yoriai-witness-v1-0.16.6": "2c5aeba",
+          "yoriai-witness-v1-0.16.7": "5ae8a0d"}
 NO_ATTESTORS = ("yoriai-measure-v2", "yoriai-select-v1", "yoriai-convert-v1", "yoriai-convert-v1-0.16.4",
                 "yoriai-measure-v2-0.16.5", "yoriai-select-v1-0.16.5", "yoriai-convert-v1-0.16.5")   # their checks read no attestors file
 BY_EXPECTED_KEYS = ("yoriai-measure-v2", "yoriai-select-v1", "yoriai-measure-v2-0.16.5", "yoriai-select-v1-0.16.5")   # compared on the keys of expected only, as measure-v2.json's "compare" says
@@ -354,7 +379,9 @@ def _witness(pin="ee6069c"):
         for k, c in enumerate(enc["cases"]):
             # the attestors and the enclave entries YORIAI's checks give the case
             att = [doc["test_attestor"]] if c["attestors"] == "test" else c["attestors"]
-            entries = ([enc["enclave_ita"]] if c["enclaves"] == "ita" else c["enclaves"]) if "enclaves" in c else [enc["enclave"]]
+            # "ita_only" (from the seventh pin on): the file's entry of the Intel kind, for a record of Intel's token alone
+            named = {"ita": "enclave_ita", "ita_only": "enclave_ita_only"}
+            entries = ([enc[named[c["enclaves"]]]] if isinstance(c["enclaves"], str) else c["enclaves"]) if "enclaves" in c else [enc["enclave"]]
             v = {"id": "enclave %d" % k, "kind": c["kind"], "record": c["record"], "attestors": att, "enclaves": entries}
             if c["kind"] == "service":
                 _put(cases, v["id"], {"checks": c["checks"], "finding": c["finding"]})
@@ -374,7 +401,8 @@ def load(name):
              "yoriai-measure-v2-0.16.5": lambda: _measure("4009985"), "yoriai-select-v1-0.16.5": lambda: _select("4009985"),
              "yoriai-witness-v1-0.16.5": lambda: _witness("4009985"), "yoriai-log-v1-0.16.5": lambda: _log("4009985"),
              "yoriai-convert-v1-0.16.5": lambda: _convert("4009985"),
-             "yoriai-log-v1-0.16.6": lambda: _log("2c5aeba"), "yoriai-witness-v1-0.16.6": lambda: _witness("2c5aeba")}[name]
+             "yoriai-log-v1-0.16.6": lambda: _log("2c5aeba"), "yoriai-witness-v1-0.16.6": lambda: _witness("2c5aeba"),
+             "yoriai-witness-v1-0.16.7": lambda: _witness("5ae8a0d")}[name]
     cases, batch = build()
     if len(cases) != CORPORA[name]:
         raise ValueError("%s has %d vectors, not %d" % (name, len(cases), CORPORA[name]))
