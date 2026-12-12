@@ -87,6 +87,12 @@
 # agentrust-io/trace-registry の conformance/verifier-v1.json と byte 同じ)は、checkpoint の "key_id" と "trusted_key_id" の欄に
 # 試験用の Ed25519 の公開鍵 03a107bf…31b8 を 16 進で持つ。上の寄合の行で許した A6EHv/POEL4… と同じ鍵の 16 進の形で、秘密ではない。
 # generic-api-key が名前の key に反応する(5 行)ので、写しの置き場でなく、この公開鍵の値だけを許す。
+# 2026-12-12: the copies of checkpointed-local-log's vector sets at ed8cd5e0 (tools/tsunagi/expected/cll-ed8cd5e/,
+# byte for byte the files of action-state-group/checkpointed-local-log) carry test public keys in hex under member names
+# with "key" in them: "cose_key" (a COSE Key of an ML-DSA public key) in cll-03-signature-vectors/vectors.json and
+# "key_id" (a key identifier) and the keys' public_key_hex in checkpoint-conformance-vectors/outcome-vectors.json. They are
+# public test values, not keys anyone keeps secret. generic-api-key reacts to the member names (25 lines). cll_corpus.py
+# pins both files by sha256 and the board refuses a copy changed by one byte, so these two files alone are allowed.
 title = "horizon-shield gitleaks config"
 
 [extend]
@@ -135,4 +141,5 @@ paths = [
   '''tools/peer_head/captures/invinoveritas_ledger_20261203T120510Z\.json''',
   '''data/furui-blind-08/ja2/sheet\.jsonl''',
   '''tools/tsunagi/expected/yoriai-2c5aeba/(log|witness)-v1\.json''',
+  '''tools/tsunagi/expected/cll-ed8cd5e/(cll-03-signature-vectors/vectors|checkpoint-conformance-vectors/outcome-vectors)\.json''',
 ]

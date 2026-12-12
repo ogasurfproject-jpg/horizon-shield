@@ -77,6 +77,13 @@ sha256) into expected/. The board writes the rows as the lab's replay hands them
 writes one {reportHex, resultHex, trace} per row id (@out), and the board compares all three with the lab's (v4lab_corpus.py).
 The lab's models read the rows on standard input and run through adapters/stdin_rows_batch.py, inside the board's run only.
 
+The CLL signed checkpoint (parse "batch_cll_referee"): the vector sets of action-state-group/checkpointed-local-log, the
+reference repository of draft-mih-scitt-checkpointed-local-log, at ed8cd5e0, copied byte for byte into expected/cll-ed8cd5e/
+and pinned by sha256: cll-03-signature-v1 (the 26 cases of draft -03's signature section) and the four groups of
+cll-checkpoint-conformance-pre03-v1 (54 raw and 14 COSE Ed25519 cases, 90 receipts, 537 outcomes), whose statements are in
+the wire form before -03. The board hands each case without its expected answer and compares every answer with the
+vectors' (cll_corpus.py).
+
 A2A Agent Card signatures (parse "a2a_card_readings"): the groups of a2a-card-sign-v01 in workers/a2a-card-sign. The
 implementation prints one report with a verdict per case under each reading its run declares; the board compares every
 verdict with this repository's pinned copy of the group, checks the frozen copy the run reads (if the row names one)
@@ -656,9 +663,19 @@ def _trace():
     return mod
 
 
+def _cll():
+    """cll_corpus.py beside this file: the CLL signed checkpoint vector sets, pinned here and refereed by the board (parse
+    "batch_cll_referee"). Loaded by path like the referee, before any outside code runs."""
+    spec = importlib.util.spec_from_file_location("tsunagi_cll_corpus", os.path.join(HERE, "cll_corpus.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 PAYMENT = _payment()
 TASUKI = _tasuki()
 TRACE = _trace()
+CLL = _cll()
 
 
 def _v4lab():
@@ -1361,6 +1378,7 @@ def run_board(spec, ext_dir, local=None, providers=None):
     payment = {n: PAYMENT.load(n) for n in PAYMENT.CORPORA}
     tasuki = {n: TASUKI.load(n) for n in TASUKI.CORPORA}
     trace = {n: TRACE.load(n) for n in TRACE.CORPORA}
+    cll = {n: CLL.load(n) for n in CLL.CORPORA}
     v4lab = {n: V4LAB.load(n) for n in V4LAB.CORPORA}
     # only the groups a row here uses: a run for one row in someone else's CI (ci_run.py, the reusable conformance
     # workflow) checks out the board without workers/a2a-card-sign
@@ -1479,7 +1497,7 @@ def run_board(spec, ext_dir, local=None, providers=None):
                     continue
                 if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee",
                                     "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee",
-                                    "batch_trace_referee"):
+                                    "batch_trace_referee", "batch_cll_referee"):
                     if run["parse"] == "batch_referee":
                         cases, _ = corpora[run["corpus"]]
                         step = "batch|%d|%s" % (ri, run["corpus"])
@@ -1505,6 +1523,9 @@ def run_board(spec, ext_dir, local=None, providers=None):
                         elif run["parse"] == "batch_trace_referee":
                             cases, batch = trace[run["corpus"]]
                             score = lambda c, r, t, name=run["corpus"]: TRACE.score(name, c, r, t)  # noqa: E731
+                        elif run["parse"] == "batch_cll_referee":
+                            cases, batch = cll[run["corpus"]]
+                            score = lambda c, r, t, name=run["corpus"]: CLL.score(name, c, r, t)  # noqa: E731
                         elif run["parse"] == "batch_v4lab_referee":
                             cases, batch = v4lab[run["corpus"]]
                             score = lambda c, r, t, name=run["corpus"]: V4LAB.score(name, c, r, t)  # noqa: E731
@@ -1669,7 +1690,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
 
 BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee",
                 "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee", "batch_trace_referee",
-                "a2a_card_readings")
+                "batch_cll_referee", "a2a_card_readings")
 
 
 def cell_key(r):

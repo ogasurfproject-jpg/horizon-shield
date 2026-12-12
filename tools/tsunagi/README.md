@@ -174,6 +174,20 @@ answer (`result`) beside the expected value (`want`).
   manifest and the bytes on disk as TRACE's test does), and `hs-trace-policy-reader`, this project's reader written from
   TRACE v0.2, the claim schema and the vectors' README (`tools/trace_anchor/hs_trace_policy.py`). The board scores the pair.
   trace-verify has no such check, so the registry's verifier has no row here. Nothing fetches over a network.
+- **Refereed by the board, the CLL signed checkpoint** (`"parse": "batch_cll_referee"`): the vector sets of
+  [action-state-group/checkpointed-local-log](https://github.com/action-state-group/checkpointed-local-log), the reference
+  repository of draft-mih-scitt-checkpointed-local-log, at commit `ed8cd5e0`, copied byte for byte into
+  `expected/cll-ed8cd5e/` with the repository's LICENSE-APACHE (Apache-2.0, its license for tests and tooling; Action State
+  Group, Inc., unchanged) and each pinned by sha256 in `cll_corpus.py`. `cll-03-signature-v1`: the 26 cases of
+  `cll-03-signature-vectors`, draft -03's signature section, each answered `{"value": "<conclusion>"}` with one of `valid`,
+  `alg-not-accepted`, `alg-key-mismatch`, `kid-mismatch`, `signature-length` and `signature-invalid`. Four groups of
+  `checkpoint-conformance-vectors`, named `cll-checkpoint-conformance-pre03-v1/...` because their statements are in the wire
+  form before -03: `ed25519-raw` (54) and `ed25519-cose` (14) under the stricter Ed25519 rule the file's note states,
+  `receipt` (90), each answered `{"value": true}` or `{"value": false}`, and `outcome` (537), answered with one of `verified`,
+  `signature-invalid`, `no-covering-key` and `malformed`. The batch hands each case its inputs, never its expected answer.
+  The first row is this project's reader (`tools/cll_signed_checkpoint_reader`, the programs named on
+  checkpointed-local-log issue 272), one reader of one company; a second implementation, from the repository's own four
+  or anyone's, can be scored on the same groups in its own CI with the reusable workflow below.
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it
@@ -360,7 +374,7 @@ reads no secret. The result is in the job summary; the job fails unless every ca
 
 `list` names the corpora a single row can be scored on: the NENRIN corpora, ERC-8404's `rvr-canonical-json-v0`, the three
 A2A Task Evidence corpora, the
-a2a-approval-v2 vectors, YORIAI's vectors, the x402 delivered-resource receipt, the A2A Agent Card signature groups and
+a2a-approval-v2 vectors, YORIAI's vectors, the x402 delivered-resource receipt, the CLL signed checkpoint groups, the A2A Agent Card signature groups and
 the VATE and NENRIN S3 crosswalk. To be on the board every night, and in IMPLEMENTATIONS.md, add your row (below).
 
 **A2A Agent Card signatures** (`a2a-card-sign-v01/s0-control`, `.../s3-unknown-fields`, `.../s3-unknown-isolated`, `.../s4-dual-name`): your command
