@@ -1,0 +1,13 @@
+vectors.json sha256 e7d2813e8eca011e7d6016ac89ac0f20fb4f74772eb7fa436cc7482290a7a2a2
+ key_id from the seed: True
+ checkpoint-first-2-leaves          digest_hex True | signature verifies (our arithmetic) True | signature re-made from the seed True | entry_digest_hex over: ['body+signature']
+ checkpoint-chained-2-to-7-leaves   digest_hex True | signature verifies (our arithmetic) True | signature re-made from the seed True | entry_digest_hex over: ['body+signature']
+cose-vectors.json sha256 57217dcbd0073f464e0a45a466c048bc08959f1387dfcc694f276133035d0d87
+ checkpoint-first-2-leaves          claims: deterministic CBOR True, members ['commitment', 'issued_at', 'kind', 'log_size', 'prev_commitment', 'prev_size']
+   log_size 3 (record mmr_size 3) prev_size 0 (record 0) issued_at 2026-01-01T00:00:00Z (record 2026-01-01T00:00:00Z)
+   cose_hex        tag 18 | payload = claims_hex True | alg -8 | kid = key_id True | cwt {1: 'asg-cll-conformance-log', 2: 'asg-cll-conformance-log'} | content type application/cll-checkpoint+cbor | unprotected {} | signature (our arithmetic, strict) True
+   pre02_cose_hex  tag 18 | payload = claims_hex True | alg -8 | kid = key_id True | cwt {1: 'asg-cll-conformance-log', 2: 'asg-cll-conformance-log#3'} | content type application/cll-checkpoint+cbor | unprotected {} | signature (our arithmetic, strict) True
+ checkpoint-chained-2-to-7-leaves   claims: deterministic CBOR True, members ['commitment', 'consistency_proof', 'issued_at', 'kind', 'log_size', 'prev_commitment', 'prev_size']
+   log_size 11 (record mmr_size 11) prev_size 3 (record 3) issued_at 2026-01-01T00:05:00Z (record 2026-01-01T00:05:00Z)
+   cose_hex        tag 18 | payload = claims_hex True | alg -8 | kid = key_id True | cwt {1: 'asg-cll-conformance-log', 2: 'asg-cll-conformance-log'} | content type application/cll-checkpoint+cbor | unprotected {} | signature (our arithmetic, strict) True
+   pre02_cose_hex  tag 18 | payload = claims_hex True | alg -8 | kid = key_id True | cwt {1: 'asg-cll-conformance-log', 2: 'asg-cll-conformance-log#11'} | content type application/cll-checkpoint+cbor | unprotected {} | signature (our arithmetic, strict) True

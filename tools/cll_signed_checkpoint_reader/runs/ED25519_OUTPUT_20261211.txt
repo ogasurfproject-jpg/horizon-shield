@@ -1,0 +1,28 @@
+ed25519-vectors.json sha256 2394c8ab93291f3945166624181ba5be34df3d89c80768b8b5f15604692503f3
+  raw  identity R                                     vector False strict False plain True  openssl True 
+  raw  small-order A identity                         vector False strict False plain True  openssl True 
+  raw  small-order A y=-1 (order 2)                   vector False strict False plain True  openssl True 
+  raw  small-order A y=0 x even (order 4)             vector False strict False plain True  openssl True 
+  raw  small-order A y=0 x odd (order 4)              vector False strict False plain True  openssl True 
+  raw  small-order A order 8 y=c x even               vector False strict False plain True  openssl True 
+  raw  small-order A order 8 y=c x odd                vector False strict False plain True  openssl True 
+  raw  small-order A order 8 y=-c x even              vector False strict False plain True  openssl True 
+  raw  small-order A order 8 y=-c x odd               vector False strict False plain True  openssl True 
+  raw  small-order A y=p, non-canonical y=0           vector False strict False plain False openssl True 
+  raw  small-order A y=p+1, non-canonical identity    vector False strict False plain False openssl True 
+  raw  small-order A identity with sign bit           vector False strict False plain False openssl True 
+  raw  small-order A y=-1 with sign bit               vector False strict False plain False openssl True 
+raw cases the same as the vector: strict 54, plain RFC 8032 45, OpenSSL 41, of 54
+  cose small-order kid identity                       vector False strict False plain True  openssl True   alg -8
+  cose small-order kid y=-1 (order 2)                 vector False strict False plain True  openssl True   alg -8
+  cose small-order kid y=0 x even (order 4)           vector False strict False plain True  openssl True   alg -8
+  cose small-order kid y=0 x odd (order 4)            vector False strict False plain True  openssl True   alg -8
+  cose small-order kid order 8 y=c x even             vector False strict False plain True  openssl True   alg -8
+  cose small-order kid order 8 y=c x odd              vector False strict False plain True  openssl True   alg -8
+  cose small-order kid order 8 y=-c x even            vector False strict False plain True  openssl True   alg -8
+  cose small-order kid order 8 y=-c x odd             vector False strict False plain True  openssl True   alg -8
+  cose small-order kid y=p, non-canonical y=0         vector False strict False plain False openssl True   alg -8
+  cose small-order kid y=p+1, non-canonical identity  vector False strict False plain False openssl True   alg -8
+  cose small-order kid identity with sign bit         vector False strict False plain False openssl True   alg -8
+  cose small-order kid y=-1 with sign bit             vector False strict False plain False openssl True   alg -8
+cose cases the same as the vector: strict 14, plain RFC 8032 6, OpenSSL 2, of 14

@@ -1,0 +1,97 @@
+tag counts as a level: 0 | leaf rule rfc9162  | same as the vector: 90 of 90
+tag counts as a level: 0 | leaf rule entry    | same as the vector: 77 of 90
+tag counts as a level: 1 | leaf rule rfc9162  | same as the vector: 89 of 90
+tag counts as a level: 1 | leaf rule entry    | same as the vector: 77 of 90
+entry_hash_hex = sha256(checkpoint statement): False
+--- per case, tag not counted as a level, RFC 9162 leaf rule
+ pos-single-proof                         vector True  ours True  same  
+ pos-three-leaf-tree                      vector True  ours True  same  
+ pos-two-proofs-first-verifies            vector True  ours True  same  
+ pos-two-proofs-second-verifies           vector True  ours True  same  
+ pos-crit-understood                      vector True  ours True  same  
+ pos-cwt-claims                           vector True  ours True  same  
+ pos-protected-key-order                  vector True  ours True  same  
+ pos-unknown-unprotected-label            vector True  ours True  same  
+ neg-unprotected-tagged-value             vector False ours False same  tag
+ neg-unprotected-half-float               vector False ours False same  float, undefined or another simple value
+ neg-proof-non-shortest-integer           vector False ours False same  argument not in shortest form
+ neg-proof-bignum-tree-size               vector False ours False same  tag
+ neg-proof-indefinite-path                vector False ours False same  indefinite length or reserved
+ neg-proof-indefinite-blob                vector False ours False same  indefinite length or reserved
+ neg-proof-self-described-blob            vector False ours False same  tag
+ neg-proof-self-described-size            vector False ours False same  tag
+ neg-proof-self-described-node            vector False ours False same  tag
+ neg-unprotected-bignum                   vector False ours False same  tag
+ neg-unprotected-integer-below-int64      vector False ours False same  integer below -2^63
+ neg-unprotected-undefined                vector False ours False same  float, undefined or another simple value
+ neg-unprotected-simple-value             vector False ours False same  float, undefined or another simple value
+ neg-unprotected-simple-value-0           vector False ours False same  float, undefined or another simple value
+ neg-unprotected-indefinite-array         vector False ours False same  indefinite length or reserved
+ neg-unprotected-array-key                vector False ours False same  map key is not an integer or text
+ neg-unprotected-bytes-key                vector False ours False same  map key is not an integer or text
+ neg-unprotected-nan-keys                 vector False ours False same  float, undefined or another simple value
+ neg-unprotected-nested-repeated-key      vector False ours False same  repeated map key
+ neg-unprotected-depth-17                 vector False ours False same  deeper than 16 levels
+ neg-unprotected-nested-29                vector False ours False same  deeper than 16 levels
+ pos-unprotected-depth-16                 vector True  ours True  same  
+ pos-unprotected-keys-out-of-order        vector True  ours True  same  
+ pos-unprotected-kid-integer              vector True  ours True  same  
+ pos-protected-content-type               vector True  ours True  same  
+ pos-crit-cwt-claims                      vector True  ours True  same  
+ neg-protected-tag-unread-label           vector False ours False same  tag
+ neg-protected-float-iat                  vector False ours False same  float, undefined or another simple value
+ neg-protected-float-claim-key            vector False ours False same  float, undefined or another simple value
+ neg-crit-not-an-array                    vector False ours False same  crit is not a non-empty array
+ neg-crit-boolean                         vector False ours False same  crit label type
+ neg-crit-kid                             vector False ours False same  crit names a label not understood
+ neg-attached-payload-root                vector False ours False same  payload is not detached
+ neg-attached-payload-other               vector False ours False same  payload is not detached
+ neg-attached-payload-empty               vector False ours False same  payload is not detached
+ neg-crit-unknown-label                   vector False ours False same  crit names a label not understood
+ neg-crit-absent-label                    vector False ours False same  crit names an absent label
+ neg-crit-empty                           vector False ours False same  crit is not a non-empty array
+ neg-protected-non-shortest               vector False ours False same  argument not in shortest form
+ neg-protected-duplicate-key              vector False ours False same  repeated map key
+ neg-protected-indefinite-map             vector False ours False same  indefinite length or reserved
+ neg-alg-es256-under-ed25519-key          vector False ours False same  alg is not EdDSA
+ neg-alg-text                             vector False ours False same  alg is not EdDSA
+ neg-vds-2                                vector False ours False same  vds is not the integer 1
+ neg-vds-true                             vector False ours False same  vds is not the integer 1
+ neg-vds-text                             vector False ours False same  vds is not the integer 1
+ neg-untagged                             vector False ours False same  not a tag-18 COSE_Sign1
+ neg-wrong-tag                            vector False ours False same  tag
+ neg-trailing-byte                        vector False ours False same  bytes after the item
+ neg-envelope-non-shortest-length         vector False ours False same  argument not in shortest form
+ neg-envelope-indefinite-array            vector False ours False same  indefinite length or reserved
+ neg-unprotected-duplicate-key            vector False ours False same  repeated map key
+ neg-unprotected-non-shortest             vector False ours False same  argument not in shortest form
+ neg-unprotected-non-shortest-float       vector False ours False same  float, undefined or another simple value
+ neg-payload-undefined                    vector False ours False same  float, undefined or another simple value
+ neg-unprotected-epoch-time               vector False ours False same  tag
+ neg-unprotected-small-bignum             vector False ours False same  tag
+ neg-unprotected-bignum-leading-zero      vector False ours False same  tag
+ neg-unprotected-negative-bignum          vector False ours False same  tag
+ neg-unprotected-self-described           vector False ours False same  tag
+ neg-envelope-self-described              vector False ours False same  tag
+ neg-protected-self-described             vector False ours False same  tag
+ neg-protected-epoch-time-iat             vector False ours False same  tag
+ neg-no-vdp                               vector False ours False same  no vdp
+ neg-no-proofs                            vector False ours False same  not 1 to 16 inclusion proofs
+ neg-proof-not-bytes                      vector False ours False same  proof is not a byte string
+ neg-second-proof-malformed               vector False ours False same  float, undefined or another simple value
+ neg-second-proof-wrong-path-length       vector False ours False same  audit path length does not fit the tree
+ neg-second-proof-index-out-of-range      vector False ours False same  leaf_index not below tree_size
+ neg-proof-float-tree-size                vector False ours False same  float, undefined or another simple value
+ neg-proof-null-index                     vector False ours False same  tree_size or leaf_index is not an unsigned integer
+ neg-proof-undefined-index                vector False ours False same  float, undefined or another simple value
+ neg-proof-simple-index                   vector False ours False same  float, undefined or another simple value
+ neg-proof-null-path                      vector False ours False same  audit path
+ neg-proof-tagged-size                    vector False ours False same  tag
+ neg-proof-epoch-time-size                vector False ours False same  tag
+ neg-proof-bignum-node                    vector False ours False same  tag
+ neg-too-many-proofs                      vector False ours False same  not 1 to 16 inclusion proofs
+ neg-proof-path-length                    vector False ours False same  audit path length does not fit the tree
+ neg-proof-index-out-of-range             vector False ours False same  leaf_index not below tree_size
+ neg-wrong-key                            vector False ours False same  no proof rebuilds a root the signature covers
+ neg-other-entry                          vector False ours False same  no proof rebuilds a root the signature covers
+receipt-vectors.json sha256 be29229d7548b180baccffdb2363d20223d4709bdbea6679510fef5ee458d09a | 90 of 90

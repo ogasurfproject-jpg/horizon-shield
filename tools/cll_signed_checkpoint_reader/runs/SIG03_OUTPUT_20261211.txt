@@ -1,0 +1,33 @@
+vectors.json sha256 65df22c213ce91addd4182f5d5d71a82497412244c9186cc6932dc2d352fa3fd | draft draft-mih-scitt-checkpointed-local-log-03 | section Signature Algorithms and Key Identifiers
+ payload cp1: kind cll-checkpoint, log_size 11, prev_size 0, consistency_proof absent, re-encodes to the same bytes
+ payload cp2: kind cll-checkpoint, log_size 39, prev_size 11, consistency_proof present, re-encodes to the same bytes
+ ml-dsa-65-cp1                          default  alg  -49 sig 3309  ours valid              expect valid              same
+ ml-dsa-87-cp1                          default  alg  -50 sig 4627  ours valid              expect valid              same
+ cnsa2-ml-dsa-87-cp1                    cnsa2    alg  -50 sig 4627  ours valid              expect valid              same
+ ed25519-19-cp1                         default  alg  -19 sig   64  ours valid              expect valid              same
+ ed25519-8-cp1                          default  alg   -8 sig   64  ours valid              expect valid              same
+ ml-dsa-65-cp2                          default  alg  -49 sig 3309  ours valid              expect valid              same
+ ml-dsa-87-cp2                          default  alg  -50 sig 4627  ours valid              expect valid              same
+ cnsa2-ml-dsa-87-cp2                    cnsa2    alg  -50 sig 4627  ours valid              expect valid              same
+ ed25519-19-cp2                         default  alg  -19 sig   64  ours valid              expect valid              same
+ ed25519-8-cp2                          default  alg   -8 sig   64  ours valid              expect valid              same
+ fail-ml-dsa-65-with-okp-key            default  alg  -49 sig   64  ours alg-key-mismatch   expect alg-key-mismatch   same
+ fail-ed25519-with-akp-key              default  alg  -19 sig 3309  ours alg-key-mismatch   expect alg-key-mismatch   same
+ fail-ml-dsa-level-mismatch             default  alg  -49 sig 4627  ours alg-key-mismatch   expect alg-key-mismatch   same
+ fail-akp-key-alg-label                 default  alg  -49 sig 3309  ours alg-key-mismatch   expect alg-key-mismatch   same
+ fail-ml-dsa-65-truncated-signature     default  alg  -49 sig 3308  ours signature-length   expect signature-length   same
+ fail-ml-dsa-87-truncated-signature     default  alg  -50 sig 4626  ours signature-length   expect signature-length   same
+ fail-ml-dsa-65-extended-signature      default  alg  -49 sig 3310  ours signature-length   expect signature-length   same
+ fail-ml-dsa-65-tampered-signature      default  alg  -49 sig 3309  ours signature-invalid  expect signature-invalid  same
+ fail-ed25519-tampered-signature        default  alg  -19 sig   64  ours signature-invalid  expect signature-invalid  same
+ fail-ml-dsa-65-nonempty-context        default  alg  -49 sig 3309  ours signature-invalid  expect signature-invalid  same
+ fail-ml-dsa-44-not-accepted            default  alg  -48 sig 2420  ours alg-not-accepted   expect alg-not-accepted   same
+ fail-akp-kid-raw-key                   default  alg  -49 sig 3309  ours kid-mismatch       expect kid-mismatch       same
+ fail-default-kid-sha384                default  alg  -50 sig 4627  ours kid-mismatch       expect kid-mismatch       same
+ fail-cnsa2-kid-sha256                  cnsa2    alg  -50 sig 4627  ours kid-mismatch       expect kid-mismatch       same
+ fail-cnsa2-ml-dsa-65                   cnsa2    alg  -49 sig 3309  ours alg-not-accepted   expect alg-not-accepted   same
+ fail-cnsa2-ed25519                     cnsa2    alg  -19 sig   64  ours alg-not-accepted   expect alg-not-accepted   same
+conclusions the same as expect: 26 of 26 | stated fields recomputed the same: 26 of 26
+ RFC 9964 A.2 alg -48: kid from a key made here same as the vector | two key generations agree: True
+ RFC 9964 A.2 alg -49: kid from a key made here same as the vector | two key generations agree: True
+ RFC 9964 A.2 alg -50: kid from a key made here same as the vector | two key generations agree: True
