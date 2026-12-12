@@ -1,0 +1,540 @@
+outcome-vectors.json sha256 799c57d14b8c364d7d6a46ad88ec11dbf33cc9d3f26ce976edaedfd59dbf4793
+ eddsa valid, no key list                                               expect verified           ours verified           same
+ eddsa valid, empty key list                                            expect no-covering-key    ours no-covering-key    same
+ eddsa valid, covering key                                              expect verified           ours verified           same
+ eddsa valid, key for another log                                       expect no-covering-key    ours no-covering-key    same
+ eddsa valid, another key                                               expect no-covering-key    ours no-covering-key    same
+ eddsa valid, covering key after others                                 expect verified           ours verified           same
+ eddsa bad signature, no key list                                       expect signature-invalid  ours signature-invalid  same
+ eddsa bad signature, empty key list                                    expect no-covering-key    ours no-covering-key    same
+ eddsa bad signature, covering key                                      expect signature-invalid  ours signature-invalid  same
+ eddsa bad signature, key for another log                               expect no-covering-key    ours no-covering-key    same
+ eddsa bad signature, another key                                       expect no-covering-key    ours no-covering-key    same
+ eddsa bad signature, covering key after others                         expect signature-invalid  ours signature-invalid  same
+ ed25519 valid, no key list                                             expect verified           ours verified           same
+ ed25519 valid, empty key list                                          expect no-covering-key    ours no-covering-key    same
+ ed25519 valid, covering key                                            expect verified           ours verified           same
+ ed25519 valid, key for another log                                     expect no-covering-key    ours no-covering-key    same
+ ed25519 valid, another key                                             expect no-covering-key    ours no-covering-key    same
+ ed25519 valid, covering key after others                               expect verified           ours verified           same
+ ed25519 bad signature, no key list                                     expect signature-invalid  ours signature-invalid  same
+ ed25519 bad signature, empty key list                                  expect no-covering-key    ours no-covering-key    same
+ ed25519 bad signature, covering key                                    expect signature-invalid  ours signature-invalid  same
+ ed25519 bad signature, key for another log                             expect no-covering-key    ours no-covering-key    same
+ ed25519 bad signature, another key                                     expect no-covering-key    ours no-covering-key    same
+ ed25519 bad signature, covering key after others                       expect signature-invalid  ours signature-invalid  same
+ ml-dsa-65 valid, no key list                                           expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 valid, empty key list                                        expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 valid, covering key                                          expect verified           ours verified           same
+ ml-dsa-65 valid, key for another log                                   expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 valid, another key                                           expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 valid, covering key after others                             expect verified           ours verified           same
+ ml-dsa-65 bad signature, no key list                                   expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 bad signature, empty key list                                expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 bad signature, covering key                                  expect signature-invalid  ours signature-invalid  same
+ ml-dsa-65 bad signature, key for another log                           expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 bad signature, another key                                   expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 bad signature, covering key after others                     expect signature-invalid  ours signature-invalid  same
+ truncated, no key list                                                 expect malformed          ours malformed          same
+ truncated, empty key list                                              expect malformed          ours malformed          same
+ truncated, covering key                                                expect malformed          ours malformed          same
+ not COSE, no key list                                                  expect malformed          ours malformed          same
+ not COSE, empty key list                                               expect malformed          ours malformed          same
+ not COSE, covering key                                                 expect malformed          ours malformed          same
+ eddsa claims not a map, no key list                                    expect malformed          ours malformed          same
+ eddsa claims not a map, empty key list                                 expect malformed          ours malformed          same
+ eddsa claims not a map, covering key                                   expect malformed          ours malformed          same
+ eddsa claims of another kind, no key list                              expect malformed          ours malformed          same
+ eddsa claims of another kind, empty key list                           expect malformed          ours malformed          same
+ eddsa claims of another kind, covering key                             expect malformed          ours malformed          same
+ eddsa short signature, no key list                                     expect malformed          ours malformed          same
+ eddsa short signature, empty key list                                  expect malformed          ours malformed          same
+ eddsa short signature, covering key                                    expect malformed          ours malformed          same
+ eddsa unaccepted algorithm, no key list                                expect malformed          ours malformed          same
+ eddsa unaccepted algorithm, empty key list                             expect malformed          ours malformed          same
+ eddsa unaccepted algorithm, covering key                               expect malformed          ours malformed          same
+ ml-dsa-65 claims not a map, no key list                                expect malformed          ours malformed          same
+ ml-dsa-65 claims not a map, empty key list                             expect malformed          ours malformed          same
+ ml-dsa-65 claims not a map, covering key                               expect malformed          ours malformed          same
+ ml-dsa-65 short signature, no key list                                 expect malformed          ours malformed          same
+ ml-dsa-65 short signature, empty key list                              expect malformed          ours malformed          same
+ ml-dsa-65 short signature, covering key                                expect malformed          ours malformed          same
+ eddsa grown, no key list                                               expect verified           ours verified           same
+ eddsa grown, empty key list                                            expect no-covering-key    ours no-covering-key    same
+ eddsa grown, covering key                                              expect verified           ours verified           same
+ eddsa grown, broken proof, no key list                                 expect malformed          ours malformed          same
+ eddsa grown, broken proof, empty key list                              expect malformed          ours malformed          same
+ eddsa grown, broken proof, covering key                                expect malformed          ours malformed          same
+ ml-dsa-65 grown, no key list                                           expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 grown, empty key list                                        expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 grown, covering key                                          expect verified           ours verified           same
+ ml-dsa-65 grown, broken proof, no key list                             expect malformed          ours malformed          same
+ ml-dsa-65 grown, broken proof, empty key list                          expect malformed          ours malformed          same
+ ml-dsa-65 grown, broken proof, covering key                            expect malformed          ours malformed          same
+ eddsa header out of deterministic order, no key list                   expect verified           ours verified           same
+ eddsa header out of deterministic order, empty key list                expect no-covering-key    ours no-covering-key    same
+ eddsa header out of deterministic order, covering key                  expect verified           ours verified           same
+ ed25519 header out of deterministic order, no key list                 expect verified           ours verified           same
+ ed25519 header out of deterministic order, empty key list              expect no-covering-key    ours no-covering-key    same
+ ed25519 header out of deterministic order, covering key                expect verified           ours verified           same
+ ml-dsa-65 signed over an unordered header, no key list                 expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 signed over an unordered header, empty key list              expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 signed over an unordered header, covering key                expect verified           ours verified           same
+ ml-dsa-65 header reordered after signing, no key list                  expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 header reordered after signing, empty key list               expect no-covering-key    ours no-covering-key    same
+ ml-dsa-65 header reordered after signing, covering key                 expect signature-invalid  ours signature-invalid  same
+ ed25519 unknown claim, no key list                                     expect verified           ours verified           same
+ ed25519 unknown claim, empty key list                                  expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim, covering key                                    expect verified           ours verified           same
+ ed25519 unknown claim named like a known one, no key list              expect verified           ours verified           same
+ ed25519 unknown claim named like a known one, empty key list           expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim named like a known one, covering key             expect verified           ours verified           same
+ ed25519 unknown nested map, no key list                                expect verified           ours verified           same
+ ed25519 unknown nested map, empty key list                             expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown nested map, covering key                               expect verified           ours verified           same
+ ed25519 unknown nested map in length-first order, no key list          expect malformed          ours malformed          same
+ ed25519 unknown nested map in length-first order, empty key list       expect malformed          ours malformed          same
+ ed25519 unknown nested map in length-first order, covering key         expect malformed          ours malformed          same
+ ed25519 unknown nested map with a repeated key, no key list            expect malformed          ours malformed          same
+ ed25519 unknown nested map with a repeated key, empty key list         expect malformed          ours malformed          same
+ ed25519 unknown nested map with a repeated key, covering key           expect malformed          ours malformed          same
+ ed25519 claims out of order, no key list                               expect malformed          ours malformed          same
+ ed25519 claims out of order, empty key list                            expect malformed          ours malformed          same
+ ed25519 claims out of order, covering key                              expect malformed          ours malformed          same
+ ed25519 claim name that is not text, no key list                       expect malformed          ours malformed          same
+ ed25519 claim name that is not text, empty key list                    expect malformed          ours malformed          same
+ ed25519 claim name that is not text, covering key                      expect malformed          ours malformed          same
+ ed25519 unknown float in its shortest form, no key list                expect verified           ours verified           same
+ ed25519 unknown float in its shortest form, empty key list             expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown float in its shortest form, covering key               expect verified           ours verified           same
+ ed25519 unknown float that fits fewer bytes, no key list               expect malformed          ours malformed          same
+ ed25519 unknown float that fits fewer bytes, empty key list            expect malformed          ours malformed          same
+ ed25519 unknown float that fits fewer bytes, covering key              expect malformed          ours malformed          same
+ ed25519 unknown tagged value, no key list                              expect malformed          ours malformed          same
+ ed25519 unknown tagged value, empty key list                           expect malformed          ours malformed          same
+ ed25519 unknown tagged value, covering key                             expect malformed          ours malformed          same
+ ed25519 unknown integer not in its shortest form, no key list          expect malformed          ours malformed          same
+ ed25519 unknown integer not in its shortest form, empty key list       expect malformed          ours malformed          same
+ ed25519 unknown integer not in its shortest form, covering key         expect malformed          ours malformed          same
+ ed25519 unknown indefinite-length array, no key list                   expect malformed          ours malformed          same
+ ed25519 unknown indefinite-length array, empty key list                expect malformed          ours malformed          same
+ ed25519 unknown indefinite-length array, covering key                  expect malformed          ours malformed          same
+ ed25519 unknown text that is not UTF-8, no key list                    expect malformed          ours malformed          same
+ ed25519 unknown text that is not UTF-8, empty key list                 expect malformed          ours malformed          same
+ ed25519 unknown text that is not UTF-8, covering key                   expect malformed          ours malformed          same
+ ed25519 log_size written as a float, no key list                       expect malformed          ours malformed          same
+ ed25519 log_size written as a float, empty key list                    expect malformed          ours malformed          same
+ ed25519 log_size written as a float, covering key                      expect malformed          ours malformed          same
+ ed25519 issued_at 2026-10-02T02:40:00.000Z, no key list                expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00.000Z, empty key list             expect no-covering-key    ours no-covering-key    same
+ ed25519 issued_at 2026-10-02T02:40:00.000Z, covering key               expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00.1234567891Z, no key list         expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00.1234567891Z, empty key list      expect no-covering-key    ours no-covering-key    same
+ ed25519 issued_at 2026-10-02T02:40:00.1234567891Z, covering key        expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00+01:00, no key list               expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00+01:00, empty key list            expect no-covering-key    ours no-covering-key    same
+ ed25519 issued_at 2026-10-02T02:40:00+01:00, covering key              expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00+00:00, no key list               expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00+00:00, empty key list            expect no-covering-key    ours no-covering-key    same
+ ed25519 issued_at 2026-10-02T02:40:00+00:00, covering key              expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00+23:59, no key list               expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00+23:59, empty key list            expect no-covering-key    ours no-covering-key    same
+ ed25519 issued_at 2026-10-02T02:40:00+23:59, covering key              expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00-00:00, no key list               expect verified           ours verified           same
+ ed25519 issued_at 2026-10-02T02:40:00-00:00, empty key list            expect no-covering-key    ours no-covering-key    same
+ ed25519 issued_at 2026-10-02T02:40:00-00:00, covering key              expect verified           ours verified           same
+ ed25519 issued_at 0000-02-29T00:00:00Z, no key list                    expect verified           ours verified           same
+ ed25519 issued_at 0000-02-29T00:00:00Z, empty key list                 expect no-covering-key    ours no-covering-key    same
+ ed25519 issued_at 0000-02-29T00:00:00Z, covering key                   expect verified           ours verified           same
+ ed25519 issued_at 9999-12-31T23:59:59Z, no key list                    expect verified           ours verified           same
+ ed25519 issued_at 9999-12-31T23:59:59Z, empty key list                 expect no-covering-key    ours no-covering-key    same
+ ed25519 issued_at 9999-12-31T23:59:59Z, covering key                   expect verified           ours verified           same
+ ed25519 issued_at 'yesterday' refused, no key list                     expect malformed          ours malformed          same
+ ed25519 issued_at 'yesterday' refused, empty key list                  expect malformed          ours malformed          same
+ ed25519 issued_at 'yesterday' refused, covering key                    expect malformed          ours malformed          same
+ ed25519 issued_at '' refused, no key list                              expect malformed          ours malformed          same
+ ed25519 issued_at '' refused, empty key list                           expect malformed          ours malformed          same
+ ed25519 issued_at '' refused, covering key                             expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02 02:40:00Z' refused, no key list          expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02 02:40:00Z' refused, empty key list       expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02 02:40:00Z' refused, covering key         expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02t02:40:00z' refused, no key list          expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02t02:40:00z' refused, empty key list       expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02t02:40:00z' refused, covering key         expect malformed          ours malformed          same
+ ed25519 issued_at '2026-12-31T23:59:60Z' refused, no key list          expect malformed          ours malformed          same
+ ed25519 issued_at '2026-12-31T23:59:60Z' refused, empty key list       expect malformed          ours malformed          same
+ ed25519 issued_at '2026-12-31T23:59:60Z' refused, covering key         expect malformed          ours malformed          same
+ ed25519 issued_at '2026-02-30T00:00:00Z' refused, no key list          expect malformed          ours malformed          same
+ ed25519 issued_at '2026-02-30T00:00:00Z' refused, empty key list       expect malformed          ours malformed          same
+ ed25519 issued_at '2026-02-30T00:00:00Z' refused, covering key         expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T24:00:00Z' refused, no key list          expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T24:00:00Z' refused, empty key list       expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T24:00:00Z' refused, covering key         expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T2:40:00Z' refused, no key list           expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T2:40:00Z' refused, empty key list        expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T2:40:00Z' refused, covering key          expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00,5Z' refused, no key list        expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00,5Z' refused, empty key list     expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00,5Z' refused, covering key       expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00.Z' refused, no key list         expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00.Z' refused, empty key list      expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00.Z' refused, covering key        expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00+24:00' refused, no key list     expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00+24:00' refused, empty key list  expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00+24:00' refused, covering key    expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00+00:60' refused, no key list     expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00+00:60' refused, empty key list  expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00+00:60' refused, covering key    expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00Z\n' refused, no key list        expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00Z\n' refused, empty key list     expect malformed          ours malformed          same
+ ed25519 issued_at '2026-10-02T02:40:00Z\n' refused, covering key       expect malformed          ours malformed          same
+ ed25519 issued_at '0000-01-01T00:00:00+00:01' refused, no key list     expect malformed          ours malformed          same
+ ed25519 issued_at '0000-01-01T00:00:00+00:01' refused, empty key list  expect malformed          ours malformed          same
+ ed25519 issued_at '0000-01-01T00:00:00+00:01' refused, covering key    expect malformed          ours malformed          same
+ ed25519 issued_at '9999-12-31T23:59:59-00:01' refused, no key list     expect malformed          ours malformed          same
+ ed25519 issued_at '9999-12-31T23:59:59-00:01' refused, empty key list  expect malformed          ours malformed          same
+ ed25519 issued_at '9999-12-31T23:59:59-00:01' refused, covering key    expect malformed          ours malformed          same
+ ed25519 cadence 0, no key list                                         expect verified           ours verified           same
+ ed25519 cadence 0, empty key list                                      expect no-covering-key    ours no-covering-key    same
+ ed25519 cadence 0, covering key                                        expect verified           ours verified           same
+ ed25519 cadence 600, no key list                                       expect verified           ours verified           same
+ ed25519 cadence 600, empty key list                                    expect no-covering-key    ours no-covering-key    same
+ ed25519 cadence 600, covering key                                      expect verified           ours verified           same
+ ed25519 cadence 2^53-1, no key list                                    expect verified           ours verified           same
+ ed25519 cadence 2^53-1, empty key list                                 expect no-covering-key    ours no-covering-key    same
+ ed25519 cadence 2^53-1, covering key                                   expect verified           ours verified           same
+ ed25519 cadence 2^53, no key list                                      expect verified           ours verified           same
+ ed25519 cadence 2^53, empty key list                                   expect no-covering-key    ours no-covering-key    same
+ ed25519 cadence 2^53, covering key                                     expect verified           ours verified           same
+ ed25519 cadence 2^64-1, no key list                                    expect verified           ours verified           same
+ ed25519 cadence 2^64-1, empty key list                                 expect no-covering-key    ours no-covering-key    same
+ ed25519 cadence 2^64-1, covering key                                   expect verified           ours verified           same
+ ed25519 cadence -1, no key list                                        expect verified           ours verified           same
+ ed25519 cadence -1, empty key list                                     expect no-covering-key    ours no-covering-key    same
+ ed25519 cadence -1, covering key                                       expect verified           ours verified           same
+ ed25519 cadence 1.0, no key list                                       expect verified           ours verified           same
+ ed25519 cadence 1.0, empty key list                                    expect no-covering-key    ours no-covering-key    same
+ ed25519 cadence 1.0, covering key                                      expect verified           ours verified           same
+ ed25519 cadence null, no key list                                      expect verified           ours verified           same
+ ed25519 cadence null, empty key list                                   expect no-covering-key    ours no-covering-key    same
+ ed25519 cadence null, covering key                                     expect verified           ours verified           same
+ ed25519 cadence text, no key list                                      expect verified           ours verified           same
+ ed25519 cadence text, empty key list                                   expect no-covering-key    ours no-covering-key    same
+ ed25519 cadence text, covering key                                     expect verified           ours verified           same
+ ed25519 statement of 65536 bytes, no key list                          expect verified           ours verified           same
+ ed25519 statement of 65536 bytes, empty key list                       expect no-covering-key    ours no-covering-key    same
+ ed25519 statement of 65536 bytes, covering key                         expect verified           ours verified           same
+ ed25519 statement of 65537 bytes, no key list                          expect malformed          ours malformed          same
+ ed25519 statement of 65537 bytes, empty key list                       expect malformed          ours malformed          same
+ ed25519 statement of 65537 bytes, covering key                         expect malformed          ours malformed          same
+ ed25519 crit naming alg, no key list                                   expect verified           ours verified           same
+ ed25519 crit naming alg, empty key list                                expect no-covering-key    ours no-covering-key    same
+ ed25519 crit naming alg, covering key                                  expect verified           ours verified           same
+ ed25519 crit naming every header it reads, no key list                 expect verified           ours verified           same
+ ed25519 crit naming every header it reads, empty key list              expect no-covering-key    ours no-covering-key    same
+ ed25519 crit naming every header it reads, covering key                expect verified           ours verified           same
+ ed25519 crit that is empty, no key list                                expect malformed          ours malformed          same
+ ed25519 crit that is empty, empty key list                             expect malformed          ours malformed          same
+ ed25519 crit that is empty, covering key                               expect malformed          ours malformed          same
+ ed25519 crit that is not an array, no key list                         expect malformed          ours malformed          same
+ ed25519 crit that is not an array, empty key list                      expect malformed          ours malformed          same
+ ed25519 crit that is not an array, covering key                        expect malformed          ours malformed          same
+ ed25519 crit naming an absent header, no key list                      expect malformed          ours malformed          same
+ ed25519 crit naming an absent header, empty key list                   expect malformed          ours malformed          same
+ ed25519 crit naming an absent header, covering key                     expect malformed          ours malformed          same
+ ed25519 crit naming text, no key list                                  expect malformed          ours malformed          same
+ ed25519 crit naming text, empty key list                               expect malformed          ours malformed          same
+ ed25519 crit naming text, covering key                                 expect malformed          ours malformed          same
+ ed25519 header with a repeated label, no key list                      expect malformed          ours malformed          same
+ ed25519 header with a repeated label, empty key list                   expect malformed          ours malformed          same
+ ed25519 header with a repeated label, covering key                     expect malformed          ours malformed          same
+ ed25519 header of indefinite length, no key list                       expect malformed          ours malformed          same
+ ed25519 header of indefinite length, empty key list                    expect malformed          ours malformed          same
+ ed25519 header of indefinite length, covering key                      expect malformed          ours malformed          same
+ ed25519 unknown claim nested 16 levels deep, no key list               expect verified           ours verified           same
+ ed25519 unknown claim nested 16 levels deep, empty key list            expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim nested 16 levels deep, covering key              expect verified           ours verified           same
+ ed25519 unknown claim nested 17 levels deep, no key list               expect malformed          ours malformed          same
+ ed25519 unknown claim nested 17 levels deep, empty key list            expect malformed          ours malformed          same
+ ed25519 unknown claim nested 17 levels deep, covering key              expect malformed          ours malformed          same
+ ed25519 claims with 10000 elements, no key list                        expect verified           ours verified           same
+ ed25519 claims with 10000 elements, empty key list                     expect no-covering-key    ours no-covering-key    same
+ ed25519 claims with 10000 elements, covering key                       expect verified           ours verified           same
+ ed25519 claims with 10001 elements, no key list                        expect malformed          ours malformed          same
+ ed25519 claims with 10001 elements, empty key list                     expect malformed          ours malformed          same
+ ed25519 claims with 10001 elements, covering key                       expect malformed          ours malformed          same
+ ed25519 unknown claim holding negative zero, no key list               expect verified           ours verified           same
+ ed25519 unknown claim holding negative zero, empty key list            expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim holding negative zero, covering key              expect verified           ours verified           same
+ ed25519 unknown claim holding smallest half, no key list               expect verified           ours verified           same
+ ed25519 unknown claim holding smallest half, empty key list            expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim holding smallest half, covering key              expect verified           ours verified           same
+ ed25519 unknown claim holding smallest half written as a single, no ke expect malformed          ours malformed          same
+ ed25519 unknown claim holding smallest half written as a single, empty expect malformed          ours malformed          same
+ ed25519 unknown claim holding smallest half written as a single, cover expect malformed          ours malformed          same
+ ed25519 unknown claim holding largest half, no key list                expect verified           ours verified           same
+ ed25519 unknown claim holding largest half, empty key list             expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim holding largest half, covering key               expect verified           ours verified           same
+ ed25519 unknown claim holding largest half written as a single, no key expect malformed          ours malformed          same
+ ed25519 unknown claim holding largest half written as a single, empty  expect malformed          ours malformed          same
+ ed25519 unknown claim holding largest half written as a single, coveri expect malformed          ours malformed          same
+ ed25519 unknown claim holding a single no half holds, no key list      expect verified           ours verified           same
+ ed25519 unknown claim holding a single no half holds, empty key list   expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim holding a single no half holds, covering key     expect verified           ours verified           same
+ ed25519 unknown claim holding a double no single holds, no key list    expect verified           ours verified           same
+ ed25519 unknown claim holding a double no single holds, empty key list expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim holding a double no single holds, covering key   expect verified           ours verified           same
+ ed25519 unknown claim holding infinity, no key list                    expect verified           ours verified           same
+ ed25519 unknown claim holding infinity, empty key list                 expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim holding infinity, covering key                   expect verified           ours verified           same
+ ed25519 unknown claim holding infinity written as a single, no key lis expect malformed          ours malformed          same
+ ed25519 unknown claim holding infinity written as a single, empty key  expect malformed          ours malformed          same
+ ed25519 unknown claim holding infinity written as a single, covering k expect malformed          ours malformed          same
+ ed25519 unknown claim holding NaN, no key list                         expect verified           ours verified           same
+ ed25519 unknown claim holding NaN, empty key list                      expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown claim holding NaN, covering key                        expect verified           ours verified           same
+ ed25519 unknown claim holding NaN with a payload, no key list          expect malformed          ours malformed          same
+ ed25519 unknown claim holding NaN with a payload, empty key list       expect malformed          ours malformed          same
+ ed25519 unknown claim holding NaN with a payload, covering key         expect malformed          ours malformed          same
+ ed25519 unknown claim holding undefined, no key list                   expect malformed          ours malformed          same
+ ed25519 unknown claim holding undefined, empty key list                expect malformed          ours malformed          same
+ ed25519 unknown claim holding undefined, covering key                  expect malformed          ours malformed          same
+ ed25519 unknown claim holding an unassigned simple value, no key list  expect malformed          ours malformed          same
+ ed25519 unknown claim holding an unassigned simple value, empty key li expect malformed          ours malformed          same
+ ed25519 unknown claim holding an unassigned simple value, covering key expect malformed          ours malformed          same
+ ed25519 unknown claim holding a map with a boolean key, no key list    expect malformed          ours malformed          same
+ ed25519 unknown claim holding a map with a boolean key, empty key list expect malformed          ours malformed          same
+ ed25519 unknown claim holding a map with a boolean key, covering key   expect malformed          ours malformed          same
+ ed25519 header whose alg is a float, no key list                       expect malformed          ours malformed          same
+ ed25519 header whose alg is a float, empty key list                    expect malformed          ours malformed          same
+ ed25519 header whose alg is a float, covering key                      expect malformed          ours malformed          same
+ ed25519 header with a repeated CWT claim, no key list                  expect malformed          ours malformed          same
+ ed25519 header with a repeated CWT claim, empty key list               expect malformed          ours malformed          same
+ ed25519 header with a repeated CWT claim, covering key                 expect malformed          ours malformed          same
+ ed25519 crit repeating a label 10000 times, no key list                expect malformed          ours malformed          same
+ ed25519 crit repeating a label 10000 times, empty key list             expect malformed          ours malformed          same
+ ed25519 crit repeating a label 10000 times, covering key               expect malformed          ours malformed          same
+ ed25519 protected header in an indefinite-length string, no key list   expect malformed          ours malformed          same
+ ed25519 protected header in an indefinite-length string, empty key lis expect malformed          ours malformed          same
+ ed25519 protected header in an indefinite-length string, covering key  expect malformed          ours malformed          same
+ ed25519 unknown header label, no key list                              expect verified           ours verified           same
+ ed25519 unknown header label, empty key list                           expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown header label, covering key                             expect verified           ours verified           same
+ ed25519 unknown header label that is text, no key list                 expect verified           ours verified           same
+ ed25519 unknown header label that is text, empty key list              expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown header label that is text, covering key                expect verified           ours verified           same
+ ed25519 unknown header label that is negative, no key list             expect verified           ours verified           same
+ ed25519 unknown header label that is negative, empty key list          expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown header label that is negative, covering key            expect verified           ours verified           same
+ ed25519 unknown header holding a float, no key list                    expect verified           ours verified           same
+ ed25519 unknown header holding a float, empty key list                 expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown header holding a float, covering key                   expect verified           ours verified           same
+ ed25519 unknown header label named by crit, no key list                expect malformed          ours malformed          same
+ ed25519 unknown header label named by crit, empty key list             expect malformed          ours malformed          same
+ ed25519 unknown header label named by crit, covering key               expect malformed          ours malformed          same
+ ed25519 unknown header label at the top of int64, no key list          expect verified           ours verified           same
+ ed25519 unknown header label at the top of int64, empty key list       expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown header label at the top of int64, covering key         expect verified           ours verified           same
+ ed25519 header label past int64, no key list                           expect malformed          ours malformed          same
+ ed25519 header label past int64, empty key list                        expect malformed          ours malformed          same
+ ed25519 header label past int64, covering key                          expect malformed          ours malformed          same
+ ed25519 unknown header value at the top of int64, no key list          expect verified           ours verified           same
+ ed25519 unknown header value at the top of int64, empty key list       expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown header value at the top of int64, covering key         expect verified           ours verified           same
+ ed25519 unknown header value at the bottom of int64, no key list       expect verified           ours verified           same
+ ed25519 unknown header value at the bottom of int64, empty key list    expect no-covering-key    ours no-covering-key    same
+ ed25519 unknown header value at the bottom of int64, covering key      expect verified           ours verified           same
+ ed25519 unknown header value past int64, no key list                   expect malformed          ours malformed          same
+ ed25519 unknown header value past int64, empty key list                expect malformed          ours malformed          same
+ ed25519 unknown header value past int64, covering key                  expect malformed          ours malformed          same
+ ed25519 unknown header value below int64, no key list                  expect malformed          ours malformed          same
+ ed25519 unknown header value below int64, empty key list               expect malformed          ours malformed          same
+ ed25519 unknown header value below int64, covering key                 expect malformed          ours malformed          same
+ ed25519 typ past int64, no key list                                    expect malformed          ours malformed          same
+ ed25519 typ past int64, empty key list                                 expect malformed          ours malformed          same
+ ed25519 typ past int64, covering key                                   expect malformed          ours malformed          same
+ ed25519 CWT claim value past int64, no key list                        expect malformed          ours malformed          same
+ ed25519 CWT claim value past int64, empty key list                     expect malformed          ours malformed          same
+ ed25519 CWT claim value past int64, covering key                       expect malformed          ours malformed          same
+ ed25519 IV header, no key list                                         expect malformed          ours malformed          same
+ ed25519 IV header, empty key list                                      expect malformed          ours malformed          same
+ ed25519 IV header, covering key                                        expect malformed          ours malformed          same
+ ed25519 Partial IV header, no key list                                 expect malformed          ours malformed          same
+ ed25519 Partial IV header, empty key list                              expect malformed          ours malformed          same
+ ed25519 Partial IV header, covering key                                expect malformed          ours malformed          same
+ ed25519 counter signature header, no key list                          expect malformed          ours malformed          same
+ ed25519 counter signature header, empty key list                       expect malformed          ours malformed          same
+ ed25519 counter signature header, covering key                         expect malformed          ours malformed          same
+ ed25519 CounterSignature0 header, no key list                          expect malformed          ours malformed          same
+ ed25519 CounterSignature0 header, empty key list                       expect malformed          ours malformed          same
+ ed25519 CounterSignature0 header, covering key                         expect malformed          ours malformed          same
+ ed25519 counter signature version 2 header, no key list                expect malformed          ours malformed          same
+ ed25519 counter signature version 2 header, empty key list             expect malformed          ours malformed          same
+ ed25519 counter signature version 2 header, covering key               expect malformed          ours malformed          same
+ ed25519 CounterSignature0 version 2 header, no key list                expect malformed          ours malformed          same
+ ed25519 CounterSignature0 version 2 header, empty key list             expect malformed          ours malformed          same
+ ed25519 CounterSignature0 version 2 header, covering key               expect malformed          ours malformed          same
+ ed25519 typ that is a media type, no key list                          expect verified           ours verified           same
+ ed25519 typ that is a media type, empty key list                       expect no-covering-key    ours no-covering-key    same
+ ed25519 typ that is a media type, covering key                         expect verified           ours verified           same
+ ed25519 typ that is an unsigned integer, no key list                   expect verified           ours verified           same
+ ed25519 typ that is an unsigned integer, empty key list                expect no-covering-key    ours no-covering-key    same
+ ed25519 typ that is an unsigned integer, covering key                  expect verified           ours verified           same
+ ed25519 typ that is not a media type, no key list                      expect malformed          ours malformed          same
+ ed25519 typ that is not a media type, empty key list                   expect malformed          ours malformed          same
+ ed25519 typ that is not a media type, covering key                     expect malformed          ours malformed          same
+ ed25519 typ with a leading space, no key list                          expect malformed          ours malformed          same
+ ed25519 typ with a leading space, empty key list                       expect malformed          ours malformed          same
+ ed25519 typ with a leading space, covering key                         expect malformed          ours malformed          same
+ ed25519 typ that is a negative integer, no key list                    expect malformed          ours malformed          same
+ ed25519 typ that is a negative integer, empty key list                 expect malformed          ours malformed          same
+ ed25519 typ that is a negative integer, covering key                   expect malformed          ours malformed          same
+ ed25519 typ that is bytes, no key list                                 expect malformed          ours malformed          same
+ ed25519 typ that is bytes, empty key list                              expect malformed          ours malformed          same
+ ed25519 typ that is bytes, covering key                                expect malformed          ours malformed          same
+ ed25519 extra CWT claim iat, no key list                               expect verified           ours verified           same
+ ed25519 extra CWT claim iat, empty key list                            expect no-covering-key    ours no-covering-key    same
+ ed25519 extra CWT claim iat, covering key                              expect verified           ours verified           same
+ ed25519 extra CWT claim with a text key, no key list                   expect verified           ours verified           same
+ ed25519 extra CWT claim with a text key, empty key list                expect no-covering-key    ours no-covering-key    same
+ ed25519 extra CWT claim with a text key, covering key                  expect verified           ours verified           same
+ ed25519 alg longer than its shortest form, no key list                 expect malformed          ours malformed          same
+ ed25519 alg longer than its shortest form, empty key list              expect malformed          ours malformed          same
+ ed25519 alg longer than its shortest form, covering key                expect malformed          ours malformed          same
+ ed25519 kid length longer than its shortest form, no key list          expect malformed          ours malformed          same
+ ed25519 kid length longer than its shortest form, empty key list       expect malformed          ours malformed          same
+ ed25519 kid length longer than its shortest form, covering key         expect malformed          ours malformed          same
+ ed25519 header label longer than its shortest form, no key list        expect malformed          ours malformed          same
+ ed25519 header label longer than its shortest form, empty key list     expect malformed          ours malformed          same
+ ed25519 header label longer than its shortest form, covering key       expect malformed          ours malformed          same
+ ed25519 unknown header integer longer than its shortest form, no key l expect malformed          ours malformed          same
+ ed25519 unknown header integer longer than its shortest form, empty ke expect malformed          ours malformed          same
+ ed25519 unknown header integer longer than its shortest form, covering expect malformed          ours malformed          same
+ ed25519 unknown header float that fits fewer bytes, no key list        expect malformed          ours malformed          same
+ ed25519 unknown header float that fits fewer bytes, empty key list     expect malformed          ours malformed          same
+ ed25519 unknown header float that fits fewer bytes, covering key       expect malformed          ours malformed          same
+ ed25519 grown claims, no key list                                      expect verified           ours verified           same
+ ed25519 grown claims, empty key list                                   expect no-covering-key    ours no-covering-key    same
+ ed25519 grown claims, covering key                                     expect verified           ours verified           same
+ ed25519 consistency_proof with unknown member, no key list             expect verified           ours verified           same
+ ed25519 consistency_proof with unknown member, empty key list          expect no-covering-key    ours no-covering-key    same
+ ed25519 consistency_proof with unknown member, covering key            expect verified           ours verified           same
+ ed25519 consistency_proof with unknown member with an integer key, no  expect verified           ours verified           same
+ ed25519 consistency_proof with unknown member with an integer key, emp expect no-covering-key    ours no-covering-key    same
+ ed25519 consistency_proof with unknown member with an integer key, cov expect verified           ours verified           same
+ ed25519 consistency_proof with unknown member holding a float, no key  expect verified           ours verified           same
+ ed25519 consistency_proof with unknown member holding a float, empty k expect no-covering-key    ours no-covering-key    same
+ ed25519 consistency_proof with unknown member holding a float, coverin expect verified           ours verified           same
+ ed25519 consistency_proof with unknown member holding a map, no key li expect verified           ours verified           same
+ ed25519 consistency_proof with unknown member holding a map, empty key expect no-covering-key    ours no-covering-key    same
+ ed25519 consistency_proof with unknown member holding a map, covering  expect verified           ours verified           same
+ ed25519 consistency_proof with no old_peaks, no key list               expect malformed          ours malformed          same
+ ed25519 consistency_proof with no old_peaks, empty key list            expect malformed          ours malformed          same
+ ed25519 consistency_proof with no old_peaks, covering key              expect malformed          ours malformed          same
+ ed25519 consistency_proof with old_peaks null, no key list             expect malformed          ours malformed          same
+ ed25519 consistency_proof with old_peaks null, empty key list          expect malformed          ours malformed          same
+ ed25519 consistency_proof with old_peaks null, covering key            expect malformed          ours malformed          same
+ ed25519 consistency_proof with new_peaks null, no key list             expect malformed          ours malformed          same
+ ed25519 consistency_proof with new_peaks null, empty key list          expect malformed          ours malformed          same
+ ed25519 consistency_proof with new_peaks null, covering key            expect malformed          ours malformed          same
+ ed25519 consistency_proof with witness null, no key list               expect malformed          ours malformed          same
+ ed25519 consistency_proof with witness null, empty key list            expect malformed          ours malformed          same
+ ed25519 consistency_proof with witness null, covering key              expect malformed          ours malformed          same
+ ed25519 no prev_commitment, no key list                                expect malformed          ours malformed          same
+ ed25519 no prev_commitment, empty key list                             expect malformed          ours malformed          same
+ ed25519 no prev_commitment, covering key                               expect malformed          ours malformed          same
+ ed25519 prev_commitment null, no key list                              expect malformed          ours malformed          same
+ ed25519 prev_commitment null, empty key list                           expect malformed          ours malformed          same
+ ed25519 prev_commitment null, covering key                             expect malformed          ours malformed          same
+ ed25519 growth from 1 to 7, no key list                                expect verified           ours verified           same
+ ed25519 growth from 1 to 7, empty key list                             expect no-covering-key    ours no-covering-key    same
+ ed25519 growth from 1 to 7, covering key                               expect verified           ours verified           same
+ ed25519 proof ending before log_size, no key list                      expect malformed          ours malformed          same
+ ed25519 proof ending before log_size, empty key list                   expect malformed          ours malformed          same
+ ed25519 proof ending before log_size, covering key                     expect malformed          ours malformed          same
+ ed25519 proof starting before prev_size, no key list                   expect malformed          ours malformed          same
+ ed25519 proof starting before prev_size, empty key list                expect malformed          ours malformed          same
+ ed25519 proof starting before prev_size, covering key                  expect malformed          ours malformed          same
+ ed25519 consistency_proof with an empty path, no key list              expect verified           ours verified           same
+ ed25519 consistency_proof with an empty path, empty key list           expect no-covering-key    ours no-covering-key    same
+ ed25519 consistency_proof with an empty path, covering key             expect verified           ours verified           same
+ ed25519 consistency_proof with a null path, no key list                expect malformed          ours malformed          same
+ ed25519 consistency_proof with a null path, empty key list             expect malformed          ours malformed          same
+ ed25519 consistency_proof with a null path, covering key               expect malformed          ours malformed          same
+ ed25519 iss that is bytes, no key list                                 expect malformed          ours malformed          same
+ ed25519 iss that is bytes, empty key list                              expect malformed          ours malformed          same
+ ed25519 iss that is bytes, covering key                                expect malformed          ours malformed          same
+ ed25519 sub that is bytes, no key list                                 expect malformed          ours malformed          same
+ ed25519 sub that is bytes, empty key list                              expect malformed          ours malformed          same
+ ed25519 sub that is bytes, covering key                                expect malformed          ours malformed          same
+ ed25519 content type that is bytes, no key list                        expect malformed          ours malformed          same
+ ed25519 content type that is bytes, empty key list                     expect malformed          ours malformed          same
+ ed25519 content type that is bytes, covering key                       expect malformed          ours malformed          same
+ ed25519 tag longer than its shortest form, no key list                 expect malformed          ours malformed          same
+ ed25519 tag longer than its shortest form, empty key list              expect malformed          ours malformed          same
+ ed25519 tag longer than its shortest form, covering key                expect malformed          ours malformed          same
+ ed25519 array longer than its shortest form, no key list               expect malformed          ours malformed          same
+ ed25519 array longer than its shortest form, empty key list            expect malformed          ours malformed          same
+ ed25519 array longer than its shortest form, covering key              expect malformed          ours malformed          same
+ ed25519 protected header length longer than its shortest form, no key  expect malformed          ours malformed          same
+ ed25519 protected header length longer than its shortest form, empty k expect malformed          ours malformed          same
+ ed25519 protected header length longer than its shortest form, coverin expect malformed          ours malformed          same
+ ed25519 unprotected header length longer than its shortest form, no ke expect malformed          ours malformed          same
+ ed25519 unprotected header length longer than its shortest form, empty expect malformed          ours malformed          same
+ ed25519 unprotected header length longer than its shortest form, cover expect malformed          ours malformed          same
+ ed25519 payload length longer than its shortest form, no key list      expect malformed          ours malformed          same
+ ed25519 payload length longer than its shortest form, empty key list   expect malformed          ours malformed          same
+ ed25519 payload length longer than its shortest form, covering key     expect malformed          ours malformed          same
+ ed25519 signature length longer than its shortest form, no key list    expect malformed          ours malformed          same
+ ed25519 signature length longer than its shortest form, empty key list expect malformed          ours malformed          same
+ ed25519 signature length longer than its shortest form, covering key   expect malformed          ours malformed          same
+ ed25519 commitment array longer than its shortest form, no key list    expect malformed          ours malformed          same
+ ed25519 commitment array longer than its shortest form, empty key list expect malformed          ours malformed          same
+ ed25519 commitment array longer than its shortest form, covering key   expect malformed          ours malformed          same
+ ed25519 commitment peak length longer than its shortest form, no key l expect malformed          ours malformed          same
+ ed25519 commitment peak length longer than its shortest form, empty ke expect malformed          ours malformed          same
+ ed25519 commitment peak length longer than its shortest form, covering expect malformed          ours malformed          same
+ ed25519 prev_commitment array longer than its shortest form, no key li expect malformed          ours malformed          same
+ ed25519 prev_commitment array longer than its shortest form, empty key expect malformed          ours malformed          same
+ ed25519 prev_commitment array longer than its shortest form, covering  expect malformed          ours malformed          same
+ ed25519 prev_commitment peak length longer than its shortest form, no  expect malformed          ours malformed          same
+ ed25519 prev_commitment peak length longer than its shortest form, emp expect malformed          ours malformed          same
+ ed25519 prev_commitment peak length longer than its shortest form, cov expect malformed          ours malformed          same
+ ed25519 first prev_commitment that is an empty array, no key list      expect malformed          ours malformed          same
+ ed25519 first prev_commitment that is an empty array, empty key list   expect malformed          ours malformed          same
+ ed25519 first prev_commitment that is an empty array, covering key     expect malformed          ours malformed          same
+ ed25519 log_size 2^50-1, no key list                                   expect verified           ours verified           same
+ ed25519 log_size 2^50-1, empty key list                                expect no-covering-key    ours no-covering-key    same
+ ed25519 log_size 2^50-1, covering key                                  expect verified           ours verified           same
+ ed25519 log_size 2^50, no key list                                     expect malformed          ours malformed          same
+ ed25519 log_size 2^50, empty key list                                  expect malformed          ours malformed          same
+ ed25519 log_size 2^50, covering key                                    expect malformed          ours malformed          same
+ ed25519 log_size 2^51-1, no key list                                   expect malformed          ours malformed          same
+ ed25519 log_size 2^51-1, empty key list                                expect malformed          ours malformed          same
+ ed25519 log_size 2^51-1, covering key                                  expect malformed          ours malformed          same
+ ed25519 log_size and prev_size 2^51-1, no key list                     expect malformed          ours malformed          same
+ ed25519 log_size and prev_size 2^51-1, empty key list                  expect malformed          ours malformed          same
+ ed25519 log_size and prev_size 2^51-1, covering key                    expect malformed          ours malformed          same
+ ed25519 consistency_proof with a negative size_a that wraps to the siz expect malformed          ours malformed          same
+ ed25519 consistency_proof with a negative size_a that wraps to the siz expect malformed          ours malformed          same
+ ed25519 consistency_proof with a negative size_a that wraps to the siz expect malformed          ours malformed          same
+ ed25519 consistency_proof with a negative size_b that wraps to the siz expect malformed          ours malformed          same
+ ed25519 consistency_proof with a negative size_b that wraps to the siz expect malformed          ours malformed          same
+ ed25519 consistency_proof with a negative size_b that wraps to the siz expect malformed          ours malformed          same
+ ed25519 content type starting with a byte order mark, no key list      expect malformed          ours malformed          same
+ ed25519 content type starting with a byte order mark, empty key list   expect malformed          ours malformed          same
+ ed25519 content type starting with a byte order mark, covering key     expect malformed          ours malformed          same
+ ed25519 sub starting with a byte order mark, no key list               expect malformed          ours malformed          same
+ ed25519 sub starting with a byte order mark, empty key list            expect malformed          ours malformed          same
+ ed25519 sub starting with a byte order mark, covering key              expect malformed          ours malformed          same
+ ed25519 iss starting with a byte order mark, no key list               expect malformed          ours malformed          same
+ ed25519 iss starting with a byte order mark, empty key list            expect malformed          ours malformed          same
+ ed25519 iss starting with a byte order mark, covering key              expect malformed          ours malformed          same
+ ed25519 alg ES256, no key list                                         expect malformed          ours malformed          same
+ ed25519 alg ES256, empty key list                                      expect malformed          ours malformed          same
+ ed25519 alg ES256, covering key                                        expect malformed          ours malformed          same
+ ml-dsa-65 pre-02 subject, no key list                                  expect malformed          ours malformed          same
+ ml-dsa-65 pre-02 subject, empty key list                               expect malformed          ours malformed          same
+ ml-dsa-65 pre-02 subject, covering key                                 expect malformed          ours malformed          same
+cases the same as expected: 537 of 537 | statements with a difference: 0 of 173
+signed_fields the same: 2 of 2 | cadence the same: 10 of 10 | entry_hashes: 8 values, not derived here (the set does not say how the witness entry hash is made)
