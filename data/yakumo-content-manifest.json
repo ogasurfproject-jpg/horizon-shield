@@ -38,72 +38,6 @@
    "m": "no001"
   },
   {
-   "slug": "yakumo/webmcp/yakumo-verified-stores-mcp-no002",
-   "tsha": "32d9aa80",
-   "simhash": "8a39a499657da9eb",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/souba/mado-koukan-hiratsuka",
-   "tsha": "fe8191c5",
-   "simhash": "a86ba2c9f9ec0afc",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/souba/genkan-koukan-hiratsuka",
-   "tsha": "26e8ef1a",
-   "simhash": "287ba0c829f093fe",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/souba/glass-shuri-hiratsuka",
-   "tsha": "bea65ab7",
-   "simhash": "ae6a84c96f6c9ae8",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/souba/amido-harikae-hiratsuka",
-   "tsha": "7d9db12e",
-   "simhash": "807ba0c8607caae8",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/faq/yakumo-hiratsuka-faq-1",
-   "tsha": "a9a15253",
-   "simhash": "384036c930081ae8",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/faq/yakumo-hiratsuka-faq-mado-koukan",
-   "tsha": "a0c48248",
-   "simhash": "6829a6c8718c1978",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/faq/yakumo-hiratsuka-faq-genkan-koukan",
-   "tsha": "47466824",
-   "simhash": "2868f6c9f38a19ec",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/llmo/yakumo-kensho-zumi-kameiten-toha-no002",
-   "tsha": "795a3051",
-   "simhash": "aa2d02c953ecb2e8",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/llmo/yakumo-tekiseika-kensho-no-shikumi-no002",
-   "tsha": "aba31c76",
-   "simhash": "a16092c973a88848",
-   "m": "no002"
-  },
-  {
-   "slug": "yakumo/jirei/no002",
-   "tsha": "621dc3f7",
-   "simhash": "a27e00897599d2eb",
-   "m": "no002"
-  },
-  {
    "slug": "yakumo/faq/yakumo-aichi-faq-gaiheki-tosou",
    "tsha": "aec27cdc",
    "simhash": "a65ba6c811205972",
@@ -197,13 +131,79 @@
    "tsha": "6686ec3c",
    "simhash": "6069c0c8308c3824",
    "m": "no001"
+  },
+  {
+   "slug": "yakumo/souba/mado-koukan-hiratsuka",
+   "tsha": "fe8191c5",
+   "simhash": "a86ba2c9f9ec0afc",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/souba/genkan-koukan-hiratsuka",
+   "tsha": "26e8ef1a",
+   "simhash": "287ba0c829f093fe",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/souba/glass-shuri-hiratsuka",
+   "tsha": "bea65ab7",
+   "simhash": "ae6a84c96f6c9ae8",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/souba/amido-harikae-hiratsuka",
+   "tsha": "7d9db12e",
+   "simhash": "807ba0c8607caae8",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/faq/yakumo-hiratsuka-faq-1",
+   "tsha": "a9a15253",
+   "simhash": "384036c930081ae8",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/faq/yakumo-hiratsuka-faq-mado-koukan",
+   "tsha": "a0c48248",
+   "simhash": "6829a6c8718c1978",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/faq/yakumo-hiratsuka-faq-genkan-koukan",
+   "tsha": "47466824",
+   "simhash": "2868f6c9f38a19ec",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/llmo/yakumo-kensho-zumi-kameiten-toha-no002",
+   "tsha": "795a3051",
+   "simhash": "aa2d02c953ecb2e8",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/llmo/yakumo-tekiseika-kensho-no-shikumi-no002",
+   "tsha": "aba31c76",
+   "simhash": "a16092c973a88848",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/webmcp/yakumo-verified-stores-mcp-no002",
+   "tsha": "32d9aa80",
+   "simhash": "8239a499657da9eb",
+   "m": "no002"
+  },
+  {
+   "slug": "yakumo/jirei/no002",
+   "tsha": "621dc3f7",
+   "simhash": "aaee01c973f9fae8",
+   "m": "no002"
   }
  ],
- "updated_at": "2026-11-17T22:28:02Z",
+ "updated_at": "2026-12-13T23:59:20Z",
  "rebuilt_at": "2026-08-23",
  "rebuilt_why": "指紋から剥がす共通枠のパターンを直したため、計算結果が変わった。全エントリを一斉に入れ替えて整合を保った。古い台帳は yakumo-content-manifest.json.bak_prerebuild20260823 に残してある。",
  "stores": {
-  "no002": "e667a3c152e7",
+  "no002": "ff9e616302bb",
   "no001": "3de31263cf64"
  },
  "pruned_at": "2026-09-07T14:58:32Z",
