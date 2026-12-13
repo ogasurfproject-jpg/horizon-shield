@@ -155,3 +155,11 @@ jobs:
           python -I -B mutate_check.py | tail -n 1 | grep "^MUTANTS_ALL_CAUGHT$"
           python -I -B make_vectors.py > /dev/null
           git diff --exit-code -- vectors.json
+      - name: sig-seal v0 (the seal reader in Python and in JavaScript against its 36 cases, each wrong reader caught by a case, and the cases rebuilt from their source)
+        working-directory: workers/hs-ledger/nenrin/sig-seal-v0
+        run: |
+          python -I -B sig_seal.py vectors.json | tail -n 1 | grep "^SAME 36 / 36$"
+          node sig_seal.mjs vectors.json | tail -n 1 | grep "^SAME 36 / 36$"
+          python -I -B mutate_check.py | tail -n 1 | grep "^MUTANTS_ALL_CAUGHT$"
+          python -I -B make_vectors.py > /dev/null
+          git diff --exit-code -- vectors.json
