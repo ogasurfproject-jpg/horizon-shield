@@ -1,0 +1,126 @@
+# An independent rerun of VATE's entry on the verification track of the Agentic-Datacenter (ADC) benchmark: the frozen
+# pack verification-v1 (21 cases), with the pins the VATE author gave and the commands of VATE's own workflow
+# .github/workflows/agentic-datacenter-verifier.yml at that commit (its monthly branch, with ADC fetched by commit in
+# place of the season's tag). The pins and the plan are in the issue this file's pull request links.
+#
+# This workflow only fetches, runs and hashes. It adds no judgement of its own: the card, the per-case native reports,
+# the summary and the provenance record are the ones ADC and the adapter write, uploaded as they are, and every file is
+# listed with its SHA-256 in the log, in the step summary and in the artifact.
+#
+# It runs code from two other repositories, so it starts by hand only, its token can read contents and nothing else,
+# no step is given a secret, no checkout keeps credentials, and the run steps are offline for uv (UV_OFFLINE).
+# Network use is in the setup steps only: github.com (this repository, the two repositories, ADC's locked git
+# dependency, and the Python build uv installs) and PyPI (uv itself and the locked packages of both repositories).
+name: vate-adc-verification-repro
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  VATE_REPO: https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope.git
+  VATE_COMMIT: 2b3b22fa680181da7d2710095a48e9d73bfcbc9b
+  ADC_REPO: https://github.com/agentic-datacenter/agentic-datacenter.git
+  ADC_COMMIT: 8ec10127225382bca408767094c5147146b61364
+  PYTHON_VERSION: "3.12.15"
+  UV_PYTHON: "3.12.15"
+  UV_PYTHON_PREFERENCE: only-managed
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: This repository's fetch helper only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: board
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/tsunagi/selftest/fetch_at.py
+      - name: A Python to install uv with (the runs use the Python uv installs)
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: uv 0.13.4, from PyPI by hash
+        run: |
+          printf 'uv==0.13.4 --hash=sha256:05e4332791b4d55b6dde8695b7fa6079b26991519f44760887c5dfbd5ca4fe53\n' > "$RUNNER_TEMP/uv-req.txt"
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: -r "$RUNNER_TEMP/uv-req.txt"
+          uv --version
+      - name: The two repositories, each at its commit
+        run: |
+          python3 -I -B board/tools/tsunagi/selftest/fetch_at.py "$VATE_REPO" "$VATE_COMMIT" verifier
+          python3 -I -B board/tools/tsunagi/selftest/fetch_at.py "$ADC_REPO" "$ADC_COMMIT" adc
+          test "$(git -C verifier rev-parse HEAD)" = "$VATE_COMMIT"
+          test "$(git -C adc rev-parse HEAD)" = "$ADC_COMMIT"
+          echo "VATE $(git -C verifier rev-parse HEAD)"
+          echo "ADC  $(git -C adc rev-parse HEAD)"
+      - name: Prepare the VATE verifier (VATE's own commands)
+        working-directory: verifier
+        run: |
+          uv --version
+          uv venv --python "$PYTHON_VERSION" .venv
+          uv pip sync --python .venv/bin/python --require-hashes --only-binary :all: \
+            reference/runtime-handoff-sample/requirements.lock
+          .venv/bin/python -V
+      - name: Prepare Agentic-Datacenter (VATE's own command)
+        working-directory: adc
+        run: |
+          uv sync --frozen
+          .venv/bin/python -V
+      - name: Run the verifier on verification-v1 (VATE's own command and status check)
+        working-directory: adc
+        env:
+          UV_OFFLINE: "1"
+          ADC_VERIFIER: >-
+            "${{ github.workspace }}/verifier/.venv/bin/python" -IB
+            "${{ github.workspace }}/verifier/reference/adc-verifier/verify.py"
+        run: |
+          out=../result/verify
+          card="$out/verification_card.json"
+          rm -f "$card"
+          verifier_version=$(git -C ../verifier rev-parse HEAD)
+          status=0
+          uv run --frozen agentic-datacenter verify run --pack verification-v1 --verifier "$ADC_VERIFIER" \
+            --name VATE --verifier-version "$verifier_version" --out "$out" || status=$?
+          said=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' "$card")
+          echo "exit $status, card status $said"
+          case "$status:$said" in
+            0:PASS | 1:REFUSED | 1:INCOMPLETE) ;;
+            *) echo "ADC verifier run failed (exit $status, card status $said)" >&2; exit 1 ;;
+          esac
+          cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record the result (VATE's own command)
+        working-directory: adc
+        env:
+          UV_OFFLINE: "1"
+        run: uv run --frozen agentic-datacenter bench record ../result/verify
+      - name: Every output file with its SHA-256
+        run: |
+          mkdir -p sums
+          find result -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | tee sums/SHA256SUMS.txt
+          echo "$(wc -l < sums/SHA256SUMS.txt) files"
+          {
+            echo
+            echo "VATE \`$VATE_COMMIT\`, ADC \`$ADC_COMMIT\`, uv $(uv --version | cut -d' ' -f2), Python $(verifier/.venv/bin/python -c 'import platform; print(platform.python_version())')"
+            echo
+            echo '```'
+            cat sums/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vate-adc-verification-v1-repro-${{ github.run_id }}
+          path: |
+            result/
+            sums/
+          if-no-files-found: error
