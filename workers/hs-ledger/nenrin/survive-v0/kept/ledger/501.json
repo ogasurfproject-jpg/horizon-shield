@@ -1,0 +1,13 @@
+{
+  "n": 501,
+  "work": "NENRIN agreement batch (8 records)",
+  "claim_sha256": "07a4dfb97f52aae53f4235b3b57920eb9fc31efb54b1ddf09201edce156bb4ad",
+  "record_canonical": "{\"schema\":\"nenrin-agreement-batch-v1\",\"anchored_at\":\"2026-12-13T00:30:37.256Z\",\"count\":8,\"records\":[{\"canonical_sha256\":\"162892c22c14aeff964d422403a7e2c985569ed63361c7aa488f231a2287465b\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"1a7de35e6828754947d96de05a49e7683b572e1c65e85132b01a41098550ceef\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"65ef2c71940d5cb22ad3c780527fbe426c78fa172d3a69037f8112cd29ad8644\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"721253c6f96202d8799047cdb15932b357e7f97d7196002597660d0b134de241\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"78170449d915dc42c39432ef9112b76b74d14b23032454939d2119398a3d0644\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"dd1cedc2f3d8019ff6110ac8ff44d476b55759dae01278ce34b389d2fb85e407\",\"record_schema\":\"furui-check-day-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"furui-check-day-intake 0.3.0\"},{\"canonical_sha256\":\"ec86d37cb54a91f115df5fb351edd0c5ef6d20e8667fe47b1f220a75d6e6ebf3\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"f8243f48e4ef1200de12457339135819894adc3cabbf1ed336f6f339fc27e2e7\",\"record_schema\":\"furui-check-day-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"furui-check-day-intake 0.3.0\"}]}",
+  "schema": "v0-plain",
+  "created_at": "2026-12-13T00:30:37.334Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 979900,
+  "block_time": "2026-12-13 01:52 UTC",
+  "stamped_at": "2026-12-13T02:52:23.663Z",
+  "anchored_by": "schedule"
+}
