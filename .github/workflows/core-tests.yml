@@ -147,3 +147,11 @@ jobs:
         run: |
           python -I -B admission_verify_v0.py --selftest
           node admission_intake.test.mjs
+      - name: alg-sunset v0 (the rule in Python and in JavaScript against its 44 cases, each wrong rule caught by a case, and the cases rebuilt from their source)
+        working-directory: workers/hs-ledger/nenrin/alg-sunset-v0
+        run: |
+          python -I -B alg_sunset.py vectors.json | tail -n 1 | grep "^SAME 44 / 44$"
+          node alg_sunset.mjs vectors.json | tail -n 1 | grep "^SAME 44 / 44$"
+          python -I -B mutate_check.py | tail -n 1 | grep "^MUTANTS_ALL_CAUGHT$"
+          python -I -B make_vectors.py > /dev/null
+          git diff --exit-code -- vectors.json

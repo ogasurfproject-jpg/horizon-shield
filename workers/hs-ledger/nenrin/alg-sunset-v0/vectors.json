@@ -1,0 +1,1474 @@
+{
+ "answers": [
+  "counts",
+  "counts-by-anchor",
+  "not-attributable",
+  "invalid",
+  "malformed"
+ ],
+ "cases": [
+  {
+   "expect": "counts",
+   "id": "before-date-no-anchor",
+   "input": {
+    "evaluated_at": "2026-12-12T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "read before the date: the signature counts by itself"
+  },
+  {
+   "expect": "invalid",
+   "id": "before-date-bad-signature",
+   "input": {
+    "evaluated_at": "2026-12-12T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": false
+     }
+    ]
+   },
+   "note": "a signature that does not verify is invalid at any time"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "after-date-no-anchor",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "read after the date with nothing else: anyone could have made it"
+  },
+  {
+   "expect": "counts-by-anchor",
+   "id": "after-date-signature-anchored-before",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "the signature itself is in a block of 2026"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "after-date-message-anchored-before",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "message-only",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "only the message is anchored: a forger can sign old bytes after the date"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "after-date-signature-only-anchored-before",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "signature-only",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "only the signature value is anchored: it may be made to fit another message after the date"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "after-date-signature-anchored-after",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2031-03-01T00:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "the anchor is later than the date"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "after-date-anchor-path-broken",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": false
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "an anchor whose path does not hold is no anchor"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "after-date-anchor-inside-margin",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2030-12-31T23:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "block time one hour before the date: inside the two hour margin"
+  },
+  {
+   "expect": "counts-by-anchor",
+   "id": "after-date-anchor-just-outside-margin",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2030-12-31T21:59:59Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "block time two hours and one second before the date"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "after-date-anchor-exactly-at-margin",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2030-12-31T22:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "block time exactly two hours before the date: not before it"
+  },
+  {
+   "expect": "counts-by-anchor",
+   "id": "after-date-two-anchors-one-good",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": false
+       },
+       {
+        "block_time": "2027-01-05T00:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a broken anchor beside a good one does not take the good one away"
+  },
+  {
+   "expect": "invalid",
+   "id": "after-date-bad-signature-anchored",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": false
+     }
+    ]
+   },
+   "note": "an anchored signature that does not verify stays invalid"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "exactly-at-date-no-anchor",
+   "input": {
+    "evaluated_at": "2031-01-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "read at the very second of the date: distrusted from then on"
+  },
+  {
+   "expect": "counts",
+   "id": "one-second-before-date",
+   "input": {
+    "evaluated_at": "2030-12-31T23:59:59Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "read one second before the date"
+  },
+  {
+   "expect": "counts",
+   "id": "dual-second-signature-trusted",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     },
+     {
+      "alg": "ml-dsa-65",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "Ed25519 with no anchor beside an ML-DSA signature that is trusted"
+  },
+  {
+   "expect": "invalid",
+   "id": "dual-second-signature-invalid",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     },
+     {
+      "alg": "ml-dsa-65",
+      "anchors": [],
+      "verifies": false
+     }
+    ]
+   },
+   "note": "a second signature that does not verify refuses the record"
+  },
+  {
+   "expect": "counts-by-anchor",
+   "id": "dual-both-sunset-one-anchored",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "es256",
+      "anchors": [],
+      "verifies": true
+     },
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "two elliptic-curve signatures, one anchored before the date"
+  },
+  {
+   "expect": "counts",
+   "id": "hash-based-alone-after-date",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "slh-dsa-sha2-128s",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a hash-based signature with no date in the policy"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "unknown-algorithm",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "rsa-pss-sha256",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "an algorithm the policy does not name"
+  },
+  {
+   "expect": "counts",
+   "id": "unknown-algorithm-beside-trusted",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "rsa-pss-sha256",
+      "anchors": [],
+      "verifies": true
+     },
+     {
+      "alg": "ml-dsa-65",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "an unnamed algorithm beside a trusted one"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "unknown-algorithm-not-verifying",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "rsa-pss-sha256",
+      "anchors": [],
+      "verifies": false
+     }
+    ]
+   },
+   "note": "an unnamed algorithm cannot be checked at all: rule 1 comes before rule 2"
+  },
+  {
+   "expect": "counts-by-anchor",
+   "id": "good-anchor-then-broken-path",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       },
+       {
+        "block_time": "2027-01-05T00:00:00Z",
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": false
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a later anchor whose path does not hold changes nothing"
+  },
+  {
+   "expect": "malformed",
+   "id": "broken-anchor-without-block-time",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "covers": "record-with-signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": false
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "every anchor is read whole, also one whose path does not hold"
+  },
+  {
+   "expect": "malformed",
+   "id": "month-one-digit",
+   "input": {
+    "evaluated_at": "2031-1-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "2031-1-01 is not a time here"
+  },
+  {
+   "expect": "malformed",
+   "id": "hour-one-digit",
+   "input": {
+    "evaluated_at": "2031-01-01T1:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "T1:00:00Z is not a time here"
+  },
+  {
+   "expect": "malformed",
+   "id": "fullwidth-digits",
+   "input": {
+    "evaluated_at": "\uff12\uff10\uff13\uff10-01-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "digits outside ASCII are not digits here"
+  },
+  {
+   "expect": "malformed",
+   "id": "year-0000",
+   "input": {
+    "evaluated_at": "0000-01-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a year before 1970"
+  },
+  {
+   "expect": "malformed",
+   "id": "policy-year-0099",
+   "input": {
+    "evaluated_at": "1990-01-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "0099-01-01T00:00:00Z"
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a policy date in year 0099 is not read as 1999"
+  },
+  {
+   "expect": "malformed",
+   "id": "year-1969",
+   "input": {
+    "evaluated_at": "1969-12-31T23:59:59Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "one year before the range"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "year-9999",
+   "input": {
+    "evaluated_at": "9999-12-31T23:59:59Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "the last year of the range"
+  },
+  {
+   "expect": "malformed",
+   "id": "february-30",
+   "input": {
+    "evaluated_at": "2031-02-30T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a day the month does not have"
+  },
+  {
+   "expect": "malformed",
+   "id": "second-60",
+   "input": {
+    "evaluated_at": "2031-01-01T00:00:60Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "no leap second form"
+  },
+  {
+   "expect": "malformed",
+   "id": "hour-24",
+   "input": {
+    "evaluated_at": "2031-01-01T24:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "no hour 24"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "algorithm-named-proto",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "__proto__": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ed25519": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "__proto__",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "an algorithm name that is special in one language is a name like any other"
+  },
+  {
+   "expect": "not-attributable",
+   "id": "algorithm-named-constructor-unlisted",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "constructor",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a name the policy does not list is not found by accident"
+  },
+  {
+   "expect": "malformed",
+   "id": "policy-entry-not-object",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "rsa": 5
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ml-dsa-65",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "the whole policy is read first, also an entry no signature uses"
+  },
+  {
+   "expect": "malformed",
+   "id": "policy-date-broken-unused",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "rsa": {
+       "distrusted_from": "soon"
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ml-dsa-65",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a broken date on an unused algorithm"
+  },
+  {
+   "expect": "malformed",
+   "id": "policy-without-algorithms",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {},
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a policy that names nothing"
+  },
+  {
+   "expect": "malformed",
+   "id": "anchor-covers-old-word",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "covers": "signature",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "covers must be one of the three words"
+  },
+  {
+   "expect": "malformed",
+   "id": "no-signatures",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": []
+   },
+   "note": "nothing to judge"
+  },
+  {
+   "expect": "malformed",
+   "id": "verifies-not-boolean",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": "true"
+     }
+    ]
+   },
+   "note": "verifies written as text"
+  },
+  {
+   "expect": "malformed",
+   "id": "anchor-without-covers",
+   "input": {
+    "evaluated_at": "2032-06-01T00:00:00Z",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [
+       {
+        "block_time": "2026-12-12T03:00:00Z",
+        "kind": "opentimestamps-bitcoin",
+        "path_holds": true
+       }
+      ],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "an anchor that does not say what it covers"
+  },
+  {
+   "expect": "malformed",
+   "id": "time-without-zone",
+   "input": {
+    "evaluated_at": "2032-06-01 00:00:00",
+    "policy": {
+     "algorithms": {
+      "ed25519": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "es256": {
+       "distrusted_from": "2031-01-01T00:00:00Z"
+      },
+      "ml-dsa-65": {
+       "distrusted_from": null
+      },
+      "slh-dsa-sha2-128s": {
+       "distrusted_from": null
+      }
+     }
+    },
+    "signatures": [
+     {
+      "alg": "ed25519",
+      "anchors": [],
+      "verifies": true
+     }
+    ]
+   },
+   "note": "a time that is not UTC with Z"
+  }
+ ],
+ "covers": [
+  "record-with-signature",
+  "signature-only",
+  "message-only"
+ ],
+ "margin_seconds": 7200,
+ "schema": "alg-sunset-vectors-v0.2"
+}
