@@ -1,6 +1,6 @@
 {
   "schema": "hs-adoption-count-v1",
-  "measured_at": "2026-12-09T04:50:38Z",
+  "measured_at": "2026-12-14T14:05:51Z",
   "metrics": {
     "independent_implementations": {
       "count": 19,
@@ -285,11 +285,11 @@
       ]
     },
     "independent_witnesses": {
-      "count": 6,
+      "count": 7,
       "ledger": {
-        "ledger_n": 478,
-        "ledger_head": "2cb196ebbb5e9f3d477f2a24d0a6e213c1f9948718f350e22e511465e35e89c4",
-        "witness_batches": 77,
+        "ledger_n": 512,
+        "ledger_head": "86b7a0aa0011172e9bf5ad16705df1572e99f88aab057c9458927dc815dff771",
+        "witness_batches": 82,
         "unreadable_entries": [],
         "refused_shared_host": [],
         "signed_domains": {
@@ -306,6 +306,9 @@
             57,
             61,
             107
+          ],
+          "b7n0de.com": [
+            500
           ],
           "invinoveritas.dev": [
             273,
@@ -378,7 +381,12 @@
             447,
             454,
             461,
-            473
+            473,
+            479,
+            487,
+            494,
+            500,
+            506
           ],
           "pipavlo82.github.io": [
             65,
@@ -733,7 +741,7 @@
       }
     },
     "external_evidence_producers": {
-      "count": 6,
+      "count": 7,
       "identities": [
         {
           "id": "agent-passport.org",
@@ -747,6 +755,12 @@
           "via": [
             "MUSUBI contract",
             "agreement record",
+            "ledger witness walk"
+          ]
+        },
+        {
+          "id": "b7n0de.com",
+          "via": [
             "ledger witness walk"
           ]
         },
