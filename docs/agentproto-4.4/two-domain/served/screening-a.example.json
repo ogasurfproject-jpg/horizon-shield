@@ -1,0 +1,6 @@
+{
+  "origin": "https://screening-a.example",
+  "served_at": "https://screening-a.example/.well-known/agentproto-example-key.json",
+  "public_key_ed25519_b64": "NYSfH/RNwhTeqP47l76Zf4/n8TuRnKt7WGels3cK4S8=",
+  "note": "Example key. The seed is sha256(\"agentproto-4.4 example key: screening-a.example\"), published in gen_two_domain.py, so anyone can sign with it."
+}

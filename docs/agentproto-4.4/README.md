@@ -102,6 +102,70 @@ The live pair in the last section is read the same way, and there three of these
 named by keys their own domains serve, its times are bounded by Bitcoin, and its decision is recomputed against the
 signed grant with the evaluator the door named. The first limit stays.
 
+## Two domains: which dialog does a step continue?
+
+The four readings above follow one action across the hops. A later step can also continue an earlier dialog, and a
+verifier then has to tie it to the right one. If the identifier the verifier sees is unique only inside the domain that
+made it, two domains can each keep their own identifiers unique and still leave a verifier who holds the records of
+both unable to say which dialog a step continued. The -00 draft of the use cases document named linked dialogs
+(B3-9); this case is about the identifier such a link would carry. (This was raised on the agentproto list on
+2026-12-16.)
+
+`two-domain/` holds that case. Two screening domains each sign with a key they serve at their own origin. Both happen
+to use the local id `dlg-7` for their screening dialog. Domain A then opens an interview dialog that continues one of
+them, and names it in three ways.
+
+| file | signed with the key of | what it carries |
+|---|---|---|
+| `served/screening-a.example.json`, `served/screening-b.example.json` | | the key each domain serves at its origin (here, a file) |
+| `dialogs/A-screening.json` | screening-a.example | a screening dialog, origin `https://screening-a.example`, local id `dlg-7` |
+| `dialogs/B-screening.json` | screening-b.example | a screening dialog, origin `https://screening-b.example`, local id `dlg-7` |
+| `dialogs/claims-B-signed-by-A.json` | screening-a.example | a screening dialog that states origin B and names B as its signer |
+| `continued/by-origin.json` | screening-a.example | an interview dialog naming the one it continues by origin A and sha256 |
+| `continued/by-local-id.json` | screening-a.example | the same, naming it by the local id `dlg-7` alone |
+| `continued/origin-not-its-key.json` | screening-a.example | the same, naming `claims-B-signed-by-A.json` by origin B and sha256 |
+
+An identifier bound to its origin is the pair of the origin and the sha256 of the dialog record's signed bytes, and the
+origin is one of the signed fields. Records are signed and named as in the first part.
+
+| continued dialog | names the earlier one by | reading |
+|---|---|---|
+| `by-origin.json` | origin A and sha256 | tied: named_by_origin_and_sha256, signed_by_that_origin |
+| `by-local-id.json` | the local id alone | cannot be determined: named_by_local_id_only, not_bound_to_an_origin |
+| `origin-not-its-key.json` | origin B and sha256 | fail: named_by_origin_and_sha256, not_signed_by_that_origin |
+
+Tied: the sha256 picks out one record, its signed bytes state origin A, and it verifies under the key origin A serves.
+
+Cannot be determined: both `dlg-7` records match. With only one of them in hand the reading would be the same. A local
+id does not say where it was made, and the verifier cannot exclude a dialog of another domain that it has not seen.
+
+Fail, and not cannot be determined: the verifier holds the key origin B serves and the record, and the check runs to an
+answer. The record states origin B, and its signature does not verify under B's key (it verifies under A's). That is a
+claim shown to be false, read the same way as a decision signed by another party in the first part. Cannot be
+determined is kept for what the verifier cannot check. Without B's key in hand the same reference reads cannot be
+determined (origin_key_not_in_hand), and so does a reference to a record that is not in hand (dialog_not_in_hand).
+
+    python3 two-domain/check_two_domain.py
+
+    agentproto 4.4 example, two domains: 3 continued dialogs (screening-a.example and screening-b.example each sign with a key they serve)
+      continued/by-origin.json           tied                  named_by_origin_and_sha256, signed_by_that_origin    as expected
+                                         matches dialogs/A-screening.json
+      continued/by-local-id.json         cannot be determined  named_by_local_id_only, not_bound_to_an_origin       as expected
+                                         matches dialogs/A-screening.json, dialogs/B-screening.json
+      continued/origin-not-its-key.json  fail                  named_by_origin_and_sha256, not_signed_by_that_origin as expected
+                                         matches dialogs/claims-B-signed-by-A.json
+    3 of 3 as expected
+
+`python3 two-domain/check_two_domain.py --selftest` also reads a local id with one match in hand, a missing record, a
+missing key, a continued dialog edited after signing or signed with another origin's key, an origin the named record
+does not state, and the four cases of the first part. `python3 two-domain/gen_two_domain.py` makes every record of this
+case again, byte for byte. The case writes only inside `two-domain/`. The keys, records, expected readings and manifest
+of the first part do not change, and the outside reader reads them as before.
+
+What a tied reading does not show: that the interview happened as the record states, or when. The two keys are example
+keys whose seeds are published in `gen_two_domain.py`, so anyone can sign with them, and the files in `served/` stand
+for what each origin would serve. A verifier in practice would take each key from its origin.
+
 ## A wording, and where it belongs
 
 Requirement numbers here are those of the working group's

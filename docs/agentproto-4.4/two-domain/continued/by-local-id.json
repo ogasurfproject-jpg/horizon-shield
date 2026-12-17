@@ -1,0 +1,20 @@
+{
+  "schema": "example-dialog-v0",
+  "origin": "https://screening-a.example",
+  "local_id": "dlg-10",
+  "listing": "L-1042",
+  "step": "interview",
+  "candidates": [
+    "C-17"
+  ],
+  "continues": {
+    "local_id": "dlg-7"
+  },
+  "signatures": [
+    {
+      "signer": "https://screening-a.example",
+      "alg": "ed25519",
+      "sig": "yDUg/EF0WmoYJUe6nN9dUq6+Cn5cdLJge9N7t2ryhMOOy5ntlsSXPgV3+NsxrPBT00K1lwMQzpOaZ30XR43dAQ=="
+    }
+  ]
+}

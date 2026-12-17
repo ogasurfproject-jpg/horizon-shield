@@ -1,0 +1,19 @@
+{
+  "schema": "example-dialog-v0",
+  "origin": "https://screening-a.example",
+  "local_id": "dlg-7",
+  "listing": "L-1042",
+  "step": "screening",
+  "candidates": [
+    "C-17",
+    "C-23"
+  ],
+  "continues": null,
+  "signatures": [
+    {
+      "signer": "https://screening-a.example",
+      "alg": "ed25519",
+      "sig": "N0dVI8p1g41H00IgYwxHB5TKa6Z8+sG9Ehx3Ug65vNcYPMZ3jemuZ/2kFhXHMeZfV8QiP55GpYGhDSFEuifeDw=="
+    }
+  ]
+}
