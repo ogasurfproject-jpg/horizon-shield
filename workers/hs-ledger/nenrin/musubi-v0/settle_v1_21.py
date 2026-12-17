@@ -112,7 +112,13 @@ def _heartbeat_days():
     """(name, contract, events, view, admissions, keys) of every settled day of the SEKI heartbeat whose view lies in
     view-chunks/, read from ../seki-heartbeat as its own self test reads them; [] when that directory is not beside.
     Each day is read under the contract its admissions name (heartbeat.contract_for, since 2026-11-12: run0003 before,
-    seki_demo_v2 from then on), not under the one contract the heartbeat calls with today"""
+    seki_demo_v2 from then on), not under the one contract the heartbeat calls with today.
+    The admissions read are those of the calls in heartbeat.door_calls less the calls the gateway answered before asking
+    the door (heartbeat.answered_before_door, the rule settle_day leaves them out by since 2026-12-05; 2026-12-02: compare,
+    HTTP 402 under its price), borrowed from heartbeat.py and not written a second time here. Every other call must have
+    its admission_<service>.anchored.json, and a missing one fails; the calls left out must be the ones the day's
+    SETTLED.json names in calls_not_in_settlement. A heartbeat.py without answered_before_door (before 2026-12-05)
+    settled only days run as expected, where every call reached the door, so every call of door_calls is read then"""
     import importlib.util
     hb_path = os.path.normpath(os.path.join(HERE, "..", "seki-heartbeat", "heartbeat.py"))
     if not os.path.isfile(hb_path):
@@ -122,6 +128,8 @@ def _heartbeat_days():
     spec.loader.exec_module(hb)
     hd, out = [], []
     contract_for = getattr(hb, "contract_for", None)   # absent in a heartbeat.py before 2026-11-12: one contract then
+    before_door = getattr(hb, "answered_before_door", None)   # absent before 2026-12-05, with balances_before: no call left out then
+    balances = getattr(hb, "balances_before", None) if before_door else None
     for name in hb._chunks(os.path.join(hb.HERE, "view-chunks")):
         hd += json.load(open(os.path.join(hb.HERE, "view-chunks", name), encoding="utf-8"))["headers"]
     top = hd[-1]["height"] if hd else -1
@@ -134,7 +142,10 @@ def _heartbeat_days():
             continue
         r = json.load(open(os.path.join(dd, "RUN.json"), encoding="utf-8"))
         contract = contract_for(dd)[0] if contract_for else hb.rd(hb.CONTRACT_PATH)
-        adms = [hb.rd(os.path.join(dd, "admission_%s.anchored.json" % c["service"])) for c in hb.door_calls(r)]
+        calls = hb.door_calls(r)
+        gone = [c for c, left in zip(calls, balances(r)) if before_door(c, left)] if balances else []
+        assert [c.get("service") for c in gone] == [x.get("service") for x in S.get("calls_not_in_settlement") or []], (d, gone)
+        adms = [hb.rd(os.path.join(dd, "admission_%s.anchored.json" % c["service"])) for c in calls if not any(c is g for g in gone)]
         evs = [hb.rd(os.path.join(dd, "execution_report.anchored.json"))]
         out.append((d, contract, evs, {"headers": [x for x in hd if x["height"] <= S["view"]["to"]]}, adms, {hb.DOOR_DOMAIN: hb.door_key()}))
     return out
