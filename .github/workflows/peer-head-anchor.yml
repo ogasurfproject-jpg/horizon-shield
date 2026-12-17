@@ -3,8 +3,8 @@ name: peer head anchor
 # Once a day, the newest signed head of each peer ledger pinned in tools/peer_head/peers.json is taken from its relays,
 # checked, and kept in one NENRIN ledger entry (nenrin-peer-head-batch-v1), so that the ledger's stamping run bounds it
 # by a Bitcoin block (tools/peer_head/fetch_heads.py, 2026-12-02). A head counts only when two relays or more served it
-# with the same bytes, its NIP-01 id recomputes and its BIP-340 signature verifies against the pinned signer. Nothing is
-# appended on a day no pinned peer's head has moved. A copy of each body is kept in ops/peer_heads/<date>-<n>.json and
+# with the same bytes, its NIP-01 id recomputes and its BIP-340 signature verifies against the pinned signer. On a day a
+# peer's head has not moved, the same signed head is held again, once a UTC day (2026-12-17). A copy of each body is kept in ops/peer_heads/<date>-<n>.json and
 # the entry numbers in ops/peer_heads/index.json.
 # With the peer's chain rule pinned, the newest head carries extends: the content hash of every entry since the last
 # head recorded, which fold to the new head_hash, so the peer's signature commits to a chain through what we hold.
@@ -20,7 +20,8 @@ name: peer head anchor
 # 2026-12-03 (later): workers/hs-cron-dispatch 0.3.3 (a Cloudflare cron) dispatches this at 02:53 UTC, the time of the
 # first schedule, as it does for the other time-bound workflows here. Both schedules below stay as late fallbacks; a
 # scheduled run does nothing once the day has a successful run. A day has two runs only when GitHub starts its own
-# 02:53 run before the dispatch: the dispatch then runs too and appends nothing unless a peer's head moved in between.
+# 02:53 run before the dispatch: the dispatch then runs too and appends nothing unless a peer's head moved in between
+# (a head held again on a quiet day is held once a UTC day: ops/peer_heads/index.json keeps held_on).
 
 on:
   schedule:

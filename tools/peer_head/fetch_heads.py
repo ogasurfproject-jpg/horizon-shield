@@ -15,7 +15,12 @@ It writes the POST /ledger/append body (--out) when there is something to record
 With the peer's chain rule pinned, the newest head carries extends (the content hashes of every entry since the last
 recorded head, which fold to it) when the relays hold every head in between; a newest head whose chain does not run
 through the last recorded head is a contradiction too (a fork).
-Exit 0 with no file when there is nothing new. Exit 1 when a pinned peer could not be read from two relays.
+When a peer's head has not moved since the last one recorded, the job holds that same signed head again, once a
+UTC day (2026-12-17): the same event bytes, taken from two relays or more today, with today's taken_at and served_by.
+So a day the peer's head stood still is a row in the ledger, and a day nobody looked is not. The record stays
+nenrin-peer-head-batch-v1: such a head has the same event_id as one an earlier entry holds, and that is how a reader
+tells it apart. ops/peer_heads/index.json keeps the first entry that held each head, and held_on: {date: entry}.
+Exit 0 with no file when there is nothing to record (the peer's head already held today). Exit 1 when a pinned peer could not be read from two relays.
 
   fetch_heads.py take --out body.json [--index ops/peer_heads/index.json] [--date YYYY-MM-DD]
   fetch_heads.py note --body body.json --n <ledger entry> [--index ops/peer_heads/index.json]
@@ -200,6 +205,22 @@ def select(peer, pin, heads, recorded, taken_at, known_ids=frozenset(), signed=N
     return out, sorted(set(contradictions)), linked
 
 
+def unchanged(peer, pin, heads, peer_index, date, taken_at):
+    """The newest recorded head again, when the relays still serve that same event and nothing has been held for this
+    peer today. None otherwise."""
+    if date in peer_index.get("held_on", {}):
+        return None
+    rows = peer_index.get("heads", {})
+    if not rows:
+        return None
+    last = max(rows, key=int)
+    for raw, relays in heads:
+        h = ph.make_head(peer, pin, raw, relays, taken_at)
+        if str(h["entry"]) == last and h["event_id"] == rows[last]["event_id"] and h["head_hash"] == rows[last]["head_hash"]:
+            return h
+    return None
+
+
 def known_event_ids(peer_index):
     ids = {row["event_id"] for row in peer_index.get("heads", {}).values()}
     for rows in peer_index.get("contradicted", {}).values():
@@ -245,7 +266,17 @@ def cmd_take(a, frames_for=None):
             continue
         recorded = {k: v["head_hash"] for k, v in mine.get("heads", {}).items()}
         chosen, contra, linked = select(peer, pin, heads, recorded, taken_at, known_event_ids(mine), signed)
+        same = None
+        if not chosen and not contra:
+            same = unchanged(peer, pin, heads, mine, date, taken_at)
+            if same is not None:
+                chosen = [same]
         what = ", ".join(str(h["entry"]) for h in chosen) or "nothing new"
+        if same is not None:
+            what = str(same["entry"]) + " again (unchanged since it was recorded at ledger entry "
+            what += str(mine["heads"][str(same["entry"])]["n"]) + ")"
+        elif not chosen and date in mine.get("held_on", {}):
+            what = "nothing new (already held today)"
         print(peer + ": " + str(len(heads)) + " heads served alike by " + str(MIN_RELAYS) + " or more relays; "
               + "recording " + what)
         if linked is not None:
@@ -279,9 +310,11 @@ def cmd_note(a):
     with open(a.body, "rb") as f:
         body = ph.strict_loads(f.read().decode("utf-8"))
     heads = ph.check_record(body["record_canonical"], body["claim_sha256"], ph.load_peers())
+    date = json.loads(body["record_canonical"])["date"]
     index = load_index(a.index)
     for h in heads:
         peer = index.setdefault("peers", {}).setdefault(h["peer"], {})
+        peer.setdefault("held_on", {})[date] = a.n
         slot = peer.setdefault("heads", {})
         key = str(h["entry"])
         row = {"head_hash": h["head_hash"], "event_id": h["event_id"], "event_created_at": h["event_created_at"],
@@ -289,6 +322,8 @@ def cmd_note(a):
         if key in slot and slot[key]["head_hash"] != h["head_hash"]:
             peer.setdefault("contradicted", {}).setdefault(key, []).append(row)  # the first one recorded stays
             continue
+        if key in slot:
+            continue  # the same head held again on a quiet day: the first entry that held it stays
         slot[key] = row
     os.makedirs(os.path.dirname(os.path.abspath(a.index)), exist_ok=True)
     write_json(a.index, index)
@@ -440,6 +475,45 @@ def _selftest_body(ok):
            and not os.path.exists(a.out))
         ok("too few relays answering is red (1)", cmd_take(a, lambda *x: [(R[0], [frame], None),
                                                                            (R[1], [], "OSError: x")]) == 1)
+
+    # a quiet day (2026-12-17): the head has not moved, so the same signed head is held again, once a UTC day
+    with tempfile.TemporaryDirectory() as d:
+        out, index = os.path.join(d, "body.json"), os.path.join(d, "index.json")
+        day = lambda date: argparse.Namespace(out=out, index=index, date=date)
+        cmd_take(day("2026-12-02"), frames_for)
+        cmd_note(argparse.Namespace(body=out, n=423, index=index))
+        os.remove(out)
+        ok("the day it was recorded, nothing more", cmd_take(day("2026-12-02"), frames_for) == 0
+           and not os.path.exists(out))
+        ok("a quiet day holds the recorded head again", cmd_take(day("2026-12-03"), frames_for) == 0
+           and os.path.exists(out))
+        with open(out, "rb") as f:
+            body = json.loads(f.read().decode("ascii"))
+        held = ph.check_record(body["record_canonical"], body["claim_sha256"], peers)
+        ok("it is a plain nenrin-peer-head-batch-v1 record with the same signed event, taken today", len(held) == 1
+           and held[0]["event"] == ev281 and held[0]["event_id"] == json.loads(ev281)["id"] and "extends" not in held[0]
+           and json.loads(body["record_canonical"])["date"] == "2026-12-03")
+        ok("note keeps it", cmd_note(argparse.Namespace(body=out, n=430, index=index)) == 0)
+        with open(index, "rb") as f:
+            mine = json.loads(f.read().decode("ascii"))["peers"]["invinoveritas"]
+        ok("the first entry that held it stays, held_on names both days", mine["heads"]["281"]["n"] == 423
+           and mine["held_on"] == {"2026-12-02": 423, "2026-12-03": 430} and "contradicted" not in mine)
+        os.remove(out)
+        ok("a second take on the quiet day finds nothing", cmd_take(day("2026-12-03"), frames_for) == 0
+           and not os.path.exists(out))
+        ok("a quiet day the relays cannot be read holds nothing and is red (1)", cmd_take(day("2026-12-04"), lambda *x: [
+            (R[0], [frame], None), (R[1], [], "OSError: x")]) == 1 and not os.path.exists(out))
+    rows = {"heads": {"14": {"event_id": "e" * 64, "head_hash": hh[14], "n": 9}}}
+    ok("not the same event as the one recorded: not held as unchanged", unchanged("testpeer", tpin, th, rows,
+       "2026-12-03", "2026-12-03T00:00:00Z") is None)
+    rows["heads"]["14"]["event_id"] = json.loads(th[0][0])["id"]
+    ok("the same event: held as unchanged", unchanged("testpeer", tpin, th, rows, "2026-12-03",
+       "2026-12-03T00:00:00Z")["event_id"] == rows["heads"]["14"]["event_id"])
+    rows["held_on"] = {"2026-12-03": 10}
+    ok("already held today: not again", unchanged("testpeer", tpin, th, rows, "2026-12-03", "x") is None)
+    rows["heads"]["15"] = {"event_id": "f" * 64, "head_hash": "1" * 64, "n": 11}
+    del rows["held_on"]
+    ok("only the newest recorded head is held again", unchanged("testpeer", tpin, th, rows, "2026-12-03", "x") is None)
 
 
 def fx_head_hash(raw):

@@ -9,7 +9,7 @@
 // injects its own Web Crypto hasher. No node imports in the core, so this bundles as is.
 import { ed25519PointOk } from "./ed25519_point.mjs";
 import { servedKeyB64 } from "./ssh_ed25519.mjs";
-import { walkChain, exportRow, boundHeadRecord, markerSha, CHAIN_SCHEMA, CHAIN_ROOT, CHAIN_FIELDS, CHAIN_RECIPE, HEAD_FIELDS, HEAD_RECIPE, HEAD_HOLD, HEAD_HOLD_WHY } from "./chain_v1.mjs";
+import { walkChain, exportRow, boundHeadRecord, markerSha, canon as chainCanon, HEAD_SCHEMA, CHAIN_SCHEMA, CHAIN_ROOT, CHAIN_FIELDS, CHAIN_RECIPE, HEAD_FIELDS, HEAD_RECIPE, HEAD_HOLD, HEAD_HOLD_WHY } from "./chain_v1.mjs";
 import { appendEntry, sequencerSeq, LEDGER_SEQUENCER } from "./ledger_append.mjs";
 import { assembleResume as assembleResumeV1, Reject as ResumeReject, checkMeasurement as resumeCheckMeasurement, admissionLine as resumeAdmissionLine } from "../nenrin/resume-v1/resume_v1.mjs";
 import { resumeToTrustSignal, toA2ATrustSignal } from "../nenrin/trust-signal-v1/trust_signal_v1.mjs";
@@ -2096,6 +2096,18 @@ async function handle(request, env) {
         anchored_in: "the head as it stood is written into each daily nenrin-witness-batch-v1 entry (ledger_head) and, at the end of any daily run that added entries, into a nenrin-head-checkpoint-v1 entry with the end marker hash; their claim_sha256 are stamped to Bitcoin; compare a head you hold with the one a stamped entry carries",
         does_not_establish: ["that every submission the ledger received was appended; the chain covers what was appended", "that the head served now equals a head you did not obtain independently; hold one, or read one from a stamped batch"] }), 200, { "cache-control": "no-store" });
     }
+    // 2026-12-17 (MHW-0): the head as it stood at entry n, in bytes that do not change once n exists, so a peer can
+    // sign them and anyone can fetch the same bytes later. The bound end marker over 1..n, in the chain's canon (keys
+    // sorted, no spaces, ASCII), no prose and no time of serving. GET /ledger/head is unchanged.
+    const headAtM = p.match(/^\/ledger\/head\/([1-9][0-9]{0,9})$/);
+    if (headAtM && request.method === "GET") {
+      const n = Number(headAtM[1]);
+      const seq = Number((await env.LEDGER.get("seq")) || 0);
+      if (n > seq) return json({ schema: HEAD_SCHEMA, error: "not_yet", n, count: seq }, 404, { "cache-control": "no-store" });
+      const w = await walkChain(await entryGetter(env, n), n);
+      if (!w.ok) return json({ schema: HEAD_SCHEMA, chain: CHAIN_SCHEMA, error: "chain_broken", broken_at: w.broken_at, last_linked: w.n }, 409, { "cache-control": "no-store" });
+      return new Response(chainCanon(await boundHeadRecord(n, w.head)), { status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", ...CORS } });
+    }
     if (p === "/ledger/export.jsonl" && request.method === "GET") {
       const seq = Number((await env.LEDGER.get("seq")) || 0);
       const lines = [];
@@ -2770,7 +2782,7 @@ async function handle(request, env) {
       return new Response(receiptHtml(e, origin, env), { headers: { "content-type": "text/html; charset=utf-8", ...CORS, ...FRESH } });
     }
 
-    return json({ error: "not found", routes: ["/ledger", "/ledger/head", "/ledger/export.jsonl", "/ledger/{n}", "/ledger/{n}/ots"] }, 404);
+    return json({ error: "not found", routes: ["/ledger", "/ledger/head", "/ledger/head/{n}", "/ledger/export.jsonl", "/ledger/{n}", "/ledger/{n}/ots"] }, 404);
 }
 
 // 2026-09-05. 証人プールの束ね。08-18 に 2 件入って 09-05 まで 18 日間 pending のままやった。

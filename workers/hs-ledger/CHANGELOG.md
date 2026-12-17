@@ -2,6 +2,10 @@
 
 Started on 2026-10-30. Earlier changes are in the git history.
 
+## 2026-12-17
+
+- GET /ledger/head/{n}: the bound end marker over entries 1..n (schema, chain, root, n, head, prev_entry_sha256, entry_sha256), in the chain's canon (keys sorted, no spaces, ASCII), with no prose and no time of serving. Once n exists the bytes do not change, so a peer that signs them (MHW-0, the mutual head witness drafted with invinoveritas) can point anyone at the same bytes later; GET /ledger/head changes with every new entry and is left as it was. 404 not_yet above the newest entry, 409 chain_broken when an entry below n is missing; cache-control public, max-age=86400. /health routes are unchanged (its count is fixed by test/ledger.test.mjs); the 404 route list names it. test/head_at.test.mjs.
+
 ## 2026-12-10
 
 - GET /resume reads agreements and admissions in every ledger entry (resume_all_agreements_v1). It read only the newest 400 entries for everything, so an agreement batch older than that fell out of agreements[] without a word: on 2026-12-10 the agreement in entry 83 dropped out and the shield's agreements[] went from 7 to 6. The entries below the ceiling are now read in bulk too (kvGetMany, 100 keys a call), and only agreement batches among them are used. Measurements still come from the newest 400 entries. The envelope's scan (outside resume_sha256) says which: measurements_read {from_n, to_n}, agreements_read {from_n: 1, to_n: seq}, not_read_for_measurements, agreement_batches_older_than_the_ceiling, complete, and does_not_establish. resume_sha256 changes where an agreement comes back.

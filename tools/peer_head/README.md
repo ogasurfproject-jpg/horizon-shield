@@ -9,7 +9,10 @@ The first peer is invinoveritas, the verdict ledger at `api.babyblueviper.com/le
 Nostr event (kind 30078, tag `schema` = `invinoveritas.ledger_chain_head.v1`) with the BIP-340 key
 `6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7` and posts it to public relays. In the other
 direction it signs the end marker our `/ledger/head` serves (`entry_sha256`, the hash to hold) and posts that to
-relays as `invinoveritas.witnessed_claim.v1`.
+relays as `invinoveritas.witnessed_claim.v1`. `/ledger/head` changes with every new entry and carries prose, so
+those bytes cannot be fetched again later; since 2026-12-17 `/ledger/head/<n>` serves the same end marker for entry
+n in canonical form (keys sorted, no spaces, ASCII, no prose), the same bytes every time once n exists. A peer can
+sign those, and anyone can fetch them again to compare.
 
 ## What the ledger entry holds
 
@@ -86,7 +89,12 @@ When every head between the newest one and the last one recorded is on the relay
 head's chain does not run through the recorded head, it is recorded and the run turns red (a fork). When a head
 in between is missing on the relays, the newest head is recorded without `extends`.
 
-A day on which no head has moved appends nothing. The job appends the body, reads the entry back with `check-entry`,
+On a day a peer's head has not moved (2026-12-17), the job holds the newest recorded head again: the same signed
+event, taken from two relays or more that day, in a plain `nenrin-peer-head-batch-v1` entry. A quiet day is then a row
+in the ledger, and a day nobody looked is a missing row; before, both looked the same. Such a head has the same
+`event_id` as one an earlier entry holds, which is how a reader tells it apart, and the index keeps the first entry
+that held each head and `held_on` (date to entry). It is held once a UTC day; a day a peer cannot be read from two
+relays holds nothing and the run is red. The job appends the body, reads the entry back with `check-entry`,
 and keeps the body in `ops/peer_heads/<date>-<n>.json` and the entry number in `ops/peer_heads/index.json`
 (`fetch_heads.py note`). `fetch_heads.py --selftest` runs the job's rules on frames made in the test, with no network.
 
