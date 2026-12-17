@@ -1,0 +1,32 @@
+{
+  "corrections": "this declaration is never edited; a later version is a new declaration whose supersedes field carries the sha256 of this one, and both stay readable",
+  "does_not_establish": [
+    "that the inventory is complete",
+    "that any line of the inventory is true",
+    "who first made any item the inventory lists",
+    "whether any item was taken from elsewhere",
+    "that the time in the when field is the time of the anchor; the anchor gives an upper bound only"
+  ],
+  "establishes": [
+    "the inventory bytes with the sha256 above existed no later than the Bitcoin block this declaration is anchored in",
+    "this declaration's own bytes existed no later than that block"
+  ],
+  "inventory": {
+    "bytes": 44537,
+    "commit": "aad8afc8af5de7d308b92cd3e94c0eb384909a35",
+    "path": "docs/attribution/HS-ATTRIBUTION-INVENTORY-v1.md",
+    "raw_url": "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/aad8afc8af5de7d308b92cd3e94c0eb384909a35/docs/attribution/HS-ATTRIBUTION-INVENTORY-v1.md",
+    "sha256": "6eda79deab0eac042c770b5872fc6b34805ea159cd76efbb79437e71c6fe8ef8",
+    "url": "https://github.com/ogasurfproject-jpg/horizon-shield/blob/aad8afc8af5de7d308b92cd3e94c0eb384909a35/docs/attribution/HS-ATTRIBUTION-INVENTORY-v1.md",
+    "version": "v1"
+  },
+  "normalization": "UTF-8, ASCII only, JSON object with keys sorted, two-space indent, LF line ends, one trailing LF (Python: json.dumps(obj, sort_keys=True, indent=2, ensure_ascii=True, separators=(',', ': ')) + newline). Check it by hashing the bytes exactly as served; do not parse and re-serialize before hashing.",
+  "schema": "hs-attribution-declaration-v1",
+  "supersedes": null,
+  "what": "Attribution inventory of the public repository horizon-shield, version v1",
+  "when": "2026-12-17T14:26:33Z",
+  "who": {
+    "organization": "The HORIZONs Co., Ltd.",
+    "repository": "https://github.com/ogasurfproject-jpg/horizon-shield"
+  }
+}
