@@ -1,0 +1,105 @@
+{
+  "schema": "seki-heartbeat-run-v0",
+  "note": "a demonstration: the principal, the contractor and the relying party are all The HORIZONs Co., Ltd.; the door is exercised every day on its own paid path; this is not an arm's-length agreement and the pilot's tickets carry no monetary value",
+  "date": "2026-12-17",
+  "day_rule": "utc-date-of-start-minus-6h",
+  "contract_sha256": "d9599ee00f4aacbd7a8325c91a9123d3ac7d72ba0e9d9961082cfeee2569af44",
+  "store": "hs-seki-demo",
+  "target": "https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-demo",
+  "door_public_key_ed25519_b64": "wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=",
+  "gateway": "https://hs-gateway.oga-surf-project.workers.dev",
+  "balance_before": 1820,
+  "door_furui_required": true,
+  "ran_at": "2026-12-17T21:18:46Z",
+  "calls": [
+    {
+      "service": "report",
+      "tickets": 20,
+      "request_sha256": "fde35456ba3d8e6d1549758f125f284f262cc0e05d941535bbbf2fcc74c5b5c7",
+      "nonce": "d0af0014067886717c11e9a24f071f82",
+      "status": 200,
+      "decision": "admit",
+      "admission_sha256": "7753984ac43484f482151546bcedf2722588cb86923b51df46bd465245680e19",
+      "record_sha256": "e4184df5e1313eb700629968ffed210b9ca9300dfa3136d265b57fb7292fa8aa",
+      "published": "accepted",
+      "tickets_spent": "20",
+      "door_furui_required": true,
+      "report_sha256": "c7e852636ddb27b2aab444405aceff964dc6b822d852aecb90ee9c460dc4989a",
+      "content_checks": [
+        {
+          "runner_id": "runner-1",
+          "check_sha256": "190712dffbbf53a52799b9e3a3ee2e6099ab1d219ce8c524e709cbd0c887b5f7"
+        },
+        {
+          "runner_id": "runner-2",
+          "check_sha256": "30990580594e1e5ad939e86ccfe1219a4bc667d6156d8da7ed62771872e82307"
+        }
+      ],
+      "ledger_url": "https://ledger.horizonshield.dev/admission/e4184df5e1313eb700629968ffed210b9ca9300dfa3136d265b57fb7292fa8aa",
+      "execution_sha256": "75a012f848122962f5d4119d9d532d9b59fc920751d81c6660c11338bf1a2878",
+      "execution_url": "https://agreement.horizonshield.dev/execution/75a012f848122962f5d4119d9d532d9b59fc920751d81c6660c11338bf1a2878"
+    },
+    {
+      "service": "audit",
+      "tickets": 30,
+      "request_sha256": "d26c897ac1d859d9d948d5d6f80fc5260e76e0cdd028c4abf9979a3f7c333e61",
+      "nonce": "c40f8e9883cb15fd2a01fdd2de4cf199",
+      "status": 403,
+      "decision": "refuse",
+      "admission_sha256": "3347deba3727e0cabefe8f0cd7d951a9919a9b114628d3bb34a529c2ca8aa3c9",
+      "record_sha256": "20c761c3f3e1c7cac4164709d490af2fe00881cf394880f13099da24af52ef8b",
+      "published": "accepted",
+      "tickets_spent": null,
+      "door_furui_required": true,
+      "content_checks": [
+        {
+          "runner_id": "runner-1",
+          "check_sha256": "c00b8eb677386b91bde84f342397b2cd1a51ed539dfe324bbd573b88bac65998"
+        },
+        {
+          "runner_id": "runner-2",
+          "check_sha256": "c3d3324f753fe86e92533d48ee1359f6cc13b1fa2954c3ed9c80f7a70f24f079"
+        }
+      ],
+      "ledger_url": "https://ledger.horizonshield.dev/admission/20c761c3f3e1c7cac4164709d490af2fe00881cf394880f13099da24af52ef8b"
+    },
+    {
+      "service": "compare",
+      "tickets": 50,
+      "request_sha256": "8aa5a53cff3f6e420a2275d0d3fbe704f29a63a49de71a7767309f19d1e2208e",
+      "nonce": "fee44b5faebe6d73a705fda7789a9d95",
+      "status": 403,
+      "decision": "refuse",
+      "admission_sha256": "153d4fd27aa9dc241b375459eb0905b908151d287c067836edb62db0639e2d50",
+      "record_sha256": "6c54069be421440e6e91944f6e089b9a7d1021f7c3636d81f13e8a393159aa46",
+      "published": "accepted",
+      "tickets_spent": null,
+      "door_furui_required": true,
+      "content_checks": [
+        {
+          "runner_id": "runner-1",
+          "check_sha256": "13c989f9abe2ad0383b187bbd5018c271d9d39602b7eb020ec49bbe46e817a9d"
+        },
+        {
+          "runner_id": "runner-2",
+          "check_sha256": "38b34cac6c375ab44d51db68ed343c61e4636abc53ebd5edefe15942ae4c6fb9"
+        }
+      ],
+      "ledger_url": "https://ledger.horizonshield.dev/admission/6c54069be421440e6e91944f6e089b9a7d1021f7c3636d81f13e8a393159aa46"
+    },
+    {
+      "service": "compare",
+      "scene": "mismatch",
+      "tickets": 50,
+      "status": 400,
+      "error": "content_mismatch",
+      "nonce": "299ea8959669db1ea366e67e37d4efef",
+      "request_sha256": "9daadf0e5d22e331010015e650fb3969ec74394a26a7b58731ea306c6b8524b3",
+      "decision": null,
+      "tickets_spent": null
+    }
+  ],
+  "tip_height_at_request": 980588,
+  "result": "as expected",
+  "scene_result": "as expected"
+}
