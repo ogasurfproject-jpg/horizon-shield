@@ -2040,7 +2040,8 @@ async function handlePartnerInbound(env, storeId, store, text, source, opts) {
   //    森下さまの答え(材料の値上がりと、高いと言われたときの説明)は、ここで捨てられていた。
   //    そのときでも、掲載料・支払い・いくらか等、こちらへのお金の問い合わせなら、これまでどおり大賀に回す。
   const answeringUs = hasEcho || CONCIERGE.askedAboutPrices(_askedAll);
-  if (CONCIERGE.MONEY_WORDS_RE.test(t) && (!answeringUs || CONCIERGE.FEE_INQUIRY_RE.test(t))) {
+  const feeRe = CONCIERGE.askedAboutPrices(_askedAll) ? CONCIERGE.FEE_TO_US_RE : CONCIERGE.FEE_INQUIRY_RE;
+  if (CONCIERGE.MONEY_WORDS_RE.test(t) && (!answeringUs || feeRe.test(t))) {
     if (kiraDecides) return { kind: "money", res: null, reply: "", asked: sp.echo || _askedText };
     try { await notify(env, "[Yakumo] 金額に関する問い合わせ。要対応(大賀が案内): store=" + storeId + " src=" + src + " / " + t.slice(0, 120)); } catch (_e) {}
     return { kind: "money", res: null, reply: "料金・金額については、担当の大賀からご案内します。少々お待ちください。" };
@@ -3343,6 +3344,47 @@ const worker = {
         await AP.putStore(env, store, "admin/followup");
         return json({ ok: true, sent: qs.map((q) => q.qid), via: r.via,
                       refused: qs.refused && qs.refused.length ? qs.refused : undefined });
+      }
+
+      /* 2026-12-13 One custom question, written outside this repository.
+         The question banks live in this public file, so a question that only one operator needs (a shop's
+         permission for short posts about its answers, a price the shop agrees to publish) had no way to be
+         sent. This route sends exactly one question whose text comes in the request body. The answer is
+         settled like any other: it lands in profile.extra[qid] through the pending wave.
+         The qid must start with q_x_ so it never collides with a bank qid, never counts toward completeness,
+         and is never published by the page generator (generate.py reads only named bank qids).
+         The same limits as named follow-ups: no resend while answered, at most 3 asks, 3 days between asks,
+         and nothing while the store is handed to a person (needs_human). */
+      if (path === "/admin/ask-custom" && request.method === "POST") {
+        let b; try { b = await request.json(); } catch (_e) { return json({ error: "bad_json" }, 400); }
+        const sid = safeStr(b.store_id, 40);
+        const qid = safeStr(b.qid, 40);
+        const text = safeStr(b.text, 600).trim();
+        if (!/^q_x_[a-z0-9_]{2,32}$/.test(qid)) return json({ error: "qid must match q_x_[a-z0-9_]{2,32}" }, 400);
+        if (text.length < 10) return json({ error: "text_too_short" }, 400);
+        const store = await env.HS_HEARING_KV.get("store:" + sid, "json");
+        if (!store) return json({ error: "not_found" }, 404);
+        const hearing = await env.HS_HEARING_KV.get("hearing:" + sid, "json");
+        const ap = store.autopilot || {};
+        if (ap.needs_human) return json({ ok: false, reason: "needs_human", needs_human: ap.needs_human }, 409);
+        const extra0 = (hearing && hearing.profile && hearing.profile.extra) || {};
+        if (extra0[qid]) return json({ ok: false, reason: "already_answered", at: (extra0[qid] && extra0[qid].at) || null }, 409);
+        const askedFor = (ap.asked || []).filter((a) => a && a.qid === qid);
+        if (askedFor.length >= 3) return json({ ok: false, reason: "asked_3_times" }, 409);
+        const lastAt = askedFor.length ? Date.parse(askedFor[askedFor.length - 1].at || "") : NaN;
+        if (Number.isFinite(lastAt) && (Date.now() - lastAt) < 3 * 86400000) return json({ ok: false, reason: "cooling_3_days" }, 409);
+        if (b.dry_run === true) return json({ ok: true, dry_run: true, store_id: sid, qid, chars: text.length, asked_before: askedFor.length });
+        const qs = [{ qid, text }];
+        const r = await AP.sendQuestions(env, store, qs, "followup");
+        if (!r.ok) return json({ ok: false, reason: r.reason }, 502);
+        const atIso = new Date().toISOString();
+        AP.pushWave(ap, qs, "custom", atIso);
+        ap.asked = [...(ap.asked || []), { qid, at: atIso, answered: false, custom: true }].slice(-50);
+        ap.last_send_at = atIso;
+        ap.unanswered_sends = (ap.unanswered_sends || 0) + 1;
+        store.autopilot = ap;
+        await AP.putStore(env, store, "admin/ask-custom");
+        return json({ ok: true, sent: [qid], via: r.via });
       }
 
       // フォーカス再判定

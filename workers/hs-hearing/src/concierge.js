@@ -136,6 +136,14 @@ export const FEE_INQUIRY_RE = /(掲載料|掲載の料金|掲載費|会費|月�
 
 /* 返事待ちの設問が、そもそも値段の話を訊いているか(仕入れ値・高いと言われた・諸経費・単価など)。
    訊いたことへの答えにお金の語が入るのは当然で、それを料金の問い合わせと読んではいけない。 */
+/* 2026-12-13 Narrower fee check, used only while the pending question itself asks about prices.
+   A shop answering "how much is X" naturally writes "the cost is ..." or "how much it comes to", and
+   FEE_INQUIRY_RE read those as a question about our fee, so the answer went to a person and was never
+   stored. While a price question is pending, only words that can only mean our fee divert the message:
+   listing fee, membership, monthly, invoice, bank transfer, payment method or payee, fee structure,
+   "is it paid". Written with escapes so this file gains no new prose. */
+export const FEE_TO_US_RE = /(\u63b2\u8f09\u6599|\u63b2\u8f09\u306e\u6599\u91d1|\u63b2\u8f09\u8cbb|\u4f1a\u8cbb|\u6708\u984d|\u6708\u3005|\u3054\u8acb\u6c42|\u8acb\u6c42\u66f8|\u632f\u8fbc|\u632f\u308a\u8fbc\u307f|\u304a\u652f\u6255\u3044(\u65b9\u6cd5|\u5148)|\u652f\u6255\u3044(\u65b9\u6cd5|\u5148)|\u6599\u91d1\u4f53\u7cfb|\u6709\u6599(\u3067\u3059\u304b|\u3067\u3057\u3087\u3046\u304b|\u306b\u306a\u308a))/;
+
 export const PRICE_TOPIC_RE = /(高い|安い|仕入れ|材料|価格|値段|金額|単価|諸経費|費用|相場|値上|値下|見積)/;
 export function askedAboutPrices(askedText) {
   return PRICE_TOPIC_RE.test(String(askedText || ""));
