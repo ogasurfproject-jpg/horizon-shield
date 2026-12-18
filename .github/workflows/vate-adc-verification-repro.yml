@@ -7,13 +7,20 @@
 # the summary and the provenance record are the ones ADC and the adapter write, uploaded as they are, and every file is
 # listed with its SHA-256 in the log, in the step summary and in the artifact.
 #
-# It runs code from two other repositories, so it starts by hand only, its token can read contents and nothing else,
-# no step is given a secret, no checkout keeps credentials, and the run steps are offline for uv (UV_OFFLINE).
+# Every night it runs again from fresh checkouts at the same pins and compares the 21 verdict files with the list the
+# VATE author posted before our first run (tools/tsunagi/expected/vate-adc-verification-v1.sha256), as agreed in
+# ogasurfproject-jpg/horizon-shield#243. The night is red only if a verdict file differs or the run cannot finish.
+#
+# It runs code from two other repositories, each only at the commit named below: its token can read contents and
+# nothing else, no step is given a secret, no checkout keeps credentials, and the run steps are offline for uv
+# (UV_OFFLINE).
 # Network use is in the setup steps only: github.com (this repository, the two repositories, ADC's locked git
 # dependency, and the Python build uv installs) and PyPI (uv itself and the locked packages of both repositories).
 name: vate-adc-verification-repro
 
 on:
+  schedule:
+    - cron: "23 20 * * *"   # nightly, 20:23 UTC (05:23 JST)
   workflow_dispatch:
 
 permissions:
@@ -47,6 +54,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/tsunagi/selftest/fetch_at.py
+            /tools/tsunagi/expected/vate-adc-verification-v1.sha256
       - name: A Python to install uv with (the runs use the Python uv installs)
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -124,3 +132,24 @@ jobs:
             result/
             sums/
           if-no-files-found: error
+      - name: The 21 verdict files against the VATE author's own list
+        run: |
+          exp=board/tools/tsunagi/expected/vate-adc-verification-v1.sha256
+          test "$(wc -l < "$exp" | tr -d ' ')" = 21
+          grep -F ' result/verify/native/case-' sums/SHA256SUMS.txt > sums/native.txt || true
+          if diff -u "$exp" sums/native.txt > sums/native.diff; then
+            verdict="21 of 21 verdict files are byte for byte the same as the VATE author's list"
+            ok=1
+          else
+            verdict="the verdict files are not the same as the VATE author's list"
+            ok=0
+            cat sums/native.diff
+          fi
+          echo "$verdict"
+          {
+            echo
+            echo "**$verdict**"
+            echo
+            echo "The list is tools/tsunagi/expected/vate-adc-verification-v1.sha256: the 21 lines for result/verify/native/case-001.json to case-021.json of the list the VATE author posted before our first run (ogasurfproject-jpg/horizon-shield#243). The other four output files carry each run's own time and environment and are not compared."
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$ok" = 1
