@@ -88,6 +88,8 @@ def corpora(rb):
     for name in rb.CLL.CORPORA:
         cases, _ = rb.CLL.load(name)
         out[name] = ("batch_cll_referee", len(cases))
+    for name in rb.MHW.CORPORA:   # counted from the pin: the corpus is built from the author's repository only in a run
+        out[name] = ("batch_mhw_referee", rb.MHW.CORPORA[name])
     return out
 
 

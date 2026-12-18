@@ -86,6 +86,12 @@ cll-checkpoint-conformance-pre03-v1 (54 raw and 14 COSE Ed25519 cases, 90 receip
 the wire form before -03. The board hands each case without its expected answer and compares every answer with the
 vectors' (cll_corpus.py).
 
+MHW-0, the mutual head witness between two ledgers (parse "batch_mhw_referee"): the draft's own example window and
+vectors (babyblueviper1/preaction-governance-conformance, examples/mutual-head-witness). The corpus holds both ledgers'
+bytes, so it is not kept here: each run takes the author's repository at the pinned commit, builds the corpus with
+tools/mhw0/build_corpus.py and uses it only when its sha256 is the pinned one. The board hands each case's window whole,
+without its expected answer, and compares the set of failed check ids with the vectors' (mhw_corpus.py).
+
 A2A Agent Card signatures (parse "a2a_card_readings"): the groups of a2a-card-sign-v01 in workers/a2a-card-sign. The
 implementation prints one report with a verdict per case under each reading its run declares; the board compares every
 verdict with this repository's pinned copy of the group, checks the frozen copy the run reads (if the row names one)
@@ -150,6 +156,8 @@ GUARDED = [os.path.join(NENRIN, d) for d in ("interop-v0", "interop-v0.1", "inte
                                                                os.path.join(ROOT, "tools", "x402_receipt"),
                                                                os.path.join(ROOT, "tools", "x402_check_payment"),
                                                                os.path.join(ROOT, "tools", "trace_anchor"),
+                                                               os.path.join(ROOT, "tools", "mhw0"),
+                                                               os.path.join(ROOT, "tools", "peer_head"),
                                                                os.path.join(ROOT, "workers", "a2a-card-sign", "interop-matrix", "vectors"),
                                                                os.path.join(ROOT, "workers", "a2a-task-evidence", "canon-v0")]
 
@@ -678,6 +686,18 @@ PAYMENT = _payment()
 TASUKI = _tasuki()
 TRACE = _trace()
 CLL = _cll()
+
+
+def _mhw():
+    """mhw_corpus.py beside this file: the MHW-0 corpus, pinned here and refereed by the board (parse
+    "batch_mhw_referee"). Loaded by path like the referee, before any outside code runs."""
+    spec = importlib.util.spec_from_file_location("tsunagi_mhw_corpus", os.path.join(HERE, "mhw_corpus.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+MHW = _mhw()
 
 
 def _v4lab():
@@ -1381,6 +1401,13 @@ def run_board(spec, ext_dir, local=None, providers=None):
     tasuki = {n: TASUKI.load(n) for n in TASUKI.CORPORA}
     trace = {n: TRACE.load(n) for n in TRACE.CORPORA}
     cll = {n: CLL.load(n) for n in CLL.CORPORA}
+    mhw = {}
+    for n in MHW.CORPORA:   # built from the author's repository at the pinned commit, only when a row here uses it
+        if any(r["parse"] == "batch_mhw_referee" and r["corpus"] == n for i in spec["implementations"] for r in i["runs"]):
+            try:
+                mhw[n] = MHW.load(n)
+            except ValueError as e:
+                mhw[n] = "the MHW-0 corpus could not be built: " + str(e)[:200]
     v4lab = {n: V4LAB.load(n) for n in V4LAB.CORPORA}
     # only the groups a row here uses: a run for one row in someone else's CI (ci_run.py, the reusable conformance
     # workflow) checks out the board without workers/a2a-card-sign
@@ -1499,7 +1526,7 @@ def run_board(spec, ext_dir, local=None, providers=None):
                     continue
                 if run["parse"] in ("batch_referee", "batch_approval_referee", "batch_canonical_referee", "batch_yoriai_referee",
                                     "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee",
-                                    "batch_trace_referee", "batch_cll_referee"):
+                                    "batch_trace_referee", "batch_cll_referee", "batch_mhw_referee"):
                     if run["parse"] == "batch_referee":
                         cases, _ = corpora[run["corpus"]]
                         step = "batch|%d|%s" % (ri, run["corpus"])
@@ -1528,6 +1555,13 @@ def run_board(spec, ext_dir, local=None, providers=None):
                         elif run["parse"] == "batch_cll_referee":
                             cases, batch = cll[run["corpus"]]
                             score = lambda c, r, t, name=run["corpus"]: CLL.score(name, c, r, t)  # noqa: E731
+                        elif run["parse"] == "batch_mhw_referee":
+                            if isinstance(mhw[run["corpus"]], str):
+                                row.update({"status": "not_run", "reason": mhw[run["corpus"]]})
+                                rows.append(row)
+                                continue
+                            cases, batch = mhw[run["corpus"]]
+                            score = lambda c, r, t, name=run["corpus"]: MHW.score(name, c, r, t)  # noqa: E731
                         elif run["parse"] == "batch_v4lab_referee":
                             cases, batch = v4lab[run["corpus"]]
                             score = lambda c, r, t, name=run["corpus"]: V4LAB.score(name, c, r, t)  # noqa: E731
@@ -1692,7 +1726,7 @@ def differential(spec, heads, dirs, vectors, snap=None):
 
 BOARD_SCORED = ("batch_referee", "batch_approval_referee", "crosswalk_findings", "batch_canonical_referee", "batch_yoriai_referee",
                 "batch_receipt_referee", "batch_payment_referee", "batch_v4lab_referee", "batch_tasuki_referee", "batch_trace_referee",
-                "batch_cll_referee", "a2a_card_readings")
+                "batch_cll_referee", "batch_mhw_referee", "a2a_card_readings")
 
 
 def cell_key(r):
