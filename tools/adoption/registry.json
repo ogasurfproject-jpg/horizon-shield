@@ -239,6 +239,33 @@
       "what": "Read the NENRIN half of the VATE S3 crosswalk (pinned 79a9f91a) with a verifier we did not write (4203123): verdicts, refusal codes and findings agree with npm 0.5.1 and PyPI 0.5.3 on all three cases (6/6), and all 33 relationship rows match tools/tsunagi/expected/vate-nenrin-s3-crosswalk-v0.json; refusal reason strings are the author's own wording. Poke-nushi reproduced the result on macOS arm64, byte-identical to the published SHA-256",
       "evidence": "https://github.com/ogasurfproject-jpg/horizon-shield/issues/29#issuecomment-6201950453",
       "date": "2026-10-15"
+    },
+    {
+      "who": "agentrust-io/integrations (#355, reviewed and merged by rajnisht7)",
+      "author": "agentrust-io/integrations",
+      "kind": "integration",
+      "subject": "musubi-trace-terms-v0",
+      "what": "The TRACE integrations registry lists MUSUBI trace terms at tier verified (integrations/horizonshield-musubi-trace-terms/integration.yaml). Its own workflow, horizonshield-musubi-trace-terms-conformance.yml, runs the vendored trace-terms-v0 vectors and checks that the two Trust Records they consume, copied unchanged from agentrust-io/trace-registry, pass trace-tests verify --level 0",
+      "evidence": "https://github.com/agentrust-io/integrations/pull/355",
+      "date": "2026-10-29"
+    },
+    {
+      "who": "probityai/agent-evidence-vectors (#994 by astrogilda)",
+      "author": "probityai/agent-evidence-vectors",
+      "kind": "integration",
+      "subject": "seki-heartbeat-recorded",
+      "what": "Probity AI added the SEKI heartbeat day of 2026-12-02 (workers/hs-ledger/nenrin/seki-heartbeat/recorded/2026-12-02-ots) to its agent-evidence-vectors test bundle as two recorded sets",
+      "evidence": "https://github.com/probityai/agent-evidence-vectors/pull/994",
+      "date": "2026-12-16"
+    },
+    {
+      "who": "action-state-group/capsule-evidence (#691 by StevenMih, merged by ethanyzhang)",
+      "author": "action-state-group/capsule-evidence",
+      "kind": "integration",
+      "subject": "a2a-task-evidence-canon-v0",
+      "what": "The reference implementation of the A2A Verifiable Task Evidence extension proposal (a2aproject/A2A#2576) changed how it derives the evidence ID from sorted-key ASCII JSON to RFC 8785, and pinned the seven canon-v0 vectors of this project (the published example ID, TE-01 to TE-03 and M-01 to M-03) in its own test_canonicalization.py",
+      "evidence": "https://github.com/action-state-group/capsule-evidence/pull/691",
+      "date": "2026-12-16"
     }
   ],
   "open_calls": {
