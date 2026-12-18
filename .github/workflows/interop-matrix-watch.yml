@@ -54,15 +54,18 @@ jobs:
       - name: Latest versions, and the issue that keeps the record
         id: probe
         run: |
-          PYV=$(curl -sf https://pypi.org/pypi/a2a-sdk/json | python3 -c 'import json,sys;print(json.load(sys.stdin)["info"]["version"])')
-          JSV=$(npm view @a2a-js/sdk version)
-          GOC=$(git ls-remote https://github.com/a2aproject/a2a-go refs/heads/main | cut -c1-40)
+          # 2026-12-15: one 504 from the GitHub API here turned the 2026-12-11 run red (run 48768445391); each read now gets
+          # three tries 20 s apart, and a third failure is still red.
+          try3() { for i in 1 2 3; do "$@" && return 0; [ "$i" = 3 ] || sleep 20; done; return 1; }
+          PYV=$(try3 curl -sf https://pypi.org/pypi/a2a-sdk/json | python3 -c 'import json,sys;print(json.load(sys.stdin)["info"]["version"])')
+          JSV=$(try3 npm view @a2a-js/sdk version)
+          GOC=$(try3 git ls-remote https://github.com/a2aproject/a2a-go refs/heads/main | cut -c1-40)
           NOW="a2a-sdk $PYV|@a2a-js/sdk $JSV|a2a-go main ${GOC:0:8}"
-          gh label create interop-watch --color 0e8a16 --description "Interop matrix re-measured on new SDK versions" --force >/dev/null
-          NUM=$(gh issue list --label interop-watch --state all --limit 1 --json number --jq '.[0].number // empty')
+          try3 gh label create interop-watch --color 0e8a16 --description "Interop matrix re-measured on new SDK versions" --force >/dev/null
+          NUM=$(try3 gh issue list --label interop-watch --state all --limit 1 --json number --jq '.[0].number // empty')
           LAST=""
           if [ -n "$NUM" ]; then
-            LAST=$(gh issue view "$NUM" --json comments --jq '[.comments[].body | select(contains("<!-- watch-state "))] | last // ""' \
+            LAST=$(try3 gh issue view "$NUM" --json comments --jq '[.comments[].body | select(contains("<!-- watch-state "))] | last // ""' \
               | python3 -c 'import json,re,sys;t=sys.stdin.read();m=re.search(r"<!-- watch-state (\{.*\}) -->",t);v=json.loads(m.group(1))["versions"] if m else None;print("|".join([v["a2a-python"],v["a2a-js"],v["a2a-go"]]) if v else "")')
           fi
           echo "now:  $NOW"; echo "last: $LAST"; echo "issue: ${NUM:-none}"

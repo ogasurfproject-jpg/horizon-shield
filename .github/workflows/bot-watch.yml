@@ -43,7 +43,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set +e
-          node tools/status/bot_watch.mjs --out ops/status/BOTS.md --alerts bot_alerts.json > watch.log 2>&1
+          if [ -f ops/status/BOTS_problems.txt ]; then cp ops/status/BOTS_problems.txt prev_problems.txt; else : > prev_problems.txt; fi
+          node tools/status/bot_watch.mjs --out ops/status/BOTS.md --alerts bot_alerts.json --keys ops/status/BOTS_problems.txt > watch.log 2>&1
           code=$?
           cat watch.log
           cat watch.log >> "$GITHUB_STEP_SUMMARY"
@@ -52,7 +53,7 @@ jobs:
         run: |
           git config user.name "horizon-shield-bot-watch"
           git config user.email "contact@the-horizons-innovation.com"
-          git add ops/status/BOTS.md 2>/dev/null || true
+          git add ops/status/BOTS.md ops/status/BOTS_problems.txt 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "nothing changed" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -66,16 +67,31 @@ jobs:
           echo "push failed 3 times"
           exit 1
       - name: One issue per workflow and day with no successful run (a second failure that day comments)
+        id: issues
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ ! -f bot_alerts.json ]; then echo "no alerts file (the watch step crashed; the next step is red)"; exit 0; fi
-          node tools/status/bot_watch.mjs --issues bot_alerts.json | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          node tools/status/bot_watch.mjs --issues bot_alerts.json | tee issues.log | tee -a "$GITHUB_STEP_SUMMARY"
+          if grep -q '^opened ' issues.log; then echo "opened=yes" >> "$GITHUB_OUTPUT"; fi
       - name: Red when a bot stopped, keeps failing, or could not be read
+        shell: bash
         env:
           CODE: ${{ steps.watch.outputs.code }}
+          OPENED: ${{ steps.issues.outputs.opened }}
         run: |
           if [ "$CODE" = "0" ]; then echo "every scheduled workflow is ok"; exit 0; fi
-          if [ "$CODE" = "1" ]; then echo "see ops/status/BOTS.md: at least one workflow is OVERDUE, FAILING or UNKNOWN"; exit 1; fi
+          if [ "$CODE" = "1" ]; then
+            touch ops/status/BOTS_problems.txt
+            NEW=$(sort ops/status/BOTS_problems.txt | comm -13 <(sort prev_problems.txt) -)
+            if [ -z "$NEW" ] && [ "$OPENED" != "yes" ]; then
+              echo "::warning::the same problems as an earlier watch today (UTC; ops/status/BOTS_problems.txt), which was already red; a problem that goes on is red again on the next UTC day"
+              exit 0
+            fi
+            echo "see ops/status/BOTS.md: at least one workflow is OVERDUE, FAILING or UNKNOWN"
+            [ -n "$NEW" ] && printf 'new since the last watch:\n%s\n' "$NEW"
+            exit 1
+          fi
           echo "bot_watch.mjs crashed (exit $CODE); see the step above"
           exit 1
