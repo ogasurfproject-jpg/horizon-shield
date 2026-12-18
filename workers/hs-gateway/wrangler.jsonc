@@ -44,5 +44,6 @@
   //   LEDGER_ADMIN_TOKEN    : hs-ledger /ledger/append 用。未投入なら台帳追記はスキップ(番人モード)。
   //   ADMIN_KEY             : /admin/prepaid の閲覧キー(前払式残高の運営確認用)。
   //   STRIPE_WEBHOOK_SECRET : /billing/webhook のチャージ入口。未投入なら 501 で無効(誤発火しない)。
+  //   PREGATE_ED25519_JWK   : 門の前の答えの受領証に署名する鍵(src/pregate.js、DEPLOY_TOshi.md 6 節)。未投入なら署名なし。
   // すべて実行系。番人(Claude)は投入しない。
 }
