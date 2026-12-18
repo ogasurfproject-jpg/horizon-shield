@@ -188,6 +188,17 @@ answer (`result`) beside the expected value (`want`).
   The first row is this project's reader (`tools/cll_signed_checkpoint_reader`, the programs named on
   checkpointed-local-log issue 272), one reader of one company; a second implementation, from the repository's own four
   or anyone's, can be scored on the same groups in its own CI with the reusable workflow below.
+- **Refereed by the board, MHW-0** (`"parse": "batch_mhw_referee"`): the mutual head witness between two ledgers, drafted by
+  the author of invinoveritas (babyblueviper1/preaction-governance-conformance, `examples/mutual-head-witness`). The corpus
+  `mhw-0-<commit>` holds both ledgers' entries as served, so it is not kept here: in each run the board fetches the
+  author's repository at that commit (draft 0.1, b8868ae), `tools/mhw0/build_corpus.py` builds the corpus (the example's
+  three data files, its peers.json and A's signed collision declaration once, the repository's MIT licence, and for each
+  of the draft's ten vectors the lines the case changes, drops or adds, with the failed ids the vector expects), and the
+  board uses it only when its sha256 is the one
+  pinned in `mhw_corpus.py`; otherwise both rows are not run. The board writes `[{"name", "files"}]`, each case's window whole,
+  your command writes `{"<name>": {"fails": [ids]}}`, and the board compares the set of ids exactly. Two rows: this
+  project's reader (`tools/mhw0/mhw_reader.py`, written from the draft's SPEC.md, the reader of one of the two ledgers
+  the draft checks) and the draft's own `check_mhw.py` pinned to the commit (adapter `adapters/mhw_check_batch.py`).
 - **Refereed by the board, the ERC-8404 V4 lab** (`"parse": "batch_v4lab_referee"`): `erc8404-v4-lab-v0`, the lab's own
   109 controls and the report bytes, result bytes and stage trace its `COMBINED_FAILURE_MATRIX.json` expects for each,
   copied unchanged from `ERC8404_V4_LOCAL_20261204.zip` as the lab's author publishes it

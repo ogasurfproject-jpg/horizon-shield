@@ -3413,6 +3413,58 @@
           "total": 537
         }
       ]
+    },
+    {
+      "id": "hs-mhw0-reader",
+      "ours": true,
+      "author": "ogasurfproject-jpg",
+      "repo": null,
+      "language": "Python",
+      "note": "This project's second reader of MHW-0 draft 0.1 (tools/mhw0/mhw_reader.py, standard library only, BIP-340 and the NIP-01 id from tools/peer_head/peer_head.py), on the draft's own example window and vectors. It reads the collision declarations peers.json names and checks them as the draft's check D says. A green cell says this reader failed each case on exactly the ids the vectors name; it is the reader of one of the two ledgers MHW-0 checks, not an independent party.",
+      "written_from": "draft 0: the draft's SPEC.md and vectors.json alone, before check_mhw.py was read. Draft 0.1: the 0.1 SPEC.md (which lists every fine id) and peers.json; check_mhw.py had been read by then to compare answers, and no code was taken from it",
+      "runs": [
+        {
+          "corpus": "mhw-0-b8868ae",
+          "cwd": "@hs/tools/mhw0",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "mhw_reader.py",
+            "batch",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_mhw_referee",
+          "total": 10
+        }
+      ]
+    },
+    {
+      "id": "babyblueviper1-mhw0-check",
+      "ours": false,
+      "author": "babyblueviper1",
+      "repo": "https://github.com/babyblueviper1/preaction-governance-conformance.git",
+      "language": "Python",
+      "license": "MIT",
+      "pin": "b8868aed38669dd709bd286c53ad621dd60c9d11",
+      "note": "The draft's own checker (examples/mutual-head-witness/check_mhw.py, draft 0.1, standard library and the example's bip340.py), pinned to the commit the corpus was built from and run offline. The board's adapter (tools/tsunagi/adapters/mhw_check_batch.py) writes each case's files at the paths the case's peers.json gives, points the checker's directory there and calls its load and check unchanged. A green cell says this code, at this commit, failed each case on exactly the ids its own vectors name, on the board's copy of the window.",
+      "runs": [
+        {
+          "corpus": "mhw-0-b8868ae",
+          "cwd": "@impl/examples/mutual-head-witness",
+          "cmd": [
+            "python3",
+            "-I",
+            "-B",
+            "@board/adapters/mhw_check_batch.py",
+            "@in",
+            "@out"
+          ],
+          "parse": "batch_mhw_referee",
+          "total": 10
+        }
+      ]
     }
   ],
   "pairs": [
