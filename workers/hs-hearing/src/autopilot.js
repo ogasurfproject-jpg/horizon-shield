@@ -107,6 +107,53 @@ export const PENDING_MAX_WAVES = 2;
    ならば訊く側が一問ずつにする。1回に1問、開いている波は最大2問。
    進みは遅くなるが、2問ずつ送って一つも当てられないより速い。 */
 export const ASK_PER_SEND = 1;
+// 2026-12-14 lead put before a re-asked question, so the same text is not sent again unchanged.
+export const REASK_LEAD = "以前にもお尋ねした件です。分かる範囲だけ、または「分からない」の一言でも助かります。\n";
+/* 2026-12-16 the re-ask lead changes from one send to the next (autopilot.lead_seq counts the sends
+   that carried one), so a store that is asked again and again does not get the same first line twice
+   in a row. The first entry is REASK_LEAD, so a store that never had a lead sees what 12-14 wrote. */
+export const REASK_LEADS = [
+  REASK_LEAD,
+  "前にもお送りした問いを、改めてお送りします。一言だけでも構いません。\n",
+  "まだお返事をいただいていない問いです。思い当たる範囲で結構です。\n",
+  "重ねてのお尋ねで恐れ入ります。単語や箇条書きだけのお返事でも大丈夫です。\n",
+  "先日の問いを、もう一度置いておきます。お手すきの時に、短くで結構です。\n",
+  "お忙しいところ失礼します。以前お尋ねした件を、覚えている範囲で教えてください。\n",
+  "以前の問いの続きです。正確でなくても、だいたいの所で助かります。\n",
+  "再度のお尋ねです。一部だけのお返事でも、そのまま反映します。\n",
+];
+export function reaskLead(ap) {
+  const n = Math.max(0, Number((ap && ap.lead_seq) || 0));
+  return REASK_LEADS[n % REASK_LEADS.length];
+}
+// Called after a send that went out: counts the send if one of its questions carried a re-ask lead.
+export function noteLead(ap, qs) {
+  if (ap && (qs || []).some((q) => q && q.lead)) ap.lead_seq = (Number(ap.lead_seq) || 0) + 1;
+}
+/* 2026-12-16 keep asking (TOshi, 2026-12-14: do not stop, keep nudging). A per store flag, off by
+   default: env.KEEP_ASKING_STORES lists the store ids, separated by commas or spaces. For a listed store:
+     - three unanswered sends do not hand the store to a human; a hand-off mark that came only from
+       that rule is taken off, other hand-off marks (an answer that could not be matched, estimates
+       that a person must read) stay;
+     - one question every KEEP_GAP_H hours, counted from the last send, whether a reply is pending or not.
+       The daily cron runs once a day, so 47 h means every second tick even when a tick starts early;
+     - a question that hit the three-ask limit is not dropped: it comes back after RETRY_COOL_D days
+       like the never-give-up questions, and every re-ask carries the rotating lead;
+     - when every question is cooling down, nothing is sent that day (no stand-in question such as
+       q_trust, which would repeat the same words); the tick logs it and looks again the next day.
+   Stores not listed behave exactly as before. */
+export const KEEP_GAP_H = 47;
+// Shown on /health, so a GET can tell this code is the one running.
+export const ASK_CADENCE_MARK = "keep-asking-20261216";
+function keepList(env) {
+  return String((env && env.KEEP_ASKING_STORES) || "").split(/[\s,]+/).filter(Boolean);
+}
+export function keepAsking(env, sid) {
+  return !!sid && keepList(env).indexOf(String(sid)) >= 0;
+}
+export function keepAskingCount(env) {
+  return new Set(keepList(env)).size;
+}
 export function hearingMode(store) {
   return (store && store.hearing_mode === "onboarding") ? "onboarding" : "prospect";
 }
@@ -486,7 +533,8 @@ export function computeCompleteness(profile, autopilot) {
 }
 
 /* ------------------------------ 次の質問を選ぶ(重複ゼロ) ------------------------------ */
-export function nextQuestions(profile, autopilot, maxN = 2) {
+export function nextQuestions(profile, autopilot, maxN = 2, opts) {
+  const keep = !!(opts && opts.keep);  // 2026-12-16 keep asking: see KEEP_GAP_H
   // 2026-08-19 patch44: 恒久除外をやめる。
   // 無関係な返事1通で、一番重い質問(強み・見積もり例・実績)が永久に失われていた。
   // 代わりに上限3回、間隔3日。3回聞いて埋まらなければ打ち切る。
@@ -558,7 +606,7 @@ export function nextQuestions(profile, autopilot, maxN = 2) {
     const neverGiveUp = NEVER_GIVE_UP.indexOf(m.qid) >= 0 || emptyFocus.has(m.qid);
     if (askedN >= ASK_MAX) {
       // 2026-09-07 打ち切ってよい問いは、これまでどおりここで止める。
-      if (!neverGiveUp) continue;
+      if (!neverGiveUp && !keep) continue;
       // 打ち切らない問いは、長い冷却を置いてから聞き直す。急かさないが、諦めもしない。
       if (lastAskAt[m.qid] &&
           (nowMs - Date.parse(lastAskAt[m.qid])) < RETRY_COOL_D * 86400000) continue;
@@ -585,10 +633,22 @@ export function nextQuestions(profile, autopilot, maxN = 2) {
     //   同じ文面の繰り返しは、相手には催促にしか見えない。
     let text = (neverGiveUp && askedN >= ASK_MAX && LAST_RESORT_TEXT[m.qid])
       ? LAST_RESORT_TEXT[m.qid] : q.text;
-    if (askedN >= ASK_MAX && !LAST_RESORT_TEXT[m.qid] && emptyFocus.has(m.qid)) {
+    /* 2026-12-14 do not repeat the same text. One question went out three times with the same
+       words and never got an answer. A question asked before with no answer since then goes
+       behind the questions not yet asked, and when it is sent again it says it is a re-ask. */
+    const _lastAns = (autopilot && autopilot.last_answer_at) ? Date.parse(autopilot.last_answer_at) : 0;
+    // Never-give-up and empty-focus questions already have their own cooling and wording: left as they are.
+    // 2026-12-16 keep asking: for a listed store they also go behind fresh questions, or the heaviest one comes back every 3 days.
+    const silentReask = (!neverGiveUp || keep) && askedN > 0 && lastAskAt[m.qid] && !(_lastAns > Date.parse(lastAskAt[m.qid]));
+    const focusRetry = askedN >= ASK_MAX && !LAST_RESORT_TEXT[m.qid] && emptyFocus.has(m.qid);
+    let lead = false;
+    if (!neverGiveUp && askedN > 0 && text === q.text) { text = reaskLead(autopilot) + text; lead = true; }
+    // 2026-12-16 keep asking: never-give-up re-asks (the same last-resort text every 14 days) also get the rotating lead.
+    else if (keep && askedN > 0 && !focusRetry) { text = reaskLead(autopilot) + text; lead = true; }
+    if (focusRetry) {
       text = FOCUS_RETRY_LEAD.replace("%s", FOCUS_LABEL_JA[ownerFocus] || "ご希望") + text;
     }
-    flat.push({ qid: m.qid, w: m.w, text: text });
+    flat.push({ qid: m.qid, w: m.w, text: text, silentReask: !!silentReask, lead: lead });
   }
   /* 2026-10-02 望みの頁が空のままの目的を、先に訊く。
      実測(hs-partner-002 峰尾さま): 望みは施主からの受注と従業員の募集の二つ。だが採用の設問は
@@ -597,7 +657,7 @@ export function nextQuestions(profile, autopilot, maxN = 2) {
      前に出すのは可視性と業種の設問の前までで、基本の欄(地域・強み・FAQ・見積もり・信頼、重み10以上)は
      越えない。そちらは全部の頁の土台だからである。重みを 9.5 と見なし、目的の中では元の重みの順。
      一つ答えが入れば頁が立つので、残りはこれまでどおり重みの順に戻る。 */
-  const effW = (q) => (emptyFocus.has(q.qid) ? 9.5 + q.w / 100 : q.w);
+  const effW = (q) => (emptyFocus.has(q.qid) ? 9.5 + q.w / 100 : q.w) - (q.silentReask ? 100 : 0);
   // フォーカス未判明なら q_focus を最優先に押し上げ
   flat.sort((a, b) => (a.qid === "q_focus" ? -1 : b.qid === "q_focus" ? 1 : effW(b) - effW(a)));
   const picked = flat.slice(0, maxN);
@@ -1015,7 +1075,9 @@ export function applyPenaltyPolicy(ap, nowMs) {
   //   「差し支えなければ」と書いて出したものに、催促もペナルティも付けない。
   //   答えが来たときに紐づけるためだけに置いている。
   if (ap.pending.soft) return { action: null, penalty: ap.penalty || 0 };
-  const age = days(nowMs - Date.parse(ap.pending.sent_at));
+  // 2026-12-14 after /admin/unstick, count from the unstick time.
+  const _from = Math.max(Date.parse(ap.pending.sent_at), ap.unstuck_at ? Date.parse(ap.unstuck_at) : 0);
+  const age = days(nowMs - _from);
   const nudges = ap.nudges || 0;
   // 2026-08-19 patch39: 回数の頭打ちをやめ、経過日数の表で駆動する。
   // 商売の速度に合わせて 3 / 7 / 14 / 21 日。28日で打ち切り。
@@ -1145,7 +1207,12 @@ export async function runDailyTick(env, deps) {
     }
 
     const mode = hearingMode(store);
-    const handOff = (mode === "onboarding") &&
+    // 2026-12-16 keep asking (see KEEP_GAP_H). Off unless the store is listed in env.KEEP_ASKING_STORES.
+    const keep = keepAsking(env, sid);
+    if (keep && ap.needs_human && /回続けて送って、返事が一度も無い/.test(String(ap.needs_human.why || ""))) {
+      delete ap.needs_human;
+    }
+    const handOff = !keep && (mode === "onboarding") &&
                     ((ap.unanswered_sends || 0) >= ONBOARDING_MAX_UNANSWERED);
     if (handOff && !ap.needs_human) {
       ap.needs_human = { since: now(),
@@ -1154,13 +1221,21 @@ export async function runDailyTick(env, deps) {
 
     // 1) pending放置 -> 注意喚起 / ペナルティ
     const pol = applyPenaltyPolicy(ap, nowMs);
+    // 2026-12-16 keep asking: the nudge schedule also waits KEEP_GAP_H after the last send, so a listed
+    // store gets at most one message every second day. The nudge is not lost: it goes out on a later tick.
+    const keepWait = keep && !!ap.last_send_at && (nowMs - Date.parse(ap.last_send_at)) < KEEP_GAP_H * 3600 * 1000;
+    // The 28-day cap still sets the penalty for a listed store, but does not take that day's send away.
+    if (keep && pol.action === "cap") { ap.penalty = pol.penalty; log.penalized.push(sid + ":penalty5"); }
     if (handOff) {
       log.skipped.push(sid + ":onboarding:人に回す(" + (ap.unanswered_sends || 0) + "回無返答)");
-    } else if (pol.action === "nudge1" || pol.action === "nudge2") {
-      const qs = nextQuestions(profile || {}, ap, 1);
+    } else if ((pol.action === "nudge1" || pol.action === "nudge2") && !keepWait) {
+      const qs = nextQuestions(profile || {}, ap, 1, { keep });
       const nudgeQ = qs.length ? qs : [{ qid: "q_trust", text: QUESTION_BANK.q_trust.text }];
-      const r = await sendQuestions(env, store, nudgeQ, "nudge");
+      // 2026-12-16 keep asking: no stand-in q_trust (the same words each time); wait for a question to cool down.
+      const r = (keep && !qs.length) ? { ok: false, reason: "keep:送れる設問が全部冷却中" }
+        : await sendQuestions(env, store, nudgeQ, "nudge");
       if (r.ok) {
+        noteLead(ap, qs);
         ap.nudges = (ap.nudges || 0) + 1;
         ap.last_send_at = now(); // patch39: nudge経路で記録漏れがあった（両店とも None だった）
         // 2026-08-19 patch55: cron の nudge も、送った質問を asked に記録していなかった。
@@ -1177,7 +1252,7 @@ export async function runDailyTick(env, deps) {
         log.nudged.push(sid + ":" + pol.action + ":" + r.via);
         if (pol.action === "nudge2") log.penalized.push(sid + ":penalty3");
       } else log.skipped.push(sid + ":nudge:" + r.reason);
-    } else if (pol.action === "cap") {
+    } else if (pol.action === "cap" && !keep) {
       ap.penalty = pol.penalty;
       log.penalized.push(sid + ":penalty5");
     }
@@ -1215,11 +1290,17 @@ export async function runDailyTick(env, deps) {
         const pendAge = ap.pending.sent_at ? (nowMs - Date.parse(ap.pending.sent_at)) : 0;
         if (Math.min(pendAge, sinceSend) >= ONBOARDING_GAP_H * 3600 * 1000) gate = "onboarding";
       }
+      // 2026-12-16 keep asking: one question every KEEP_GAP_H hours from the last send, pending or not.
+      if (!gate && keep) {
+        const pendAgeK = (ap.pending && ap.pending.sent_at) ? (nowMs - Date.parse(ap.pending.sent_at)) : Infinity;
+        if (Math.min(pendAgeK, sinceSend) >= KEEP_GAP_H * 3600 * 1000) gate = "keep";
+      }
       if (gate) {
-        const qs = nextQuestions(profile, ap, ASK_PER_SEND);
+        const qs = nextQuestions(profile, ap, ASK_PER_SEND, { keep });
         if (qs.length) {
           const r = await sendQuestions(env, store, qs, "followup");
           if (r.ok) {
+            noteLead(ap, qs);
             // 何を訊いたかを qid ごとに残す。答えだけ残っても、
             // あとから「何への答えか」が分からなければ使えない。
             pushWave(ap, qs, "followup", now());
@@ -1228,6 +1309,9 @@ export async function runDailyTick(env, deps) {
             ap.unanswered_sends = (ap.unanswered_sends || 0) + 1;
             log.sent.push(sid + ":" + qs.map((q) => q.qid).join("+") + ":" + r.via + ":" + gate);
           } else log.skipped.push(sid + ":followup:" + r.reason);
+        } else if (keep) {
+          // 2026-12-16 keep asking: every question is cooling down. Nothing today; the next tick looks again.
+          log.skipped.push(sid + ":keep:送れる設問が全部冷却中");
         } else if (gate === "onboarding") {
           // 門は開いたが出せる問いが無い。黙って通り過ぎない。
           log.skipped.push(sid + ":onboarding:送れる設問が残っていない");

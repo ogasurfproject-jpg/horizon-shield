@@ -2552,7 +2552,9 @@ const worker = {
     if (path === "/health") {
       // 保全: 心臓の脈(最終巡回)と内臓検診(弐号)の要約を出す。件数のみで中身は出さない(非機微)。
       const g = await AP.guardianStatus(env).catch(() => null);
-      return json({ ok: true, server: SERVER.name, version: SERVER.version, estimate_files: ESTFILE_LISTING, store_writes: RMW.STORE_WRITES_MARK, ...(g || {}) });
+      // 2026-12-16 ask_cadence says the keep-asking code is live; keep_asking_stores is a count only (no store ids).
+      return json({ ok: true, server: SERVER.name, version: SERVER.version, estimate_files: ESTFILE_LISTING, store_writes: RMW.STORE_WRITES_MARK,
+                    ask_cadence: AP.ASK_CADENCE_MARK, keep_asking_stores: AP.keepAskingCount(env), ...(g || {}) });
     }
 
     if (path === "/.well-known/agent-card.json") return json(agentCard(url.origin));
@@ -3337,6 +3339,7 @@ const worker = {
         //   作るのは AP.pushWave 一箇所に寄せる。
         const atIso = new Date().toISOString();
         AP.pushWave(ap, qs, "followup", atIso);
+        AP.noteLead(ap, qs);  // 2026-12-16 the next re-ask gets the next lead
         ap.asked = [...(ap.asked || []), ...qs.map((q) => ({ qid: q.qid, at: atIso, answered: false }))].slice(-50);
         ap.last_send_at = atIso;
         ap.unanswered_sends = (ap.unanswered_sends || 0) + 1;
@@ -3478,13 +3481,20 @@ const worker = {
           }
           const texts = {};
           for (const w of keep) Object.assign(texts, w.texts || {});
+          /* 2026-12-14 sent_at follows the oldest kept wave, as the daily wave expiry already does.
+             It kept the time of the oldest dropped wave, so a store unstuck on 2026-12-13 was still
+             43 days old at the next tick, took the 28-day cap branch, and nothing was sent. */
           ap.pending = { ...ap.pending, waves: keep,
             qids: [...new Set(keep.flatMap((w) => w.qids || []))],
             asked_texts: texts, text: Object.values(texts).join("\n"),
-            sent_at: ap.pending.sent_at };
+            sent_at: (keep[0] && keep[0].sent_at) || ap.pending.sent_at };
         }
         if (ap.needs_human) delete ap.needs_human;
         ap.unanswered_sends = 0;
+        // A human unstick restarts the nudge schedule (3/7/14/21 days, cap at 28) and clears the penalty.
+        ap.unstuck_at = new Date().toISOString();
+        ap.nudges = 0;
+        ap.penalty = 0;
         store.autopilot = ap;
         await AP.putStore(env, store, "admin/unstick");
         await AP.activityAdd(env, { type: "unstick",
@@ -3515,6 +3525,7 @@ const worker = {
         if (qs.length) ap.asked = [...(ap.asked || []), ...qs.map((q) => ({ qid: q.qid, at: nudgeAt, answered: false, via: "nudge" }))].slice(-50);
         // 2026-08-24: 催促で送った問いも返事待ちに積む(巡回側と同じ形にする)。
         if (qs.length) AP.pushWave(ap, qs, "nudge", nudgeAt);
+        AP.noteLead(ap, qs);  // 2026-12-16 the next re-ask gets the next lead
         ap.last_send_at = nudgeAt;
         ap.nudges = (ap.nudges || 0) + 1;
         ap.unanswered_sends = (ap.unanswered_sends || 0) + 1;
