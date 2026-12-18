@@ -336,7 +336,7 @@ def ready_note(day, rec, k, today):
         "- Leaves are served until %s." % until, "",
         "The procedure is the one in the issue text above, with the day changed and %s. If the Bitcoin anchor is not confirmed when you run, leave `bitcoin_anchor` out. An answer made before the anchor stays valid." % leaf, "",
         "Why this comment: check 9 of the daily audit (TOOSHI) has read \"no signed witness answer\" on %d audit days in a row. The audit of %s (04:05 UTC) reads this day record. Only an answer signed with a key served from a witness's own domain closes that line, so we cannot close it ourselves. One answer is enough." % (k, nxt), "",
-        "Written by the workflow tooshi-follow (tools/tooshi/tooshi_follow.py), not by hand. It writes only when check 9 has waited %d audits in a row, and then at most once in %d days. An answer for any day record of the last %d days closes the line just as well; this comment names the newest one." % (STREAK, REPEAT_DAYS, KEEP_DAYS),
+        "Written by the workflow tooshi-follow (tools/tooshi/tooshi_follow.py), not by hand. It writes only when check 9 has waited %d audits in a row, and then at most once in %d days. Check 9 reads only the day before yesterday: the audit of D+2 counts an answer for day D that is at the ledger when it runs. Any day record of the last %d days can still be answered, and such an answer counts in the witness pool (check 16), but an answer for an older day does not close check 9 on a later audit." % (STREAK, REPEAT_DAYS, KEEP_DAYS),
         READY_MARK % day]) + "\n"
 
 
@@ -597,7 +597,9 @@ def selftest():
     a2 = follow_announce(wn, "o/r", 75, g.api, g.send, getter(), "2026-11-13")
     cases.append(("a second run of the day writes nothing", (a2[0], len(g.sent)), ("nothing", 1)))
     cases.append(("0.2: the note says once in 7 days at most, and that any day record of the last 7 days can be answered",
-                  ("at most once in 7 days" in body, "any day record of the last 7 days" in body), (True, True)))
+                  ("at most once in 7 days" in body, "Any day record of the last 7 days can still be answered" in body), (True, True)))
+    cases.append(("the note does not say that an older day's answer closes check 9 (check 9 reads only the day before yesterday)",
+                  ("closes the line just as well" in body, "does not close check 9 on a later audit" in body, "the audit of D+2 counts an answer for day D" in body), (False, True, True)))
     for lb, old, want in (("the bot announced 1 day before: nothing, and the reason names the next day", [READY_MARK % "2026-11-11"], "nothing"),
                           ("the bot announced 6 days before: nothing", [READY_MARK % "2026-11-06"], "nothing"),
                           ("the bot announced 7 days before: announced again", [READY_MARK % "2026-11-05"], "announced"),

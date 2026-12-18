@@ -2433,7 +2433,8 @@ def check_deadlines(get, now, checks):
             streak += 1
         hours = 24 * streak
         if hours > limit:
-            over.append("%s not_yet for %d hours (deadline %d)" % (x["id"], hours, limit))
+            # the streak is read back DEADLINE_LOOKBACK days only, so a streak that fills it may be longer: say so, never a smaller number
+            over.append("%s not_yet for %s%d hours (deadline %d)" % (x["id"], "at least " if streak == DEADLINE_LOOKBACK else "", hours, limit))
         else:
             open_.append({"id": x["id"], "hours": hours, "deadline": limit, "history": "unread" if blind else "read"})
     facts = {"waiting": len(waiting), "open": open_, "exempt": exempt, "exempt_why": {e: EXEMPT_WHY[e] for e in exempt}}
@@ -4360,6 +4361,9 @@ def selftest():
     cases.append(("14 ok: 3 waits for Bitcoin and was not_yet yesterday too (24 hours, deadline 36)", (x14["state"], x14["facts"]["open"]), ("ok", [{"id": "3_ledger_settle", "hours": 24, "deadline": 36, "history": "read"}])))
     x14r = st(world(cc=True, **{CHECK_RUNS + "index.json": NY3, DAY_URL % "2026-11-04": pub_day("2026-11-04", **{"3_ledger_settle": "not_yet"}), DAY_URL % "2026-11-03": pub_day("2026-11-03", **{"3_ledger_settle": "not_yet"})}), S14)
     cases.append(("14 red: 3 waits for Bitcoin and was not_yet the two days before (48 hours, deadline 36)", (x14r["state"], "3_ledger_settle not_yet for 48 hours (deadline 36)" in x14r["why"]), ("red", True)))
+    x14l = st(world(cc=True, **dict({CHECK_RUNS + "index.json": NY3}, **{DAY_URL % (now - datetime.timedelta(days=i)).strftime("%Y-%m-%d"): pub_day((now - datetime.timedelta(days=i)).strftime("%Y-%m-%d"), **{"3_ledger_settle": "not_yet"}) for i in range(1, DEADLINE_LOOKBACK + 1)})), S14)
+    cases.append(("14 red: a streak that fills the look-back says at least, not a number smaller than the streak", (x14l["state"], ("3_ledger_settle not_yet for at least %d hours (deadline 36)" % (24 * DEADLINE_LOOKBACK)) in x14l["why"]), ("red", True)))
+    cases.append(("14 red: a streak shorter than the look-back keeps its plain number", "at least" in x14r["why"], False))
     cases.append(("14 ok: a not_yet streak broken by an ok day starts again", st(world(cc=True, **{CHECK_RUNS + "index.json": NY3, DAY_URL % "2026-11-04": pub_day("2026-11-04", **{"3_ledger_settle": "ok"}),
                                                                                                    DAY_URL % "2026-11-03": pub_day("2026-11-03", **{"3_ledger_settle": "not_yet"})}), S14)["state"], "ok"))
     cases.append(("14 not_yet: yesterday's published day could not be read (5xx three times)", st(world(cc=True, **{CHECK_RUNS + "index.json": NY3, DAY_URL % "2026-11-04": "down"}), S14)["state"], "not_yet"))
