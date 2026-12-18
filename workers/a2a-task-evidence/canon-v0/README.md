@@ -1,10 +1,12 @@
 # a2a-task-evidence-canon-v0
 
 Vectors for the serialization the A2A Task Evidence proposal (a2aproject/A2A issue 2576) has not fixed yet. Its
-reference implementation derives the `evidenceId` as the SHA-256 of a sorted-key, compact JSON text written with
-`ensure_ascii`; the draft's section 12 asks a profile to fix Unicode, numbers and map ordering and to show it with
-cross-binding vectors. Until a profile does, a vector set that carried only one answer could not tell a binding which
-rule it implemented, so this one carries every candidate.
+reference implementation derived the `evidenceId` as the SHA-256 of a sorted-key, compact JSON text written with
+`ensure_ascii` until 2026-12-16, when action-state-group/capsule-evidence#691 (commit `e81057b`) changed it to RFC 8785
+and pinned seven cases of this set (TE-01..03, M-01..03 and the published vector's own id) in its
+`test_canonicalization.py`; the draft's section 12 asks a profile to fix Unicode, numbers and map ordering and to show
+it with cross-binding vectors. Until a profile does, a vector set that carried only one answer could not tell a binding
+which rule it implemented, so this one carries every candidate.
 
 `vectors.json` holds nine vectors. Each input is serialized eight ways, the combinations of three independent choices
 written out in `canon.py`:
@@ -20,7 +22,7 @@ that give them, and the named rules among those forms. Four rules are named:
 
 | name | form | what it is |
 |---|---|---|
-| `reference` | ascii-lower / python-repr / code-point | `canonical_json_digest` of the reference implementation |
+| `reference` | ascii-lower / python-repr / code-point | `canonical_json_digest` of the reference implementation before `e81057b` (2026-12-16); from that commit it gives the `rfc8785` output |
 | `rfc8785` | utf8 / ecmascript / utf16 | RFC 8785, the JSON Canonicalization Scheme |
 | `codepoint-ascii-integer` | ascii-lower / ecmascript / code-point | the rule of AER-1's chain entry digest (Section 7.1 of draft-zambo-aer1-26) as its author describes it in the issue, on the integral numbers these vectors hold; the draft's metadata block (Section 3.1) carries strings only, so the integer form arises only in the chain entry's seq |
 | `python-utf8` | utf8 / python-repr / code-point | `json.dumps(..., sort_keys=True, separators=(',', ':'), ensure_ascii=False)` |
@@ -63,16 +65,21 @@ and prints the forms every answer is consistent with.
 - `.github/workflows/a2a-task-evidence-canon.yml` runs, in GitHub Actions, two RFC 8785 implementations written
   elsewhere: Trail of Bits' `rfc8785` 0.1.4 (PyPI) and Samuel Erdtman's `canonicalize` 5.1.0 (npm). Each must give the
   `rfc8785` output on every vector.
-- The same workflow runs the reference implementation from its own repository, at the commit the vectors were taken
-  from and at the head of its default branch: `canonical_json_digest` must give the `reference` output on every
-  vector, and `verify_evidence_bundle`, on a bundle presenting each output's digest as the `evidenceId`, must report
-  `contentBinding` PASS for that output and FAIL for every other.
+- The same workflow runs the reference implementation from its own repository three times: at the commit the vectors
+  were taken from, `canonical_json_digest` must give the `reference` output on every vector; at `e81057b` and at the
+  head of its default branch, the `rfc8785` output. Each time `verify_evidence_bundle`, on a bundle presenting each
+  output's digest as the `evidenceId`, must report `contentBinding` PASS for that output and FAIL for every other. The
+  change first showed here on 2026-12-17, in the job at the head (capsule-evidence at `70493af`): on all seven
+  serialized vectors the `reference` output was gone and the `rfc8785` output was there, with `contentBinding` PASS for
+  it alone.
 - Brennan Zambo (zambodotdev), the author of AER-1, recomputed all nine cases from the draft text with a serializer
   written from the draft rather than from this set's code: every output of the seven serialized vectors, each with
   exactly the forms listed for it, the AER-1 form on `codepoint-ascii-integer` in all seven, and CB-01 and CB-02 as
   `expect` says ([his comment in the issue](https://github.com/a2aproject/A2A/issues/2576#issuecomment-7480814179)).
 - Every night the TSUNAGI board (`tools/tsunagi`) runs the reference implementation at the head of its default branch
-  on the corpus `a2a-task-evidence-canon-v0/reference`, and the serializers of AER-1's two conformance runners
+  on the corpus `a2a-task-evidence-canon-v0/rfc8785` (on `/reference`, 7/7 every night from 2026-12-07 to 2026-12-15;
+  from 2026-12-16 its row wrote no answers, because the board's setup did not install the `rfc8785` library the new
+  code imports; see the row's note), and the serializers of AER-1's two conformance runners
   (zambodotdev/aer-1, `conformance.py` and `conformance.js`), also at the head of their branch, on
   `a2a-task-evidence-canon-v0/codepoint-ascii-integer`, beside this project's own row on all three corpora. The
   corpora, `tools/tsunagi/expected/a2a-task-evidence-canon-v0-{reference,rfc8785,codepoint-ascii-integer}.json`, are
