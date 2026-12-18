@@ -67,7 +67,7 @@ jobs:
           SEKI_AGENT_SEED_B64: ${{ secrets.SEKI_AGENT_SEED_B64 }}
           HSG_STORE_TOKEN: ${{ secrets.HSG_STORE_TOKEN_SEKI_DEMO }}
         shell: bash
-        run: python3 workers/hs-ledger/nenrin/seki-heartbeat/heartbeat.py run | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 workers/hs-ledger/nenrin/seki-heartbeat/heartbeat.py run --repeat-ok | tee -a "$GITHUB_STEP_SUMMARY"
       - name: the door's check call through MUSUBI (settle the earlier days, then file today's execution)
         id: check
         continue-on-error: true
