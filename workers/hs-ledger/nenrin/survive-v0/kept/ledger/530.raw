@@ -1,0 +1,101 @@
+{
+  "does_not_establish": [
+    "who made each commitment",
+    "what any commitment commits to",
+    "whether any result is correct",
+    "that any hash existed before the time of its GitHub comment"
+  ],
+  "establishes": [
+    "these hashes existed by the time of the anchor"
+  ],
+  "items": [
+    {
+      "body_sha256": "f293f1b859f8b2a8c08006891e5ed8c62b3f6187a3d437f8617cb3bae1970aad",
+      "comment_id": 20438468,
+      "comment_url": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20438468",
+      "created_at": "2026-12-16T01:28:43Z",
+      "hashes": [
+        {
+          "role": "commitment",
+          "sha256": "0147cf2a8a46018d022cae07277e9a997b1e84915d015950fb18af2cac2fc82e"
+        },
+        {
+          "role": "inputs_manifest",
+          "sha256": "372dce4ba987515c68f7d6929d1bad3deddde456314d5411fc39be50227ac785"
+        }
+      ],
+      "updated_at": "2026-12-16T01:28:43Z"
+    },
+    {
+      "body_sha256": "47aaf897bb3497ceade8045bb0ed47fc8f6c4d9a607f1325bd3e67b9ee644f02",
+      "comment_id": 20441175,
+      "comment_url": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20441175",
+      "created_at": "2026-12-16T03:56:19Z",
+      "hashes": [
+        {
+          "role": "commitment",
+          "sha256": "a90d558595d2104aa8e957081904344a8a38a14e06433f8861ca156f3e39b5ff"
+        }
+      ],
+      "updated_at": "2026-12-16T03:56:19Z"
+    },
+    {
+      "body_sha256": "d14c689e82c03fce98cd3ff3514132b7cff37fdac65758398f26f7b95aa9bb5f",
+      "comment_id": 20441740,
+      "comment_url": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20441740",
+      "created_at": "2026-12-16T04:28:30Z",
+      "hashes": [
+        {
+          "role": "commitment",
+          "sha256": "0e5378e230d71506e6651780499eb1ee8ec3a747a8fd97e27e702df74ffeb3d8"
+        }
+      ],
+      "updated_at": "2026-12-16T04:28:30Z"
+    },
+    {
+      "body_sha256": "3e70ad0c61d2a063c073e22b4a5106e8c4a76bc53821bbd188d797a43db04499",
+      "comment_id": 20442238,
+      "comment_url": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20442238",
+      "created_at": "2026-12-16T04:54:45Z",
+      "hashes": [
+        {
+          "role": "commitment",
+          "sha256": "252be3087a980b3ca21242df4dc2eecc061f1d1b281f09a51e1a627d3325808e"
+        }
+      ],
+      "updated_at": "2026-12-16T04:54:45Z"
+    },
+    {
+      "body_sha256": "7111ee69e054e58e5c523e176780ed16ce819eaf641714172f4980539951d204",
+      "comment_id": 20442279,
+      "comment_url": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20442279",
+      "created_at": "2026-12-16T04:57:05Z",
+      "hashes": [
+        {
+          "role": "listed",
+          "sha256": "a90d558595d2104aa8e957081904344a8a38a14e06433f8861ca156f3e39b5ff"
+        },
+        {
+          "role": "listed",
+          "sha256": "0e5378e230d71506e6651780499eb1ee8ec3a747a8fd97e27e702df74ffeb3d8"
+        },
+        {
+          "role": "listed",
+          "sha256": "252be3087a980b3ca21242df4dc2eecc061f1d1b281f09a51e1a627d3325808e"
+        }
+      ],
+      "updated_at": "2026-12-16T04:57:05Z"
+    }
+  ],
+  "purpose": "a second clock for the salted commitments of the AgentAvow blind round, before the reveal",
+  "read_at": "2026-12-16T11:50:31Z",
+  "schema": "hs-commitment-witness-v1",
+  "source": {
+    "discussion": "https://github.com/orgs/NOSAI-Federation/discussions/14",
+    "read_with": "GET https://api.github.com/repos/NOSAI-Federation/community/discussions/14/comments?per_page=100&page=N (one flat list, replies included)"
+  },
+  "who": {
+    "name": "The HORIZONs Co., Ltd.",
+    "repo": "https://github.com/ogasurfproject-jpg/horizon-shield"
+  }
+}
