@@ -5,6 +5,8 @@ name: agentproto 4.4 example
 #              against the header view kept in docs/agentproto-4.4/live, with no network. The live reading runs the
 #              clause evaluator the admission names by sha256 (musubi-v0/clause_eval_v0.py) and reads the records and
 #              the contract in place, so a change to any of them starts this workflow too.
+#              It also reads the two-domain case (two-domain/check_two_domain.py --selftest, its three continued
+#              dialogs, and its records made again), which writes nothing outside two-domain/.
 #   explorers  fetch_headers.py reads the same height range from two block explorers and prints it. When the header
 #              view is in the directory, the job fails unless the explorers serve exactly those headers.
 #   outside-reader  Konrad Gruszka's reader (outside/reader_4_4.py, b7n0de, MIT, kept byte for byte), written outside
@@ -63,6 +65,14 @@ jobs:
       - name: the records do not change when made again
         run: |
           python3 -I -B gen_records.py
+          git diff --exit-code -- .
+      - name: "two domains: self test"
+        run: python3 -I -B two-domain/check_two_domain.py --selftest
+      - name: "two domains: the three continued dialogs"
+        run: python3 -I -B two-domain/check_two_domain.py
+      - name: "two domains: the records do not change when made again"
+        run: |
+          python3 -I -B two-domain/gen_two_domain.py
           git diff --exit-code -- .
       - name: the live pair against the header view
         run: |

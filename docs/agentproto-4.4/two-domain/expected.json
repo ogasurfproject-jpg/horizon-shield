@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "continued": "continued/by-origin.json",
+      "verdict": "tied",
+      "why": [
+        "named_by_origin_and_sha256",
+        "signed_by_that_origin"
+      ],
+      "dialogs": [
+        "dialogs/A-screening.json"
+      ]
+    },
+    {
+      "continued": "continued/by-local-id.json",
+      "verdict": "cannot be determined",
+      "why": [
+        "named_by_local_id_only",
+        "not_bound_to_an_origin"
+      ],
+      "dialogs": [
+        "dialogs/A-screening.json",
+        "dialogs/B-screening.json"
+      ]
+    },
+    {
+      "continued": "continued/origin-not-its-key.json",
+      "verdict": "fail",
+      "why": [
+        "named_by_origin_and_sha256",
+        "not_signed_by_that_origin"
+      ],
+      "dialogs": [
+        "dialogs/claims-B-signed-by-A.json"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "example-dialog-v0",
+  "origin": "https://screening-a.example",
+  "local_id": "dlg-8",
+  "listing": "L-1042",
+  "step": "interview",
+  "candidates": [
+    "C-17"
+  ],
+  "continues": {
+    "origin": "https://screening-a.example",
+    "dialog_sha256": "122a929ef7447d91fded02173897f270c73b56e78265c1f57f36a23eb00946a4"
+  },
+  "signatures": [
+    {
+      "signer": "https://screening-a.example",
+      "alg": "ed25519",
+      "sig": "0gWv6EXvcChqVLz+3wEvkPX4dc+kocm5iHx6BtbGmXcQKTlljNzX+YBv5+uCYX5ukXrSkzapQwQpkQqrjzS1Cw=="
+    }
+  ]
+}
