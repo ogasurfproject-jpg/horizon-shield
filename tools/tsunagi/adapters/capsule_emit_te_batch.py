@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """TSUNAGI batch adapter for the A2A Task Evidence reference implementation (action-state-group/capsule-evidence,
-formerly capsule-emit; examples/a2a-task-evidence), on the corpus a2a-task-evidence-canon-v0/reference.
+formerly capsule-emit; examples/a2a-task-evidence), on the corpus of the rule it implements: a2a-task-evidence-canon-v0/reference
+before its commit e81057b (2026-12-16), a2a-task-evidence-canon-v0/rfc8785 from it.
 
     cd <capsule-emit checkout> && .tsunagi-venv/bin/python -I -B capsule_emit_te_batch.py \\
         examples/a2a-task-evidence <in.json> <out.json>
 
 The row's setup makes the virtual environment and installs the checkout's own Python package into it, the way the
-example's README says; this adapter installs nothing. For each case of the batch the board writes,
+example's README says, and the rfc8785 library its evidence_extension.py imports from e81057b; this adapter installs
+nothing. For each case of the batch the board writes,
 [{"name": "<case>", "input": "<a JSON text>"}, ...], it
 
   1. parses the input with json.loads, as a verifier reads the bundle it was handed;

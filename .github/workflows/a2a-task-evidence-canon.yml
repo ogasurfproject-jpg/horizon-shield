@@ -6,9 +6,12 @@ name: a2a task evidence canon vectors
 #                changed copies are refused (standard library only)
 #   independent  two RFC 8785 implementations nobody here wrote, each must give the rfc8785 output on every vector:
 #                Trail of Bits' rfc8785 (PyPI) and Samuel Erdtman's canonicalize (npm), at pinned versions
-#   reference    the reference implementation itself, from its own repository, at the commit the vectors were taken
-#                from and at the head of its default branch: its canonical_json_digest must give the reference output
-#                on every vector, and its verify_evidence_bundle must report contentBinding PASS for that output only
+#   reference    the reference implementation itself, from its own repository: at the commit the vectors were taken
+#                from its canonical_json_digest must give the reference output on every vector; from e81057b
+#                (action-state-group/capsule-evidence#691, merged 2026-12-16), which derives the evidenceId under
+#                RFC 8785 and pins seven of these cases in its tests, and at the head of its default branch, it must
+#                give the rfc8785 output. Either way its verify_evidence_bundle must report contentBinding PASS for that
+#                output only
 # The last two run outside code, so they are allowed to fail without failing the run; their logs say what they saw.
 
 on:
@@ -70,7 +73,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["daff26e1776bec3919c90a32fe41c22d9a9b5f5d", "HEAD"]
+        include:
+          - { ref: "daff26e1776bec3919c90a32fe41c22d9a9b5f5d", rule: reference }
+          - { ref: "e81057bfe2dc91e3b9e50e47e688995b4c9cad37", rule: rfc8785 }
+          - { ref: "HEAD", rule: rfc8785 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -86,6 +92,8 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check -q -r "$RUNNER_TEMP/capsule-emit/examples/a2a-task-evidence/requirements.txt" -e "$RUNNER_TEMP/capsule-emit/python"
       - name: canonical_json_digest and verify_evidence_bundle on every vector
+        env:
+          RULE: ${{ matrix.rule }}
         run: |
           "$RUNNER_TEMP/venv/bin/python" -I workers/a2a-task-evidence/canon-v0/ref_capsule_emit.py "$RUNNER_TEMP/capsule-emit/examples/a2a-task-evidence" workers/a2a-task-evidence/canon-v0/vectors.json "$RUNNER_TEMP/reference.json"
-          python -I workers/a2a-task-evidence/canon-v0/check_vectors.py --report "$RUNNER_TEMP/reference.json" --as reference
+          python -I workers/a2a-task-evidence/canon-v0/check_vectors.py --report "$RUNNER_TEMP/reference.json" --as "$RULE"

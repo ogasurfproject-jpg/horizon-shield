@@ -854,11 +854,13 @@ for k, (tc, bt) in TEC.items():
       code == 0 and r["reproduced"] == 7)
 te_rows = {i["id"]: i for i in impls if any(r["corpus"].startswith("a2a-task-evidence-canon-v0/") for r in i["runs"])}
 ref_row = te_rows.get("action-state-group-capsule-emit-task-evidence")
-t("task evidence: the reference implementation's row runs the reference corpus through the board's adapter, after a setup "
-  "that installs only the checkout's own package into a venv in the checkout",
-  ref_row is not None and not ref_row["ours"] and [r["corpus"] for r in ref_row["runs"]] == ["a2a-task-evidence-canon-v0/reference"]
+t("task evidence: the reference implementation's row runs the rfc8785 corpus (its rule from capsule-evidence e81057b) "
+  "through the board's adapter, after a setup that installs into a venv in the checkout only the checkout's own package "
+  "and rfc8785 0.1.4, the library that commit imports",
+  ref_row is not None and not ref_row["ours"] and [r["corpus"] for r in ref_row["runs"]] == ["a2a-task-evidence-canon-v0/rfc8785"]
   and ref_row["runs"][0]["cmd"][3] == "@board/adapters/capsule_emit_te_batch.py"
-  and "'-e', 'python'" in ref_row["runs"][0]["setup"][-1] and "requirements" not in ref_row["runs"][0]["setup"][-1])
+  and "'-e', 'python', 'rfc8785==0.1.4']" in ref_row["runs"][0]["setup"][-1]
+  and "requirements" not in ref_row["runs"][0]["setup"][-1])
 t("task evidence: this project's row runs the three corpora, each with its own rule",
   sorted((r["corpus"], r["cmd"][3]) for r in te_rows.get("hs-a2a-task-evidence-canon", {"runs": []})["runs"])
   == [("a2a-task-evidence-canon-v0/codepoint-ascii-integer", "codepoint-ascii-integer"),

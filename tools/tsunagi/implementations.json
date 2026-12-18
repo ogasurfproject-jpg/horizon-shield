@@ -2836,17 +2836,17 @@
       "repo": "https://github.com/action-state-group/capsule-evidence.git",
       "language": "Python",
       "license": "Apache-2.0",
-      "note": "The reference implementation of the A2A Task Evidence proposal (examples/a2a-task-evidence) at the head of the default branch, on a2a-task-evidence-canon-v0/reference: the corpus of the rule it implements, so a red cell here means the reference changed its rule or broke it. The setup makes a virtual environment in the checkout and installs the checkout's own Python package into it, the way the example's README says. The board's adapter (adapters/capsule_emit_te_batch.py) parses each input, calls canonical_json_digest and keeps the bytes it hashes, requires the digest it returns to be their SHA-256, and requires verify_evidence_bundle to report contentBinding PASS on a bundle carrying that digest; the bytes are the answer. A green cell says this code, at this commit, derives these evidenceIds; it does not say the rule is the one a profile will pick. The repository was renamed from action-state-group/capsule-emit to action-state-group/capsule-evidence; the id keeps the old name so that the row's history stays one row.",
+      "note": "The reference implementation of the A2A Task Evidence proposal (examples/a2a-task-evidence) at the head of the default branch, on the corpus of the rule it implements, so a red cell here means the reference changed its rule or broke it. Until its commit e81057b (action-state-group/capsule-evidence#691, merged 2026-12-16) that rule was the corpus a2a-task-evidence-canon-v0/reference, reproduced 7/7 every night from 2026-12-07 to 2026-12-15; that commit derives the evidenceId under RFC 8785 and pins seven cases of this set in its test_canonicalization.py, so from 2026-12-18 the row runs a2a-task-evidence-canon-v0/rfc8785. On 2026-12-16 and 2026-12-17 the row wrote no answers: the new evidence_extension.py imports the rfc8785 library, which the setup did not install. The setup makes a virtual environment in the checkout and installs the checkout's own Python package into it, the way the example's README says, and rfc8785 0.1.4 (Trail of Bits, the version the workflow a2a-task-evidence-canon.yml also pins); the rest of the example's requirements.txt (a2a-sdk, fastapi and the others) serves its demo server, not the two functions the adapter calls. The board's adapter (adapters/capsule_emit_te_batch.py) parses each input, calls canonical_json_digest and keeps the bytes it hashes, requires the digest it returns to be their SHA-256, and requires verify_evidence_bundle to report contentBinding PASS on a bundle carrying that digest; the bytes are the answer. A green cell says this code, at this commit, derives these evidenceIds; it does not say the rule is the one a profile will pick. The repository was renamed from action-state-group/capsule-emit to action-state-group/capsule-evidence; the id keeps the old name so that the row's history stays one row.",
       "runs": [
         {
-          "corpus": "a2a-task-evidence-canon-v0/reference",
+          "corpus": "a2a-task-evidence-canon-v0/rfc8785",
           "cwd": "@impl",
           "setup": [
             "python3",
             "-I",
             "-B",
             "-c",
-            "import subprocess, sys\nsubprocess.run([sys.executable, '-m', 'venv', '.tsunagi-venv'], check=True)\nsubprocess.run(['.tsunagi-venv/bin/python', '-m', 'pip', 'install', '--disable-pip-version-check', '-q', '-e', 'python'], check=True)\n"
+            "import subprocess, sys\nsubprocess.run([sys.executable, '-m', 'venv', '.tsunagi-venv'], check=True)\nsubprocess.run(['.tsunagi-venv/bin/python', '-m', 'pip', 'install', '--disable-pip-version-check', '-q', '-e', 'python', 'rfc8785==0.1.4'], check=True)\n"
           ],
           "cmd": [
             ".tsunagi-venv/bin/python",
@@ -3759,11 +3759,11 @@
       "what": "the official Python and Go SDKs, each verdict on this repository's copy of s0-control compared by the board, case by case"
     },
     {
-      "corpus": "a2a-task-evidence-canon-v0/reference",
+      "corpus": "a2a-task-evidence-canon-v0/rfc8785",
       "a": "hs-a2a-task-evidence-canon",
       "b": "action-state-group-capsule-emit-task-evidence",
       "scored_by": "board",
-      "what": "this project's serialization of the reference rule against the reference implementation's own canonical_json_digest, case by case"
+      "what": "this project's serialization of the rfc8785 rule against the reference implementation's own canonical_json_digest, which follows RFC 8785 from its commit e81057b (2026-12-16), case by case"
     },
     {
       "corpus": "a2a-task-evidence-canon-v0/codepoint-ascii-integer",
