@@ -131,7 +131,16 @@
      "event_id": "df64afb89036e8605e9ea93609ce15c9e430c921e622da03d11272a8021c6e9d",
      "head_hash": "e7cb53ef71c3cebfd746cf7baa658bf50ccbc02db2457a7813ddfcdbb1002be8",
      "n": 528
+    },
+    "615": {
+     "event_created_at": 1797553637,
+     "event_id": "45d1d4045ec1b6b9ec5e86053a0c00128e49834ba75434066149b8d4ccf56da8",
+     "head_hash": "50b6edd4f3a5c96829b11d6a3a42b3ea22445b8dbba0508878cf3b919835ce75",
+     "n": 536
     }
+   },
+   "held_on": {
+    "2026-12-18": 536
    }
   }
  }
