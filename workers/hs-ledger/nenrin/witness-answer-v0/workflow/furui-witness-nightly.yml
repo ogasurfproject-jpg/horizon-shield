@@ -1,0 +1,118 @@
+# A nightly FURUI day witness for YOUR OWN repository.
+#
+# What it does, once a day: recomputes yesterday's FURUI day record from public endpoints only
+# (furui.horizonshield.dev and ledger.horizonshield.dev) with nenrin-verify, signs a witness-answer-v0
+# with YOUR key, checks the answer against the key YOUR key_url serves, and files it at the ledger's
+# witness intake. It checks out nothing, uses no third-party action, and reads only public URLs.
+#
+# Before you add it, set in your repository:
+#   secret   WITNESS_KEY_PEM    your Ed25519 private key, PKCS#8 PEM (openssl genpkey -algorithm ed25519)
+#   variable WITNESS_NAME       your handle, as you want it in the answer
+#   variable WITNESS_KEY_URL    https URL on your own domain or <you>.github.io serving
+#                               {"public_key_ed25519_b64": "..."} or one "ssh-ed25519 ..." line
+#
+# The private key is written only to the runner's temp folder with mode 600, used by openssl, and removed.
+# Signing is done by openssl (not by the helper's plain Python Ed25519).
+# Switch it off any time: disable the workflow, or delete this file.
+#
+# The helper is pinned by commit and sha256; the reader is pinned by version. Change both only on purpose.
+name: furui witness nightly
+
+on:
+  schedule:
+    - cron: "23 2 * * *"      # 02:23 UTC: the day closed at about 00:47 UTC
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "UTC day to witness (YYYY-MM-DD). Empty: yesterday"
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: furui-witness-nightly
+  cancel-in-progress: false
+
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HELPER_COMMIT: 6a2db88757d38d974033a3f05f144304bac9da34
+      HELPER_SHA256: deb6a152ba32b6e9a905bfc1ff362a68cd28f94bc9ea72a29035ccb3cda77bfc
+      NENRIN_VERIFY: "nenrin-verify==0.11.1"
+      WITNESS_NAME: ${{ vars.WITNESS_NAME }}
+      WITNESS_KEY_URL: ${{ vars.WITNESS_KEY_URL }}
+      DAY_INPUT: ${{ inputs.day }}
+    steps:
+      - name: settings are there
+        run: |
+          set -eu
+          [ -n "${WITNESS_NAME}" ] || { echo "set the repository variable WITNESS_NAME"; exit 1; }
+          case "${WITNESS_KEY_URL}" in https://*) ;; *) echo "set WITNESS_KEY_URL to an https URL you serve"; exit 1;; esac
+
+      - name: helper (pinned) and reader (pinned)
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w"
+          curl -sSfo witness_answer_v0.py "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/${HELPER_COMMIT}/workers/hs-ledger/nenrin/witness-answer-v0/witness_answer_v0.py"
+          echo "${HELPER_SHA256}  witness_answer_v0.py" | sha256sum -c -
+          python3 -m venv nv
+          nv/bin/python -m pip install --quiet --disable-pip-version-check "${NENRIN_VERIFY}"
+          nv/bin/nenrin-verify --version
+
+      - name: recompute every leaf of the day
+        id: day
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/w"
+          D="${DAY_INPUT:-$(date -u -d yesterday +%F)}"
+          case "$D" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "day must be YYYY-MM-DD"; exit 1;; esac
+          echo "day=$D" >> "$GITHUB_OUTPUT"
+          rc=0; nv/bin/nenrin-verify furui-day "$D" --leaf 0 > leaf0.json || rc=$?
+          [ "$rc" = 0 ] || [ "$rc" = 3 ] || { echo "leaf 0 did not verify (exit $rc). Nothing is signed."; cat leaf0.json; exit 1; }
+          N=$(python3 -c 'import json,sys; print(int(json.load(open(sys.argv[1]))["facts"]["n"]))' leaf0.json)
+          [ "$N" -ge 1 ] && [ "$N" -le 512 ] || { echo "unexpected leaf count $N"; exit 1; }
+          CHECKS="--check leaf0.json"
+          i=1
+          while [ "$i" -lt "$N" ]; do
+            rc=0; nv/bin/nenrin-verify furui-day "$D" --leaf "$i" > "leaf$i.json" || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 3 ] || { echo "leaf $i did not verify (exit $rc). Nothing is signed."; cat "leaf$i.json"; exit 1; }
+            CHECKS="$CHECKS --check leaf$i.json"; i=$((i+1))
+          done
+          echo "checks=$CHECKS" >> "$GITHUB_OUTPUT"
+          echo "n=$N" >> "$GITHUB_OUTPUT"
+          echo "tool=nenrin-verify $(nv/bin/nenrin-verify --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1) furui-day" >> "$GITHUB_OUTPUT"
+
+      - name: sign, check against your key_url, and file at the intake
+        env:
+          WITNESS_KEY_PEM: ${{ secrets.WITNESS_KEY_PEM }}
+          CHECKS: ${{ steps.day.outputs.checks }}
+          TOOL: ${{ steps.day.outputs.tool }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/w"
+          umask 077
+          [ -n "${WITNESS_KEY_PEM}" ] || { echo "set the repository secret WITNESS_KEY_PEM"; exit 1; }
+          printf '%s\n' "${WITNESS_KEY_PEM}" > key.pem
+          trap 'rm -f key.pem' EXIT
+          PUB=$(openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | base64 -w0)
+          # shellcheck disable=SC2086
+          python3 -I -B witness_answer_v0.py build-furui $CHECKS --name "${WITNESS_NAME}" --key-url "${WITNESS_KEY_URL}" \
+            --pub "$PUB" --tool "$TOOL" \
+            --limit "Recomputed from public endpoints by a scheduled GitHub Actions run in ${GITHUB_REPOSITORY}; it shows the published leaves, paths and signatures agree, not that any check was right." \
+            --limit "The runner and the ledger are operated by the same company; this answer does not show they are independent of each other." \
+            --out answer.json
+          python3 -I -B witness_answer_v0.py preimage answer.json --out preimage.bin
+          openssl pkeyutl -sign -inkey key.pem -rawin -in preimage.bin -out sig.bin
+          python3 -I -B witness_answer_v0.py attach-sig answer.json --sig-file sig.bin --out answer.json
+          python3 -I -B witness_answer_v0.py verify answer.json --fetch
+          python3 -I -B witness_answer_v0.py intake-body answer.json --vantage "GitHub Actions ${GITHUB_REPOSITORY} run ${GITHUB_RUN_ID}" --out body.json
+          openssl pkeyutl -sign -inkey key.pem -rawin -in body.json.record -out rsig.bin
+          python3 -I -B witness_answer_v0.py intake-body answer.json --vantage "GitHub Actions ${GITHUB_REPOSITORY} run ${GITHUB_RUN_ID}" \
+            --record-sig-file rsig.bin --pub "$PUB" --out body.json
+          curl -sS --fail-with-body -X POST https://ledger.horizonshield.dev/witness \
+            -H 'content-type: application/json' -H "user-agent: furui-witness-nightly (${GITHUB_REPOSITORY})" \
+            --data-binary @body.json | tee reply.json
+          echo
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r.get("signed") is True, r; print("filed:", "https://ledger.horizonshield.dev/witness/" + r["sha"])' reply.json
