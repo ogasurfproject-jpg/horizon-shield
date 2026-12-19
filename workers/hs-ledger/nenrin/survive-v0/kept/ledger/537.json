@@ -1,0 +1,12 @@
+{
+  "n": 537,
+  "work": null,
+  "claim_sha256": "f6f89128adf55f40bfb5089c5a09088f0961d94536f83c86d97db55e3ea15e98",
+  "record_canonical": "{\"sha256\":\"7f7a46bd3977f1f2c60073247f8fc147f18f5642c45a69f73f580869d04f4f2e\",\"v\":\"commit-v0\"}",
+  "schema": "v0",
+  "created_at": "2026-12-18T13:32:45.519Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 980676,
+  "block_time": "2026-12-18 14:20 UTC",
+  "stamped_at": "2026-12-18T15:18:27.916Z"
+}
