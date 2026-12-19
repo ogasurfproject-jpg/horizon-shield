@@ -99,6 +99,9 @@ jobs:
             done
             [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
           fi
+      - name: earlier days a person has to close (they no longer hold back the day's calls)
+        if: always()
+        run: python3 workers/hs-ledger/nenrin/seki-heartbeat/heartbeat.py open-days | tee -a "$GITHUB_STEP_SUMMARY"
       - name: days without a run (the last seven)
         id: gaps
         if: always()

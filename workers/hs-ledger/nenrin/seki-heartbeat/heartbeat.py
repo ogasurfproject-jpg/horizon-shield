@@ -1974,7 +1974,9 @@ def _selftest():
         seen[d] = "settled" if has("SETTLED.json") else "closed" if has(UNSETTLED) else "nothing paid" if not ran else "to settle"
         assert not [c for c in door_calls(r) if str(c.get("tickets_spent") or "0") != "0"
                     and not (is_h64(c.get("record_sha256")) and is_h64(c.get("execution_sha256")))], d
-        assert has(UNSETTLED) or not unreadable(r), (d, unreadable(r))
+        # a day settle cannot read and no person has closed yet does not stop this self test: it stopped the run of
+        # 2026-12-16 (2026-12-15 had a report answered 503 without the door's record), and that day's calls can never be
+        # made again. Such a day is named by "heartbeat.py open-days", which the workflow runs after the day's calls.
         if d == "2026-12-02":       # 60 before the report, which spent 20; the audit spent nothing; compare costs 50
             assert balances_before(r) == [60, 40, 40] and left_out_rows(r) == [{"service": "compare", "status": 402, "why": why24}], d
         if has(UNSETTLED):
@@ -1997,9 +1999,25 @@ def _selftest():
     print("ALL PASS (seki heartbeat: %d checks)" % n)
 
 
+def open_days(root):
+    """The days not run as expected that settle cannot read and no person has closed (UNSETTLED.json), with the reason."""
+    out = []
+    for d in sorted(x for x in os.listdir(root) if len(x) == 10):
+        f = os.path.join(root, d, "RUN.json")
+        if not os.path.exists(f) or os.path.exists(os.path.join(root, d, UNSETTLED)):
+            continue
+        r = json.load(open(f, encoding="utf-8"))
+        if r.get("result") == "as expected":
+            continue
+        why = unreadable(r)
+        if why:
+            out.append((d, why))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", nargs="?", choices=["run", "settle", "index", "gaps"])
+    ap.add_argument("cmd", nargs="?", choices=["run", "settle", "index", "gaps", "open-days"])
     ap.add_argument("--root", default=os.path.join(HERE, "runs"))
     ap.add_argument("--date", default=responsible_day(datetime.datetime.now(datetime.timezone.utc)))
     ap.add_argument("--through", default=None, help="gaps: the last day to check (default: the day a run started now is for)")
@@ -2024,6 +2042,13 @@ def main():
         return 1 if missed else 0
     if a.cmd == "index":
         write_index(a.root); return 0
+    if a.cmd == "open-days":
+        left = open_days(a.root)
+        for d, why in left:
+            print("%s needs a person: %s" % (d, why))
+        print(("%d day(s) need a person; the day's own calls were not held back for them" % len(left)) if left
+              else "no day waits for a person")
+        return 1 if left else 0
     ap.print_help(); return 1
 
 
