@@ -1,12 +1,12 @@
 {
   "schema": "hs-status-v0",
-  "generated_at": "2026-12-20T14:54:32.817Z",
+  "generated_at": "2026-12-20T20:54:28.212Z",
   "measured_from": "one GitHub Actions hosted runner per run (GitHub does not say where; usually the United States)",
   "cadence": "every endpoint once an hour, one after another",
   "timeout_ms": 20000,
   "history_days": 30,
   "percentile_method": "nearest rank over the last 7 days of tools/call (or GET) latencies; timeouts count at the timeout",
-  "rows_in_history": 484,
+  "rows_in_history": 491,
   "endpoints": [
     {
       "id": "hs-mcp",
@@ -14,25 +14,25 @@
       "url": "https://mcp.horizonshield.dev/mcp",
       "tool": "get_price_range",
       "last": {
-        "at": "2026-12-20T14:54:32.817Z",
+        "at": "2026-12-20T20:54:28.212Z",
         "ok": true,
         "error": null,
-        "call_ms": 582
+        "call_ms": 599
       },
       "reach_24h_pct": 100,
       "reach_24h": {
-        "ok": 30,
-        "of": 30
+        "ok": 29,
+        "of": 29
       },
       "reach_7d_pct": 100,
       "reach_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_success_7d_pct": 100,
       "call_success_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_p50_ms_7d": 484,
       "call_p95_ms_7d": 775,
@@ -40,7 +40,7 @@
       "server_version": "1.1.0",
       "protocol_version": "2025-06-18",
       "tool_count": 15,
-      "last_initialize_ms": 146
+      "last_initialize_ms": 157
     },
     {
       "id": "ccdb",
@@ -48,25 +48,25 @@
       "url": "https://ccdb.horizonshield.dev/mcp",
       "tool": "search_jccdb_items",
       "last": {
-        "at": "2026-12-20T14:54:32.817Z",
+        "at": "2026-12-20T20:54:28.212Z",
         "ok": true,
         "error": null,
-        "call_ms": 2219
+        "call_ms": 2068
       },
       "reach_24h_pct": 100,
       "reach_24h": {
-        "ok": 30,
-        "of": 30
+        "ok": 29,
+        "of": 29
       },
       "reach_7d_pct": 100,
       "reach_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_success_7d_pct": 100,
       "call_success_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_p50_ms_7d": 2207,
       "call_p95_ms_7d": 2832,
@@ -74,7 +74,7 @@
       "server_version": "1.0.0",
       "protocol_version": "2025-06-18",
       "tool_count": 15,
-      "last_initialize_ms": 97
+      "last_initialize_ms": 138
     },
     {
       "id": "gate",
@@ -82,25 +82,25 @@
       "url": "https://gate.horizonshield.dev/mcp",
       "tool": "get_conditions",
       "last": {
-        "at": "2026-12-20T14:54:32.817Z",
+        "at": "2026-12-20T20:54:28.212Z",
         "ok": true,
         "error": null,
-        "call_ms": 42
+        "call_ms": 20
       },
       "reach_24h_pct": 100,
       "reach_24h": {
-        "ok": 30,
-        "of": 30
+        "ok": 29,
+        "of": 29
       },
       "reach_7d_pct": 100,
       "reach_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_success_7d_pct": 100,
       "call_success_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_p50_ms_7d": 34,
       "call_p95_ms_7d": 71,
@@ -108,7 +108,7 @@
       "server_version": "0.4.24",
       "protocol_version": "2025-06-18",
       "tool_count": 6,
-      "last_initialize_ms": 65
+      "last_initialize_ms": 132
     },
     {
       "id": "jidec",
@@ -116,33 +116,33 @@
       "url": "https://jidec.horizonshield.dev/mcp",
       "tool": "nenrin_ledger_head",
       "last": {
-        "at": "2026-12-20T14:54:32.817Z",
+        "at": "2026-12-20T20:54:28.212Z",
         "ok": true,
         "error": null,
-        "call_ms": 4575
+        "call_ms": 4194
       },
       "reach_24h_pct": 100,
       "reach_24h": {
-        "ok": 30,
-        "of": 30
+        "ok": 29,
+        "of": 29
       },
       "reach_7d_pct": 100,
       "reach_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_success_7d_pct": 100,
       "call_success_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
-      "call_p50_ms_7d": 4436,
+      "call_p50_ms_7d": 4493,
       "call_p95_ms_7d": 6163,
       "server_name": "hs-jidec-mcp",
       "server_version": "1.4.0",
       "protocol_version": "2025-11-25",
       "tool_count": 13,
-      "last_initialize_ms": 89
+      "last_initialize_ms": 83
     },
     {
       "id": "yakumo-contractors",
@@ -150,33 +150,33 @@
       "url": "https://hearing.horizonshield.dev/mcp",
       "tool": "mall_overview",
       "last": {
-        "at": "2026-12-20T14:54:32.817Z",
+        "at": "2026-12-20T20:54:28.212Z",
         "ok": true,
         "error": null,
-        "call_ms": 1035
+        "call_ms": 683
       },
       "reach_24h_pct": 100,
       "reach_24h": {
-        "ok": 30,
-        "of": 30
+        "ok": 29,
+        "of": 29
       },
       "reach_7d_pct": 100,
       "reach_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_success_7d_pct": 100,
       "call_success_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
-      "call_p50_ms_7d": 778,
-      "call_p95_ms_7d": 1058,
+      "call_p50_ms_7d": 787,
+      "call_p95_ms_7d": 1062,
       "server_name": "HORIZON SHIELD YAKUMO",
       "server_version": "2.3.2-rmw-20261013",
       "protocol_version": "2025-06-18",
       "tool_count": 6,
-      "last_initialize_ms": 61
+      "last_initialize_ms": 161
     },
     {
       "id": "ledger",
@@ -184,25 +184,25 @@
       "url": "https://ledger.horizonshield.dev/health",
       "tool": null,
       "last": {
-        "at": "2026-12-20T14:54:32.817Z",
+        "at": "2026-12-20T20:54:28.212Z",
         "ok": true,
         "error": null,
-        "call_ms": 50
+        "call_ms": 210
       },
       "reach_24h_pct": 100,
       "reach_24h": {
-        "ok": 30,
-        "of": 30
+        "ok": 29,
+        "of": 29
       },
       "reach_7d_pct": 100,
       "reach_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_success_7d_pct": 100,
       "call_success_7d": {
-        "ok": 192,
-        "of": 192
+        "ok": 193,
+        "of": 193
       },
       "call_p50_ms_7d": 162,
       "call_p95_ms_7d": 299,
@@ -213,5 +213,5 @@
       "last_initialize_ms": null
     }
   ],
-  "status_sha256": "3c534fed1cfc08c706f54285940b7887de0fd8e4786e91fc16a73b359cfaeaef"
+  "status_sha256": "c60141a6de731ea79998fa691d014db6967e25a929953e093b9af5ec0180e864"
 }
