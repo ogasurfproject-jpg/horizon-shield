@@ -1,0 +1,47 @@
+// tools/receipts/check_receipt_test.mjs: check_receipt.mjs offline (2026-12-17). Run: node tools/receipts/check_receipt_test.mjs
+// Uses the published day copies in ops/receipts and the kept ledger entries in workers/hs-ledger/nenrin/survive-v0/kept.
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { checkRecord, checkLink, V2, PTKA_DECLARATION_BLOCK } from "./check_receipt.mjs";
+
+let n = 0, bad = 0;
+const ok = (c, m) => { n++; console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
+const root = new URL("../../", import.meta.url);
+const J = (p) => JSON.parse(readFileSync(new URL(p, root), "utf8"));
+const sha = (s) => createHash("sha256").update(Buffer.from(s, "utf8")).digest("hex");
+
+const index = J("ops/receipts/index.json");
+const days = Object.keys(index.days).sort();
+let recs = 0, v1ok = 0, linkok = 0, blocks = [];
+for (const day of days) {
+  const copy = J("ops/receipts/" + day + ".json");
+  const entry = J("workers/hs-ledger/nenrin/survive-v0/kept/ledger/" + index.days[day].ledger_entry + ".json");
+  for (const x of copy.receipts) {
+    recs++;
+    const r = checkRecord(x.record);
+    if (r.ok && r.version === "v1") v1ok++;
+    const l = checkLink(x.record, index, entry);
+    if (l.ok) linkok++;
+    if (l.block !== null) blocks.push(l.block);
+  }
+}
+ok(recs > 0 && v1ok === recs, "every published receipt is a v1 record whose hash recomputes (" + v1ok + "/" + recs + ")");
+ok(linkok === recs, "every published receipt is listed by the ledger entry that index.json names for its day (" + linkok + "/" + recs + ")");
+ok(blocks.length === recs && blocks.every((b) => b !== PTKA_DECLARATION_BLOCK), "no published receipt's own anchor block is " + PTKA_DECLARATION_BLOCK);
+
+const claim = { work: "w", unit: "u", fair_min: 1, fair_avg: 2, fair_max: 3, source: "HORIZON SHIELD souba-db", issued_at: "2026-12-20T00:00:00.000Z" };
+const h = sha(JSON.stringify(claim));
+const anchor = { in_this_receipt: false, why: "x", steps: ["1. x"] };
+const v2 = { schema: V2, claim, claim_sha256: h, issued_at: claim.issued_at, protocol_declaration_block: 949356, bitcoin_block: 949356, bitcoin_block_meaning: "m", receipt_anchor: anchor };
+ok(checkRecord(v2).ok && checkRecord(v2).version === "v2", "a v2 record with the kept bitcoin_block passes");
+const { bitcoin_block, bitcoin_block_meaning, ...v2late } = v2;
+ok(checkRecord(v2late).ok, "a v2 record without bitcoin_block (issued after the transition) passes");
+ok(!checkRecord({ ...v2, bitcoin_block: 973208 }).ok, "a v2 record whose bitcoin_block differs from protocol_declaration_block fails");
+ok(!checkRecord({ ...v2, bitcoin_block_meaning: undefined }).ok, "a v2 record that keeps bitcoin_block without its meaning fails");
+ok(!checkRecord({ ...v2, receipt_anchor: { ...anchor, in_this_receipt: true } }).ok, "a v2 record that claims to hold its own anchor fails");
+ok(!checkRecord({ ...v2, claim: { ...claim, fair_max: 4 } }).ok, "a v2 record whose claim was changed fails");
+ok(!checkRecord({ ...v2, schema: "hs-fair-price-receipt-v3" }).ok, "an unknown schema fails");
+const e166 = J("workers/hs-ledger/nenrin/survive-v0/kept/ledger/166.json");
+ok(!checkLink(v2, index, e166).ok, "a receipt from a day that index.json does not list has no link");
+console.log(bad ? bad + " FAIL / " + n : "ALL PASS (" + n + ")");
+process.exit(bad ? 1 : 0);
