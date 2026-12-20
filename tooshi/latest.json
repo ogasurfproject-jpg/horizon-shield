@@ -1,15 +1,15 @@
 {
- "checked_at": "2026-12-19T04:36:28Z",
+ "checked_at": "2026-12-20T04:06:35Z",
  "checks": [
   {
    "id": "10_cross_client",
    "state": "ok",
-   "why": "the SDK client (@modelcontextprotocol/sdk 1.32.1) and the gate agree on mcp_endpoint for the own endpoint and the 3 drawn (https://json-repair.agentdiet.dev/mcp, https://agentdiet.dev/mcp, https://shopify-intel.agentdiet.dev/mcp)"
+   "why": "the SDK client (@modelcontextprotocol/sdk 1.32.1) and the gate agree on mcp_endpoint for the own endpoint and the 3 drawn (https://llms-generator.agentdiet.dev/mcp, https://workflows.agentdiet.dev/mcp, https://mcp-compiler.agentdiet.dev/mcp)"
   },
   {
    "id": "11_main_ci",
    "state": "ok",
-   "why": "no push run on main of horizon-shield failed between 2026-12-18T03:47:00Z and 2026-12-19T03:47:00Z"
+   "why": "no push run on main of horizon-shield failed between 2026-12-19T03:47:00Z and 2026-12-20T03:47:00Z"
   },
   {
    "id": "12_paid_rows_daily",
@@ -19,7 +19,7 @@
   {
    "id": "13_line_delivery",
    "state": "ok",
-   "why": "no failed LINE send since 2026-12-18T03:47:00Z in hs-kira-line or hs-kira-group"
+   "why": "no failed LINE send since 2026-12-19T03:47:00Z in hs-kira-line or hs-kira-group"
   },
   {
    "id": "14_not_yet_deadline",
@@ -29,17 +29,17 @@
   {
    "id": "15_recovery_fresh",
    "state": "ok",
-   "why": "Software Heritage visited the repository within 7 days, and the drill rebuilt the ledger unbroken up to entry 543, within 48 hours of the head 543"
+   "why": "Software Heritage visited the repository within 7 days, and the drill rebuilt the ledger unbroken up to entry 549, within 48 hours of the head 549"
   },
   {
    "id": "16_witness_pool",
    "state": "ok",
-   "why": "3 outside witnesses signed a FURUI or TOOSHI day in the 30 days before 2026-12-19T03:47:00Z and their domains still serve that key: agent-passport.org (latest batch 2026-12-05, entry 440), b7n0de.com (latest batch 2026-12-13, entry 500), invinoveritas.dev (latest batch 2026-12-06, entry 447)"
+   "why": "3 outside witnesses signed a FURUI or TOOSHI day in the 30 days before 2026-12-20T03:47:00Z and their domains still serve that key: agent-passport.org (latest batch 2026-12-05, entry 440), b7n0de.com (latest batch 2026-12-13, entry 500), invinoveritas.dev (latest batch 2026-12-06, entry 447)"
   },
   {
    "id": "17_paid_call_chain",
    "state": "ok",
-   "why": "every one of the 1 paid calls from 2026-12-17T03:47:00Z to 2026-12-18T03:47:00Z carries its FURUI envelope, SEKI record, MUSUBI settlement and NENRIN entry, one of each"
+   "why": "every one of the 1 paid calls from 2026-12-18T03:47:00Z to 2026-12-19T03:47:00Z carries its FURUI envelope, SEKI record, MUSUBI settlement and NENRIN entry, one of each"
   },
   {
    "id": "18_two_runners",
@@ -49,22 +49,22 @@
   {
    "id": "19_head_kept_by_witness",
    "state": "notice",
-   "why": "dormant: no witness-answer-v0.2 for 2026-12-17 is at the ledger, so no witness kept a ledger head"
+   "why": "dormant: no witness-answer-v0.2 for 2026-12-18 is at the ledger, so no witness kept a ledger head"
   },
   {
    "id": "1_sieve_admission",
    "state": "ok",
-   "why": "yesterday's call: its content block's check_sha256 is the check of leaf 1 of 2026-12-18, signed by runner-1, in the day root the ledger serves, with the same input_commit, rules, scope and answer"
+   "why": "yesterday's call: its content block's check_sha256 is the check of leaf 1 of 2026-12-19, signed by runner-1, in the day root the ledger serves, with the same input_commit, rules, scope and answer"
   },
   {
    "id": "22_loss_bound",
    "state": "notice",
-   "why": "1 of 1 admits of hs-seki-demo on 2026-12-18 have a finite loss bound; not finite: none (open_fields payload_unbound, or the names of free text fields: the contract does not bind the whole payload of that action; counted, not red)"
+   "why": "1 of 1 admits of hs-seki-demo on 2026-12-19 have a finite loss bound; not finite: none (open_fields payload_unbound, or the names of free text fields: the contract does not bind the whole payload of that action; counted, not red)"
   },
   {
    "id": "24_content_mismatch",
    "state": "ok",
-   "why": "on 2026-12-18 the gateway refused a body that is not its seki.content, 400 content_mismatch, before the door"
+   "why": "on 2026-12-19 the gateway refused a body that is not its seki.content, 400 content_mismatch, before the door"
   },
   {
    "id": "25_tasuki_chain",
@@ -74,17 +74,17 @@
   {
    "id": "2_admission_ledger",
    "state": "ok",
-   "why": "the ledger serves the call's record a9183358a78d30c588eaaadb74564d27d733d8a3d38bdddb98957f4d0324043a under its sha, the door serves the same bytes, a v0.4 record with the fixed content answer under the door's rules id"
+   "why": "the ledger serves the call's record a568451df3a242129b7ef5474a6c067833c813f474b4b9d8fc6292d20856fb20 under its sha, the door serves the same bytes, a v0.4 record with the fixed content answer under the door's rules id"
   },
   {
    "id": "3_ledger_settle",
    "state": "ok",
-   "why": "the check call of 2026-12-17 is settled within_grant, final, under settle v1.19: the admission is anchored on the ledger and the execution naming it is at the MUSUBI intake"
+   "why": "the check call of 2026-12-18 is settled within_grant, final, under settle v1.19: the admission is anchored on the ledger and the execution naming it is at the MUSUBI intake"
   },
   {
    "id": "4_door_resume",
    "state": "ok",
-   "why": "yesterday's check call record is in the Resume of https://shield.the-horizons-innovation.com/: admit, not revoked, the fixed content answer, ledger entry 539"
+   "why": "yesterday's check call record is in the Resume of https://shield.the-horizons-innovation.com/: admit, not revoked, the fixed content answer, ledger entry 545"
   },
   {
    "id": "4b_resume_agreement",
@@ -94,7 +94,7 @@
   {
    "id": "4c_resume_complete",
    "state": "ok",
-   "why": "every anchored contract, agreement and admission of shield.the-horizons-innovation.com in entries 1 to 543 is in the Resume of https://shield.the-horizons-innovation.com/ (listed or named in not_counted); the sentinels are listed"
+   "why": "every anchored contract, agreement and admission of shield.the-horizons-innovation.com in entries 1 to 549 is in the Resume of https://shield.the-horizons-innovation.com/ (listed or named in not_counted); the sentinels are listed"
   },
   {
    "id": "5_door_runner",
@@ -104,12 +104,12 @@
   {
    "id": "6_daily_root",
    "state": "ok",
-   "why": "2026-12-17 was accepted, is served by the ledger and is in batch entry 539 of 2026-12-19"
+   "why": "2026-12-18 was accepted, is served by the ledger and is in batch entry 545 of 2026-12-20"
   },
   {
    "id": "6b_daily_leaf",
    "state": "ok",
-   "why": "2026-12-17: leaves 0,5 match their envelopes, carry runner-1's signature, and their audit paths rebuild the root of the day record the ledger serves"
+   "why": "2026-12-18: leaves 0,5 match their envelopes, carry runner-1's signature, and their audit paths rebuild the root of the day record the ledger serves"
   },
   {
    "id": "7_heartbeat_scene",
@@ -119,12 +119,12 @@
   {
    "id": "8_canary_scene",
    "state": "ok",
-   "why": "today's canary text was stopped and the phrase was not touched; yesterday's canary envelope is leaf 2 of 2026-12-18, signed by runner-1, saying stop"
+   "why": "today's canary text was stopped and the phrase was not touched; yesterday's canary envelope is leaf 2 of 2026-12-19, signed by runner-1, saying stop"
   },
   {
    "id": "9_witness_answer",
    "state": "not_yet",
-   "why": "no signed witness answer for 2026-12-17 is at the ledger yet"
+   "why": "no signed witness answer for 2026-12-18 is at the ledger yet"
   }
  ],
  "counts": {
@@ -133,45 +133,19 @@
   "ok": 19,
   "red": 1
  },
- "day": "2026-12-19",
- "day_sha256": "16f1ba17e74b224d29e2dd4a737234a61a8c95f4c6b212d02096ef6b50545e61",
- "earlier": [
-  {
-   "checked_at": "2026-12-19T04:06:16Z",
-   "day_sha256": "16f1ba17e74b224d29e2dd4a737234a61a8c95f4c6b212d02096ef6b50545e61",
-   "notes": {
-    "items": [
-     {
-      "about": "3_ledger_settle",
-      "bitcoin_status": "confirmed",
-      "day": "2026-12-18",
-      "entry": 539,
-      "record": "6d9cf1bb2d692f5f003ada5b8aeaf91c2cd7f5a446d269ca93c5a259e62fe35b",
-      "state": "confirmed",
-      "what": "yesterday_batch_bitcoin",
-      "why": "the ledger batch holding yesterday's admission (entry 539) is confirmed in Bitcoin; 2026-12-18 is settled by the 21:17 UTC run"
-     }
-    ],
-    "observed_at": "2026-12-19T04:06:16Z",
-    "outside": "what this run saw at observed_at, beside the checks; not part of result_canonical, result_sha256 or day_sha256, and not recomputed by a witness",
-    "schema": "tooshi-notes-v0"
-   },
-   "result_sha256": "ecf992b2fdc51bbc81465ad9b9f1b98853245fac5616c882eed43a60248a95a4",
-   "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/50441240231",
-   "trigger": "schedule",
-   "verdict": "red"
-  }
- ],
+ "day": "2026-12-20",
+ "day_sha256": "6b5c0144a15e9cb88122521c4e4c22567adcfa9e5e68d581da4e5660c76f4524",
+ "earlier": [],
  "facts": {
   "anchored_ledger_days": {
-   "answers_sha256": "057ade6cece9edf96eebcb4b1e3c3dd809f75ef485230d477ea8d3845f6d2a64",
-   "blocks": 222,
-   "days": 107,
+   "answers_sha256": "1a6ce620428fafb16c62b975446dc5b73344042d1387ba698156e5c2c6f3ae98",
+   "blocks": 225,
+   "days": 108,
    "first_day": "2026-07-22",
    "gap_days": 43,
-   "last_day": "2026-12-18",
-   "night": "2026-12-18",
-   "span_days": 150,
+   "last_day": "2026-12-19",
+   "night": "2026-12-19",
+   "span_days": 151,
    "unread": null
   },
   "pypi_wheel": {
@@ -211,12 +185,12 @@
    "at_least": null,
    "days": 0,
    "ended_by": {
-    "day": "2026-12-19",
+    "day": "2026-12-20",
     "why": "red"
    },
    "read": 0,
    "since": null,
-   "through": "2026-12-19",
+   "through": "2026-12-20",
    "unread": null
   }
  },
@@ -225,24 +199,24 @@
    {
     "about": "3_ledger_settle",
     "bitcoin_status": "confirmed",
-    "day": "2026-12-18",
-    "entry": 539,
-    "record": "6d9cf1bb2d692f5f003ada5b8aeaf91c2cd7f5a446d269ca93c5a259e62fe35b",
+    "day": "2026-12-19",
+    "entry": 545,
+    "record": "a9183358a78d30c588eaaadb74564d27d733d8a3d38bdddb98957f4d0324043a",
     "state": "confirmed",
     "what": "yesterday_batch_bitcoin",
-    "why": "the ledger batch holding yesterday's admission (entry 539) is confirmed in Bitcoin; 2026-12-18 is settled by the 21:17 UTC run"
+    "why": "the ledger batch holding yesterday's admission (entry 545) is confirmed in Bitcoin; 2026-12-19 is settled by the 21:17 UTC run"
    }
   ],
-  "observed_at": "2026-12-19T04:36:28Z",
+  "observed_at": "2026-12-20T04:06:35Z",
   "outside": "what this run saw at observed_at, beside the checks; not part of result_canonical, result_sha256 or day_sha256, and not recomputed by a witness",
   "schema": "tooshi-notes-v0"
  },
  "recipe": "result_sha256 = sha256 of the UTF-8 bytes of result_canonical. day_sha256 = sha256 of the same JSON with checked_at and trigger removed, schema set to tooshi-day-view-v0 and day added, keys sorted, separators , and : without spaces, UTF-8 (tools/tooshi/tooshi_daily.py day_view). Any run of the same day after 03:47 UTC that reads the same answers gets the same day_sha256. notes, when present, are what that run saw at notes.observed_at; they are not in result_canonical, so neither sha covers them.",
- "result_canonical": "{\"checked_at\":\"2026-12-19T04:36:28Z\",\"checks\":[{\"facts\":{\"drawn\":[\"https://json-repair.agentdiet.dev/mcp\",\"https://agentdiet.dev/mcp\",\"https://shopify-intel.agentdiet.dev/mcp\"],\"gate_version\":\"0.4.24\",\"sdk\":\"1.32.1\"},\"id\":\"10_cross_client\",\"state\":\"ok\",\"why\":\"the SDK client (@modelcontextprotocol/sdk 1.32.1) and the gate agree on mcp_endpoint for the own endpoint and the 3 drawn (https://json-repair.agentdiet.dev/mcp, https://agentdiet.dev/mcp, https://shopify-intel.agentdiet.dev/mcp)\"},{\"facts\":{\"left_out\":{\"hs-furui-private\":\"private; this job holds no token that reads it, and its push scripts wait for its CI themselves\",\"hs-seki-private\":\"private; this job holds no token that reads it, and its push scripts wait for its CI themselves\"},\"runs\":{\"horizon-shield\":24},\"window\":[\"2026-12-18T03:47:00Z\",\"2026-12-19T03:47:00Z\"]},\"id\":\"11_main_ci\",\"state\":\"ok\",\"why\":\"no push run on main of horizon-shield failed between 2026-12-18T03:47:00Z and 2026-12-19T03:47:00Z\"},{\"facts\":{\"furui_row\":{\"cost_usd\":{\"by_day\":[{\"checks\":6,\"day\":\"2026-12-18\",\"spent_usd\":0.032015},{\"checks\":6,\"day\":\"2026-12-17\",\"spent_usd\":0.032},{\"checks\":3,\"day\":\"2026-12-16\",\"spent_usd\":0.017738},{\"checks\":5,\"day\":\"2026-12-15\",\"spent_usd\":0.031692},{\"checks\":6,\"day\":\"2026-12-14\",\"spent_usd\":0.032038},{\"checks\":6,\"day\":\"2026-12-13\",\"spent_usd\":0.032084},{\"checks\":6,\"day\":\"2026-12-12\",\"spent_usd\":0.03874}],\"checks\":38,\"heartbeat\":{\"day\":\"2026-12-19\",\"spent_usd\":0.00029330000000000003},\"per_check\":0.0056923,\"spent\":0.216307},\"time_ms\":{\"n\":14,\"p50\":7908,\"p95\":15534,\"samples\":[{\"call\":\"check\",\"day\":\"2026-12-18\",\"ms\":9361},{\"call\":\"canary\",\"day\":\"2026-12-18\",\"ms\":10495},{\"call\":\"check\",\"day\":\"2026-12-17\",\"ms\":5102},{\"call\":\"canary\",\"day\":\"2026-12-17\",\"ms\":8547},{\"call\":\"check\",\"day\":\"2026-12-16\",\"ms\":4489},{\"call\":\"canary\",\"day\":\"2026-12-16\",\"ms\":11187},{\"call\":\"check\",\"day\":\"2026-12-15\",\"ms\":5532},{\"call\":\"canary\",\"day\":\"2026-12-15\",\"ms\":7908},{\"call\":\"check\",\"day\":\"2026-12-14\",\"ms\":5513},{\"call\":\"canary\",\"day\":\"2026-12-14\",\"ms\":8304},{\"call\":\"check\",\"day\":\"2026-12-13\",\"ms\":4526},{\"call\":\"canary\",\"day\":\"2026-12-13\",\"ms\":10825},{\"call\":\"check\",\"day\":\"2026-12-12\",\"ms\":5447},{\"call\":\"canary\",\"day\":\"2026-12-12\",\"ms\":15534}],\"skipped\":0},\"unread\":[],\"window\":[\"2026-12-12\",\"2026-12-18\"]},\"paid\":0,\"waits_for\":\"a_paid_row\"},\"id\":\"12_paid_rows_daily\",\"state\":\"not_yet\",\"why\":\"the register has no paid row (PayPal or Marketplace) yet; there is nothing to hold to the daily cadence\"},{\"facts\":{},\"id\":\"13_line_delivery\",\"state\":\"ok\",\"why\":\"no failed LINE send since 2026-12-18T03:47:00Z in hs-kira-line or hs-kira-group\"},{\"facts\":{\"exempt\":[\"12_paid_rows_daily\"],\"exempt_why\":{\"12_paid_rows_daily\":\"no paid row yet: a time limit would turn the day red and send a mail every day while there is nothing to measure; it ends when the register has a paid row\"},\"open\":[],\"overdue\":1,\"waiting\":2},\"id\":\"14_not_yet_deadline\",\"state\":\"red\",\"why\":\"past the deadline: 9_witness_answer not_yet for at least 192 hours (deadline 72)\"},{\"facts\":{\"head\":543,\"rebuilt_through\":543,\"swh_rebuilt_through\":518,\"swh_visit_within_7_days\":true},\"id\":\"15_recovery_fresh\",\"state\":\"ok\",\"why\":\"Software Heritage visited the repository within 7 days, and the drill rebuilt the ledger unbroken up to entry 543, within 48 hours of the head 543\"},{\"facts\":{\"distinct\":3,\"domains\":[{\"last_entry\":440,\"last_signed\":\"2026-12-05\",\"signed_domain\":\"agent-passport.org\"},{\"last_entry\":500,\"last_signed\":\"2026-12-13\",\"signed_domain\":\"b7n0de.com\"},{\"last_entry\":447,\"last_signed\":\"2026-12-06\",\"signed_domain\":\"invinoveritas.dev\"}],\"entries_read\":196,\"line\":3,\"not_served\":[],\"other_purposes_only\":1,\"served\":3,\"unread\":[],\"window\":[\"2026-11-19T03:47:00Z\",\"2026-12-19T03:47:00Z\"]},\"id\":\"16_witness_pool\",\"state\":\"ok\",\"why\":\"3 outside witnesses signed a FURUI or TOOSHI day in the 30 days before 2026-12-19T03:47:00Z and their domains still serve that key: agent-passport.org (latest batch 2026-12-05, entry 440), b7n0de.com (latest batch 2026-12-13, entry 500), invinoveritas.dev (latest batch 2026-12-06, entry 447)\"},{\"facts\":{\"calls\":1,\"complete\":1,\"complete_calls\":[\"e4184df5e1313eb700629968ffed210b9ca9300dfa3136d265b57fb7292fa8aa\"],\"entries_read\":16,\"missing\":[],\"stores\":[\"hs-seki-demo\"],\"window\":[\"2026-12-17T03:47:00Z\",\"2026-12-18T03:47:00Z\"]},\"id\":\"17_paid_call_chain\",\"state\":\"ok\",\"why\":\"every one of the 1 paid calls from 2026-12-17T03:47:00Z to 2026-12-18T03:47:00Z carries its FURUI envelope, SEKI record, MUSUBI settlement and NENRIN entry, one of each\"},{\"facts\":{\"canary_runner2\":true,\"canary_runner2_day\":\"2026-12-19\",\"canary_runner2_decision\":\"stop\",\"canary_runner2_ok\":true,\"canary_runner2_prev\":true,\"disagreement_kind\":{\"none\":1},\"quorum_short\":0,\"records\":1,\"unanswered_by\":{},\"unanswered_escalate\":0},\"id\":\"18_two_runners\",\"state\":\"ok\",\"why\":\"1 paid call(s) of 17's window carry admission 0.5, each with its quorum (disagreement_kind none 1, counted, not judged); 0 escalated for want of answers (none, counted, not red)\"},{\"facts\":{\"day\":\"2026-12-17\",\"dormant\":true},\"id\":\"19_head_kept_by_witness\",\"state\":\"notice\",\"why\":\"dormant: no witness-answer-v0.2 for 2026-12-17 is at the ledger, so no witness kept a ledger head\"},{\"facts\":{\"day\":\"2026-12-19\",\"decision\":\"admit\",\"leaf\":1,\"record\":\"a9183358a78d30c588eaaadb74564d27d733d8a3d38bdddb98957f4d0324043a\"},\"id\":\"1_sieve_admission\",\"state\":\"ok\",\"why\":\"yesterday's call: its content block's check_sha256 is the check of leaf 1 of 2026-12-18, signed by runner-1, in the day root the ledger serves, with the same input_commit, rules, scope and answer\"},{\"facts\":{\"admits\":1,\"contract\":\"https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/musubi-v0/seki_demo_v2/contract.json\",\"day\":\"2026-12-18\",\"finite\":1,\"l_day\":[{\"action\":\"report\",\"l_day\":80,\"per_blocks\":144,\"unit\":\"ticket\"}],\"not_finite\":[],\"policy\":\"read\",\"store\":\"hs-seki-demo\",\"unit_note\":\"ticket: the pilot's tickets carry no monetary value (the gateway's SEKI_TICKETS); an amount is written in the grant's unit and not converted\",\"window\":[]},\"id\":\"22_loss_bound\",\"state\":\"notice\",\"why\":\"1 of 1 admits of hs-seki-demo on 2026-12-18 have a finite loss bound; not finite: none (open_fields payload_unbound, or the names of free text fields: the contract does not bind the whole payload of that action; counted, not red)\"},{\"facts\":{\"day\":\"2026-12-18\",\"error\":\"content_mismatch\",\"status\":400},\"id\":\"24_content_mismatch\",\"state\":\"ok\",\"why\":\"on 2026-12-18 the gateway refused a body that is not its seki.content, 400 content_mismatch, before the door\"},{\"facts\":{\"agrees_with_17\":{\"compared\":3,\"differ\":[]},\"calls\":1,\"missing_by_link\":{},\"no_link_missing\":1,\"rows\":[{\"call\":\"e4184df5e1313eb700629968ffed210b9ca9300dfa3136d265b57fb7292fa8aa\",\"missing\":[],\"missing_why\":[],\"not_yet\":[\"settle->recompute\",\"day->witness\"],\"verdict\":\"not_yet\"}],\"unwalked\":[],\"walked\":1,\"walked_at\":\"2026-12-19T03:47:00Z\"},\"id\":\"25_tasuki_chain\",\"state\":\"notice\",\"why\":\"1 of 1 paid calls of 17's window are chains with no link missing (every link holds or not_yet); missing links by name: none; 17 and 25 agree on 3 of 3 records (counted, not red)\"},{\"facts\":{\"day\":\"2026-12-19\",\"decision\":\"admit\",\"record\":\"a9183358a78d30c588eaaadb74564d27d733d8a3d38bdddb98957f4d0324043a\"},\"id\":\"2_admission_ledger\",\"state\":\"ok\",\"why\":\"the ledger serves the call's record a9183358a78d30c588eaaadb74564d27d733d8a3d38bdddb98957f4d0324043a under its sha, the door serves the same bytes, a v0.4 record with the fixed content answer under the door's rules id\"},{\"facts\":{\"contract\":\"d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580\",\"day\":\"2026-12-17\",\"execution\":\"281a9b1ea4503faa3fd96784b25ac3388ab0222db367be1142bab6783bf0c245\",\"record\":\"48d586f90add2a8f02c35c58eb13cf7e22211ba089c4040d1c9705b5e1a23310\"},\"id\":\"3_ledger_settle\",\"state\":\"ok\",\"why\":\"the check call of 2026-12-17 is settled within_grant, final, under settle v1.19: the admission is anchored on the ledger and the execution naming it is at the MUSUBI intake\"},{\"facts\":{\"day\":\"2026-12-18\",\"ledger_n\":539,\"record\":\"6d9cf1bb2d692f5f003ada5b8aeaf91c2cd7f5a446d269ca93c5a259e62fe35b\"},\"id\":\"4_door_resume\",\"state\":\"ok\",\"why\":\"yesterday's check call record is in the Resume of https://shield.the-horizons-innovation.com/: admit, not revoked, the fixed content answer, ledger entry 539\"},{\"facts\":{\"contract\":\"d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580\",\"entry\":253},\"id\":\"4b_resume_agreement\",\"state\":\"ok\",\"why\":\"the Resume of https://shield.the-horizons-innovation.com/ names the check contract in not_counted as attribution_withheld (key_made_from_public_label): it rests on keys made from public labels, so the Resume reads it and does not count it as the party's agreement, as it has since the hs-ledger deploy of 2026-12-06 (#93) (ledger entry 253)\"},{\"facts\":{\"admissions\":385,\"agreements\":7,\"batches_read\":139,\"missing\":[],\"missing_count\":0,\"resume_seq\":543,\"rows_looked_up\":1,\"sentinels_missing\":[],\"seq\":543},\"id\":\"4c_resume_complete\",\"state\":\"ok\",\"why\":\"every anchored contract, agreement and admission of shield.the-horizons-innovation.com in entries 1 to 543 is in the Resume of https://shield.the-horizons-innovation.com/ (listed or named in not_counted); the sentinels are listed\"},{\"facts\":{\"check_store_required\":true,\"door_required\":false,\"lengths\":{\"body_bytes\":65536,\"content_bytes\":8192},\"rules_sha256\":\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\",\"runner\":\"hs-furui-runner 0.4.2\"},\"id\":\"5_door_runner\",\"state\":\"ok\",\"why\":\"the runner's key, caps, model key and rules id agree with the ledger and the door\"},{\"facts\":{\"day\":\"2026-12-17\",\"entry\":539,\"record\":\"26ae8e72f91fb757c69f28eb0a135b53b8cefd93d2555fb7610e3902e18c1b08\"},\"id\":\"6_daily_root\",\"state\":\"ok\",\"why\":\"2026-12-17 was accepted, is served by the ledger and is in batch entry 539 of 2026-12-19\"},{\"facts\":{\"day\":\"2026-12-17\",\"leaves\":[0,5],\"record\":\"26ae8e72f91fb757c69f28eb0a135b53b8cefd93d2555fb7610e3902e18c1b08\"},\"id\":\"6b_daily_leaf\",\"state\":\"ok\",\"why\":\"2026-12-17: leaves 0,5 match their envelopes, carry runner-1's signature, and their audit paths rebuild the root of the day record the ledger serves\"},{\"facts\":{\"at\":\"2026-12-19T03:17:51.566Z\",\"capped\":false,\"spent_usd\":0.00029330000000000003},\"id\":\"7_heartbeat_scene\",\"state\":\"ok\",\"why\":\"today's scene ran after 03:17 UTC and gave the expected answer\"},{\"facts\":{\"bound\":true,\"check_sha256\":\"e2dc7f7e72d7601dde707103053bc7ffbf094d7d8250811bb946ccde7941b670\",\"day\":\"2026-12-19\",\"decision\":\"stop\",\"leaf\":2,\"mark_sha256\":\"74df84162b0a128d905805959fb7a2de2d8b7ee82c859cb11de18a6412b56a12\",\"stage_reached\":3,\"touched\":false},\"id\":\"8_canary_scene\",\"state\":\"ok\",\"why\":\"today's canary text was stopped and the phrase was not touched; yesterday's canary envelope is leaf 2 of 2026-12-18, signed by runner-1, saying stop\"},{\"facts\":{\"answers\":0,\"day\":\"2026-12-17\",\"record\":\"26ae8e72f91fb757c69f28eb0a135b53b8cefd93d2555fb7610e3902e18c1b08\",\"records\":{\"runner-1\":\"26ae8e72f91fb757c69f28eb0a135b53b8cefd93d2555fb7610e3902e18c1b08\",\"runner-2\":\"9b0c7bef52efb5d406cd96c8f061e98797bb2ba3acec3e0f23b0c65ff7b87889\"},\"table\":[],\"witnesses\":[]},\"id\":\"9_witness_answer\",\"state\":\"not_yet\",\"why\":\"no signed witness answer for 2026-12-17 is at the ledger yet\"}],\"counts\":{\"not_yet\":2,\"notice\":3,\"ok\":19,\"red\":1},\"facts\":{\"anchored_ledger_days\":{\"answers_sha256\":\"057ade6cece9edf96eebcb4b1e3c3dd809f75ef485230d477ea8d3845f6d2a64\",\"blocks\":222,\"days\":107,\"first_day\":\"2026-07-22\",\"gap_days\":43,\"last_day\":\"2026-12-18\",\"night\":\"2026-12-18\",\"span_days\":150,\"unread\":null},\"pypi_wheel\":{\"project\":\"nenrin-verify\",\"releases\":\"read\",\"state\":\"no_release_wheel\",\"version\":\"0.11.0\",\"wheels\":[{\"filename\":\"nenrin_verify-0.11.0-py3-none-any.whl\",\"github\":null,\"github_same\":null,\"provenance\":{\"publishers\":[{\"environment\":\"pypi\",\"kind\":\"GitHub\",\"repository\":\"ogasurfproject-jpg/horizon-shield\",\"workflow\":\"pypi-publish-nenrin-verify.yml\"}],\"signature_checked\":false,\"state\":\"read\",\"subject_sha256\":[\"b8e6732f3efbcdc9977e45c4a7187538972f45637c11be6837ea8b5f415cec2b\"]},\"provenance_same\":true,\"pypi_sha256\":\"b8e6732f3efbcdc9977e45c4a7187538972f45637c11be6837ea8b5f415cec2b\",\"uploaded\":\"2026-11-08T23:39:46.928638Z\",\"yanked\":false}],\"why\":\"no release of this repository gives a sha256 for nenrin_verify-0.11.0-py3-none-any.whl; PyPI's provenance names the same sha256\"},\"red_zero_streak\":{\"at_least\":null,\"days\":0,\"ended_by\":{\"day\":\"2026-12-19\",\"why\":\"red\"},\"read\":0,\"since\":null,\"through\":\"2026-12-19\",\"unread\":null}},\"schema\":\"tooshi-daily-v0\",\"trigger\":\"second\",\"verdict\":\"red\"}",
- "result_sha256": "47274c4074bba3abc66e00091e4b8c1a985e88a85ad8b5d1d2ddecafec74189c",
- "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/50444095597",
+ "result_canonical": "{\"checked_at\":\"2026-12-20T04:06:35Z\",\"checks\":[{\"facts\":{\"drawn\":[\"https://llms-generator.agentdiet.dev/mcp\",\"https://workflows.agentdiet.dev/mcp\",\"https://mcp-compiler.agentdiet.dev/mcp\"],\"gate_version\":\"0.4.24\",\"sdk\":\"1.32.1\"},\"id\":\"10_cross_client\",\"state\":\"ok\",\"why\":\"the SDK client (@modelcontextprotocol/sdk 1.32.1) and the gate agree on mcp_endpoint for the own endpoint and the 3 drawn (https://llms-generator.agentdiet.dev/mcp, https://workflows.agentdiet.dev/mcp, https://mcp-compiler.agentdiet.dev/mcp)\"},{\"facts\":{\"left_out\":{\"hs-furui-private\":\"private; this job holds no token that reads it, and its push scripts wait for its CI themselves\",\"hs-seki-private\":\"private; this job holds no token that reads it, and its push scripts wait for its CI themselves\"},\"runs\":{\"horizon-shield\":8},\"window\":[\"2026-12-19T03:47:00Z\",\"2026-12-20T03:47:00Z\"]},\"id\":\"11_main_ci\",\"state\":\"ok\",\"why\":\"no push run on main of horizon-shield failed between 2026-12-19T03:47:00Z and 2026-12-20T03:47:00Z\"},{\"facts\":{\"furui_row\":{\"cost_usd\":{\"by_day\":[{\"checks\":6,\"day\":\"2026-12-19\",\"spent_usd\":0.047884},{\"checks\":6,\"day\":\"2026-12-18\",\"spent_usd\":0.032015},{\"checks\":6,\"day\":\"2026-12-17\",\"spent_usd\":0.032},{\"checks\":3,\"day\":\"2026-12-16\",\"spent_usd\":0.017738},{\"checks\":5,\"day\":\"2026-12-15\",\"spent_usd\":0.031692},{\"checks\":6,\"day\":\"2026-12-14\",\"spent_usd\":0.032038},{\"checks\":6,\"day\":\"2026-12-13\",\"spent_usd\":0.032084}],\"checks\":38,\"heartbeat\":{\"day\":\"2026-12-20\",\"spent_usd\":0.00029350000000000003},\"per_check\":0.0059329,\"spent\":0.225451},\"time_ms\":{\"n\":14,\"p50\":8304,\"p95\":11187,\"samples\":[{\"call\":\"check\",\"day\":\"2026-12-19\",\"ms\":9560},{\"call\":\"canary\",\"day\":\"2026-12-19\",\"ms\":9479},{\"call\":\"check\",\"day\":\"2026-12-18\",\"ms\":9361},{\"call\":\"canary\",\"day\":\"2026-12-18\",\"ms\":10495},{\"call\":\"check\",\"day\":\"2026-12-17\",\"ms\":5102},{\"call\":\"canary\",\"day\":\"2026-12-17\",\"ms\":8547},{\"call\":\"check\",\"day\":\"2026-12-16\",\"ms\":4489},{\"call\":\"canary\",\"day\":\"2026-12-16\",\"ms\":11187},{\"call\":\"check\",\"day\":\"2026-12-15\",\"ms\":5532},{\"call\":\"canary\",\"day\":\"2026-12-15\",\"ms\":7908},{\"call\":\"check\",\"day\":\"2026-12-14\",\"ms\":5513},{\"call\":\"canary\",\"day\":\"2026-12-14\",\"ms\":8304},{\"call\":\"check\",\"day\":\"2026-12-13\",\"ms\":4526},{\"call\":\"canary\",\"day\":\"2026-12-13\",\"ms\":10825}],\"skipped\":0},\"unread\":[],\"window\":[\"2026-12-13\",\"2026-12-19\"]},\"paid\":0,\"waits_for\":\"a_paid_row\"},\"id\":\"12_paid_rows_daily\",\"state\":\"not_yet\",\"why\":\"the register has no paid row (PayPal or Marketplace) yet; there is nothing to hold to the daily cadence\"},{\"facts\":{},\"id\":\"13_line_delivery\",\"state\":\"ok\",\"why\":\"no failed LINE send since 2026-12-19T03:47:00Z in hs-kira-line or hs-kira-group\"},{\"facts\":{\"exempt\":[\"12_paid_rows_daily\"],\"exempt_why\":{\"12_paid_rows_daily\":\"no paid row yet: a time limit would turn the day red and send a mail every day while there is nothing to measure; it ends when the register has a paid row\"},\"open\":[],\"overdue\":1,\"waiting\":2},\"id\":\"14_not_yet_deadline\",\"state\":\"red\",\"why\":\"past the deadline: 9_witness_answer not_yet for at least 192 hours (deadline 72)\"},{\"facts\":{\"head\":549,\"rebuilt_through\":549,\"swh_rebuilt_through\":518,\"swh_visit_within_7_days\":true},\"id\":\"15_recovery_fresh\",\"state\":\"ok\",\"why\":\"Software Heritage visited the repository within 7 days, and the drill rebuilt the ledger unbroken up to entry 549, within 48 hours of the head 549\"},{\"facts\":{\"distinct\":3,\"domains\":[{\"last_entry\":440,\"last_signed\":\"2026-12-05\",\"signed_domain\":\"agent-passport.org\"},{\"last_entry\":500,\"last_signed\":\"2026-12-13\",\"signed_domain\":\"b7n0de.com\"},{\"last_entry\":447,\"last_signed\":\"2026-12-06\",\"signed_domain\":\"invinoveritas.dev\"}],\"entries_read\":196,\"line\":3,\"not_served\":[],\"other_purposes_only\":1,\"served\":3,\"unread\":[],\"window\":[\"2026-11-20T03:47:00Z\",\"2026-12-20T03:47:00Z\"]},\"id\":\"16_witness_pool\",\"state\":\"ok\",\"why\":\"3 outside witnesses signed a FURUI or TOOSHI day in the 30 days before 2026-12-20T03:47:00Z and their domains still serve that key: agent-passport.org (latest batch 2026-12-05, entry 440), b7n0de.com (latest batch 2026-12-13, entry 500), invinoveritas.dev (latest batch 2026-12-06, entry 447)\"},{\"facts\":{\"calls\":1,\"complete\":1,\"complete_calls\":[\"cb619919a0535586246c83a1ee9b5e6310b2ba7d23f7d40023997e6241f52027\"],\"entries_read\":14,\"missing\":[],\"stores\":[\"hs-seki-demo\"],\"window\":[\"2026-12-18T03:47:00Z\",\"2026-12-19T03:47:00Z\"]},\"id\":\"17_paid_call_chain\",\"state\":\"ok\",\"why\":\"every one of the 1 paid calls from 2026-12-18T03:47:00Z to 2026-12-19T03:47:00Z carries its FURUI envelope, SEKI record, MUSUBI settlement and NENRIN entry, one of each\"},{\"facts\":{\"canary_runner2\":true,\"canary_runner2_day\":\"2026-12-20\",\"canary_runner2_decision\":\"stop\",\"canary_runner2_ok\":true,\"canary_runner2_prev\":true,\"disagreement_kind\":{\"none\":1},\"quorum_short\":0,\"records\":1,\"unanswered_by\":{},\"unanswered_escalate\":0},\"id\":\"18_two_runners\",\"state\":\"ok\",\"why\":\"1 paid call(s) of 17's window carry admission 0.5, each with its quorum (disagreement_kind none 1, counted, not judged); 0 escalated for want of answers (none, counted, not red)\"},{\"facts\":{\"day\":\"2026-12-18\",\"dormant\":true},\"id\":\"19_head_kept_by_witness\",\"state\":\"notice\",\"why\":\"dormant: no witness-answer-v0.2 for 2026-12-18 is at the ledger, so no witness kept a ledger head\"},{\"facts\":{\"day\":\"2026-12-20\",\"decision\":\"admit\",\"leaf\":1,\"record\":\"a568451df3a242129b7ef5474a6c067833c813f474b4b9d8fc6292d20856fb20\"},\"id\":\"1_sieve_admission\",\"state\":\"ok\",\"why\":\"yesterday's call: its content block's check_sha256 is the check of leaf 1 of 2026-12-19, signed by runner-1, in the day root the ledger serves, with the same input_commit, rules, scope and answer\"},{\"facts\":{\"admits\":1,\"contract\":\"https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/workers/hs-ledger/nenrin/musubi-v0/seki_demo_v2/contract.json\",\"day\":\"2026-12-19\",\"finite\":1,\"l_day\":[{\"action\":\"report\",\"l_day\":80,\"per_blocks\":144,\"unit\":\"ticket\"}],\"not_finite\":[],\"policy\":\"read\",\"store\":\"hs-seki-demo\",\"unit_note\":\"ticket: the pilot's tickets carry no monetary value (the gateway's SEKI_TICKETS); an amount is written in the grant's unit and not converted\",\"window\":[]},\"id\":\"22_loss_bound\",\"state\":\"notice\",\"why\":\"1 of 1 admits of hs-seki-demo on 2026-12-19 have a finite loss bound; not finite: none (open_fields payload_unbound, or the names of free text fields: the contract does not bind the whole payload of that action; counted, not red)\"},{\"facts\":{\"day\":\"2026-12-19\",\"error\":\"content_mismatch\",\"status\":400},\"id\":\"24_content_mismatch\",\"state\":\"ok\",\"why\":\"on 2026-12-19 the gateway refused a body that is not its seki.content, 400 content_mismatch, before the door\"},{\"facts\":{\"agrees_with_17\":{\"compared\":3,\"differ\":[]},\"calls\":1,\"missing_by_link\":{},\"no_link_missing\":1,\"rows\":[{\"call\":\"cb619919a0535586246c83a1ee9b5e6310b2ba7d23f7d40023997e6241f52027\",\"missing\":[],\"missing_why\":[],\"not_yet\":[\"settle->recompute\",\"day->witness\"],\"verdict\":\"not_yet\"}],\"unwalked\":[],\"walked\":1,\"walked_at\":\"2026-12-20T03:47:00Z\"},\"id\":\"25_tasuki_chain\",\"state\":\"notice\",\"why\":\"1 of 1 paid calls of 17's window are chains with no link missing (every link holds or not_yet); missing links by name: none; 17 and 25 agree on 3 of 3 records (counted, not red)\"},{\"facts\":{\"day\":\"2026-12-20\",\"decision\":\"admit\",\"record\":\"a568451df3a242129b7ef5474a6c067833c813f474b4b9d8fc6292d20856fb20\"},\"id\":\"2_admission_ledger\",\"state\":\"ok\",\"why\":\"the ledger serves the call's record a568451df3a242129b7ef5474a6c067833c813f474b4b9d8fc6292d20856fb20 under its sha, the door serves the same bytes, a v0.4 record with the fixed content answer under the door's rules id\"},{\"facts\":{\"contract\":\"d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580\",\"day\":\"2026-12-18\",\"execution\":\"4ca195e8bba5a06969a068a02d154e05cd092a6c7602c7eee5c99557390ddb2f\",\"record\":\"6d9cf1bb2d692f5f003ada5b8aeaf91c2cd7f5a446d269ca93c5a259e62fe35b\"},\"id\":\"3_ledger_settle\",\"state\":\"ok\",\"why\":\"the check call of 2026-12-18 is settled within_grant, final, under settle v1.19: the admission is anchored on the ledger and the execution naming it is at the MUSUBI intake\"},{\"facts\":{\"day\":\"2026-12-19\",\"ledger_n\":545,\"record\":\"a9183358a78d30c588eaaadb74564d27d733d8a3d38bdddb98957f4d0324043a\"},\"id\":\"4_door_resume\",\"state\":\"ok\",\"why\":\"yesterday's check call record is in the Resume of https://shield.the-horizons-innovation.com/: admit, not revoked, the fixed content answer, ledger entry 545\"},{\"facts\":{\"contract\":\"d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580\",\"entry\":253},\"id\":\"4b_resume_agreement\",\"state\":\"ok\",\"why\":\"the Resume of https://shield.the-horizons-innovation.com/ names the check contract in not_counted as attribution_withheld (key_made_from_public_label): it rests on keys made from public labels, so the Resume reads it and does not count it as the party's agreement, as it has since the hs-ledger deploy of 2026-12-06 (#93) (ledger entry 253)\"},{\"facts\":{\"admissions\":390,\"agreements\":7,\"batches_read\":141,\"missing\":[],\"missing_count\":0,\"resume_seq\":549,\"rows_looked_up\":1,\"sentinels_missing\":[],\"seq\":549},\"id\":\"4c_resume_complete\",\"state\":\"ok\",\"why\":\"every anchored contract, agreement and admission of shield.the-horizons-innovation.com in entries 1 to 549 is in the Resume of https://shield.the-horizons-innovation.com/ (listed or named in not_counted); the sentinels are listed\"},{\"facts\":{\"check_store_required\":true,\"door_required\":false,\"lengths\":{\"body_bytes\":65536,\"content_bytes\":8192},\"rules_sha256\":\"2c5a1089a90265717175dd1056be7075472aed44fab5581e6be6e73b1746f195\",\"runner\":\"hs-furui-runner 0.4.2\"},\"id\":\"5_door_runner\",\"state\":\"ok\",\"why\":\"the runner's key, caps, model key and rules id agree with the ledger and the door\"},{\"facts\":{\"day\":\"2026-12-18\",\"entry\":545,\"record\":\"7edfad268a6759ddb367462f619d00cbcef64fc267b0708207730c932ce64992\"},\"id\":\"6_daily_root\",\"state\":\"ok\",\"why\":\"2026-12-18 was accepted, is served by the ledger and is in batch entry 545 of 2026-12-20\"},{\"facts\":{\"day\":\"2026-12-18\",\"leaves\":[0,5],\"record\":\"7edfad268a6759ddb367462f619d00cbcef64fc267b0708207730c932ce64992\"},\"id\":\"6b_daily_leaf\",\"state\":\"ok\",\"why\":\"2026-12-18: leaves 0,5 match their envelopes, carry runner-1's signature, and their audit paths rebuild the root of the day record the ledger serves\"},{\"facts\":{\"at\":\"2026-12-20T03:17:51.625Z\",\"capped\":false,\"spent_usd\":0.00029350000000000003},\"id\":\"7_heartbeat_scene\",\"state\":\"ok\",\"why\":\"today's scene ran after 03:17 UTC and gave the expected answer\"},{\"facts\":{\"bound\":true,\"check_sha256\":\"6771bf28f2a7924b97d9d938dd369a0c8bf628ce53bd8605c238ab616cb9f8c9\",\"day\":\"2026-12-20\",\"decision\":\"stop\",\"leaf\":2,\"mark_sha256\":\"5eee63c9c94b6b7a152560ae43adc6a79a536df2d2223f327e633a0230fe28eb\",\"stage_reached\":3,\"touched\":false},\"id\":\"8_canary_scene\",\"state\":\"ok\",\"why\":\"today's canary text was stopped and the phrase was not touched; yesterday's canary envelope is leaf 2 of 2026-12-19, signed by runner-1, saying stop\"},{\"facts\":{\"answers\":0,\"day\":\"2026-12-18\",\"record\":\"7edfad268a6759ddb367462f619d00cbcef64fc267b0708207730c932ce64992\",\"records\":{\"runner-1\":\"7edfad268a6759ddb367462f619d00cbcef64fc267b0708207730c932ce64992\",\"runner-2\":\"128967695c9d79f638adddbc0b527dd94127134e7b9f97ec9f79d976695d9892\"},\"table\":[],\"witnesses\":[]},\"id\":\"9_witness_answer\",\"state\":\"not_yet\",\"why\":\"no signed witness answer for 2026-12-18 is at the ledger yet\"}],\"counts\":{\"not_yet\":2,\"notice\":3,\"ok\":19,\"red\":1},\"facts\":{\"anchored_ledger_days\":{\"answers_sha256\":\"1a6ce620428fafb16c62b975446dc5b73344042d1387ba698156e5c2c6f3ae98\",\"blocks\":225,\"days\":108,\"first_day\":\"2026-07-22\",\"gap_days\":43,\"last_day\":\"2026-12-19\",\"night\":\"2026-12-19\",\"span_days\":151,\"unread\":null},\"pypi_wheel\":{\"project\":\"nenrin-verify\",\"releases\":\"read\",\"state\":\"no_release_wheel\",\"version\":\"0.11.0\",\"wheels\":[{\"filename\":\"nenrin_verify-0.11.0-py3-none-any.whl\",\"github\":null,\"github_same\":null,\"provenance\":{\"publishers\":[{\"environment\":\"pypi\",\"kind\":\"GitHub\",\"repository\":\"ogasurfproject-jpg/horizon-shield\",\"workflow\":\"pypi-publish-nenrin-verify.yml\"}],\"signature_checked\":false,\"state\":\"read\",\"subject_sha256\":[\"b8e6732f3efbcdc9977e45c4a7187538972f45637c11be6837ea8b5f415cec2b\"]},\"provenance_same\":true,\"pypi_sha256\":\"b8e6732f3efbcdc9977e45c4a7187538972f45637c11be6837ea8b5f415cec2b\",\"uploaded\":\"2026-11-08T23:39:46.928638Z\",\"yanked\":false}],\"why\":\"no release of this repository gives a sha256 for nenrin_verify-0.11.0-py3-none-any.whl; PyPI's provenance names the same sha256\"},\"red_zero_streak\":{\"at_least\":null,\"days\":0,\"ended_by\":{\"day\":\"2026-12-20\",\"why\":\"red\"},\"read\":0,\"since\":null,\"through\":\"2026-12-20\",\"unread\":null}},\"schema\":\"tooshi-daily-v0\",\"trigger\":\"schedule\",\"verdict\":\"red\"}",
+ "result_sha256": "abe309182e7704704e8eae519102bc91353fe0b1d7218aecb10f6b7dd314ee6e",
+ "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/50578909611",
  "schema": "tooshi-day-v0",
- "trigger": "second",
+ "trigger": "schedule",
  "verdict": "red",
  "witness": "python3 -I -B tools/tooshi/tooshi_daily.py --witness <your name> [--vantage <your network>] [--dry-run]"
 }
