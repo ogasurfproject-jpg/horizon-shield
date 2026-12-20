@@ -2,6 +2,7 @@
 // is answered 413 body_too_long before the door is asked and before anything is spent, and nothing is logged; a body at the
 // limit goes on as before; a store the door does not guard is untouched. The ticket ledger is the real TicketLedgerDO over an
 // in-memory SQL stub (as seki.test.mjs); the door, hs-pdf-gen and the ledger binding are stubs that count calls.
+import { logNamespace } from "./lib/seki_log_stand_in.mjs";
 import worker from "../src/index.js";
 import { TicketLedgerDO } from "../src/ticket_do.js";
 import { SEKI_STORES, SEKI_BODY_MAX_BYTES, canonical } from "../src/seki.js";
@@ -38,6 +39,7 @@ function makeEnv() {
   var env = {
     ADMIN_KEY: "test-admin",
     GATEWAY_STORE_SALT: SALT,
+    SEKI_LOG_DO: logNamespace(), // 2026-12: the coverage log (src/seki_log.js), a stand-in over node:sqlite
     TICKETS_DO: { idFromName: function () { return "v1"; }, get: function () { return { fetch: function (u, init) { return d.fetch(new Request(u, init)); } }; } },
     PDFGEN_SVC: { fetch: async function () { c.pdf++; return new Response("%PDF-1.7 stub", { headers: { "Content-Type": "application/pdf" } }); } },
     SEKI_SVC: { fetch: async function () { c.door++; return j({ applies: true, ok: true, decision: "admit", admission_sha256: "a".repeat(64), record_sha256: "b".repeat(64), published: { accepted: true } }); } },

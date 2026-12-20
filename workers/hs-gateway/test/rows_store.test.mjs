@@ -1,5 +1,6 @@
 // rows_store.test.mjs (2026-12-07, deploy order 8): /report for a read-only SEKI store (SEKI_READ_STORES, hs-seki-rows).
 // The ticket ledger is the real TicketLedgerDO over the SQL stub of seki.test.mjs; the door and hs-pdf-gen are stubs.
+import { logNamespace } from "./lib/seki_log_stand_in.mjs";
 import worker from "../src/index.js";
 import { TicketLedgerDO } from "../src/ticket_do.js";
 import { SEKI_STORES, canonical } from "../src/seki.js";
@@ -39,6 +40,7 @@ function makeEnv(door) {
   var env = {
     ADMIN_KEY: "test-admin",
     GATEWAY_STORE_SALT: SALT,
+    SEKI_LOG_DO: logNamespace(), // 2026-12: the coverage log (src/seki_log.js), a stand-in over node:sqlite
     TICKETS_DO: { idFromName: function () { return "v1"; }, get: function () { return { fetch: function (u, init) { return d.fetch(new Request(u, init)); } }; } },
     PDFGEN_SVC: { fetch: async function (u, init) { pdfCalls.push({ url: u, body: JSON.parse(init.body) }); return new Response("%PDF-1.7 stub", { headers: { "Content-Type": "application/pdf" } }); } }
   };

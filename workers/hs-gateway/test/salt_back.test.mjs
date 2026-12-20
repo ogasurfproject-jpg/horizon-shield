@@ -2,6 +2,7 @@
 // from the door's answer to the caller: in the body of a read's admit, in the body of a refusal (the door's body, passed as it
 // is) and in the header X-Seki-Input-R of both. Nothing when the door gives none or a value that is not 32 bytes of base64.
 // The ticket ledger is the real TicketLedgerDO over the SQL stub of rows_store.test.mjs; the door and hs-pdf-gen are stubs.
+import { logNamespace } from "./lib/seki_log_stand_in.mjs";
 import worker from "../src/index.js";
 import { TicketLedgerDO } from "../src/ticket_do.js";
 import { inputR, sekiHeaders } from "../src/seki.js";
@@ -32,6 +33,7 @@ async function tok(store) {
 function makeEnv(door) {
   var d = new TicketLedgerDO({ storage: { sql: sqlStub() } }, {});
   var env = { ADMIN_KEY: "test-admin", GATEWAY_STORE_SALT: SALT,
+    SEKI_LOG_DO: logNamespace(), // 2026-12: the coverage log (src/seki_log.js), a stand-in over node:sqlite
     TICKETS_DO: { idFromName: function () { return "v1"; }, get: function () { return { fetch: function (u, init) { return d.fetch(new Request(u, init)); } }; } },
     PDFGEN_SVC: { fetch: async function () { return new Response("%PDF-1.7 stub", { headers: { "Content-Type": "application/pdf" } }); } },
     SEKI_SVC: { fetch: async function (u, init) { return door(u, init); } } };
