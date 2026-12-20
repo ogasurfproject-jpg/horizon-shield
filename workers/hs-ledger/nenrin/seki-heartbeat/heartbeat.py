@@ -132,6 +132,37 @@ def jl(b):
         return None
 
 
+# 2026-12-17. The door answers 503 chain_view_unavailable when fewer than two block sources gave it a Bitcoin view (the
+# report of 2026-12-15: mempool.space timeout 6s, blockstream.info HTTP 429, only mempool.emzy.de answered). It says so
+# before it reads the nonce or reserves anything (hs-seki-door handleCheck asks for the view before /reserve), and the
+# gateway hands the door's refusal back before it spends anything, so such a call admitted nothing and spent nothing and
+# the same body, with the same nonce, may be sent again. run() sends it again after CHAIN_VIEW_WAIT seconds, at most
+# CHAIN_VIEW_RETRIES times, only while the answer is that 503 and shows that nothing happened: the error
+# chain_view_unavailable, the note "nothing was admitted", no X-Tickets-Spent and no decision, record or admission
+# header (no_effect_503). Any other answer (another 503 or 5xx, a 402 or another 4xx, a 2xx, no answer) is judged at
+# once as before, and no call is sent again when it would land between 00:20 and 00:55 UTC (window_wait). The door's
+# rule (two sources must agree on the height, the hash and the header) is the door's and is not touched; the caller
+# only asks again later. Each wait is kept in the call's row as chain_view_retries [{at, why}]; the checks read the
+# last answer, so a day whose three tries all failed is red as before.
+CHAIN_VIEW_RETRIES, CHAIN_VIEW_WAIT = 2, 60
+
+
+def utcnow():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def no_effect_503(st, hl, rb):
+    """The door's why for a 503 chain_view_unavailable that admitted and spent nothing, else None."""
+    if st != 503:
+        return None
+    b = jl(rb)
+    if not isinstance(b, dict) or b.get("error") != "chain_view_unavailable" or "nothing was admitted" not in str(b.get("note") or ""):
+        return None
+    if "x-tickets-spent" in hl or any(hl.get(h) for h in ("x-seki-decision", "x-seki-record-sha256", "x-seki-admission-sha256")):
+        return None
+    return str(b.get("why") or "")[:300]
+
+
 def rd(p):
     return parse_strict(open(p, encoding="utf-8").read())
 
@@ -683,9 +714,22 @@ def run(root, date, now=None, sleep=time.sleep):
             with open(os.path.join(out, "request_%s.json" % service), "w", encoding="utf-8") as f:
                 f.write(canonical(req))
             sent += 1
-            st, hd, rb = http("POST", "%s/report?store=%s&service=%s" % (GATEWAY, STORE, service), json.dumps(body),
+            payload = json.dumps(body)
+            st, hd, rb = http("POST", "%s/report?store=%s&service=%s" % (GATEWAY, STORE, service), payload,
                               {"content-type": "application/json", "x-store-token": token})
             hl = {k.lower(): v for k, v in hd.items()}
+            # 2026-12-17: a 503 chain_view_unavailable that admitted and spent nothing is sent again (see CHAIN_VIEW_RETRIES)
+            while len(call.get("chain_view_retries", [])) < CHAIN_VIEW_RETRIES:
+                why = no_effect_503(st, hl, rb)
+                if why is None or window_wait(utcnow() + datetime.timedelta(seconds=CHAIN_VIEW_WAIT)):
+                    break
+                call.setdefault("chain_view_retries", []).append({"at": utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "why": why})
+                print("  note %s: HTTP 503 chain_view_unavailable, nothing admitted and nothing spent (%s); the same body again in %d s (%d of %d)"
+                      % (service, why[:200], CHAIN_VIEW_WAIT, len(call["chain_view_retries"]), CHAIN_VIEW_RETRIES))
+                sleep(CHAIN_VIEW_WAIT)
+                st, hd, rb = http("POST", "%s/report?store=%s&service=%s" % (GATEWAY, STORE, service), payload,
+                                  {"content-type": "application/json", "x-store-token": token})
+                hl = {k.lower(): v for k, v in hd.items()}
             call.update(status=st, decision=hl.get("x-seki-decision"), admission_sha256=hl.get("x-seki-admission-sha256"),
                         record_sha256=hl.get("x-seki-record-sha256"), published=hl.get("x-seki-published"), tickets_spent=hl.get("x-tickets-spent"))
             check("%s: HTTP %d" % (service, want_status), st == want_status, (st, rb[:300]))
@@ -1832,6 +1876,112 @@ def _selftest():
                     assert door_calls(rj)[0]["execution_sha256"] == filed[0] and os.path.exists(os.path.join(dd, "execution_report.json"))
                 else:
                     assert "report: the execution record is made (it needs the door's record" in rj["result"] and not os.path.exists(os.path.join(dd, "execution_report.json"))
+            n += 1; print("[25] a 503 chain_view_unavailable that admitted and spent nothing (2026-12-15) is sent again with the same body after %d s, at most "
+                          "%d times, and kept in the row as chain_view_retries; three such answers are red as before; any other 503, a 5xx, a 402, "
+                          "another 4xx, a 503 that names a spend, a decision or a record or lacks the note, and a retry that would land between "
+                          "00:20 and 00:55 UTC are not sent again; a retry with no answer closes the day" % (CHAIN_VIEW_WAIT, CHAIN_VIEW_RETRIES))
+            assert (CHAIN_VIEW_RETRIES, CHAIN_VIEW_WAIT) == (2, 60)
+            W15 = "fewer than two block sources answered with a tip (1): mempool.space timeout 6s; blockstream.info HTTP 429; mempool.emzy.de 980289"
+            N15 = "the door never admits without a Bitcoin view; nothing was admitted"
+
+            def a503(error="chain_view_unavailable", note=N15, **hd):
+                return 503, dict({"Content-Type": "application/json", "X-Seki-Decision": ""}, **hd), json.dumps({"error": error, "why": W15, "note": note}).encode()
+            keep_now = g["utcnow"]
+            try:
+                g["utcnow"] = lambda: noon
+
+                def scripted(script):
+                    inner, bodies = g["http"], []
+
+                    def fake(method, url, body=None, headers=None, timeout=120):
+                        if method == "POST" and "/report?" in url:
+                            sv = url.rsplit("service=", 1)[1]
+                            bodies.append((sv, body))
+                            q = script.get(sv)
+                            if q:
+                                a = q.pop(0)
+                                if isinstance(a, BaseException):
+                                    posts.append(sv)
+                                    raise a
+                                if a is not None:
+                                    posts.append(sv)
+                                    return a
+                        return inner(method, url, body, headers, timeout)
+                    g["http"] = fake
+                    return bodies
+                RROW = set(door_calls(rok)[0])
+                for root, script, rc, want_posts, retried, why in (
+                        ("cv1", {"report": [a503(), None]}, 0, ["report", "report", "audit", "compare"], {"report": 1}, None),
+                        ("cv2", {"report": [a503(), a503(), None]}, 0, ["report"] * 3 + ["audit", "compare"], {"report": 2}, None),
+                        ("cv3", {"report": [a503(), a503(), a503()]}, 1, ["report"] * 3 + ["audit", "compare"], {"report": 2}, "report: HTTP 200"),
+                        ("cva", {"audit": [a503(), None]}, 0, ["report", "audit", "audit", "compare"], {"audit": 1}, None),
+                        ("cvb", {"report": [a503()], "compare": [a503(), None]}, 0, ["report", "report", "audit", "compare", "compare"], {"report": 1, "compare": 1}, None),
+                        ("o503", {"report": [a503(error="door_unavailable")]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("unreach", {"report": [(503, {}, b'{"ok":false,"error":"seki_door_unreachable","why":"the door did not answer; nothing was spent","spent":0}')]},
+                         1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("spent", {"report": [a503(**{"X-Tickets-Spent": "20"})]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("note", {"report": [a503(note="the door never admits without a Bitcoin view")]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("dec", {"report": [a503(**{"X-Seki-Decision": "admit"})]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("rec", {"report": [a503(**{"X-Seki-Record-Sha256": "ab" * 32})]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("adm", {"report": [a503(**{"X-Seki-Admission-Sha256": "ab" * 32})]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("notjson", {"report": [(503, {}, b"<html>busy</html>")]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("s402", {"report": [(402, {}, b'{"error":"insufficient_tickets"}')]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("s400", {"report": [(400, {}, b'{"error":"chain_view_unavailable"}')]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("s409", {"report": [(409, {}, b'{"error":"nonce_in_flight"}')]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("s429", {"report": [(429, {}, b'{"error":"chain_view_unavailable"}')]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("s500", {"report": [(500, {}, json.dumps({"error": "chain_view_unavailable", "note": N15}).encode())]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("s502", {"report": [(502, {}, b"bad gateway")]}, 1, ["report", "audit", "compare"], {}, "report: HTTP 200"),
+                        ("a402", {"compare": [(402, {}, b'{"error":"insufficient_tickets"}')]}, 1, ["report", "audit", "compare"], {}, "compare: HTTP 403")):
+                    world2()
+                    bodies = scripted(script)
+                    del slept[:]
+                    assert run(os.path.join(td, root), "2026-11-14", now=noon, sleep=slept.append) == rc, root
+                    rj, dd = day(root)
+                    assert len([f for f in os.listdir(dd) if f.startswith("request_report")]) == 1, (root, "one request, one nonce, sent again as it was")
+                    assert posts == want_posts and [x for x in slept if x != 5] == [60] * sum(retried.values()), (root, posts, slept)
+                    for sv in ("report", "audit", "compare"):
+                        sent_sv = [b for x, b in bodies if x == sv]
+                        assert len(set(sent_sv)) == 1, (root, sv, "the same body every time")
+                        row = [c for c in door_calls(rj) if c["service"] == sv][0]
+                        assert json.loads(sent_sv[0])["seki"]["action_request"]["nonce"] == row["nonce"], (root, sv)
+                        k = retried.get(sv, 0)
+                        assert len(row.get("chain_view_retries", [])) == k and ("chain_view_retries" in row) == (k > 0), (root, sv, row.get("chain_view_retries"))
+                        assert all(r == {"at": "2026-11-14T12:00:00Z", "why": W15} for r in row.get("chain_view_retries", [])), (root, row.get("chain_view_retries"))
+                    if why is None:
+                        assert rj["result"] == "as expected" and [c["status"] for c in door_calls(rj)] == [200, 403, 403] and len(filed) == 1, (root, rj["result"])
+                        if "report" in retried:
+                            assert set(door_calls(rj)[0]) - {"chain_view_retries"} == RROW, root
+                    else:
+                        assert rj["result"].startswith("NOT as expected: ") and why in rj["result"] and "the run raised" not in rj["result"], (root, rj["result"])
+                    if root == "cv3":
+                        r0 = door_calls(rj)[0]
+                        assert r0["status"] == 503 and r0["tickets_spent"] is None and r0["record_sha256"] is None and filed == [], r0
+                        assert run(os.path.join(td, root), "2026-11-14", now=noon, sleep=slept.append) == 1 and len(posts) == 5, "already ran: no second call"
+                # between 00:20 and 00:55 UTC a retry is not sent (the admission and the execution would land in batches a day apart)
+                for root, at, want_n in (("w1", "2026-11-14T00:18:59Z", 1), ("w2", "2026-11-14T00:19:00Z", 0), ("w3", "2026-11-14T00:53:59Z", 0), ("w4", "2026-11-14T00:54:00Z", 1)):
+                    world2()
+                    scripted({"report": [a503(), None]})
+                    g["utcnow"] = (lambda t: (lambda: t))(T(at))
+                    del slept[:]
+                    assert run(os.path.join(td, root), "2026-11-14", now=noon, sleep=slept.append) == (0 if want_n else 1), root
+                    rj, _dd = day(root)
+                    assert len(door_calls(rj)[0].get("chain_view_retries", [])) == want_n and slept == [60] * want_n, (root, slept)
+                g["utcnow"] = lambda: noon
+                # the retry gets no answer: it may have been admitted, so the day is closed as for any call with no answer
+                world2()
+                scripted({"report": [a503(), TimeoutError("the gateway did not answer")]})
+                del slept[:]
+                assert run(os.path.join(td, "cvt"), "2026-11-14", now=noon, sleep=slept.append) == 1 and posts == ["report", "report"] and slept == [60]
+                rj, dd = day("cvt")
+                r0 = rj["calls"][0]
+                assert len(rj["calls"]) == 1 and r0["status"] is None and len(r0["chain_view_retries"]) == 1, r0
+                assert rj["result"].endswith("the run raised TimeoutError after 1 of the day's calls were sent"), rj["result"]
+                assert run(os.path.join(td, "cvt"), "2026-11-14", now=noon, sleep=slept.append) == 1 and posts == ["report", "report"], "already ran: no second call"
+                rs25 = inspect.getsource(run)
+                assert rs25.count("sleep(CHAIN_VIEW_WAIT)") == 1 and rs25.count("no_effect_503(st, hl, rb)") == 1
+                assert rs25.index("sent += 1") < rs25.index("no_effect_503(st, hl, rb)") < rs25.index("call.update(status=st")
+            finally:
+                g["utcnow"] = keep_now
     finally:
         g.update(keep)
         A.verify_admission = keep_verify
