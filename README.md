@@ -429,7 +429,7 @@ ots verify -f claim.txt proof.ots
 ```
 
 - Index of the 20 receipts: <https://shield.the-horizons-innovation.com/souba/kajou-seikyu-jirei-20/>
-- The dataset these verdicts belong to is anchored at Bitcoin block 949356.
+- Bitcoin block 949356 anchors the PTKA protocol declaration (2026-05-14). It is not the anchor of any one verdict or receipt. A verdict's own anchor is the block its `proof.ots` names: run `ots verify -f claim.txt proof.ots`. A fair-price receipt's own anchor is the block of the ledger entry of its day; see `ops/receipts/README.md`.
 
 ## AP2 bridge
 

@@ -24,7 +24,9 @@ Works with any MCP client: **Claude  |  ChatGPT  |  Gemini  |  Perplexity  |  Cu
   `audit_estimate` also names the SHA-256 of the souba-db bytes it judged against, and dataset releases
   are anchored in Bitcoin through the JIDEC ledger (souba-db 2.3.0 = entry 114).
 - **What is anchored and what is not.** The PTKA protocol declaration is anchored in Bitcoin
-  (block 949356, via OpenTimestamps); each receipt carries that block as the protocol it follows.
+  (block 949356, via OpenTimestamps). Receipts carry that number as the block of the protocol they follow
+  (v1 as `bitcoin_block`, v2 as `protocol_declaration_block`); it is not the anchor of the receipt.
+  A receipt's own anchor is the ledger entry of its day, found as described in `receipt_anchor` and in `ops/receipts/README.md`.
   From 2026-10-19 the receipts of each UTC day are listed at `https://mcp.horizonshield.dev/ledger/day/<date>`,
   and the next day that list (every receipt that recomputes) becomes one JIDEC ledger entry, stamped to
   Bitcoin by the ledger's stamping run (`.github/workflows/receipt-anchor.yml`, copies in `ops/receipts/`).
