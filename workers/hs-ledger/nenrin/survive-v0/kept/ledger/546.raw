@@ -1,0 +1,1 @@
+{"schema":"nenrin-slot-witness-batch-v0","anchored_at":"2026-12-20T00:30:36.548Z","count":1,"records":[{"sha":"e78bc8f6baa69c090af4795a798706ba1b310e1451f09ebc6332d649c3dbdc12","request_slot":null,"receipt_event_id":null,"verdict":"slot_log_copy","observed_at":"2026-12-20T00:30:32Z","response_sha256":"fe9dae2ae8abfcbb9e6dca7c974395e918ffd186ceb2236009d80aca0383b699"}]}

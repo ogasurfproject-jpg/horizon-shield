@@ -1,0 +1,13 @@
+{
+  "n": 544,
+  "work": "NENRIN witness batch (2 records)",
+  "claim_sha256": "11ae394f61f3cf44436411ac896dcc012162974c00b9163a5f83dcb6c84deafe",
+  "record_canonical": "{\"schema\":\"nenrin-witness-batch-v1\",\"anchored_at\":\"2026-12-20T00:30:30.619Z\",\"count\":2,\"ledger_head\":{\"chain\":\"jidec-chain-v1\",\"n\":543,\"entry_sha256\":\"f9ffb4d98e1f5fa0929b57356198f9d61788fac2b8aa412087d68ff20d440d15\"},\"records\":[{\"sha\":\"8824280ad562c612d9d43cd01751a4f3022f54a8e3195190cea00a0e2ca911f4\",\"purpose\":\"a2a-conduct-walk-v1: https://mcp.horizonshield.dev/mcp\",\"witness_name\":\"kuangmi-bit\",\"vantage\":\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\",\"signed\":true,\"signed_domain\":\"kuangmi-bit.github.io\"},{\"sha\":\"b4f0dc13fb14b662dec9701c4973021528a916079a7971a7eeba8114e47ba876\",\"purpose\":\"a2a-conduct-walk-v1: https://gate.horizonshield.dev/mcp\",\"witness_name\":\"kuangmi-bit\",\"vantage\":\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\",\"signed\":true,\"signed_domain\":\"kuangmi-bit.github.io\"}]}",
+  "schema": "v0-plain",
+  "created_at": "2026-12-20T00:30:30.653Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 980864,
+  "block_time": "2026-12-20 02:19 UTC",
+  "stamped_at": "2026-12-20T03:18:26.924Z",
+  "anchored_by": "schedule"
+}
