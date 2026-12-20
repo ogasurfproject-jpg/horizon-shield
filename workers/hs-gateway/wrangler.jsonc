@@ -28,13 +28,18 @@
   // クラス TicketLedgerDO は src/index.js で re-export 済み。
   "durable_objects": {
     "bindings": [
-      { "name": "TICKETS_DO", "class_name": "TicketLedgerDO" }
+      { "name": "TICKETS_DO", "class_name": "TicketLedgerDO" },
+      // 2026-12: the coverage log of the guarded stores' /report (src/seki_log.js). Its own SQLite object, beside the tickets.
+      { "name": "SEKI_LOG_DO", "class_name": "SekiLogDO" }
     ]
   },
   // SQLite backed DO は migration 必須。新規作成なので new_sqlite_classes。
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["TicketLedgerDO"] }
-  ]
+    { "tag": "v1", "new_sqlite_classes": ["TicketLedgerDO"] },
+    { "tag": "v2", "new_sqlite_classes": ["SekiLogDO"] }
+  ],
+  // 2026-12: the deploy's version (id, tag, timestamp), written in each day's declaration of the coverage log.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" }
 
   // --- チケットの販売(vars、secret ではない) ---
   //   TICKET_SALES : "open" のときだけ /billing/create が注文を作る。無ければ 409 sales_paused_pilot(2026-10-10 から実証期間中は販売停止、

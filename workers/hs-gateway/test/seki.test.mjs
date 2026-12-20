@@ -3,6 +3,7 @@
 // record what they were sent. What is held: a guarded store spends only after the door said admit, every other answer
 // (and every failure to get one) is returned with nothing spent; other stores are untouched and the door is never asked.
 // A guarded call runs only when the payload that runs is seki.content, the payload the door is shown (2026-11-07).
+import { logNamespace } from "./lib/seki_log_stand_in.mjs";
 import worker from "../src/index.js";
 import { TicketLedgerDO } from "../src/ticket_do.js";
 import { SEKI_STORES, canonical } from "../src/seki.js";
@@ -42,6 +43,7 @@ function makeEnv(door) {
   var env = {
     ADMIN_KEY: "test-admin",
     GATEWAY_STORE_SALT: SALT,
+    SEKI_LOG_DO: logNamespace(), // 2026-12: the coverage log (src/seki_log.js), a stand-in over node:sqlite
     TICKETS_DO: { idFromName: function () { return "v1"; }, get: function () { return { fetch: function (u, init) { return d.fetch(new Request(u, init)); } }; } },
     PDFGEN_SVC: { fetch: async function (u, init) { pdfCalls.push({ url: u, body: JSON.parse(init.body) }); return new Response("%PDF-1.7 stub", { headers: { "Content-Type": "application/pdf" } }); } }
   };

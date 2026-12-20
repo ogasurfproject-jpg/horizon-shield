@@ -22,6 +22,7 @@ import { callDirectory, buildReceipt, appendToLedger, sha256hex } from "./adapte
 import { canAfford, spend, refund, grantTickets, prepaidStatus, getBalance, PRICES, PACKS, packPrice, YEN_PER_TICKET } from "./tickets.js";
 import { TicketLedgerDO } from "./ticket_do.js";
 import { sekiGuarded, sekiAsk, sekiHeaders, sekiRead, ledgerStoreId, contentMatch, SEKI_TICKETS, SEKI_BODY_MAX_BYTES, readBodyCapped, sekiReadOnly, SEKI_READ_STORES, inputR } from "./seki.js";
+import { SekiLogDO, sekiLogRequest, sekiLogDoor, sekiLogAnswer, sekiLogRead, LOG_UNAVAILABLE, SHAPE as SEKI_LOG_SHAPE } from "./seki_log.js";
 import { pregateAnswer, pregateKeyDocument } from "./pregate.js";
 
 // チケットの販売(2026-10-10 TOshi): 実証期間中は売らない。必要な枚数は運営が /admin/grant で無償で付ける。
@@ -294,6 +295,11 @@ export default {
       if (path === "/.well-known/hs-gateway-pregate-key.json") {
         return new Response(JSON.stringify(await pregateKeyDocument(env)), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
       }
+      // 2026-12: the coverage log of the guarded stores' /report (src/seki_log.js): its status, a day's head, a day's lines.
+      if (path === "/seki/log" || path.indexOf("/seki/log/") === 0) {
+        var slr = await sekiLogRead(env, url, CORS, null);
+        if (slr) return slr;
+      }
       // SEKI: what the door in front of /report admits under, and the records it published (src/seki.js).
       if (path === "/seki" || path.indexOf("/seki/record/") === 0) {
         var sr = await sekiRead(env, path);
@@ -321,6 +327,8 @@ export default {
           // 2026-11-07: SEKI が守る店の /report は、走る payload と門に見せる seki.content が同じ時だけ通す(src/seki.js contentMatch)。
           // seki-heartbeat と TOOSHI と deploy の台本が、この欄でこの照らしが入っている事を読む。
           seki_content_match: true,
+          // 2026-12: the coverage log of the guarded stores' /report (src/seki_log.js, GET /seki/log); the deploy script reads it.
+          seki_coverage_log: SEKI_LOG_SHAPE.schema_name,
           // 2026-12-02: the longest /report body read for a guarded store (src/seki.js SEKI_BODY_MAX_BYTES); the deploy
           // script reads this field after the deploy.
           seki_body_max_bytes: SEKI_BODY_MAX_BYTES,
@@ -472,6 +480,13 @@ export default {
       if (!(await verifyStoreToken(env, rstore, rtok))) {
         return pg(401, { ok: false, error: "invalid_store_token" });
       }
+      // 2026-12 (coverage log, src/seki_log.js): for a guarded store every request that reaches the guarded branch is written
+      // as a line before the door is asked, and every answer as a line before it is returned. The branch runs as a function
+      // so that each of its answers passes through sekiLogAnswer below; rlog stays null for a store no door guards. The answers
+      // above (no store, a store token not accepted) come before the guarded branch and are not logged.
+      var rlog = null;
+      var rlogUnavailable = function (b) { return pg(503, b); };
+      var rres = await (async function () {
       // 2026-11-07: 本文は文字のまま受けてから読む。守られた店で中身が合わない時、log にこの本文の sha256 だけを出すため。
       // 2026-12-02: a store the door guards reads at most SEKI_BODY_MAX_BYTES of the body (src/seki.js). A longer body is
       // answered 413 before it is parsed, before the door is asked and before anything is spent; nothing is logged.
@@ -479,6 +494,8 @@ export default {
       if (sekiGuarded(rstore)) {
         var rcap = null;
         try { rcap = await readBodyCapped(request, SEKI_BODY_MAX_BYTES); } catch (e) { rcap = null; }
+        rlog = await sekiLogRequest(env, { store: rstore, ledgerStore: ledgerStoreId(rstore), service: url.searchParams.get("service") || "report", cap: rcap, build: null });
+        if (!rlog.ok) return rlogUnavailable(LOG_UNAVAILABLE);
         if (rcap && !rcap.ok) {
           return pg(413, { ok: false, error: "body_too_long", max_bytes: SEKI_BODY_MAX_BYTES, spent: 0, why: "the body of a call to a store a SEKI door guards is at most " + SEKI_BODY_MAX_BYTES + " bytes; the door was not asked and nothing was spent" });
         }
@@ -519,6 +536,7 @@ export default {
           if (!raf.ok) return pg(402, { ok: false, error: "insufficient_tickets", need: raf.need, balance: raf.balance }, { request_text: rtext });
         }
         rseki = await sekiAsk(env, rstore, rservice, rcfg.path === null ? rcfg.price : PRICES[rcfg.op], rpayload.seki);
+        if (!(await sekiLogDoor(env, rlog, rseki))) return rlogUnavailable(LOG_UNAVAILABLE);
         // the door's own refusal is the door's answer and passes as it is; a door that is not bound, does not answer or does
         // not hold the store is answered by the gateway itself (src/seki.js closed()), before the gate, with a receipt
         if (!rseki.ok && rseki.by_gateway === true) return pg(rseki.status, rseki.body, { request_text: rtext, headers: sekiHeaders(rseki) });
@@ -537,6 +555,7 @@ export default {
       if (!rsp.ok) {
         return pg(402, { ok: false, error: "insufficient_tickets", need: rsp.need, balance: rsp.balance }, { request_text: rtext });
       }
+      if (rlog) rlog.spent = rrid;
       try {
         var rheaders = { "Content-Type": "application/json" };
         var rurl = "https://pdfgen.internal" + rcfg.path;
@@ -565,6 +584,8 @@ export default {
         await refund(rstore, env, rrid);
         return new Response(JSON.stringify({ ok: false, error: "pdf_gen_unreachable", detail: String(e && e.message || e), refunded: true }), { status: 502, headers: { "Content-Type": "application/json", ...CORS } });
       }
+      })();
+      return rlog ? sekiLogAnswer(env, rlog, rres, function (rid) { return refund(rstore, env, rid); }, rlogUnavailable) : rres;
     }
 
     try { msg = await request.json(); } catch (e) { return rpcErr(null, -32700, "Parse error"); }
@@ -614,4 +635,4 @@ export default {
   }
 };
 
-export { TicketLedgerDO };
+export { TicketLedgerDO, SekiLogDO };
