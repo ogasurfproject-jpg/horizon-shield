@@ -192,6 +192,21 @@ repository's main branch) and the relying party's `key_url`. The output carries 
 holds shows that each handoff left a record that names the one before it; it does not show that any judgment in it was
 right. The JavaScript twin comes next.
 
+## 0.12.0
+
+- `nenrin-verify drand-beacon RECORD --chain-info INFO.json [--previous-signature HEX]` checks one round of drand's
+  chained BLS beacon (scheme pedersen-bls-chained, the default League of Entropy network) offline: the chain hash
+  recomputed from the information file (drand's chain.Info.Hash) must be the one the record carries, so the public key is
+  the record's and the file needs no trust; round_time, randomness = sha256(signature), the BLS signature, and two
+  controls that must fail (the next round, one bit of the previous signature changed). The previous signature is an input
+  that needs no trust: the signature verifies under one previous signature only. Exit 0 every check held, 1 one did not,
+  3 the signature was not checked because py_ecc is not installed (the report never says it held).
+- BLS12-381 is py_ecc's, as an optional extra: `pip install 'nenrin-verify[drand]'` (py_ecc 7.0.1). To install it pinned
+  by sha256 as CI does: `pip install --require-hashes --only-binary=:all: -r tools/drand-requirements.txt` (in the
+  source tree; CPython 3.9 to 3.13 on Linux x86_64).
+- `nenrin-verify drand-vectors drand-beacon-v0/vectors.json` runs the shared vectors (20 cases from one real round and the
+  ways it can be broken). npm nenrin-verify 0.11.0 (`nenrin-drand-beacon`) gives the same report to each, byte for byte.
+
 ## 0.11.2
 
 - `resume-admission` tells "no record" from "not read". When the record is in neither admissions[] nor not_counted, step 2 says `not_listed` only if the Résumé read admissions in every ledger entry: `scan.seq` an integer of 0 or more, and either `scan.agreements_read` an object with `from_n` 1 and `to_n` equal to `scan.seq`, or (a ledger from before that field, `agreements_read` not an object) `scan.entries_read` an integer of `scan.seq` or more. Otherwise step 2 fails with `not_listed_not_every_entry_read`: the record may be in an entry the Résumé did not read. Before, a ledger past the Résumé's 400-entry ceiling gave `not_listed` for a record in an entry it never read. The verdict stays fail either way. The shared vectors (furui-check-day-v0/verify_vectors.json) hold 14 new cases (99 in all); the Python, JavaScript, Go and Java ports give the same answer to each. npm 0.10.2, Go v0.6.2 and Java 0.3.1 do the same.

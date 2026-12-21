@@ -1,0 +1,199 @@
+{
+ "files": [
+  {
+   "edits": [],
+   "package": "@noble/curves",
+   "path": "curves-1.9.7/LICENSE",
+   "sha256_original": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec",
+   "sha256_vendored": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec",
+   "source": "package/LICENSE",
+   "version": "1.9.7"
+  },
+  {
+   "edits": [],
+   "package": "@noble/curves",
+   "path": "curves-1.9.7/esm/abstract/bls.js",
+   "sha256_original": "b0a259aedf886fa60dc3936d16ab8b961fe5c1940e92081c18321e8e001ea455",
+   "sha256_vendored": "b0a259aedf886fa60dc3936d16ab8b961fe5c1940e92081c18321e8e001ea455",
+   "source": "package/esm/abstract/bls.js",
+   "version": "1.9.7"
+  },
+  {
+   "edits": [],
+   "package": "@noble/curves",
+   "path": "curves-1.9.7/esm/abstract/curve.js",
+   "sha256_original": "3aa6e31b64ee99cfeaa4e64764e0d262d8736128ebd001a9e680bc9dcf66f01d",
+   "sha256_vendored": "3aa6e31b64ee99cfeaa4e64764e0d262d8736128ebd001a9e680bc9dcf66f01d",
+   "source": "package/esm/abstract/curve.js",
+   "version": "1.9.7"
+  },
+  {
+   "edits": [],
+   "package": "@noble/curves",
+   "path": "curves-1.9.7/esm/abstract/hash-to-curve.js",
+   "sha256_original": "52d3315f4e9bf3ad9c901deaeb2fe861c6ea2f92ff8c9f792653b7751117413f",
+   "sha256_vendored": "52d3315f4e9bf3ad9c901deaeb2fe861c6ea2f92ff8c9f792653b7751117413f",
+   "source": "package/esm/abstract/hash-to-curve.js",
+   "version": "1.9.7"
+  },
+  {
+   "edits": [],
+   "package": "@noble/curves",
+   "path": "curves-1.9.7/esm/abstract/modular.js",
+   "sha256_original": "5b42d5ff746ac099400e96c036572548d71822bc0826de506922d66202e7ce4c",
+   "sha256_vendored": "5b42d5ff746ac099400e96c036572548d71822bc0826de506922d66202e7ce4c",
+   "source": "package/esm/abstract/modular.js",
+   "version": "1.9.7"
+  },
+  {
+   "edits": [],
+   "package": "@noble/curves",
+   "path": "curves-1.9.7/esm/abstract/tower.js",
+   "sha256_original": "c7a03a475a6398ca57201718b7f3cf66d804f6252f93fe5278a11faa5a047391",
+   "sha256_vendored": "c7a03a475a6398ca57201718b7f3cf66d804f6252f93fe5278a11faa5a047391",
+   "source": "package/esm/abstract/tower.js",
+   "version": "1.9.7"
+  },
+  {
+   "edits": [
+    {
+     "from": "@noble/hashes/hmac.js",
+     "to": "../../../hashes-1.8.0/esm/hmac.js"
+    },
+    {
+     "from": "@noble/hashes/utils",
+     "to": "../../../hashes-1.8.0/esm/utils.js"
+    }
+   ],
+   "package": "@noble/curves",
+   "path": "curves-1.9.7/esm/abstract/weierstrass.js",
+   "sha256_original": "4ff51e1b94f9139c5bdda2a4ed91474f5af370c5a2cfeb21ec3600a2a4976e28",
+   "sha256_vendored": "471cf92541ba56bdfc9dc8c445c01888f51d099581f76e5c7cd920746c66b5ac",
+   "source": "package/esm/abstract/weierstrass.js",
+   "version": "1.9.7"
+  },
+  {
+   "edits": [
+    {
+     "from_sha256": "87c53f687eff7103b6b1181ec616ddc1687d5317af9fbc5b131ecaa4b57a4c20",
+     "to": "* const privateKey = '<32 bytes as hex>';",
+     "why": "the usage example in a comment carries a 64-hex private key, which the repository's secret scan would stop on"
+    },
+    {
+     "from": "@noble/hashes/sha2.js",
+     "to": "../../hashes-1.8.0/esm/sha2.js"
+    }
+   ],
+   "package": "@noble/curves",
+   "path": "curves-1.9.7/esm/bls12-381.js",
+   "sha256_original": "9191a3767d0d18e9bd8ffb2dd2a455b02ca21491d4460bcece9088ebcb305119",
+   "sha256_vendored": "2c145b26f0d08a2357375ec221df0e5ddbec135d612c8eafe0c7209bc7eaca86",
+   "source": "package/esm/bls12-381.js",
+   "version": "1.9.7"
+  },
+  {
+   "edits": [
+    {
+     "from": "@noble/hashes/utils.js",
+     "to": "../../hashes-1.8.0/esm/utils.js"
+    }
+   ],
+   "package": "@noble/curves",
+   "path": "curves-1.9.7/esm/utils.js",
+   "sha256_original": "f293043fc8020d5a928b4fd0c2b29b0d4aa23eca7b17f6b449484ba5e74ccdf3",
+   "sha256_vendored": "6d86b28586fedfeb237b11f57eaa69c9bc9b571dd79e99db70e28194f5323fed",
+   "source": "package/esm/utils.js",
+   "version": "1.9.7"
+  },
+  {
+   "edits": [],
+   "package": "@noble/hashes",
+   "path": "hashes-1.8.0/LICENSE",
+   "sha256_original": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec",
+   "sha256_vendored": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec",
+   "source": "package/LICENSE",
+   "version": "1.8.0"
+  },
+  {
+   "edits": [],
+   "package": "@noble/hashes",
+   "path": "hashes-1.8.0/esm/_md.js",
+   "sha256_original": "cefb1557e7715cb2117c83f82ef3e3175c7e0391c80bd5795b2d4effc45fc582",
+   "sha256_vendored": "cefb1557e7715cb2117c83f82ef3e3175c7e0391c80bd5795b2d4effc45fc582",
+   "source": "package/esm/_md.js",
+   "version": "1.8.0"
+  },
+  {
+   "edits": [],
+   "package": "@noble/hashes",
+   "path": "hashes-1.8.0/esm/_u64.js",
+   "sha256_original": "e48c0cfc10810439a4807b46db136ce603a3fa09b62584f513ef2f3ca496af54",
+   "sha256_vendored": "e48c0cfc10810439a4807b46db136ce603a3fa09b62584f513ef2f3ca496af54",
+   "source": "package/esm/_u64.js",
+   "version": "1.8.0"
+  },
+  {
+   "edits": [],
+   "package": "@noble/hashes",
+   "path": "hashes-1.8.0/esm/crypto.js",
+   "sha256_original": "9211d026c5d21e60e0126dd6f01150d87da5ba7261b8f468215c1264372ff5a5",
+   "sha256_vendored": "9211d026c5d21e60e0126dd6f01150d87da5ba7261b8f468215c1264372ff5a5",
+   "source": "package/esm/crypto.js",
+   "version": "1.8.0"
+  },
+  {
+   "edits": [],
+   "package": "@noble/hashes",
+   "path": "hashes-1.8.0/esm/hmac.js",
+   "sha256_original": "a330af1af3fb00ebdbba2f023dd5e023aa367669081cd51c7d172eb499533d0b",
+   "sha256_vendored": "a330af1af3fb00ebdbba2f023dd5e023aa367669081cd51c7d172eb499533d0b",
+   "source": "package/esm/hmac.js",
+   "version": "1.8.0"
+  },
+  {
+   "edits": [],
+   "package": "@noble/hashes",
+   "path": "hashes-1.8.0/esm/sha2.js",
+   "sha256_original": "e729088b82e5450bff54c3a0013582aa42e1fe8f58dd31f5967f6ebe34c52299",
+   "sha256_vendored": "e729088b82e5450bff54c3a0013582aa42e1fe8f58dd31f5967f6ebe34c52299",
+   "source": "package/esm/sha2.js",
+   "version": "1.8.0"
+  },
+  {
+   "edits": [
+    {
+     "from": "@noble/hashes/crypto",
+     "to": "./crypto.js"
+    }
+   ],
+   "package": "@noble/hashes",
+   "path": "hashes-1.8.0/esm/utils.js",
+   "sha256_original": "4cf4c1e05affedcb4fd584a43d76ae1a3711e34a36e2251b90c27e33ecc74fad",
+   "sha256_vendored": "6939d5778fbd4a10feb224e1b9158ea59fb160b59dcaa43ea2ebb49f85c3b4ce",
+   "source": "package/esm/utils.js",
+   "version": "1.8.0"
+  }
+ ],
+ "packages": [
+  {
+   "directory": "curves-1.9.7",
+   "integrity": "sha512-gbKGcRUYIjA3/zCCNaWDciTMFI0dCkvou3TL8Zmy5Nc7sJ47a0jtOeZoTaMxkuqRo9cRhjOdZJXegxYE5FN/xw==",
+   "license": "MIT",
+   "name": "@noble/curves",
+   "repository": "https://github.com/paulmillr/noble-curves",
+   "tarball": "https://registry.npmjs.org/@noble/curves/-/curves-1.9.7.tgz",
+   "version": "1.9.7"
+  },
+  {
+   "directory": "hashes-1.8.0",
+   "integrity": "sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==",
+   "license": "MIT",
+   "name": "@noble/hashes",
+   "repository": "https://github.com/paulmillr/noble-hashes",
+   "tarball": "https://registry.npmjs.org/@noble/hashes/-/hashes-1.8.0.tgz",
+   "version": "1.8.0"
+  }
+ ],
+ "schema": "nenrin-verify-js-vendored-v0",
+ "why": "BLS12-381 for drand_beacon.mjs, so that the package keeps no dependencies. Taken from the npm tarballs below, checked against the integrity npm published; only the files bls12-381.js reaches by import, and the edits named per file (import paths, and one usage example's key in a comment)."
+}
