@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   parseField, parseCron, fireTimes, expectedIntervalMs, scheduledCrons, writerOf, judge, watch, renderBots, problems, span,
-  WORKER_JOBS, DISPATCHED_FILES, dayAlerts, readWorkerLogs, fileIssues, issueTitle, issueText, SELF_FILE } from "./bot_watch.mjs";
+  WORKER_JOBS, DISPATCHED_FILES, dayAlerts, readWorkerLogs, fileIssues, issueTitle, issueText, SELF_FILE, problemKeys } from "./bot_watch.mjs";
 import { JOBS as WORKER_CORE_JOBS } from "../../workers/hs-cron-dispatch/src/core.mjs";
 
 // no network in this test
@@ -170,6 +170,17 @@ const active = { state: "active", created_at: "2026-01-01T00:00:00Z" };
   chk("watch: an API error is UNKNOWN, not ok", by["mirror.yml"].flags.join() === "UNKNOWN" && /404/.test(by["mirror.yml"].error), by["mirror.yml"]);
   chk("watch: a cron it cannot read is UNKNOWN", by["broken.yaml"].flags.join() === "UNKNOWN", by["broken.yaml"]);
   chk("watch: problems are the three non disabled flags", problems(rows).length === 3);
+  {
+    const t0 = Date.parse("2026-12-20T05:47:00Z"), t1 = Date.parse("2026-12-20T06:17:00Z"), t2 = Date.parse("2026-12-21T05:47:00Z");
+    const k1 = problemKeys(rows, t0);
+    chk("keys: one line per problem, sorted, no DISABLED, ends with the UTC day", k1.length === 3 && k1.every((k) => k.split("|").length === 4 && k.endsWith("|2026-12-20") && !/DISABLED/.test(k)) && k1.join() === [...k1].sort().join(), k1);
+    const same = problemKeys(rows.map((r) => ({ ...r })), t1);
+    chk("keys: the same rows later the same UTC day give the same lines (the second watch of a day stays quiet)", same.join() === k1.join());
+    chk("keys: the same rows the next UTC day give new lines (a problem that goes on is told once a day)", problemKeys(rows, t2).every((k) => !k1.includes(k)));
+    const healed = rows.map((r) => problems([r]).length ? { ...r, last_scheduled_success: "2099-01-01T00:00:00.000Z" } : r);
+    chk("keys: a success in between makes a new line the same day (a new failure is red again)", problemKeys(healed, t1).every((k) => !k1.includes(k)));
+    chk("keys: no problem, no line", problemKeys(rows.map((r) => ({ ...r, flags: [] })), t0).length === 0);
+  }
   const md = renderBots(rows, NOW);
   chk("render: table row per workflow, red summary line", md.includes("| `blog-post.yml` |") && md.includes("need attention") && md.includes("FAILING, OVERDUE"));
   chk("render: no dash characters", !/[\u2012-\u2015\u2212\uFF0D]/.test(md));

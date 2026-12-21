@@ -2,7 +2,7 @@
 // Bot watch: which scheduled workflows of this repository stopped running or keep failing.
 //
 //   GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/status/bot_watch.mjs --out ops/status/BOTS.md
-//        [--workflows .github/workflows] [--grace-hours 3] [--now ISO] [--alerts alerts.json] [--worker URL]
+//        [--workflows .github/workflows] [--grace-hours 3] [--now ISO] [--alerts alerts.json] [--worker URL] [--keys keys.txt]
 //   GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/status/bot_watch.mjs --issues alerts.json
 //
 // Reads every workflow file with a schedule, works out from its cron lines how far apart its runs are meant to be
@@ -363,6 +363,16 @@ const cell = (v) => String(v ?? "n/a").replace(/\|/g, "/").replace(/\s+/g, " ").
 
 export function problems(rows) { return rows.filter((r) => r.flags.some((f) => f !== "DISABLED")); }
 
+// One line per problem: the file, its flags, the last scheduled success before it and the UTC day of the watch. A
+// problem that goes on keeps the same line for the rest of the day and gets a new one the next day, so the workflow
+// reds once a day per problem: the second watch of a day (05:47 schedule, 06:17 dispatch) does not say it again, and a
+// workflow that stopped (OVERDUE, no run and no issue) or cannot be read (UNKNOWN) is still told every day until it is
+// fixed. 2026-12-15: bot-watch had gone red twice a day on a seki-heartbeat failure that already had issue #232.
+export function problemKeys(rows, nowMs) {
+  const day = utcDay(nowMs);
+  return problems(rows).map((r) => [r.file, [...r.flags].filter((f) => f !== "DISABLED").sort().join("+"), r.last_scheduled_success || "never", day].join("|")).sort();
+}
+
 export function renderBots(rows, nowMs, graceMs = GRACE_HOURS * HOUR, days = null) {
   const bad = problems(rows);
   const L = ["# Scheduled workflows", ""];
@@ -405,13 +415,14 @@ export function renderBots(rows, nowMs, graceMs = GRACE_HOURS * HOUR, days = nul
 
 // ---- CLI ---------------------------------------------------------------------------------------------------------
 async function main() {
-  const a = { dir: ".github/workflows", out: null, grace: GRACE_HOURS, now: null, alerts: null, worker: WORKER_URL, issues: null };
+  const a = { dir: ".github/workflows", out: null, grace: GRACE_HOURS, now: null, alerts: null, worker: WORKER_URL, issues: null, keys: null };
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i += 2) {
     const k = argv[i], v = argv[i + 1];
     if (k === "--workflows") a.dir = v; else if (k === "--out") a.out = v;
     else if (k === "--grace-hours") a.grace = Number(v); else if (k === "--now") a.now = v;
     else if (k === "--alerts") a.alerts = v; else if (k === "--worker") a.worker = v; else if (k === "--issues") a.issues = v;
+    else if (k === "--keys") a.keys = v;
     else throw new Error("unknown argument " + k);
   }
   const repo = process.env.GITHUB_REPOSITORY, token = process.env.GITHUB_TOKEN;
@@ -436,6 +447,7 @@ async function main() {
   writeFileSync(a.out, md);
   console.log(md);
   const bad = problems(rows);
+  if (a.keys) { mkdirSync(dirname(a.keys), { recursive: true }); writeFileSync(a.keys, problemKeys(rows, nowMs).map((k) => k + "\n").join("")); }
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "problems=" + bad.length + "\n");
   process.exit(bad.length ? 1 : 0);
 }

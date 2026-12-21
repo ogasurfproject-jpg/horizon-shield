@@ -615,7 +615,7 @@ def settled_record(s, view_from, tip, entries, contract_rel, run=None, left_out=
 
 
 # --------------------------------------------------------------------------- run
-def run(root, date, now=None, sleep=time.sleep):
+def run(root, date, now=None, sleep=time.sleep, repeat_ok=False):
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     out = os.path.join(root, date)
@@ -628,7 +628,15 @@ def run(root, date, now=None, sleep=time.sleep):
             print("FAIL: runs/%s already holds the run for %s (started %s); the calls for %s were NOT made" % (date, held, prev.get("ran_at"), date))
             return 1
         print("already ran for %s (%s); nothing is spent twice" % (date, prev.get("result")))
-        return 0 if prev.get("result") == "as expected" and not str(prev.get("scene_result") or "").startswith("NOT") else 1
+        good = prev.get("result") == "as expected" and not str(prev.get("scene_result") or "").startswith("NOT")
+        if not good and repeat_ok:
+            # 2026-12-15: the Worker's dispatch and GitHub's late schedule both run each day, in either order (2026-12-11:
+            # the schedule at 10:55Z first, the dispatch at 21:17Z second). The second found the day already judged and
+            # repeated the first run's red as a second mail (2026-11-13, 11-15, 12-03, 12-11). The workflow passes
+            # --repeat-ok; without it (by hand from a shell) the old answer, red, stands.
+            print("::warning::%s was judged NOT as expected by the day's first run, which went red; this later run does not repeat it" % date)
+            return 0
+        return 0 if good else 1
     wait = window_wait(now or datetime.datetime.now(datetime.timezone.utc))
     if wait:
         print("waiting %d s: between 00:20 and 00:55 UTC the admission and the execution would land in batches a day apart" % wait)
@@ -1452,6 +1460,7 @@ def _selftest():
         json.dump(dict(json.load(open(os.path.join(td, "2026-11-08", "RUN.json"))), scene_result="NOT as expected: mismatch: HTTP 400"),
                   open(os.path.join(td, "2026-11-08", "RUN.json"), "w"))
         assert run(td, "2026-11-08") == 1                                                        # already ran, the scene failed: still red
+        assert run(td, "2026-11-08", repeat_ok=True) == 0                                        # the day's second run does not repeat the red
         assert settle_day(os.path.join(td, "2026-11-08"), contract, td, get=lg).startswith("pending")   # and the day still settles
     n += 1; print("[15] the scene mismatch: seki.content is compare's payload and the body differs; 400 content_mismatch with nothing spent and no door is as expected, "
                   "403, 2xx, another 400, 402 or no answer is not; without seki_content_match on GET /health it is not run (not_yet); the row stays out of settle and the index")
@@ -2175,11 +2184,12 @@ def main():
     ap.add_argument("--json", default=None, help="gaps: write {through, missed} here")
     ap.add_argument("--view-chunks", default=os.path.join(HERE, "view-chunks"))
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--repeat-ok", action="store_true", help="run: a day the first run already judged NOT as expected is a warning, not a failure (the second run of a day)")
     a = ap.parse_args()
     if a.selftest:
         _selftest(); return 0
     if a.cmd == "run":
-        rc = run(a.root, a.date); write_index(a.root); return rc
+        rc = run(a.root, a.date, repeat_ok=a.repeat_ok); write_index(a.root); return rc
     if a.cmd == "settle":
         rc = settle(a.root, a.view_chunks); write_index(a.root); return rc
     if a.cmd == "gaps":
