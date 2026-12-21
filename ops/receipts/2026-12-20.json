@@ -1,0 +1,41 @@
+{
+ "schema": "hs-fair-price-receipt-day-copy-v1",
+ "date": "2026-12-20",
+ "store": "https://mcp.horizonshield.dev/ledger/",
+ "count": 1,
+ "receipts": [
+  {
+   "sha": "3cb02cfd6988f9979fc8fba8540d71cc1533cf7b2c030a8e83f117811303ec20",
+   "record": {
+    "schema": "hs-fair-price-receipt-v2",
+    "claim": {
+     "work": "外壁塗装 30坪 一式（シリコン）",
+     "unit": "一式",
+     "fair_min": 700000,
+     "fair_avg": 900000,
+     "fair_max": 1150000,
+     "source": "HORIZON SHIELD souba-db",
+     "issued_at": "2026-12-20T23:06:38.812Z"
+    },
+    "claim_sha256": "3cb02cfd6988f9979fc8fba8540d71cc1533cf7b2c030a8e83f117811303ec20",
+    "issued_at": "2026-12-20T23:06:38.812Z",
+    "protocol_declaration_block": 949356,
+    "bitcoin_block": 949356,
+    "bitcoin_block_meaning": "Same value as protocol_declaration_block, kept for readers of v1 on receipts issued up to 2027-01-31. It is the block that anchors the PTKA protocol declaration, not this receipt.",
+    "receipt_anchor": {
+     "in_this_receipt": false,
+     "why": "A receipt is bounded by Bitcoin only through the JIDEC ledger entry that lists its UTC day, and that entry is stamped after the receipt is issued, so no block for this receipt is written here.",
+     "steps": [
+      "1. Take the UTC day of claim.issued_at (YYYY-MM-DD).",
+      "2. After that day ends (the daily job runs at about 01:37 UTC the next day), open https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/receipts/index.json and read days[<day>].ledger_entry (n) and days[<day>].claim_sha256.",
+      "3. GET https://ledger.horizonshield.dev/ledger/<n>?format=raw. Its SHA-256 must equal that claim_sha256, and its records[].sha must contain this receipt's claim_sha256.",
+      "4. GET https://ledger.horizonshield.dev/ledger/<n>?format=json. When ots_status is confirmed, bitcoin_block is the block of that entry. The proof is at https://ledger.horizonshield.dev/ledger/<n>/ots; check it with the OpenTimestamps client against the raw bytes of step 3.",
+      "5. That block bounds the receipt's existence from above (it existed before the block). It does not say when the receipt was issued, and it does not say the price is right."
+     ],
+     "not_listed_before": "2026-10-19 (receipts issued before that day are in no batch entry)"
+    }
+   }
+  }
+ ],
+ "refused": []
+}
