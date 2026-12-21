@@ -50,6 +50,12 @@ stamps every unstamped entry with one `ots stamp`, so the entries of a run share
 attestation and the same block, and it does not stamp between 00:25 and 00:55 UTC, while the
 ledger writes the day's batches (00:30 and 00:45), so those are stamped by the same run.
 Upgrading pending proofs is unchanged and still runs in that window.
+2026-12-21, later: the check of 2026-10-19 never ran. GET /ledger/pending answers n, claim_sha256, record_canonical and
+ots_status for each entry, and no times, so stalled() had nothing to count from and passed every entry: an entry stuck
+unstamped or pending would have left every run green. The test entries carried created_at, which the ledger never sent.
+A run now reads the times of each entry it could not move from the public GET /ledger/{n}?format=json (no key is sent),
+if that entry has the claim_sha256 the pending list gave. An entry whose wait still cannot be told (the read failed, the
+entry is not the one named, or it has no readable time) makes the run red, as a late one does. No ledger deploy is needed.
 """
 import os, re, sys, json, time, socket, base64, subprocess, urllib.request, urllib.error, datetime
 
@@ -79,10 +85,11 @@ class ApiError(RuntimeError):
         self.retryable = retryable
 
 
-def api(path, method="GET", body=None, timeout=60):
+def api(path, method="GET", body=None, timeout=60, key=True):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(LEDGER_URL + path, data=data, method=method)
-    req.add_header("X-Ledger-Key", TOKEN)
+    if key:
+        req.add_header("X-Ledger-Key", TOKEN)
     if data:
         req.add_header("content-type", "application/json")
     try:
@@ -109,18 +116,27 @@ def _get_pending(path):
     return api(path, timeout=PENDING_TIMEOUT)
 
 
-def fetch_pending(get=None, sleep=time.sleep, waits=PENDING_WAITS):
-    """GET /ledger/pending; on a timeout or a 5xx, wait and try again (len(waits) + 1 tries in all)."""
-    get = get or _get_pending
+def _retrying(call, sleep, waits, what):
+    """call(); on a timeout or a 5xx, wait and try again (len(waits) + 1 tries in all). Any other error is raised at once."""
     tries = len(waits) + 1
     for i in range(tries):
         try:
-            return get("/ledger/pending").get("pending", [])
+            return call()
         except ApiError as ex:
             if not ex.retryable or i == tries - 1:
                 raise
-            print(f"pending fetch {i + 1}/{tries} failed ({ex}); trying again in {waits[i]} s")
+            print(f"{what} {i + 1}/{tries} failed ({ex}); trying again in {waits[i]} s")
             sleep(waits[i])
+
+
+def fetch_pending(get=None, sleep=time.sleep, waits=PENDING_WAITS):
+    """GET /ledger/pending; on a timeout or a 5xx, wait and try again (len(waits) + 1 tries in all)."""
+    get = get or _get_pending
+    return _retrying(lambda: get("/ledger/pending"), sleep, waits, "pending fetch").get("pending", [])
+
+
+def _get_entry(path):
+    return api(path, key=False)
 
 
 def earliest_bitcoin_height(info):
@@ -140,6 +156,26 @@ def _ts(v):
         return None
 
 
+def _since(e):
+    """When an entry's wait began: created, for an unstamped entry; stamped (created, if no stamp time), for a pending one."""
+    st = e.get("ots_status")
+    if st == "unstamped":
+        return _ts(e.get("created_at"))
+    if st == "pending":
+        return _ts(e.get("stamped_at")) or _ts(e.get("created_at"))
+    return None
+
+
+def waited(e, now):
+    """Hours an unstamped or pending entry has waited, or None when its time is missing or unreadable."""
+    t = _since(e)
+    if t is None:
+        return None
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=datetime.timezone.utc)
+    return (now - t).total_seconds() / 3600
+
+
 def stalled(entries, moved, now):
     """Entries this run could not move that have waited too long: [(n, status, hours)]."""
     out = []
@@ -147,19 +183,39 @@ def stalled(entries, moved, now):
         if not isinstance(e, dict) or e.get("n") in moved:
             continue
         st = e.get("ots_status")
-        if st == "unstamped":
-            t, lim = _ts(e.get("created_at")), UNSTAMPED_HOURS
-        elif st == "pending":
-            t, lim = _ts(e.get("stamped_at")) or _ts(e.get("created_at")), PENDING_HOURS
-        else:
-            continue
-        if t is None:
-            continue
-        if t.tzinfo is None:
-            t = t.replace(tzinfo=datetime.timezone.utc)
-        hours = (now - t).total_seconds() / 3600
-        if hours > lim:
+        lim = UNSTAMPED_HOURS if st == "unstamped" else PENDING_HOURS if st == "pending" else None
+        hours = waited(e, now) if lim is not None else None
+        if hours is not None and hours > lim:
             out.append((e.get("n"), st, round(hours, 1)))
+    return out
+
+
+def fill_times(entries, moved, get=None, sleep=time.sleep, waits=PENDING_WAITS):
+    """GET /ledger/pending carries no times. For each unstamped or pending entry this run could not move whose time is
+    missing or unreadable, read the entry from the public GET /ledger/{n}?format=json and take its created_at and
+    stamped_at, if it is the entry the pending list named (the same n and claim_sha256). The entries are changed in place.
+    Returns [(n, why)] for the entries whose wait still cannot be told; the run does not pass those."""
+    get = get or _get_entry
+    out = []
+    for e in entries:
+        if not isinstance(e, dict) or e.get("n") in moved or e.get("ots_status") not in ("unstamped", "pending"):
+            continue
+        if _since(e) is not None:
+            continue
+        n = e.get("n")
+        try:
+            full = _retrying(lambda n=n: get(f"/ledger/{n}?format=json"), sleep, waits, f"[{n}] entry read")
+        except Exception as ex:
+            out.append((n, f"the entry could not be read ({ex})"))
+            continue
+        if not isinstance(full, dict) or full.get("n") != n or full.get("claim_sha256") != e.get("claim_sha256"):
+            out.append((n, "the entry read is not the one the pending list named"))
+            continue
+        for k in ("created_at", "stamped_at"):
+            if full.get(k) is not None:
+                e[k] = full[k]
+        if _since(e) is None:
+            out.append((n, "the entry has no readable created_at" + (" or stamped_at" if e.get("ots_status") == "pending" else "")))
     return out
 
 
@@ -315,14 +371,26 @@ def main():
             errors.append(n)
             print(f"[{n}] ERROR: {ex}")
     print(f"done. updated {changed} entr{'y' if changed==1 else 'ies'}; {len(errors)} error(s).")
-    late = stalled(pending, moved | set(errors), datetime.datetime.now(datetime.timezone.utc))
+    skip = moved | set(errors)
+    unknown = fill_times(pending, skip)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for e in pending:
+        h = waited(e, now) if isinstance(e, dict) and e.get("n") not in skip else None
+        if h is not None:
+            print(f"[{e.get('n')}] {e.get('ots_status')} for {h:.1f} hours (limit {UNSTAMPED_HOURS if e.get('ots_status') == 'unstamped' else PENDING_HOURS})")
+    late = stalled(pending, skip, now)
     for n, st, h in late:
         print(f"[{n}] STALLED: {st} for {h} hours (limit {UNSTAMPED_HOURS if st == 'unstamped' else PENDING_HOURS})")
+    for n, why in unknown:
+        print(f"[{n}] WAIT UNKNOWN: {why}, so how long it has waited cannot be told")
     if errors:
         sys.stderr.write("failed entries: %s\n" % ", ".join(str(n) for n in errors))
         sys.exit(1)
     if late:
         sys.stderr.write("stalled entries: %s\n" % ", ".join(str(n) for n, _, _ in late))
+        sys.exit(1)
+    if unknown:
+        sys.stderr.write("entries whose wait cannot be told: %s\n" % ", ".join(str(n) for n, _ in unknown))
         sys.exit(1)
 
 
