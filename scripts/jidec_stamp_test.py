@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""jidec_stamp_test: the block an entry records is the earliest Bitcoin attestation in the proof (2026-10-12, entry 86); the pending fetch retries only a timeout or a 5xx (2026-11-05); the pending fetch waits up to 240 s a try and every other ledger call 60 s (2026-12-08)."""
+"""jidec_stamp_test: the block an entry records is the earliest Bitcoin attestation in the proof (2026-10-12, entry 86); the pending fetch retries only a timeout or a 5xx (2026-11-05); the pending fetch waits up to 240 s a try and every other ledger call 60 s (2026-12-08); the entries of a run are stamped together, in one submission, and not while the ledger writes the day's batches (2026-12-21, the settlement of 2026-12-19)."""
 import os, sys
 os.environ.setdefault("LEDGER_URL", "https://ledger.invalid")
 os.environ.setdefault("LEDGER_ADMIN_TOKEN", "test")
@@ -151,6 +151,93 @@ checks += [
      J.PENDING_TIMEOUT == 240 and timeout_of(lambda: J.fetch_pending()) == [240]),
     ("every other ledger call keeps 60 s", timeout_of(lambda: J.api("/ledger/1/ots", "POST", {"x": 1})) == [60] and timeout_of(lambda: J.api("/ledger/pending")) == [60]),
 ]
+# 2026-12-21. The settlement of 2026-12-19: the admission's batch (545, 00:30 UTC) and the execution's batch
+# (548, 00:45 UTC) were stamped on their own, by different runs, and the execution reached an earlier block.
+import tempfile  # noqa: E402
+
+
+def at(h, m):
+    return datetime.datetime(2026, 12, 21, h, m, tzinfo=datetime.timezone.utc)
+
+
+checks += [
+    ("batch window: 00:24 and 00:55 stamp, 00:25, 00:30, 00:45 and 00:54 hold, other hours stamp",
+     [J.in_batch_window(at(0, m)) for m in (24, 25, 30, 45, 54, 55)] == [False, True, True, True, True, False]
+     and not J.in_batch_window(at(1, 17)) and not J.in_batch_window(at(12, 30)) and not J.in_batch_window(at(23, 59))),
+]
+P = [{"n": 550, "ots_status": "unstamped", "record_canonical": "a"}, {"n": 549, "ots_status": "pending", "record_canonical": "b"},
+     {"n": 551, "ots_status": "unstamped", "record_canonical": "c"}, "not a dict"]
+s1, u1, h1 = J.split_pending(P, at(1, 17))
+s2, u2, h2 = J.split_pending(P, at(0, 44))
+checks += [
+    ("split: at 01:17 both unstamped entries are stamped, the pending one and the odd item go to the upgrade path",
+     [e["n"] for e in s1] == [550, 551] and u1 == [P[1], P[3]] and h1 == []),
+    ("split: at 00:44 (the Mac job's minute) nothing is stamped, the unstamped are held, upgrades go on",
+     s2 == [] and [e["n"] for e in h2] == [550, 551] and u2 == [P[1], P[3]]),
+]
+INFO_NEW = """File sha256 hash: 00
+Timestamp:
+append 11
+sha256
+ -> append 22
+    sha256
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+ -> verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+ -> verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+"""
+checks.append(("calendars named by ots info, in order, once each",
+               J.calendars_of(INFO_NEW) == ["https://alice.btc.calendar.opentimestamps.org", "https://bob.btc.calendar.opentimestamps.org"]
+               and J.calendars_of("") == [] and J.calendars_of(None) == []))
+
+
+class Done:
+    def __init__(self, rc=0, out="", err=""):
+        self.returncode, self.stdout, self.stderr = rc, out, err
+
+
+def together(entries, write_for):
+    """Run stamp_together in a fresh directory with a fake `ots`: `stamp` writes .ots only for the claim files
+    in write_for. Returns (the ots commands, the posts, moved, the bytes each claim file got)."""
+    cmds, posts = [], []
+    d = tempfile.mkdtemp()
+    old = os.getcwd()
+    os.chdir(d)
+    try:
+        open("claim_551.txt.ots", "wb").write(b"stale")
+
+        def runner(cmd):
+            cmds.append(cmd)
+            if cmd[:2] == ["ots", "stamp"]:
+                for fn in cmd[2:]:
+                    if fn in write_for:
+                        open(fn + ".ots", "wb").write(("ots of " + fn).encode())
+                return Done(0, "", "Submitting to remote calendar https://a.pool.opentimestamps.org")
+            return Done(0, INFO_NEW)
+        moved = J.stamp_together(entries, runner, lambda path, method, body: posts.append((path, method, body)))
+        claims = {e["n"]: open("claim_%d.txt" % e["n"], encoding="utf-8").read() for e in entries}
+    finally:
+        os.chdir(old)
+    return cmds, posts, moved, claims
+
+
+E2 = [{"n": 550, "ots_status": "unstamped", "record_canonical": "{\"a\":1}"},
+      {"n": 551, "ots_status": "unstamped", "record_canonical": "{\"b\":\"\u00e9\"}"}]
+c1, p1, m1, k1 = together(E2, {"claim_550.txt", "claim_551.txt"})
+stamps = [c for c in c1 if c[:2] == ["ots", "stamp"]]
+c2, p2, m2, _ = together(E2, {"claim_550.txt"})
+c3, p3, m3, _ = together([], set())
+checks += [
+    ("together: one `ots stamp` for all the entries of the run, with every claim file",
+     stamps == [["ots", "stamp", "claim_550.txt", "claim_551.txt"]]),
+    ("together: each claim file holds the record's exact bytes", k1 == {550: "{\"a\":1}", 551: "{\"b\":\"\u00e9\"}"}),
+    ("together: every .ots written is stored as pending, the stale .ots of 551 was not sent",
+     [(p, m, b["status"]) for p, m, b in p1] == [("/ledger/550/ots", "POST", "pending"), ("/ledger/551/ots", "POST", "pending")]
+     and p1[1][2]["ots_base64"] == J.base64.b64encode(b"ots of claim_551.txt").decode() and m1 == {550, 551}),
+    ("together: an entry whose .ots was not written is not stored and not moved (the next run stamps it)",
+     [p for p, _, _ in p2] == ["/ledger/550/ots"] and m2 == {550}),
+    ("together: no entries, no `ots` call and nothing stored", c3 == [] and p3 == [] and m3 == set()),
+]
+
 bad = [n for n, ok in checks if not ok]
 for n, ok in checks:
     print(("ok    " if ok else "FAIL  ") + n)

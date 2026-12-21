@@ -40,6 +40,16 @@ another: at 460 entries the stamp step took 42 to 59 s on the runs that passed, 
 of 2026-12-07 15:17 and 16:17 UTC timed out three times at 60 s each, so nothing was stamped
 or upgraded for two hours. Every other ledger call keeps its 60 s. The ledger's own fix (the
 pending list read in bulk, as GET /resume and GET /ledger/head already read) is separate.
+2026-12-21: the day's batches are stamped together, in one submission. The settlement of
+2026-12-19 came out as a deviation (admission_after_execution): the admission's batch (entry
+545, written 00:30 UTC) was anchored at 980864 and the execution's batch (entry 548, 00:45 UTC)
+at 980863. Each entry was stamped on its own, by different runs: 545 by the hourly job on the
+operator's Mac at about 00:44, whose stamps did not reach the alice calendar, and 548 by this
+workflow at 01:04, which did. alice put 548 into an earlier block than bob put 545. A run now
+stamps every unstamped entry with one `ots stamp`, so the entries of a run share every calendar
+attestation and the same block, and it does not stamp between 00:25 and 00:55 UTC, while the
+ledger writes the day's batches (00:30 and 00:45), so those are stamped by the same run.
+Upgrading pending proofs is unchanged and still runs in that window.
 """
 import os, re, sys, json, time, socket, base64, subprocess, urllib.request, urllib.error, datetime
 
@@ -153,6 +163,70 @@ def stalled(entries, moved, now):
     return out
 
 
+# 2026-12-21. The ledger writes the day's batches at 00:30 and 00:45 UTC. A run inside this window
+# does not stamp, so the batches of one day are stamped together by the next run after it.
+HOLD_FROM_MIN = 25   # 00:25 UTC
+HOLD_TO_MIN = 55     # 00:55 UTC
+
+
+def in_batch_window(now):
+    """True while the ledger is still writing the day's batches (00:25 to 00:55 UTC): do not stamp yet."""
+    m = now.hour * 60 + now.minute
+    return HOLD_FROM_MIN <= m < HOLD_TO_MIN
+
+
+def split_pending(entries, now):
+    """(to_stamp, to_upgrade, held): unstamped entries are stamped together, unless the run is inside the
+    batch window, when they are held for the next run; every other entry goes to the upgrade path as before."""
+    unstamped = [e for e in entries if isinstance(e, dict) and e.get("ots_status") == "unstamped"]
+    rest = [e for e in entries if not (isinstance(e, dict) and e.get("ots_status") == "unstamped")]
+    if in_batch_window(now):
+        return [], rest, unstamped
+    return unstamped, rest, []
+
+
+def calendars_of(info):
+    """The calendars an `ots info` names, pending or not, in the order printed, without repeats."""
+    out = []
+    for u in re.findall(r"PendingAttestation\('([^']+)'\)", info or ""):
+        if u not in out:
+            out.append(u)
+    return out
+
+
+def stamp_together(entries, runner=None, post=None):
+    """Stamp every entry in one `ots stamp` call: one submission per calendar for all of them, so they carry
+    the same calendar attestations and reach Bitcoin in the same blocks. Returns the set of entries stored
+    as pending; an entry whose .ots was not written is left unstamped for the next run."""
+    runner = runner or run
+    post = post or api
+    files = []
+    for e in entries:
+        n = e["n"]
+        fn = f"claim_{n}.txt"
+        with open(fn, "w", encoding="utf-8", newline="") as f:
+            f.write(e["record_canonical"])  # exact bytes -> sha256 == claim_sha256
+        if os.path.exists(fn + ".ots"):
+            os.remove(fn + ".ots")
+        files.append((n, fn))
+    if not files:
+        return set()
+    r = runner(["ots", "stamp"] + [fn for _, fn in files])
+    print(f"stamp {len(files)} entr{'y' if len(files) == 1 else 'ies'} together ({', '.join(str(n) for n, _ in files)}) rc={r.returncode} {(r.stderr or '').strip()[:160]}")
+    moved = set()
+    for n, fn in files:
+        ots = fn + ".ots"
+        if not os.path.exists(ots):
+            print(f"[{n}] stamp produced no .ots — will retry next run")
+            continue
+        cals = calendars_of(runner(["ots", "info", ots]).stdout)
+        b64 = base64.b64encode(open(ots, "rb").read()).decode()
+        post(f"/ledger/{n}/ots", "POST", {"ots_base64": b64, "status": "pending"})
+        print(f"[{n}] -> stored PENDING (one submission with the run's other entries; calendars: {', '.join(cals) or 'none named'})")
+        moved.add(n)
+    return moved
+
+
 def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
@@ -218,7 +292,19 @@ def main():
     changed = 0
     errors = []
     moved = set()
-    for e in pending:
+    to_stamp, to_upgrade, held = split_pending(pending, datetime.datetime.now(datetime.timezone.utc))
+    if held:
+        print(f"{len(held)} unstamped entr{'y' if len(held) == 1 else 'ies'} ({', '.join(str(e.get('n')) for e in held)}) held: "
+              "the ledger writes the day's batches at 00:30 and 00:45 UTC, and they are stamped together after 00:55")
+    if to_stamp:
+        try:
+            got = stamp_together(to_stamp)
+            changed += len(got)
+            moved |= got
+        except Exception as ex:
+            errors.extend(e.get("n") for e in to_stamp)
+            print(f"[{', '.join(str(e.get('n')) for e in to_stamp)}] ERROR while stamping together: {ex}")
+    for e in to_upgrade:
         n = e.get("n") if isinstance(e, dict) else None
         try:
             c = stamp_one(e)
