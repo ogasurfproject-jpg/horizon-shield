@@ -75,6 +75,9 @@ jobs:
         env:
           IN_DAY: ${{ github.event.inputs.day }}
         run: |
+          # GitHub runs a step with bash -e: without set +e a day before the first day (exit 5) or a day already
+          # in the series (exit 4) would end the step before its exit code is read (the run of 2026-12-21 06:00 UTC).
+          set +e
           set -uo pipefail
           if [ -n "${IN_DAY:-}" ]; then DAYS="$IN_DAY"; else DAYS="$(for i in 3 2 1; do date -u -d "-$i day" +%F; done)"; fi
           bad=0
@@ -135,6 +138,12 @@ jobs:
         if: always()
         run: |
           set +e
+          # Until the first day has closed (UTC) the series has no record yet: that is not a failure. After it, an
+          # empty series is checked like any other and fails.
+          if ! ls "rec/$SERIES"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json >/dev/null 2>&1 && [[ ! "$(date -u +%F)" > "$FIRST_DAY" ]]; then
+            echo "no record yet: the first day $FIRST_DAY has not closed (UTC); nothing to verify or push" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           python3 -I -B "main/$KIT/tasuki_day_verify.py" "rec/$SERIES" > "$RUNNER_TEMP/verify.json"
           rc=$?
           echo "verify exit $rc" >> "$GITHUB_STEP_SUMMARY"
@@ -144,6 +153,7 @@ jobs:
         run: |
           set -uo pipefail
           cd rec
+          [ -n "$(ls -A "$SERIES" 2>/dev/null)" ] || { echo "nothing to push yet" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           git add -- "$SERIES"
           if git diff --cached --quiet; then echo "nothing new" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           M="$(git diff --cached --name-only | sed -n 's|^.*/\([0-9-]*\)\.json$|\1|p' | tr '\n' ' ')"
