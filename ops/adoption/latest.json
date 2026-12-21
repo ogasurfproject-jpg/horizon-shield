@@ -1,6 +1,6 @@
 {
   "schema": "hs-adoption-count-v1",
-  "measured_at": "2026-12-14T14:05:51Z",
+  "measured_at": "2026-12-21T05:40:56Z",
   "metrics": {
     "independent_implementations": {
       "count": 19,
@@ -14,7 +14,7 @@
         "kuangmi-bit",
         "luiksksk"
       ],
-      "links_answering": 24,
+      "links_answering": 27,
       "by_subject": {
         "a2a-card-canonical-form": 1,
         "a2a-card-sign-v01": 7,
@@ -33,8 +33,8 @@
           "distinct_authors": 2
         },
         "integration": {
-          "count": 3,
-          "distinct_authors": 3
+          "count": 6,
+          "distinct_authors": 6
         }
       },
       "open_calls": {
@@ -281,15 +281,45 @@
           "date": "2026-10-15",
           "link_status": 200,
           "link_ok": true
+        },
+        {
+          "who": "agentrust-io/integrations (#355, reviewed and merged by rajnisht7)",
+          "author": "agentrust-io/integrations",
+          "kind": "integration",
+          "subject": "musubi-trace-terms-v0",
+          "evidence": "https://github.com/agentrust-io/integrations/pull/355",
+          "date": "2026-10-29",
+          "link_status": 200,
+          "link_ok": true
+        },
+        {
+          "who": "probityai/agent-evidence-vectors (#994 by astrogilda)",
+          "author": "probityai/agent-evidence-vectors",
+          "kind": "integration",
+          "subject": "seki-heartbeat-recorded",
+          "evidence": "https://github.com/probityai/agent-evidence-vectors/pull/994",
+          "date": "2026-12-16",
+          "link_status": 200,
+          "link_ok": true
+        },
+        {
+          "who": "action-state-group/capsule-evidence (#691 by StevenMih, merged by ethanyzhang)",
+          "author": "action-state-group/capsule-evidence",
+          "kind": "integration",
+          "subject": "a2a-task-evidence-canon-v0",
+          "evidence": "https://github.com/action-state-group/capsule-evidence/pull/691",
+          "date": "2026-12-16",
+          "link_status": 200,
+          "link_ok": true
         }
       ]
     },
     "independent_witnesses": {
       "count": 7,
       "ledger": {
-        "ledger_n": 512,
-        "ledger_head": "86b7a0aa0011172e9bf5ad16705df1572e99f88aab057c9458927dc815dff771",
-        "witness_batches": 82,
+        "ledger_n": 556,
+        "ledger_head": "9346574f31a7bb0953a37fdfc1e8b687d4ab3300b47582ba05b759f2aca61633",
+        "witness_batches": 88,
         "unreadable_entries": [],
         "refused_shared_host": [],
         "signed_domains": {
@@ -386,7 +416,13 @@
             487,
             494,
             500,
-            506
+            506,
+            513,
+            524,
+            531,
+            538,
+            544,
+            550
           ],
           "pipavlo82.github.io": [
             65,
@@ -822,7 +858,7 @@
           "repo": "kuangmi-bit/conduct-witness",
           "created_from_template": true,
           "reproduce_success_last_30_days": true,
-          "last_success": "2026-12-07T17:33:32Z"
+          "last_success": "2026-12-14T23:27:52Z"
         }
       ],
       "method": "GitHub search for repositories named like conduct-witness, kept when template_repository is ogasurfproject-jpg/conduct-witness-template and reproduce.yml has a successful run in the last 30 days"
