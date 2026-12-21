@@ -1,0 +1,12 @@
+{
+  "n": 555,
+  "work": "HORIZON SHIELD fair-price receipts 2026-12-20 (1)",
+  "claim_sha256": "09223a156957887b6068b026655991d02cfcc0fc189b03c3762ce6f1618a3556",
+  "record_canonical": "{\"schema\":\"hs-fair-price-receipt-batch-v1\",\"date\":\"2026-12-20\",\"count\":1,\"store\":\"https://mcp.horizonshield.dev/ledger/\",\"records\":[{\"sha\":\"3cb02cfd6988f9979fc8fba8540d71cc1533cf7b2c030a8e83f117811303ec20\"}],\"note\":\"Each sha is the SHA-256(JSON.stringify(claim)) of a HORIZON SHIELD fair-price receipt issued on this UTC day, served at store + sha and copied in horizon-shield ops/receipts/<date>.json. This entry's Bitcoin anchor bounds every listed receipt from above. It says the receipt existed; it does not say the price is right.\"}",
+  "schema": "v0",
+  "created_at": "2026-12-21T01:38:22.513Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 981005,
+  "block_time": "2026-12-21 02:07 UTC",
+  "stamped_at": "2026-12-21T03:18:31.812Z"
+}
