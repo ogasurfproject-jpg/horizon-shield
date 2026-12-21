@@ -1,7 +1,7 @@
 name: public boundary
 
-# 公開 repo に、非公開にすべき物(Shield、相互登録と募集の方針、秘密鍵)が入っていないかを push ごとに確かめる。
-# 規則は tools/boundary/private_patterns.txt。
+# 公開 repo に、非公開にすべき物が入っていないかを push ごとに確かめる。
+# 規則は tools/boundary/private_patterns.txt と private_hashes.txt(名は hash だけ)。
 on:
   push:
     branches: [main]

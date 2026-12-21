@@ -49,7 +49,7 @@ them.
 ## What this does not establish
 
 - That the door ran any particular code. The door and SHIKEN's own code are private, like the SEKI door
-  (`tools/boundary/private_patterns.txt`). The records verify and the decisions recompute from the contract.
+  (`tools/boundary/private_hashes.txt`, by hash). The records verify and the decisions recompute from the contract.
 - What SHIKEN did without asking its door. Acts that need no credential leave no record here.
 - That a mail or a comment said the right thing. Only that what was sent is what TOshi approved.
 - That the parties are independent.

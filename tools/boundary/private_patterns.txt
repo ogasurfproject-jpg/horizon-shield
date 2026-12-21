@@ -1,39 +1,7 @@
 # Extended regular expressions over tracked paths. A match refuses the push.
-# The Shield agent (diagnosis and proposal): private since 2026-09-20, lives in hs-shield-private.
-(^|/)shield_(agent|llm|sync)[^/]*\.mjs$
-# Enrollment and outreach policy: private since 2026-09-30, lives in hs-engine-private.
-(^|/)reciprocal(/|\.py$|_test\.py$|\.yml$)
-(^|/)[^/]*recruit[^/]*$
-(^|/)outreach_candidates[^/]*$
-(^|/)ops-private/
-# TATSUMAKI (the verification gate, トルネードの実装) and the gates built on it: private since 2026-10-01, lives in hs-engine-private.
-(^|/)tatsumaki(/|[^/]*\.(js|mjs|md)$)
-(^|/)_shared/tornado/
-(^|/)workers/hs-ehn-verify/
-# SEKI (the door a relying party runs before an action: the function that decides, its adapters, the gate and their
-# tests): private since 2026-10-10, lives in hs-seki-private. What stays public is the side that checks a record:
-# admission_verify_v0, the settle layers, the contract door, the intake and the schemas.
-(^|/)admit_v0\.(py|mjs)$
-(^|/)admit_(fixtures|bytematch|redteam|consistency|regression)\.py$
-(^|/)adapter_(musubi_native|aps_v2)\.(py|mjs)$
-(^|/)seki_gate(/|[^/]*\.(py|mjs)$)
-(^|/)seki_kit\.py$
-(^|/)make_public_fixtures\.py$
-(^|/)fixtures/aps_agent_passport_system/
-(^|/)hs-seki-private(/|$)
-# The SEKI door worker (hs-seki-door) and the tools of the first door's demonstration: private since 2026-10-10, in
-# hs-seki-private. What is public is hs-gateway's call to the door (workers/hs-gateway/src/seki.js), the door's public
-# keys (keys/seki-*.json) and the records of the run (musubi-v0/run0003).
-(^|/)door_worker/
-(^|/)seki_demo/
-(^|/)door_(core|core_run)\.mjs$
-(^|/)door_config\.json$
-(^|/)chain_view(\.test)?\.mjs$
+# Named private paths are not written here. tools/boundary/private_hashes.txt holds them by hash only, and
+# tools/boundary/match_private_hashes.py reads it.
 # Keys and local secrets.
 \.pem$
 (^|/)\.hs_[^/]*$
 (^|/)\.dev\.vars$
-# SHIKEN v1 (TOshi's agent: the door, its tools and the agent side): private since 2026-10-20, lives in
-# hs-engine-private/shiken. What is public is the contract, the three public keys and the records.
-(^|/)shiken_(core|door|adapters|agent|mcp|settle|selftest)\.py$
-(^|/)shiken\.py$
