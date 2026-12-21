@@ -32,6 +32,14 @@ required the reasons must match exactly, as before. When it is required, the rep
 add only `content_` reasons. `RUN.json` says `door_furui_required` for the run and each call, and each call's
 `content_check_sha256` when its record names one.
 
+The chain tip a request names and the headers a settlement needs come from two block explorers that must give the same
+headers byte for byte. Since 2026-12-22 there is a third one (`SOURCES` in `heartbeat.py`: blockstream.info,
+mempool.space, then mempool.emzy.de), asked only when one of the first two gives no answer. The run of 2026-12-21
+(21:17 UTC) had made no call because the machine GitHub gave it could not reach mempool.space at all. An explorer that
+answers with headers that do not hash to their ids, skips a height, or differs from the other one is still an error: it
+is not replaced and not outvoted. With fewer than two answers the question is asked again after 60 seconds, at most twice
+in one process. An explorer that gave no answer is asked last from then on in the same process.
+
 ## The door's daily check call, through the whole chain (since 2026-11-03)
 
 The chain has five names: the content check (FURUI) reads a request, the door (SEKI) admits it with a signed admission,

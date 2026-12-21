@@ -23,7 +23,8 @@ they wrote under runs/<day>/, the UTC day the run is for (see responsible_day):
   settle   Every earlier day whose records the ledger has batched and Bitcoin has confirmed is settled with
            settle v1.20 (and v1.12, which must agree on the verdict). Before admission v0.5 it was v1.15; v1.20 gives the
            same verdict, status and deviations on every day settled with v1.15 (self test [16]). The anchors are composed with anchor_compose
-           from the ledger's own batch bytes and .ots proofs; the header view comes from two explorers, extended
+           from the ledger's own batch bytes and .ots proofs; the header view comes from two explorers (a third is asked
+           only when one of the two gives no answer, see SOURCES), extended
            from final headers kept in view-chunks/ (written once, never rewritten) and checked again in full every time. Days not yet confirmed are left for a
            later run. settlement.json and the anchored records are written next to the day's records.
   mismatch After the three calls of run, one more call (2026-11-07): compare with seki.content a copy of its payload and a
@@ -40,7 +41,7 @@ allow and the tickets of the pilot carry no monetary value. The door's key never
   python3 heartbeat.py settle [--root runs] [--view-chunks view-chunks]
   python3 heartbeat.py --selftest
 """
-import argparse, base64, contextlib, datetime, hashlib, json, os, secrets, signal, sys, tempfile, time, urllib.error, urllib.request
+import argparse, base64, contextlib, datetime, hashlib, io, json, os, secrets, signal, sys, tempfile, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MUSUBI = os.path.normpath(os.path.join(HERE, "..", "musubi-v0"))
@@ -172,10 +173,104 @@ def door_key():
     return k["public_key_ed25519_b64"]
 
 
+# 2026-12-22. Two explorers had to answer, and there were only two, so the run of 2026-12-21 (21:17 UTC) made no call:
+# the machine GitHub gave it could not reach mempool.space at all ("Network is unreachable", every try over the whole run)
+# while blockstream.info answered. The rule stays that two explorers must agree on every header byte for byte. What is new
+# is a third one, run by another operator (the door already asks it), which is asked only when one of the first two gives
+# no answer. "No answer" is a network error, an HTTP error, or a body that is not a height or a list of blocks. An explorer
+# that answers with headers that do not hash to their ids, skips a height, or differs from the other one is an error as
+# before: it is never replaced and never outvoted. With fewer than two answers the same question is asked again after
+# SOURCE_WAIT seconds, at most SOURCE_WAITS times in one process, so an outage of all of them cannot use up the job.
+# An explorer that cannot be reached is also slow: each try waits 30 s for each of its addresses, and on 2026-12-21 the
+# three tries took eight minutes for one question. So its tip is asked once, not three times, and an explorer that gave
+# no answer is asked last from then on in the same process (_silent).
+SOURCES = dict(HV.SOURCES, emzy="https://mempool.emzy.de/api")
+SOURCE_WAITS, SOURCE_WAIT = 2, 60
+_waits_left = [SOURCE_WAITS]
+_silent = []
+_mono = time.monotonic              # the self test puts its own clock here
+
+
+class NoAnswer(RuntimeError):
+    """An explorer gave no answer (a network or HTTP error, or a body that is no height and no list of blocks)."""
+
+
+def _answer(get, url):
+    """What get(url) says, read as an answer: an integer for a tip, a list for a page of blocks; else NoAnswer."""
+    try:
+        body = get(url)
+        if url.endswith("/blocks/tip/height"):
+            if not body.strip().isascii() or not body.strip().isdigit():
+                raise ValueError("not a height: %r" % body[:60])
+        elif not isinstance(json.loads(body), list):
+            raise ValueError("not a list of blocks: %r" % body[:60])
+        return body
+    except Exception as e:
+        raise NoAnswer(str(e)[:300])
+
+
+def _ask_once(url):
+    """header_view_fetch._get, with one try for a tip and three for a page of blocks."""
+    return HV._get(url, 1 if url.endswith("/blocks/tip/height") else 3)
+
+
+def two_sources(start=None, sources=None, get=None, sleep=time.sleep):
+    """(tip, {name: {height: header}}) from the first two explorers of `sources` that answer, in order (those that gave
+    no answer earlier in this process come last).
+
+    tip is the lower of the two tips. With start None only the tips are asked and the dict holds the two names with no
+    headers; else each of the two gives start..tip. An explorer without an answer gives its place to the next one and is
+    named in the output. RuntimeError when fewer than two answer (after the waits, see SOURCES), or when one of them
+    answers with headers that fail header_view_fetch.fetch_source."""
+    sources, get = sources or SOURCES, get or _ask_once
+    while True:
+        try:
+            return _two_sources(start, sources, get)
+        except NoAnswer as e:
+            if _waits_left[0] < 1:
+                raise RuntimeError(str(e))
+            _waits_left[0] -= 1
+            print("note: %s; asking again in %d s" % (e, SOURCE_WAIT))
+            sleep(SOURCE_WAIT)
+
+
+def _two_sources(start, sources, get):
+    pool, tips, got, why = sorted(sources, key=_silent.count), {}, {}, []
+
+    def none(name, e):
+        why.append("%s: %s" % (name, e))
+        if name not in _silent:
+            _silent.append(name)
+
+    def take():
+        while pool:
+            name = pool.pop(0)
+            try:
+                tips[name] = int(_answer(get, sources[name] + "/blocks/tip/height"))
+                return
+            except NoAnswer as e:
+                none(name, e)
+        raise NoAnswer("fewer than two explorers answered (%s)" % "; ".join(why))
+    take()
+    take()
+    hi = min(tips.values())                 # only ever lowered: the headers one explorer has already given reach to hi
+    while start is not None and start <= hi and set(tips) - set(got):
+        name = next(n for n in sources if n in tips and n not in got)
+        try:
+            got[name] = HV.fetch_source(sources[name], start, hi, lambda u: _answer(get, u))
+        except NoAnswer as e:
+            none(name, e)
+            del tips[name]
+            take()
+            hi = min([hi] + list(tips.values()))
+    if why:
+        print("note: %s answered; %s" % (" and ".join(sorted(tips)), "; ".join(why)))
+    return hi, {n: got.get(n, {}) for n in tips}
+
+
 def tip_height():
-    """The lower of the two explorers' tips; both must answer."""
-    tips = [int(HV._get(base + "/blocks/tip/height").strip()) for base in HV.SOURCES.values()]
-    return min(tips)
+    """The lower of the tips of two explorers (see SOURCES); two must answer."""
+    return two_sources()[0]
 
 
 # --------------------------------------------------------------------------- the batch window
@@ -629,10 +724,12 @@ def run(root, date, now=None, sleep=time.sleep):
             return 1
         print("already ran for %s (%s); nothing is spent twice" % (date, prev.get("result")))
         return 0 if prev.get("result") == "as expected" and not str(prev.get("scene_result") or "").startswith("NOT") else 1
-    wait = window_wait(now or datetime.datetime.now(datetime.timezone.utc))
+    began = now or datetime.datetime.now(datetime.timezone.utc)
+    wait = window_wait(began)
     if wait:
         print("waiting %d s: between 00:20 and 00:55 UTC the admission and the execution would land in batches a day apart" % wait)
         sleep(wait)
+    began, clock = began + datetime.timedelta(seconds=wait), _mono()
     seed_b64 = os.environ.get("SEKI_AGENT_SEED_B64", "").strip()
     token = os.environ.get("HSG_STORE_TOKEN", "").strip()
     if not seed_b64 or not token:
@@ -698,6 +795,14 @@ def run(root, date, now=None, sleep=time.sleep):
                   "target": TARGET, "door_public_key_ed25519_b64": door_pub, "gateway": GATEWAY, "balance_before": bal, "door_furui_required": required,
                   "ran_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "calls": []}
         tip = tip_height()
+        # 2026-12-22: asking the explorers can take minutes when some do not answer (see SOURCES). When that time runs into
+        # 00:20 to 00:55 UTC the calls wait until 00:55 like any others, and the tip is asked again after the wait.
+        late = window_wait(began + datetime.timedelta(seconds=_mono() - clock))
+        if late:
+            print("waiting %d s: the explorers answered between 00:20 and 00:55 UTC (see window_wait)" % late)
+            sleep(late)
+            tip = tip_height()
+            record["ran_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         expiry = tip + 18
         record["tip_height_at_request"] = tip
         for service, price, want_decision, want_reasons, want_status in EXPECT:
@@ -973,15 +1078,14 @@ def _chunks(chunk_dir):
     return sorted(names, key=lambda x: int(x.split("-")[0]))
 
 
-def extend_view(contract, chunk_dir, sources=None, get=HV._get, chunk=CHUNK):
+def extend_view(contract, chunk_dir, sources=None, get=None, chunk=CHUNK, sleep=time.sleep):
     """The verified view lower_bound..tip.
 
     Final headers (more than 6 below the tip) are kept in chunk_dir as files of `chunk` headers each, written once and
     never rewritten, so a year of headers costs the repository about 10 MB once instead of a growing file every day.
-    Only the headers after the last chunk are fetched, from both explorers, and they must be byte identical. The whole
+    Only the headers after the last chunk are fetched, from two explorers (see SOURCES), and they must be byte identical. The whole
     view, chunks included, is checked with verify_view under the contract's rules on every run; a chunk that does not
     fit is an error, never silently replaced."""
-    sources = sources or HV.SOURCES
     lo = contract["lower_bound"]["height"]
     headers = []
     for name in _chunks(chunk_dir):
@@ -991,11 +1095,9 @@ def extend_view(contract, chunk_dir, sources=None, get=HV._get, chunk=CHUNK):
         if a != expect or part[0]["height"] != a or part[-1]["height"] != b or len(part) != b - a + 1:
             raise RuntimeError("view chunk %s does not continue the view at %d" % (name, expect))
         headers.extend(part)
-    tips = {name: int(get(base + "/blocks/tip/height").strip()) for name, base in sources.items()}
-    hi = min(tips.values())
     start = headers[-1]["height"] + 1 if headers else lo
+    hi, got = two_sources(start, sources, get, sleep)
     if start <= hi:
-        got = {name: HV.fetch_source(base, start, hi, get) for name, base in sources.items()}
         names = sorted(got)
         for h in range(start, hi + 1):
             if len({got[n][h] for n in names}) != 1:
@@ -1622,7 +1724,7 @@ def _selftest():
     from cryptography.hazmat.primitives import serialization as _ser
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey as _K
     g = globals()
-    keep = {k: g[k] for k in ("http", "CONTRACT_PATH", "read_door_policy", "contract_on_file", "tip_height", "close_raised_day")}
+    keep = {k: g[k] for k in ("http", "CONTRACT_PATH", "read_door_policy", "contract_on_file", "tip_height", "close_raised_day", "_mono")}
     keep_verify, keep_term = A.verify_admission, signal.getsignal(signal.SIGTERM)
     kenv = {k: os.environ.get(k) for k in ("SEKI_AGENT_SEED_B64", "HSG_STORE_TOKEN")}
     seed = bytes(range(32))
@@ -1677,6 +1779,23 @@ def _selftest():
             bal_now[0] = NEED_TICKETS
             assert run(os.path.join(td, "a3"), "2026-11-14", now=noon, sleep=slept.append) == 1 and len(posts) == 1, "70 is enough to call"
             bal_now[0] = 1000
+            # (a4) 2026-12-22: the explorers take 200 s to answer. A run begun at 00:18:00 UTC would then call at 00:21:20, between
+            # the two cuts: it waits until 00:55 and asks the tip again. One begun at 00:10:00 calls at once.
+            for hhmm, want, asks in (((0, 18), [2021], 2), ((0, 10), [], 1), ((0, 56), [], 1), ((0, 30), [1501], 1)):
+                world(1)
+                sec, asked_tip, naps = [0.0], [], []
+
+                def slow_tip():
+                    asked_tip.append(1); sec[0] += 200.0
+                    return 900000
+
+                def nap(x):
+                    naps.append(x); sec[0] += x
+                g["tip_height"], g["_mono"] = slow_tip, (lambda: sec[0])
+                where = os.path.join(td, "a4-%d-%d" % hhmm)
+                assert run(where, "2026-11-13", now=datetime.datetime(2026, 11, 14, hhmm[0], hhmm[1], tzinfo=U), sleep=nap) == 1 and len(posts) == 1
+                assert naps == want and len(asked_tip) == asks, (hhmm, naps, asked_tip)
+            g["_mono"] = keep["_mono"]
             # (b) the first call gets no answer: it may have been spent, so the day is closed and a second run spends nothing
             world(1)
             assert run(os.path.join(td, "b"), "2026-11-14", now=noon, sleep=slept.append) == 1 and len(posts) == 1
@@ -2146,6 +2265,132 @@ def _selftest():
     assert rsrc.index("sent += 1") < rsrc.index('st, hd, rb = http("POST", "%s/report?store=%s&service=%s"') and rsrc.count("sent += 1") == 1
     assert rsrc.index('record["calls"].append(call)') < rsrc.index("sent += 1") and rsrc.count('record["calls"].append(call)') == 1
     assert rsrc.count("except BaseException as e:") == 1 and rsrc.count("closed = close_raised_day(record, call, sent, e, fails)") == 1
+    # 2026-12-22: the third explorer, asked only when one of the first two gives no answer
+    asked, bad, page = [], {}, 10
+    three = {"a": "A", "b": "B", "c": "C"}
+    xc = {"lower_bound": {"kind": "bitcoin_block", "height": 205, "hash": chain[205]["id"]}, "grant": {"finality": {"depth": 6, "max_target_bits": "207fffff"}}}
+
+    def net(u):
+        name, path = u[0].lower(), u[1:]
+        asked.append(name)
+        k = "tip" if path.endswith("/blocks/tip/height") else "page"
+        how = bad.get((name, k)) or bad.get((name, "all"))
+        if callable(how):
+            return how(path)
+        if how:
+            raise RuntimeError("%s: %s" % (u, how))
+        if k == "tip":
+            return str(bad.get((name, "at"), 239)) + "\n"
+        h = int(path.rsplit("/", 1)[1])
+        return json.dumps([dict(chain[x]) for x in range(h, max(199, h - page), -1) if x in chain])
+
+    def world(waits=0, naps=None, start=205, later=False, **kw):
+        bad.clear(); bad.update({tuple(k.split("_")): v for k, v in kw.items()}); asked.clear()
+        _waits_left[0] = waits
+        if not later:
+            del _silent[:]
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                r = two_sources(start, three, net, (naps if naps is not None else []).append)
+        except RuntimeError as e:
+            r = str(e)
+        return r, out.getvalue()
+
+    def names(r):
+        return sorted(r[1]) if isinstance(r, tuple) else r
+    down = "<urlopen error [Errno 101] Network is unreachable>"
+    r, o = world()
+    assert names(r) == ["a", "b"] and r[0] == 239 and "c" not in asked and o == ""
+    r, o = world(b_at=230)
+    assert r[0] == 230 and sorted(r[1]["a"]) == sorted(r[1]["b"]) == list(range(205, 231)) and "c" not in asked
+    r, o = world(b_all=down)                                                 # 2026-12-21: one of the two unreachable
+    assert names(r) == ["a", "c"] and r[1]["a"] == r[1]["c"] and "a and c answered" in o and "unreachable" in o
+    assert _silent == ["b"]
+    r, o = world(later=True)                                                 # later in the same process: b is asked last, even when it is back
+    assert names(r) == ["a", "c"] and "b" not in asked and o == ""
+    r, o = world(later=True, c_all=down)                                     # and it is still asked when it is needed
+    assert names(r) == ["a", "b"] and _silent == ["b", "c"]
+    r, o = world(b_all=down, start=None)
+    assert r == (239, {"a": {}, "c": {}}) and asked == ["a", "b", "c"]
+    r, o = world(a_page=down)                                                # the tip came, the headers did not
+    assert names(r) == ["b", "c"] and len(r[1]["b"]) == len(r[1]["c"]) == 35
+    r, o = world(a_page=down, c_at=225)                                      # the third one is behind: the lower tip counts
+    assert r[0] == 225 and all(set(range(205, 226)) <= set(g) for g in r[1].values())
+    r, o = world(b_at=230, b_page=down)                                      # b was behind and then gave no headers: still 230, which a has given
+    assert r[0] == 230 and names(r) == ["a", "c"] and all(set(range(205, 231)) <= set(g) for g in r[1].values())
+    r, o = world(b_tip=lambda p: "<html>busy</html>")
+    assert names(r) == ["a", "c"]
+    r, o = world(b_page=lambda p: '{"error": "busy"}')
+    assert names(r) == ["a", "c"]
+    naps = []
+    r, o = world(2, naps, b_all=down, c_all=down)                            # two of three down: asked again, then an error
+    assert isinstance(r, str) and "fewer than two explorers answered" in r and naps == [SOURCE_WAIT] * 2 and _waits_left[0] == 0
+    naps = []
+    del _silent[:]
+
+    def back(sec):
+        naps.append(sec); bad.clear()
+    _waits_left[0] = 2
+    bad.clear(); bad.update({("a", "all"): down, ("b", "all"): down, ("c", "all"): down})
+    with contextlib.redirect_stdout(io.StringIO()):
+        r = two_sources(205, three, net, back)
+    assert names(r) == ["a", "b"] and naps == [SOURCE_WAIT] and _waits_left[0] == 1
+    tries, keep_get = [], HV._get
+    HV._get = lambda u, tries_=3: tries.append((u.rsplit("/", 2)[1:], tries_)) or ("9" if u.endswith("height") else "[]")
+    try:
+        assert (_ask_once("X/blocks/tip/height"), _ask_once("X/blocks/9")) == ("9", "[]") and tries == [(["tip", "height"], 1), (["blocks", "9"], 3)]
+    finally:
+        HV._get = keep_get
+    n += 1; print("[26] explorers: the third one is asked only when one of the first two gives no answer (a network error, an HTTP error, a page that "
+                  "is no height or no list of blocks), for the tip or for the headers; the lower tip of the two counts; with fewer than two answers "
+                  "the question is asked again after %d s, at most %d times in one process, and then it is an error; "
+                  "a tip is asked once, and an explorer that gave no answer is asked last from then on; "
+                  "when the explorers take so long that a call would land between 00:20 and 00:55 UTC, the calls wait until 00:55" % (SOURCE_WAIT, SOURCE_WAITS))
+
+    def lie(kind):
+        def f(path):
+            h = int(path.rsplit("/", 1)[1])
+            blocks = [dict(chain[x]) for x in range(h, max(199, h - page), -1) if x in chain]
+            for i, b in enumerate(blocks):
+                if b["height"] == 210 and kind == "id":
+                    b["nonce"] += 1
+                if b["height"] == 210 and kind == "other":
+                    alt = v11._mine(chain[209]["id"], b"\x77" * 32, salt=999)
+                    ver, t, bits, nonce = struct.unpack("<i", alt[:4])[0], *struct.unpack("<III", alt[68:80])
+                    blocks[i] = {"id": v11.header_hash(alt), "height": 210, "version": ver, "timestamp": t, "bits": bits, "nonce": nonce,
+                                 "previousblockhash": chain[209]["id"], "merkle_root": v11.header_fields(alt)["merkle"][::-1].hex()}
+            return json.dumps([b for b in blocks if not (kind == "gap" and b["height"] == 210)])
+        return f
+    r, o = world(b_page=lie("id"))
+    assert isinstance(r, str) and "does not hash to the id" in r and "c" not in asked
+    r, o = world(b_page=lie("gap"))
+    assert isinstance(r, str) and "missing heights" in r and "c" not in asked
+    for who in ("b", "c"):
+        kw = {who + "_page": lie("other")}
+        if who == "c":
+            kw["b_all"] = down
+        bad.clear(); bad.update({tuple(k.split("_")): v for k, v in kw.items()}); asked.clear(); del _silent[:]
+        d = tempfile.mkdtemp(prefix="hb-self-")
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                extend_view(xc, os.path.join(d, "x"), three, net, 10); why = ""
+        except RuntimeError as e:
+            why = str(e)
+        assert "explorers disagree at height 210" in why and ("c" in asked) == (who == "c") and not os.path.exists(os.path.join(d, "x")), (who, why)
+        shutil.rmtree(d)
+    bad.clear(); bad.update({("b", "all"): down})
+    d = tempfile.mkdtemp(prefix="hb-self-")
+    with contextlib.redirect_stdout(io.StringIO()):
+        v = extend_view(xc, os.path.join(d, "x"), three, net, 10)
+    assert v["headers"][0]["height"] == 205 and v["headers"][-1]["height"] == 239 and _chunks(os.path.join(d, "x"))[0] == "205-214.json"
+    shutil.rmtree(d)
+    assert list(SOURCES)[:2] == list(HV.SOURCES) and len(SOURCES) == 3 and len(set(SOURCES.values())) == 3
+    _waits_left[0] = SOURCE_WAITS
+    del _silent[:]
+    n += 1; print("[27] explorers: one that answers with headers that do not hash to their ids, skips a height, or differs from the other one is an "
+                  "error; it is not replaced and not outvoted, and no chunk is written; with one of the first two down the view is built from the other "
+                  "two and verifies under the contract's rules")
     print("ALL PASS (seki heartbeat: %d checks)" % n)
 
 
