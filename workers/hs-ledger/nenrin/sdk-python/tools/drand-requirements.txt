@@ -1,0 +1,47 @@
+# py_ecc 7.0.1 and what it needs, pinned by version and sha256, for nenrin-verify[drand] on CPython 3.9 to 3.13
+# (Linux x86_64 wheels; CI installs with: pip install --require-hashes --only-binary=:all: -r tools/drand-requirements.txt).
+# Written from pip download --only-binary=:all: for 3.9, 3.11, 3.12 and 3.13 on 2026-12-22. 3.9 resolves older versions of
+# eth-utils, eth-typing, eth-hash and pydantic, so those lines carry a python_version marker.
+annotated-types==0.7.0 ; python_version < "3.10" \
+    --hash=sha256:1f02e8b43a8fbbc3f3e0d4f0f4bfc8131bcb4eebe8849b8e5c773f3a1c582a53
+annotated-types==0.8.0 ; python_version >= "3.10" \
+    --hash=sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0
+cached-property==2.0.1 \
+    --hash=sha256:f617d70ab1100b7bcf6e42228f9ddcb78c676ffa167278d9f730d1c2fba69ccb
+cytoolz==1.2.0 \
+    --hash=sha256:243d533c949c334286cb06080ae0d94f7efbdc64218d05f7f0f9acb754f5efc9 \
+    --hash=sha256:979217911f7a6749a225c84fe642b3357476d4f723a94557bd9ce9d4f106daa3 \
+    --hash=sha256:ef3f757e2381a8b28541bbb60d966938baf1d3f26dcea7eb6e4e51f4b3bcfbf5 \
+    --hash=sha256:f99e8e1f1e84522257c4c762ed194106b6b40eeca5a5d181b180fdeb3e927ef5
+eth-hash==0.7.1 ; python_version < "3.10" \
+    --hash=sha256:0fb1add2adf99ef28883fd6228eb447ef519ea72933535ad1a0b28c6f65f868a
+eth-hash==0.8.0 ; python_version >= "3.10" \
+    --hash=sha256:523718a51b369ab89866b929a5c93c52978cd866ea309192ad980dd8271f9fac
+eth-typing==5.2.1 ; python_version < "3.10" \
+    --hash=sha256:b0c2812ff978267563b80e9d701f487dd926f1d376d674f3b535cfe28b665d3d
+eth-typing==6.0.0 ; python_version >= "3.10" \
+    --hash=sha256:ee74fb641eb36dd885e1c42c2a3055314efa532b3e71480816df70a94d35cfb9
+eth-utils==5.3.1 ; python_version < "3.10" \
+    --hash=sha256:1f5476d8f29588d25b8ae4987e1ffdfae6d4c09026e476c4aad13b32dda3ead0
+eth-utils==6.0.0 ; python_version >= "3.10" \
+    --hash=sha256:63cf48ee32c45541cb5748751909a8345c470432fb6f0fed4bd7c53fd6400469
+py-ecc==7.0.1 \
+    --hash=sha256:84a8b4d436163c83c65345a68e32f921ef6e64374a36f8e561f0455b4b08f5f2
+pydantic==2.13.5 ; python_version < "3.10" \
+    --hash=sha256:346a034f080da3755d8e9cb5e00e8b07de1d39e4f6e2c87d8ab7cafa0b269a73
+pydantic==2.14.4 ; python_version >= "3.10" \
+    --hash=sha256:653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc
+pydantic-core==2.46.5 ; python_version < "3.10" \
+    --hash=sha256:978e7b97d4824b5be09c69fb70507cbde3b0323fc147332ca40a94d9a6a0ebbf
+pydantic-core==2.50.5 ; python_version >= "3.10" \
+    --hash=sha256:470bbc2495367f60d3ca849a8039e4c164701d10637e7743f4427d92651bdb6d \
+    --hash=sha256:488319076ec92908b91fc6265ce761f1d78748f69f85518564fd16bf333e1b70 \
+    --hash=sha256:cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844
+toolz==1.2.0 \
+    --hash=sha256:890f820b1cb8152785aaf9386d8707770110809035800985ca65cb24ce1120ef
+typing-extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+typing-inspection==0.4.2 ; python_version < "3.10" \
+    --hash=sha256:4ed1cacbdc298c220f1bd249ed5287caa16f34d44ef4e9c3d0cbad5b521545e7
+typing-inspection==0.4.5 ; python_version >= "3.10" \
+    --hash=sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39

@@ -72,6 +72,21 @@ account, no token, no trust in HS. A mismatch exits 2 and prints the two trees t
 attestation (who built it, from which commit) and this script (what that commit builds, on your
 machine), the chain source to package is closed at both ends by the reader, not by the operator.
 
+## 0.11.0 (2026-12-22): one round of drand's beacon, checked offline
+
+`node drand_beacon.mjs RECORD --chain-info INFO.json [--previous-signature HEX]` (bin `nenrin-drand-beacon`, export
+`nenrin-verify/drand`) checks one round of drand's chained BLS beacon (scheme pedersen-bls-chained, the default League of
+Entropy network) with no network: the chain hash recomputed from the information file (drand's chain.Info.Hash) must be
+the one the record carries, so the public key is the record's and the file needs no trust; round_time = genesis +
+(round - 1) x period; randomness = sha256(signature); the BLS signature (G1 key, G2 signature, message sha256(previous
+signature || round as uint64 BE)); and two controls that must fail (the next round, one bit of the previous signature
+changed). RECORD is a JSON object with a `beacon`, a JSON Lines file whose first line has one (an OCTA journal's
+EPOCH_START), or the beacon itself; the previous signature comes from the record's `previous_signature` when it has one.
+Other schemes are refused, not guessed at. BLS12-381 is @noble/curves 1.9.7 with the six files of @noble/hashes 1.8.0 it
+imports, vendored in vendor/noble (MIT; VENDORED.json names each file's source, sha256 before and after, and the one edit,
+an import path), so the package still has no dependencies. The shared vectors are drand-beacon-v0/vectors.json (20
+cases, from one real round); the Python package nenrin-verify 0.12.0 gives the same report, byte for byte, to each.
+
 ## 0.10.2 (2026-12-10): `resume-admission` tells "no record" from "not read"
 
 `resume-admission` tells "no record" from "not read". When the record is in neither admissions[] nor not_counted, step 2 says `not_listed` only if the Résumé read admissions in every ledger entry: `scan.seq` an integer of 0 or more, and either `scan.agreements_read` an object with `from_n` 1 and `to_n` equal to `scan.seq`, or (a ledger from before that field, `agreements_read` not an object) `scan.entries_read` an integer of `scan.seq` or more. Otherwise step 2 fails with `not_listed_not_every_entry_read`: the record may be in an entry the Résumé did not read. Before, a ledger past the Résumé's 400-entry ceiling gave `not_listed` for a record in an entry it never read. The verdict stays fail either way. The shared vectors (furui-check-day-v0/verify_vectors.json) hold 14 new cases (99 in all); the Python, JavaScript, Go and Java ports give the same answer to each. PyPI 0.11.2, Go v0.6.2 and Java 0.3.1 do the same.

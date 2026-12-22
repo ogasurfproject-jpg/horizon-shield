@@ -1,7 +1,7 @@
 {
   "name": "nenrin-verify",
-  "version": "0.10.2",
-  "description": "Zero-dependency, consumer-runnable verifiers for NENRIN evidence: a provenance bundle (nenrin_verify.mjs), a two-party agreement record (nenrin-agreement-verify) and a TSUGI recovery chain with its random witness draw (tsugi_verify.mjs), and the TSUNAGI board's referee (nenrin-tsunagi) to score your own verifier offline the way the board does. The same reports as the Python package nenrin-verify. Verify yourself, offline, with no trust in the operator.",
+  "version": "0.11.0",
+  "description": "Zero-dependency, consumer-runnable verifiers for NENRIN evidence: a provenance bundle (nenrin_verify.mjs), a two-party agreement record (nenrin-agreement-verify) and a TSUGI recovery chain with its random witness draw (tsugi_verify.mjs), the TSUNAGI board's referee (nenrin-tsunagi) to score your own verifier offline the way the board does, and one round of drand's chained BLS beacon checked offline (nenrin-drand-beacon; BLS12-381 vendored from @noble/curves, so still no dependencies). The same reports as the Python package nenrin-verify. Verify yourself, offline, with no trust in the operator.",
   "type": "module",
   "main": "nenrin_verify.mjs",
   "exports": {
@@ -11,7 +11,8 @@
     "./tsunagi": "./tsunagi.mjs",
     "./trace": "./trace_verify.mjs",
     "./trace-pin": "./trace_pin_cli.mjs",
-    "./furui-day": "./furui_day.mjs"
+    "./furui-day": "./furui_day.mjs",
+    "./drand": "./drand_beacon.mjs"
   },
   "bin": {
     "nenrin-verify": "nenrin_verify.mjs",
@@ -19,7 +20,8 @@
     "nenrin-agreement-verify": "agreement_cli.mjs",
     "nenrin-tsunagi": "tsunagi.mjs",
     "nenrin-trace-verify": "trace_verify.mjs",
-    "nenrin-trace-pin": "trace_pin_cli.mjs"
+    "nenrin-trace-pin": "trace_pin_cli.mjs",
+    "nenrin-drand-beacon": "drand_beacon.mjs"
   },
   "files": [
     "nenrin_verify.mjs",
@@ -34,6 +36,10 @@
     "trace_verify.mjs",
     "trace_pin_cli.mjs",
     "furui_day.mjs",
+    "drand_beacon.mjs",
+    "vendor/noble/VENDORED.json",
+    "vendor/noble/curves-1.9.7/",
+    "vendor/noble/hashes-1.8.0/",
     "SDK.md",
     "LICENSE"
   ],
@@ -64,7 +70,10 @@
     "conformance",
     "trace",
     "time-anchor",
-    "opentimestamps"
+    "opentimestamps",
+    "drand",
+    "beacon",
+    "bls12-381"
   ],
   "repository": {
     "type": "git",

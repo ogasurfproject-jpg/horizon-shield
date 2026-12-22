@@ -25,6 +25,9 @@ And two things for the agent you are building (0.4):
   policy       evaluate: your own rule over a NENRIN resume ("2 signed-domain witnesses with PASS in 30 days, no
                FAIL"), a decision anyone recomputes from the resume, the rule and the time
 
+  drand        drand_beacon.check (0.12): one round of drand's chained BLS beacon offline, the public key bound by the
+               chain hash the record carries (BLS by py_ecc: pip install 'nenrin-verify[drand]')
+
 The verifiers use no network, no clock and no score. A signature proves who asserted, not that the assertion is true; every report
 says what it does not establish.
 """
@@ -38,7 +41,7 @@ from . import agreement_verify, tsugi, musubi, policy, trace
 from .trace import (verify_trace_intake, verify_trace_bind, check_trace_record, span_attributes, annotate_span,
                     check_span_attributes)
 
-__version__ = "0.11.2"
+__version__ = "0.12.0"
 
 __all__ = ["verify_provenance", "consume_evidence", "posture_line", "candidate_evidence_set", "preflight_report",
            "public_key_from_did_key", "did_key_resolver", "evidence_id", "grant_ref", "receipt_id", "intent_id",

@@ -61,7 +61,9 @@ jobs:
         run: |
           python -m venv /tmp/w
           /tmp/w/bin/pip install "$(ls dist/*.whl)[ca2a]" pytest
-          cd tests && /tmp/w/bin/python -m pytest -q -s -p no:cacheprovider --rootdir=. --import-mode=importlib .
+          /tmp/w/bin/pip install --require-hashes --only-binary=:all: -r tools/drand-requirements.txt
+          python -I ../sdk/vendor/noble/vendor_noble.py --fetch "$RUNNER_TEMP/noble"
+          cd tests && NENRIN_DRAND_REQUIRED=1 NENRIN_NOBLE_TARBALLS="$RUNNER_TEMP/noble" /tmp/w/bin/python -m pytest -q -s -p no:cacheprovider --rootdir=. --import-mode=importlib .
       # CycloneDX SBOM of the built wheel's dependency set: the wheel is installed alone into a clean venv
       # (pip and setuptools removed after), and cyclonedx-py reads that venv. The dependency versions are the
       # ones pip resolved on this runner at build time; the package pins only cryptography>=41, so a user's

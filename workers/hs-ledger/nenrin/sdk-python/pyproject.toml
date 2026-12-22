@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nenrin-verify"
-version = "0.11.2"
+version = "0.12.0"
 description = "Recompute NENRIN evidence yourself, offline: A2A task provenance, two-party agreement records, TSUGI recovery chains and MUSUBI contracts, and whether a door's signed admissions in a mirror form one history (nenrin-track). Record every A2A call your agent makes as a signed witness record (two lines, official A2A SDK), and apply your own rule to a resume."
 readme = "README.md"
 license = "MIT"
@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.9"
 authors = [{ name = "The HORIZONs Co., Ltd." }]
 dependencies = ["cryptography>=41"]
-keywords = ["a2a", "provenance", "verification", "did-key", "ed25519", "nenrin", "agent", "evidence", "horizon-shield", "tsugi", "recovery", "musubi", "contract", "a2a-sdk", "interceptor", "witness", "policy", "tsunagi", "interop", "conformance"]
+keywords = ["a2a", "provenance", "verification", "did-key", "ed25519", "nenrin", "agent", "evidence", "horizon-shield", "tsugi", "recovery", "musubi", "contract", "a2a-sdk", "interceptor", "witness", "policy", "tsunagi", "interop", "conformance", "drand", "beacon", "bls12-381"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Operating System :: OS Independent",
@@ -30,6 +30,9 @@ Source = "https://github.com/ogasurfproject-jpg/horizon-shield"
 [project.optional-dependencies]
 a2a = ["a2a-sdk>=1.0"]
 ca2a = ["ca2a-runtime==0.4.0"]
+# BLS12-381 for nenrin-verify drand-beacon (pure Python, MIT). Pinned by version here; tools/drand-requirements.txt pins
+# py_ecc and what it needs by sha256 too (pip install --require-hashes -r tools/drand-requirements.txt).
+drand = ["py_ecc==7.0.1"]
 
 [project.scripts]
 nenrin-verify = "nenrin_verify.cli:main"

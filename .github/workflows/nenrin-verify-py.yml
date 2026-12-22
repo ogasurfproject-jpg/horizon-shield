@@ -7,6 +7,7 @@ name: nenrin-verify (Python) parity
 #   4. 同梱した file が元の source から作った物と同じ、fixture が作り直しても同じバイト
 #   5. TSUGI (tsugi_verify.mjs): 凍った 98 件で CLI の出力がバイトで一致、実際の連鎖の全経路を壊した 2 万 9 千件超も Node と一致
 #   6. MUSUBI (musubi-v0、Python が原本): 同梱した 18 本がバイト一致、各自の selftest が通り、run0002 が公開の hash に再計算される
+#   7. drand (drand_beacon、0.12): 共有の 20 件で、py_ecc と同梱の @noble/curves の両方の BLS が期待どおり、両方の report がバイトで一致
 # Node 22 と 24 の両方で回す (V8 の並べ方を写した箇所があるから)。sdk/ (JavaScript) が変わったときも走らせる。JavaScript 側が動いたら、Python がずれたことがここで分かる。
 
 on:
@@ -22,6 +23,7 @@ on:
       - "workers/hs-ledger/nenrin/interop-v0.2/**"
       - "workers/hs-ledger/nenrin/interop-v0.3/**"
       - "workers/hs-ledger/nenrin/track-v0/**"
+      - "workers/hs-ledger/nenrin/drand-beacon-v0/**"
       - ".github/workflows/nenrin-verify-py.yml"
   pull_request:
     paths:
@@ -35,6 +37,7 @@ on:
       - "workers/hs-ledger/nenrin/interop-v0.2/**"
       - "workers/hs-ledger/nenrin/interop-v0.3/**"
       - "workers/hs-ledger/nenrin/track-v0/**"
+      - "workers/hs-ledger/nenrin/drand-beacon-v0/**"
       - ".github/workflows/nenrin-verify-py.yml"
   workflow_dispatch:
 
@@ -63,6 +66,12 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install
         run: python -m pip install -e . pytest
+      - name: drand (BLS12-381 by py_ecc, every package pinned by sha256) and the two npm tarballs of the vendored BLS
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r tools/drand-requirements.txt
+          python -I ../sdk/vendor/noble/vendor_noble.py --fetch "$RUNNER_TEMP/noble"
+          echo "NENRIN_DRAND_REQUIRED=1" >> "$GITHUB_ENV"
+          echo "NENRIN_NOBLE_TARBALLS=$RUNNER_TEMP/noble" >> "$GITHUB_ENV"
       - name: Official A2A SDK, for the recorder's live test (a2a-sdk needs Python 3.10+; on 3.9 that test is skipped)
         if: matrix.python != '3.9'
         run: python -m pip install "a2a-sdk[http-server]==1.2.1" uvicorn
@@ -77,3 +86,8 @@ jobs:
         run: |
           node ../sdk/build_tsunagi_corpora.mjs --check
           node ../sdk/tsunagi.test.mjs
+      - name: The JavaScript drand twin on the shared vectors, with the vendored BLS (the Python one is in the tests above)
+        run: |
+          python -I ../drand-beacon-v0/make_vectors.py --check
+          python -I ../sdk/vendor/noble/vendor_noble.py --check "$RUNNER_TEMP/noble"
+          node ../sdk/drand_beacon.test.mjs
