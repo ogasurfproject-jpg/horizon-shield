@@ -6,10 +6,11 @@ repository, at once on raw.githubusercontent.com).
             [--previous ots-nightly/latest.json] [--only N-M]
         reads https://ledger.horizonshield.dev (GET /ledger, /ledger/<n>?format=json, /ledger/<n>/ots) and the two
         explorers of nenrin-verify --bitcoin-header (https://mempool.space/api, https://blockstream.info/api: GET
-        /blocks/tip/height, /block-height/<h>, /block/<hash>/header). For each entry:
+        /blocks/tip/height, /block-height/<h>, /block/<hash>/header), and a third one, https://mempool.emzy.de/api, only
+        for a block one of the two gives no answer for (see SPARE). For each entry:
           - the entry's record_canonical hashes to its claim_sha256 (when the entry carries it);
           - the proof's file digest is the claim_sha256, and it has a Bitcoin attestation at the entry's bitcoin_block;
-          - nenrin_verify.furui_day.bitcoin_header (0.9.0): both explorers name the same block hash at that height and
+          - nenrin_verify.furui_day.bitcoin_header (0.9.0): two explorers name the same block hash at that height and
             serve the same 80 byte header, the header hashes (sha256d) to that hash, meets the target its own bits name,
             and its merkle root is the one the proof commits to.
         Writes the result (schema nenrin-ots-nightly-v1) and prints "OTS_NIGHTLY <verdict> <result_sha256>".
@@ -28,7 +29,7 @@ Verdict: red when a check fails on bytes the ledger serves (an entry that does n
 not commit to the claim or does not reach the entry's block, a header both explorers agree on whose merkle root is not
 the proof's or that does not hash to the block they name or misses its own target), or when an entry that was ok the
 night before is now red or its block hash changed. notice when something could not be checked (an explorer down or
-malformed after three tries, the two explorers disagreeing, a block with fewer than 6 confirmations). green when every
+malformed after three tries with no third one to take its place, the two explorers disagreeing, a block with fewer than 6 confirmations). green when every
 anchored entry is ok. Entries not yet anchored (pending, unstamped) are counted, never red.
 
 Limits (also in the result): two explorers that serve the same made up header are believed; the chain is not walked from
@@ -55,7 +56,21 @@ EXPLORER_GAP = 0.25  # seconds between two calls to the same explorer
 NIGHT_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 H64 = re.compile(r"[0-9a-f]{64}")
 # bitcoin_header codes that say an explorer could not be read, not that a block or a proof is wrong
-SOURCE_CODE = re.compile(r"(mempool|blockstream)_(height_http_[0-9]+|header_http_[0-9]+|hash_shape|header_shape)")
+SOURCE_CODE = re.compile(r"(mempool|blockstream|emzy)_(height_http_[0-9]+|header_http_[0-9]+|hash_shape|header_shape)")
+# 2026-12-22. Two explorers had to answer for every block, and there were only two, so one explorer that did not answer
+# made every block of the night not_checked: the night was a notice, the workflow green, and nobody was told (the run of
+# seki-heartbeat on 2026-12-21 met a GitHub machine that could not reach mempool.space at all). The rule stays that two
+# explorers must serve the same block hash and the same 80 byte header, byte for byte, and that the header must hash to
+# it, meet its own bits and carry the proof's merkle root (nenrin_verify.furui_day.bitcoin_header, unchanged). What is
+# new is a third explorer run by another operator (the ledger's door already asks it), which is asked only when one of
+# the first two gives no answer for a block. "No answer" is a network error or an HTTP error after the three tries of
+# Net, or a body that is no block hash or no 80 byte header. Two explorers that answer and differ, or a header that is
+# wrong, are what they were: never replaced and never outvoted. With fewer than two answers the block is asked again
+# after SOURCE_WAIT seconds, at most SOURCE_WAITS times in one run, and then it is not_checked as before. An explorer
+# that gave no answer is asked last from then on in the same run.
+SPARE = ("emzy", "https://mempool.emzy.de/api")
+SPARE_HOST = "mempool.emzy.de"
+SOURCE_WAITS, SOURCE_WAIT = 2, 60
 DISAGREE = ("explorers_name_different_blocks", "explorers_serve_different_headers")
 LIMITS = [
     "two explorers that serve the same made up header are believed",
@@ -94,7 +109,7 @@ class Net:
         self.xget = explorer_get or F.http_get_explorer
         self.sleep, self.clock = sleep, clock
         self.memo, self.last = {}, {}
-        self.count = {"ledger": 0, "mempool": 0, "blockstream": 0, "retries": 0}
+        self.count = {"ledger": 0, "mempool": 0, "blockstream": 0, "emzy": 0, "retries": 0}
         self.lock = threading.Lock()
 
     def _add(self, k):
@@ -128,7 +143,7 @@ class Net:
     def explorer(self, url):
         if url in self.memo:
             return self.memo[url]
-        label = "mempool" if url.startswith("https://mempool.space/") else "blockstream"
+        label = "mempool" if url.startswith("https://mempool.space/") else ("emzy" if url.startswith(SPARE[1] + "/") else "blockstream")
         t = self.last.get(label)
         if t is not None:
             w = EXPLORER_GAP - (self.clock() - t)
@@ -152,6 +167,84 @@ def _tip(net, F):
         except F.NetError:
             out[name] = None
     return out
+
+
+class _Pair:
+    """Which two explorers furui_day.bitcoin_header asks, for one call. It reads its EXPLORERS and EXPLORER_HOSTS when it
+    is called, so they are set to the two chosen here and put back after the call (the header part of check runs in one
+    thread). Every check bitcoin_header makes on what the two serve is its own and unchanged."""
+
+    def __init__(self, F, pair):
+        self.F, self.pair = F, tuple(pair)
+
+    def __enter__(self):
+        self.keep = (self.F.EXPLORERS, self.F.EXPLORER_HOSTS)
+        self.F.EXPLORERS = self.pair
+        self.F.EXPLORER_HOSTS = tuple(base.split("/")[2] for _n, base in self.pair)
+        return self
+
+    def __exit__(self, *a):
+        self.F.EXPLORERS, self.F.EXPLORER_HOSTS = self.keep
+        return False
+
+
+class Sources:
+    """The explorers of one run: the two of furui_day first, the spare after them, and an explorer that gave no answer
+    earlier in this run after the others (see SPARE)."""
+
+    def __init__(self, F, sleep=time.sleep):
+        self.all = tuple(F.EXPLORERS) + (SPARE,)
+        self.silent, self.waits_left, self.sleep = [], SOURCE_WAITS, sleep
+        self.used, self.no_answer, self.last_error = {}, [], ""
+
+    def order(self):
+        return sorted(self.all, key=lambda x: self.silent.count(x[0]))
+
+
+def _no_answer(code, names):
+    """The explorer a bitcoin_header code says gave no answer, or None (a difference or a wrong header names none)."""
+    m = SOURCE_CODE.fullmatch(code or "")
+    return m.group(1) if m and m.group(1) in names else None
+
+
+def header_two(F, src, h, merkle_root, rec):
+    """bitcoin_header(h, merkle_root) from the first two explorers that answer (see SPARE). -> (st, code, facts, names).
+    When fewer than two answer after the waits, the result of the first two asked, as before the spare."""
+    while True:
+        pool = list(src.order())
+        pair, first = pool[:2], None
+        rest = pool[2:]
+        while True:
+            names = [n for n, _b in pair]
+            asked = []
+
+            def get(url):
+                asked.append(next(n for n, b in pair if url.startswith(b + "/")))
+                return rec(url)
+            try:
+                with _Pair(F, pair):
+                    st, code, facts = F.bitcoin_header(h, merkle_root, get)
+                who = None if st == "ok" else _no_answer(code, names)
+            except F.NetError as x:
+                st, code, facts, who = "fail", "explorer_unreachable", None, (asked[-1] if asked else names[0])
+                src.last_error = str(x)[:200]
+            if first is None:
+                first = (st, code, facts, names)
+            if who is None:
+                if st == "ok" and names != [n for n, _b in F.EXPLORERS]:
+                    src.used[str(h)] = names
+                return st, code, facts, names
+            if who not in src.silent:
+                src.silent.append(who)
+            src.no_answer.append({"block": h, "explorer": who, "code": code})
+            if not rest:
+                break
+            pair = [p for p in pair if p[0] != who] + [rest.pop(0)]
+        if src.waits_left < 1:
+            return first
+        src.waits_left -= 1
+        print("note: fewer than two explorers answered for block %d (%s); asking again in %d s" % (h, code, SOURCE_WAIT))
+        src.sleep(SOURCE_WAIT)
 
 
 def _entry(net, F, n):
@@ -223,6 +316,7 @@ def check(trigger, previous=None, only=None, installed=False, net=None, now=None
         lo, hi = only
         ns = [n for n in ns if lo <= n <= hi]
     tip = _tip(net, F)
+    src = Sources(F, net.sleep)
     known = [t for t in tip.values() if t is not None]
     tipmin = min(known) if known else None
     with ThreadPoolExecutor(max_workers=4) as ex:
@@ -251,11 +345,9 @@ def check(trigger, previous=None, only=None, installed=False, net=None, now=None
             r = net.explorer(url)
             seen[url] = r
             return r
-        try:
-            st, code, facts = F.bitcoin_header(h, ln["merkle_root"], rec)
-        except F.NetError as x:
-            st, code, facts = "fail", "explorer_unreachable", None
-            seen["error"] = (0, str(x).encode("utf-8", "replace")[:200])
+        st, code, facts, _names = header_two(F, src, h, ln["merkle_root"], rec)
+        if code == "explorer_unreachable":
+            seen["error"] = (0, src.last_error.encode("utf-8", "replace"))
         if st == "ok":
             b.update(state="ok", block_hash=facts["block_hash"], header=facts["header"], merkle_root=ln["merkle_root"])
             ln.update(state="ok", code=None)
@@ -312,6 +404,7 @@ def check(trigger, previous=None, only=None, installed=False, net=None, now=None
                  "nenrin_verify": version, "furui_day_sha256": sha(open(F.__file__, "rb").read())},
         "ledger": {"origin": LEDGER, "count": count, "only": list(only) if only else None},
         "explorers": [base for _n, base in F.EXPLORERS],
+        "spare_explorer": {"base": SPARE[1], "asked_for": src.used, "no_answer": src.no_answer},
         "tip": tip,
         "min_confirmations": MIN_CONF,
         "verdict": verdict,
@@ -458,8 +551,8 @@ def _getter(table, F):
     return g
 
 
-def _run(F, version, W, E, previous=None):
-    net = Net(F, _getter(W, F), _getter(E, F), sleep=lambda s: None, clock=lambda: 0.0)
+def _run(F, version, W, E, previous=None, naps=None):
+    net = Net(F, _getter(W, F), _getter(E, F), sleep=(naps.append if naps is not None else (lambda s: None)), clock=lambda: 0.0)
     now = datetime.datetime(2026, 11, 5, 19, 10, tzinfo=datetime.timezone.utc)
     res = check("schedule", previous=previous, net=net, now=now, F=F, version=version)
     res["result_sha256"] = result_sha256(res)
@@ -469,6 +562,7 @@ def _run(F, version, W, E, previous=None):
 def selftest(installed=False):
     version, F = load_nv(installed)
     fails = []
+    two = (F.EXPLORERS, F.EXPLORER_HOSTS)
 
     def ok(c, m):
         if not c:
@@ -527,6 +621,51 @@ def selftest(installed=False):
        "notice: one explorer down, the anchored entries are not_checked, nothing red (%s)" % r6["counts"])
     ok(net6.count["retries"] > 0 and all(x["code"] == "explorer_unreachable" for x in r6["entries"] if x["state"] == "not_checked"),
        "notice: the down explorer was tried three times per URL (%d retries)" % net6.count["retries"])
+    # 2026-12-22, the spare explorer (see SPARE). Its answers are the first two's, under its own base.
+    def spare(E0, **over):
+        E1 = dict(E0)
+        for u, r in E0.items():
+            if u.startswith("https://mempool.space/api/"):
+                E1[SPARE[1] + u[len("https://mempool.space/api"):]] = r
+        E1.update(over)
+        return E1
+    ES = spare(E6)
+    naps = []
+    s1, ns1 = _run(F, version, W2, ES, naps=naps)
+    ok(s1["verdict"] == "green" and s1["counts"]["ok"] == 3 and s1["answers_sha256"] == g["answers_sha256"]
+       and sorted(s1["spare_explorer"]["asked_for"]) == ["900000", "900001", "900050"] and naps.count(SOURCE_WAIT) == 0,
+       "spare: blockstream down, the spare answers like mempool: green, and the same answers_sha256 as a night with the two (%s)" % s1["counts"])
+    ok(ns1.count["blockstream"] == 2 * 3 and ns1.count["emzy"] == 2 * 3 and s1["spare_explorer"]["no_answer"][0]["explorer"] == "blockstream"
+       and len(s1["spare_explorer"]["no_answer"]) == 1,
+       "spare: the explorer without an answer is asked for the tip and the first block only, then last (%s)" % ns1.count)
+    s2, ns2 = _run(F, version, W2, spare(E2))
+    ok(s2["verdict"] == "green" and ns2.count["emzy"] == 0 and s2["spare_explorer"] == {"base": SPARE[1], "asked_for": {}, "no_answer": []},
+       "spare: not asked when the first two answer")
+    bh0 = E2["https://mempool.space/api/block-height/900000"][1].decode()
+    hx0 = E2["https://mempool.space/api/block/%s/header" % bh0][1].decode()
+    s3, _ = _run(F, version, W2, spare(E6, **{SPARE[1] + "/block/%s/header" % bh0: (200, (hx0[:-2] + ("00" if hx0[-2:] != "00" else "01")).encode())}))
+    b3 = s3["blocks"]["900000"]
+    ok(s3["verdict"] == "notice" and b3["state"] == "sources_disagree" and b3["code"] == "explorers_serve_different_headers"
+       and [x for x in s3["entries"] if x["n"] == 1][0]["state"] == "not_checked" and s3["counts"]["ok"] == 2,
+       "spare: a spare that answers with another header is a difference, never replaced and never outvoted")
+    E4 = dict(E2)
+    E4["https://blockstream.info/api/block/%s/header" % bh0] = (200, (hx0[:-2] + ("00" if hx0[-2:] != "00" else "01")).encode())
+    s4, ns4 = _run(F, version, W2, spare(E4))
+    ok(s4["blocks"]["900000"]["state"] == "sources_disagree" and ns4.count["emzy"] == 0,
+       "spare: the first two answering with different headers is a difference; the spare is not asked")
+    s5, _ = _run(F, version, W, spare(E6))
+    ok(s5["verdict"] == "red" and [x for x in s5["entries"] if x["n"] == 2][0]["code"] == "header_merkle_root_is_not_the_proof",
+       "spare: a header mempool and the spare agree on that does not carry the proof's merkle root is red, as with the two")
+    s6, _ = _run(F, version, W2, spare(E2, **{"https://mempool.space/api/block-height/900050": (404, b"Block not found")}))
+    ok(s6["verdict"] == "green" and s6["spare_explorer"]["asked_for"] == {"900050": ["blockstream", "emzy"]},
+       "spare: an explorer that answers 404 for a height gave no answer; blockstream and the spare give the block")
+    naps = []
+    s7, _ = _run(F, version, W2, spare(E6, **{SPARE[1] + "/block-height/%d" % hh: "down" for hh in X2}), naps=naps)
+    ok(s7["verdict"] == "notice" and s7["counts"]["not_checked"] == 3 and naps.count(SOURCE_WAIT) == SOURCE_WAITS
+       and all(x["code"] == "explorer_unreachable" for x in s7["entries"] if x["state"] == "not_checked"),
+       "spare: with fewer than two answers the block is asked again after %d s, %d times in a run, then not_checked as before" % (SOURCE_WAIT, SOURCE_WAITS))
+    ok(two == (F.EXPLORERS, F.EXPLORER_HOSTS) and len(F.EXPLORERS) == 2 and SPARE[0] not in [n for n, _b in F.EXPLORERS],
+       "spare: furui_day's own two explorers are as they were after every check")
     # notice: blockstream answers 503 for the header of 900050
     E7 = dict(E2)
     bh50 = E2["https://mempool.space/api/block-height/900050"][1].decode()

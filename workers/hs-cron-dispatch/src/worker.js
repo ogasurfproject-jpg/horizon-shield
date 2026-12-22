@@ -5,7 +5,12 @@
 // Secret (owner only, never in this file or in GitHub): GH_DISPATCH_TOKEN, a fine-grained token for
 // ogasurfproject-jpg/horizon-shield only, with the repository permission Actions: read and write and nothing else.
 import { DurableObject } from "cloudflare:workers";
-import { runCron, runRetries, handleFetch, utcDay, earliestDue, LOG_KEEP_DAYS } from "./core.mjs";
+import { runCron, runRetries, handleFetch, utcDay, earliestDue, LOG_KEEP_DAYS, TSUNAGI_REPO } from "./core.mjs";
+
+// 0.3.5: the token per repository other than horizon-shield. GH_DISPATCH_TOKEN_TSUNAGI is optional (owner only, like
+// GH_DISPATCH_TOKEN): without it tsunagi-board is dispatched with GH_DISPATCH_TOKEN, which then needs the tsunagi
+// repository added with Actions: read and write.
+function tokens(env) { return { [TSUNAGI_REPO]: (env.GH_DISPATCH_TOKEN_TSUNAGI || "").trim() }; }
 
 export class DispatchLog extends DurableObject {
   async getDay(day) { return (await this.ctx.storage.get("day:" + day)) || null; }
@@ -53,7 +58,7 @@ export class DispatchLog extends DurableObject {
   }
   async alarm() {
     try {
-      const r = await runRetries({ store: this, token: (this.env.GH_DISPATCH_TOKEN || "").trim(), now: Date.now(), doFetch: fetch });
+      const r = await runRetries({ store: this, token: (this.env.GH_DISPATCH_TOKEN || "").trim(), tokens: tokens(this.env), now: Date.now(), doFetch: fetch });
       console.log("hs-cron-dispatch: alarm " + JSON.stringify(r));
     } catch (e) {
       // Thrown again so Cloudflare runs the alarm again; items already taken are not in the queue and are not called twice.
@@ -74,12 +79,12 @@ function store(env) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    const p = runCron({ store: store(env), token: (env.GH_DISPATCH_TOKEN || "").trim(), cron: controller.cron, scheduledTime: controller.scheduledTime, now: Date.now(), doFetch: fetch })
+    const p = runCron({ store: store(env), token: (env.GH_DISPATCH_TOKEN || "").trim(), tokens: tokens(env), cron: controller.cron, scheduledTime: controller.scheduledTime, now: Date.now(), doFetch: fetch })
       .then((r) => console.log("hs-cron-dispatch: " + controller.cron + " " + JSON.stringify(r)))
       .catch((e) => console.error("hs-cron-dispatch: run failed: " + String((e && e.message) || e)));
     ctx.waitUntil(p);
   },
   async fetch(request, env) {
-    return handleFetch({ request, store: store(env), token: (env.GH_DISPATCH_TOKEN || "").trim(), now: Date.now(), doFetch: fetch });
+    return handleFetch({ request, store: store(env), token: (env.GH_DISPATCH_TOKEN || "").trim(), tokens: tokens(env), now: Date.now(), doFetch: fetch });
   }
 };

@@ -5,7 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CRONS, JOBS, REPO, VERSION, jobsAt, cronMinutes, slotMinute, utcDay, memoryStore, dispatchRequest, runCron,
-  statusView, handleFetch, selfcheck, validDay, SELFCHECK_EVERY_MS, runRetries, retryDue, RETRY_AFTER_MIN, RETRY_STALE_MS, CRON_REPLACED
+  statusView, handleFetch, selfcheck, validDay, SELFCHECK_EVERY_MS, runRetries, retryDue, RETRY_AFTER_MIN, RETRY_STALE_MS, CRON_REPLACED,
+  TSUNAGI_REPO, repoOf, tokenFor
 } from "../src/core.mjs";
 
 globalThis.fetch = () => { throw new Error("the network is not used in this test"); };
@@ -144,7 +145,7 @@ for (const code of [401, 403, 404, 422]) {
   t("06:17: yakumo-guardian.yml dispatches, ref main, inputs {}", gh.calls[2].url.endsWith("/actions/workflows/yakumo-guardian.yml/dispatches") && gh.calls[2].init.body === '{"ref":"main","inputs":{}}');
   const st = await statusView({ store: s, now: T("2026-11-05T06:30:00Z"), tokenConfigured: true });
   const bw = st.jobs.find((j) => j.job === "bot-watch");
-  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.3", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.4", bw);
+  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.5", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.5" && bw.repo === REPO, bw);
 }
 
 {
@@ -177,7 +178,7 @@ for (const code of [401, 403, 404, 422]) {
   t("the hourly line fires at :17 and :53 only, 48 minutes a day, and there are still 5 cron lines", CRONS.length === 5 && CRONS[0] === "17,53 * * * *" && cronMinutes(CRONS[0]).length === 48 && cronMinutes(CRONS[0]).every((m) => m % 60 === 17 || m % 60 === 53));
   t("no job at :53 other than these four (0.3.4 adds tsunagi-board); nothing new at :17", JOBS.filter((j) => j.minute === 53).map((j) => j.id).join() === "peer-head-anchor,pending-mirror,status-probe,tsunagi-board" && JOBS.filter((j) => j.minute === 17).length === 8);
   t(":53 is outside the minutes 24 to 50 in which the deploy script may start, and off :17", JOBS.filter((j) => j.minute === 53).every((j) => j.minute > 50 && j.minute !== 17));
-  for (const [f, crons] of [["peer-head-anchor.yml", ['"53 2 * * *"', '"29 11 * * *"']], ["pending-mirror.yml", ['"23 * * * *"']], ["status-probe.yml", ['"23 * * * *"']], ["tsunagi-board.yml", ['"41 20 * * *"']]]) {
+  for (const [f, crons] of [["peer-head-anchor.yml", ['"53 2 * * *"', '"29 11 * * *"']], ["pending-mirror.yml", ['"23 * * * *"']], ["status-probe.yml", ['"23 * * * *"']]]) {  // 0.3.5: tsunagi-board's fallback is the tsunagi repository's own schedule
     const y = readFileSync(path.join(REPO_ROOT, ".github", "workflows", f), "utf8");
     t(f + ": GitHub's own schedule stays as the late fallback (" + crons.join(", ") + ")", crons.every((c) => y.includes("- cron: " + c)));
   }
@@ -208,10 +209,30 @@ for (const code of [401, 403, 404, 422]) {
   const s = memoryStore(), gh = fakeGitHub([204, 204, 204]);
   const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-05T18:53:00Z"), now: T("2026-12-05T18:53:01Z"), doFetch: gh, sleep: noSleep });
   t("18:53: pending-mirror, status-probe and tsunagi-board dispatched, 3 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["pending-mirror:dispatched","status-probe:dispatched","tsunagi-board:dispatched"]' && gh.calls.length === 3, r);
-  t("18:53: tsunagi-board to its workflow's dispatches, ref main, inputs {}", gh.calls[2].url === "https://api.github.com/repos/" + REPO + "/actions/workflows/tsunagi-board.yml/dispatches" && gh.calls[2].init.body === '{"ref":"main","inputs":{}}');
+  // 0.3.5: in the tsunagi repository, where the board is made since 2026-12-20
+  t("18:53: tsunagi-board to the tsunagi repository's tsunagi-board.yml dispatches, ref main, inputs {}",
+    gh.calls[2].url === "https://api.github.com/repos/ogasurfproject-jpg/tsunagi/actions/workflows/tsunagi-board.yml/dispatches"
+    && gh.calls[2].init.body === '{"ref":"main","inputs":{}}' && TSUNAGI_REPO === "ogasurfproject-jpg/tsunagi");
+  t("18:53: pending-mirror and status-probe still to horizon-shield", gh.calls.slice(0, 2).every((c) => c.url.startsWith("https://api.github.com/repos/" + REPO + "/actions/workflows/")));
+  t("tsunagi-board is the only job in another repository", JOBS.filter((j) => repoOf(j) !== REPO).map((j) => j.id).join() === "tsunagi-board");
+  const log = (await s.getDay("2026-12-05")).entries.filter((e) => e.job === "tsunagi-board" && e.result === "dispatched");
+  t("18:53: the log names the repository of tsunagi-board", log.length === 1 && log[0].repo === TSUNAGI_REPO);
+  t("18:53: with no token of its own, tsunagi-board is dispatched with GH_DISPATCH_TOKEN", gh.calls[2].init.headers.authorization === "Bearer " + TOKEN);
+  const OWN = "github_pat_tsunagi_only_000000000000";
+  const s2 = memoryStore(), g2 = fakeGitHub([204, 204, 204]);
+  await runCron({ store: s2, token: TOKEN, tokens: { [TSUNAGI_REPO]: OWN }, cron: "17,53 * * * *", scheduledTime: T("2026-12-05T18:53:00Z"), now: T("2026-12-05T18:53:01Z"), doFetch: g2, sleep: noSleep });
+  t("18:53: with GH_DISPATCH_TOKEN_TSUNAGI, tsunagi-board uses it and the others do not",
+    g2.calls[2].init.headers.authorization === "Bearer " + OWN && g2.calls.slice(0, 2).every((c) => c.init.headers.authorization === "Bearer " + TOKEN));
+  t("tokenFor: an empty token of its own falls back to GH_DISPATCH_TOKEN", tokenFor(pick("tsunagi-board"), TOKEN, { [TSUNAGI_REPO]: "" }) === TOKEN
+    && tokenFor(pick("jidec-stamp"), TOKEN, { [TSUNAGI_REPO]: OWN }) === TOKEN);
+  const s3 = memoryStore(), g3 = fakeGitHub([204, 204, 404]);
+  const r3 = await runCron({ store: s3, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-05T18:53:00Z"), now: T("2026-12-05T18:53:01Z"), doFetch: g3, sleep: noSleep });
+  const q3 = [...s3._retries.values()];
+  t("18:53: a token that does not reach the tsunagi repository gets 404: failed, not retried, nothing queued, the token not in the log",
+    r3[2].result === "failed" && r3[2].http === 404 && g3.calls.length === 3 && q3.length === 0 && !JSON.stringify((await s3.getDay("2026-12-05")).entries).includes(TOKEN));
   const y = readFileSync(path.join(REPO_ROOT, ".github", "workflows", "tsunagi-board.yml"), "utf8");
-  t("tsunagi-board.yml: a scheduled run does nothing when board.json on main is younger than 20 h, a dispatched run always runs",
-    y.includes('os.environ["EVENT"] == "schedule"') && y.includes('TSUNAGI_FRESH_HOURS: "20"') && y.includes("if: needs.decide.outputs.run == 'true'"));
+  t("horizon-shield's tsunagi-board.yml has no schedule any more (the board is made in the tsunagi repository), and can still be run by hand",
+    !/^\s*schedule:/m.test(y) && /^\s*workflow_dispatch:/m.test(y) && y.includes("ogasurfproject-jpg/tsunagi"));
 }
 {
   // 0.3.3: during the deploy the old hourly line "17 * * * *" can still invoke the new version for a few seconds
@@ -367,20 +388,30 @@ for (const code of [404, 401]) {
   t("an unknown path: 404", nf.status === 404);
 }
 {
-  const s = memoryStore(), gh = fakeGitHub([200, 401]);
+  // two GETs per look (0.3.5): horizon-shield's jidec-stamp.yml, then the tsunagi repository's tsunagi-board.yml
+  const s = memoryStore(), gh = fakeGitHub([200, 404, 401, 401]);
   const a = await selfcheck({ store: s, token: TOKEN, now: T("2026-11-05T10:00:00Z"), doFetch: gh });
   const b = await selfcheck({ store: s, token: TOKEN, now: T("2026-11-05T10:05:00Z"), doFetch: gh });
   const nb = gh.calls.length;
   const c = await selfcheck({ store: s, token: TOKEN, now: T("2026-11-05T10:00:00Z") + SELFCHECK_EVERY_MS, doFetch: gh });
   t("selfcheck: GET with the token, 200", a.github_http === 200 && gh.calls[0].init.method === "GET" && gh.calls[0].url.endsWith("/actions/workflows/jidec-stamp.yml"));
-  t("selfcheck: within 10 minutes the cached answer, no call", b.cached === true && nb === 1);
-  t("selfcheck: after 10 minutes a new call", c.cached === false && c.github_http === 401 && gh.calls.length === 2);
-  t("selfcheck: no token, no call", (await selfcheck({ store: memoryStore(), token: "", now: 0, doFetch: gh })).token_configured === false && gh.calls.length === 2);
+  t("selfcheck: the tsunagi repository's tsunagi-board.yml with the shared token, 404 when it does not reach it",
+    a.tsunagi_http === 404 && a.tsunagi_token === "shared" && gh.calls[1].init.method === "GET"
+    && gh.calls[1].url === "https://api.github.com/repos/ogasurfproject-jpg/tsunagi/actions/workflows/tsunagi-board.yml");
+  t("selfcheck: within 10 minutes the cached answer, no call", b.cached === true && nb === 2);
+  t("selfcheck: after 10 minutes a new call", c.cached === false && c.github_http === 401 && c.tsunagi_http === 401 && gh.calls.length === 4);
+  t("selfcheck: no token, no call", (await selfcheck({ store: memoryStore(), token: "", now: 0, doFetch: gh })).token_configured === false && gh.calls.length === 4);
   t("selfcheck answer holds no token", !JSON.stringify(s._meta.get("selfcheck")).includes(TOKEN));
-  const s2 = memoryStore(), g2 = fakeGitHub([200]);
+  const s2 = memoryStore(), g2 = fakeGitHub([200, 200]);
   const x0 = await selfcheck({ store: s2, token: "", now: T("2026-11-05T10:00:00Z"), doFetch: g2 });
   const x1 = await selfcheck({ store: s2, token: TOKEN, now: T("2026-11-05T10:01:00Z"), doFetch: g2 });
-  t("selfcheck: the first look after the token is put calls GitHub (no cached 'missing')", x0.token_configured === false && x1.cached === false && x1.github_http === 200 && g2.calls.length === 1);
+  t("selfcheck: the first look after the token is put calls GitHub (no cached 'missing')", x0.token_configured === false && x1.cached === false && x1.github_http === 200 && g2.calls.length === 2);
+  const OWN = "github_pat_tsunagi_only_111111111111";
+  const g3 = fakeGitHub([200, 200]);
+  const x2 = await selfcheck({ store: s2, token: TOKEN, tokens: { [TSUNAGI_REPO]: OWN }, now: T("2026-11-05T10:02:00Z"), doFetch: g3 });
+  t("selfcheck: the first look after GH_DISPATCH_TOKEN_TSUNAGI is put calls GitHub, with that token for the tsunagi repository",
+    x2.cached === false && x2.tsunagi_token === "own" && x2.tsunagi_http === 200 && g3.calls[1].init.headers.authorization === "Bearer " + OWN
+    && !JSON.stringify(s2._meta.get("selfcheck")).includes(OWN));
 }
 {
   const src = readFileSync(path.join(ROOT, "src", "worker.js"), "utf8") + readFileSync(path.join(ROOT, "src", "core.mjs"), "utf8");

@@ -5,6 +5,11 @@ repository at the default branch head, against the corpora in this repository. T
 [`ops/tsunagi/BOARD.md`](../../ops/tsunagi/BOARD.md), with the whole run in `board.json` (sha256 inside),
 streaks in `history.json` and a badge per implementation in `badges/`.
 
+Since 2026-12-20 the nightly board runs in its own repository,
+[ogasurfproject-jpg/tsunagi](https://github.com/ogasurfproject-jpg/tsunagi), which reads the corpora and reference
+code it needs from this repository at a pinned commit. Register there. The board in `ops/tsunagi/` here is the last
+one built in this repository and is no longer updated; `.github/workflows/tsunagi-board.yml` can still be run by hand.
+
 What a green cell establishes: that this code, at this commit, reproduced this corpus on this run. What it does not:
 that the corpus is right, that the code is correct elsewhere, or anything about who wrote it. A green cell is not an
 endorsement, and a red one is written down, never hidden.

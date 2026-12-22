@@ -54,7 +54,7 @@ Each row is one question a homeowner in Japan asks, the page that answers it wit
 
 What people who do not work for this project have measured, signed or reproduced. Every row links to something you can fetch and recompute. The last two rows are the counts that are still small, stated as plainly as the rest.
 
-Every night the [TSUNAGI board](ops/tsunagi/BOARD.md) runs these outside implementations again, cloned from their authors' own repositories at their latest commit, against the corpora in this repository, and keeps every disagreement on the board. A reproduction is checked again each day, not only on the day it was made. Add your implementation with one pull request to [`tools/tsunagi/implementations.json`](tools/tsunagi/implementations.json).
+Every night the [TSUNAGI board](https://github.com/ogasurfproject-jpg/tsunagi/blob/main/ops/tsunagi/BOARD.md) runs these outside implementations again, cloned from their authors' own repositories at their latest commit, against the corpora in this repository, and keeps every disagreement on the board. A reproduction is checked again each day, not only on the day it was made. Add your implementation with one pull request to [`tools/tsunagi/implementations.json`](https://github.com/ogasurfproject-jpg/tsunagi/blob/main/tools/tsunagi/implementations.json) in the TSUNAGI repository, where the board has run since 2026-12-20.
 
 | What | Who | Check it |
 |------|-----|----------|

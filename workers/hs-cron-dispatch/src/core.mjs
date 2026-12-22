@@ -32,6 +32,14 @@
 // after its time (that night was dispatched by hand at 22:25 UTC). The board is not safe to run twice in a day (each run
 // is a board.json and a step of every streak), so its workflow does nothing on a scheduled run when ops/tsunagi/board.json
 // on main was measured less than 20 hours before; a run by workflow_dispatch (this Worker, or a person) always runs.
+// 0.3.5 (2026-12-22): tsunagi-board.yml is dispatched in ogasurfproject-jpg/tsunagi, where the board has been made since
+// 2026-12-20. 0.3.4 kept starting the copy in horizon-shield at 18:53 UTC, which still made a board there every night,
+// while the board of the tsunagi repository waited for GitHub's own schedule (20:41 UTC) and came out at 23:25 to 23:51
+// UTC or later on 12-19 to 12-21. A job may now name its repository (repo); the others stay in REPO. Its token is
+// GH_DISPATCH_TOKEN_TSUNAGI when that secret is set, else GH_DISPATCH_TOKEN (a fine-grained token that has the tsunagi
+// repository added with Actions: read and write). A token that does not reach the repository gets a 404 from GitHub:
+// that is a 4xx, written down as failed and not retried, and GitHub's own schedule in the tsunagi repository stays the
+// late fallback. /selfcheck also answers, by HTTP code only, whether the token reaches the tsunagi repository's Actions.
 //
 // Rules this file keeps:
 //   - One POST /repos/{repo}/actions/workflows/{file}/dispatches per job and cron slot. A slot is claimed in the log
@@ -52,8 +60,9 @@
 //     failed_in_view counts slots that never got an ok dispatch (a slot ok on a retry is not a failure), and a slot
 //     whose retry is still waiting is counted in retrying_in_view instead, until RETRY_STALE_MS after its due time.
 
-export const VERSION = "0.3.4";
+export const VERSION = "0.3.5";
 export const REPO = "ogasurfproject-jpg/horizon-shield";
+export const TSUNAGI_REPO = "ogasurfproject-jpg/tsunagi";
 export const REF = "main";
 export const USER_AGENT = "hs-cron-dispatch/" + VERSION + " (+https://github.com/" + REPO + "/tree/main/workers/hs-cron-dispatch)";
 export const GITHUB_API = "https://api.github.com";
@@ -93,7 +102,7 @@ export const JOBS = [
   { id: "peer-head-anchor", file: "peer-head-anchor.yml", hour: 2, minute: 53, period_h: 24, inputs: () => ({}) },
   { id: "pending-mirror", file: "pending-mirror.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) },
   { id: "status-probe", file: "status-probe.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) },
-  { id: "tsunagi-board", file: "tsunagi-board.yml", hour: 18, minute: 53, period_h: 24, inputs: () => ({}) }
+  { id: "tsunagi-board", file: "tsunagi-board.yml", repo: TSUNAGI_REPO, hour: 18, minute: 53, period_h: 24, inputs: () => ({}) }
 ];
 // /status calls a job late when its last ok dispatch is older than period_h plus this.
 export const GRACE_H = 1;
@@ -155,9 +164,13 @@ function scrub(s, token) { let t = String(s == null ? "" : s); if (token) t = t.
 
 // ---- one dispatch --------------------------------------------------------------------------------------------------
 
+// The repository a job's workflow is in (0.3.5), and the token for it: tokens[repo] when given and not empty, else token.
+export function repoOf(job) { return job.repo || REPO; }
+export function tokenFor(job, token, tokens) { return (tokens && job.repo && tokens[job.repo]) || token; }
+
 export function dispatchRequest(job, ms, token) {
   return {
-    url: GITHUB_API + "/repos/" + REPO + "/actions/workflows/" + job.file + "/dispatches",
+    url: GITHUB_API + "/repos/" + repoOf(job) + "/actions/workflows/" + job.file + "/dispatches",
     init: {
       method: "POST",
       headers: { authorization: "Bearer " + token, accept: "application/vnd.github+json", "x-github-api-version": API_VERSION, "user-agent": USER_AGENT, "content-type": "application/json" },
@@ -198,7 +211,7 @@ export async function dispatchJob({ job, ms, token, doFetch, sleep, once = false
 
 // ---- one cron invocation -------------------------------------------------------------------------------------------
 
-export async function runCron({ store, token, cron, scheduledTime, now, doFetch, sleep }) {
+export async function runCron({ store, token: token0, tokens, cron, scheduledTime, now, doFetch, sleep }) {
   const ms = Number.isFinite(scheduledTime) ? scheduledTime : now;
   const day = utcDay(ms), slot = slotMinute(ms), at = new Date(now).toISOString();
   const jobs = jobsAt(ms);
@@ -213,7 +226,8 @@ export async function runCron({ store, token, cron, scheduledTime, now, doFetch,
   }
   for (const job of jobs) {
     const key = job.id + "@" + slot;
-    const base = { at, slot, cron, job: job.id, file: job.file };
+    const token = tokenFor(job, token0, tokens);
+    const base = { at, slot, cron, job: job.id, file: job.file, ...(job.repo ? { repo: job.repo } : {}) };
     const first = await store.claim(day, key, { ...base, result: "claimed" });
     if (!first) {
       await store.append(day, { ...base, result: "duplicate_slot", why: "this job was already claimed for " + slot + "; nothing dispatched" });
@@ -246,13 +260,14 @@ export async function runCron({ store, token, cron, scheduledTime, now, doFetch,
 // The due time of retry step 1 or 2: the slot's scheduled time plus RETRY_AFTER_MIN, never the time of the failure.
 export function retryDue(slotMs, step) { return slotMs + RETRY_AFTER_MIN[step - 1] * 60000; }
 
-export async function runRetries({ store, token, now, doFetch }) {
+export async function runRetries({ store, token: token0, tokens, now, doFetch }) {
   const items = await store.takeDueRetries(now);
   const out = [];
   const at = new Date(now).toISOString();
   for (const it of items) {
     const job = JOBS.find((j) => j.id === it.job);
-    const base = { at, slot: it.slot, cron: null, via: "alarm", job: it.job, file: job ? job.file : null, retry: it.step, after_failed_slot: true };
+    const token = job ? tokenFor(job, token0, tokens) : token0;
+    const base = { at, slot: it.slot, cron: null, via: "alarm", job: it.job, file: job ? job.file : null, ...(job && job.repo ? { repo: job.repo } : {}), retry: it.step, after_failed_slot: true };
     if (!job) {
       await store.append(it.day, { ...base, result: "failed", http: null, why: "this job is no longer in JOBS; retry dropped" });
       out.push({ job: it.job, slot: it.slot, retry: it.step, result: "failed" });
@@ -302,7 +317,7 @@ export async function statusView({ store, now, tokenConfigured, lookbackDays = 3
       if (waiting) retrying++; else failures++;
     }
     const late = !lastOk || now - Date.parse(lastOk.at) > (j.period_h + GRACE_H) * 3600000;
-    return { job: j.id, workflow: j.file, at_utc: (j.hour === null ? "every hour" : String(j.hour).padStart(2, "0")) + ":" + String(j.minute).padStart(2, "0"),
+    return { job: j.id, workflow: j.file, repo: repoOf(j), at_utc: (j.hour === null ? "every hour" : String(j.hour).padStart(2, "0")) + ":" + String(j.minute).padStart(2, "0"),
       last: last ? { slot: last.slot, result: last.result, http: last.http ?? null, ...(last.retry ? { retry: last.retry } : {}) } : null,
       last_ok_slot: lastOk ? lastOk.slot : null, last_ok_at: lastOk ? lastOk.at : null,
       failures_in_view: failures, retrying_in_view: retrying, late };
@@ -319,19 +334,22 @@ export function validDay(s) { return typeof s === "string" && DAY_RE.test(s) && 
 // A read only call with the token (the workflow file's metadata), at most once per SELFCHECK_EVERY_MS; the answer is
 // the HTTP code only. 200 means the token reaches the repository's Actions. A cached answer is used only while the token
 // is still there or still missing as it was, so the first look after a secret put calls GitHub.
-export async function selfcheck({ store, token, now, doFetch }) {
+// 0.3.5: the same for the tsunagi repository's tsunagi-board.yml, with the token tsunagi-board is dispatched with
+// (tsunagi_http, and tsunagi_token: "own" for GH_DISPATCH_TOKEN_TSUNAGI, "shared" for GH_DISPATCH_TOKEN).
+export async function selfcheck({ store, token, tokens, now, doFetch }) {
+  const job = JOBS.find((j) => j.id === "tsunagi-board");
+  const tt = tokenFor(job, token, tokens);
+  const which = tt ? (tt === token ? "shared" : "own") : null;
   const prev = await store.getMeta("selfcheck");
-  if (prev && prev.token_configured === !!token && now - Date.parse(prev.at) < SELFCHECK_EVERY_MS) return { ...prev, cached: true };
-  let r;
-  if (!token) r = { at: new Date(now).toISOString(), token_configured: false, github_http: null };
-  else {
-    let http = 0;
+  if (prev && prev.token_configured === !!token && (prev.tsunagi_token ?? null) === which && now - Date.parse(prev.at) < SELFCHECK_EVERY_MS) return { ...prev, cached: true };
+  const look = async (repo, file, tok) => {
     try {
-      const res = await doFetch(GITHUB_API + "/repos/" + REPO + "/actions/workflows/jidec-stamp.yml", { method: "GET", headers: { authorization: "Bearer " + token, accept: "application/vnd.github+json", "x-github-api-version": API_VERSION, "user-agent": USER_AGENT }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-      http = res.status;
-    } catch (_e) { http = 0; }
-    r = { at: new Date(now).toISOString(), token_configured: true, github_http: http };
-  }
+      const res = await doFetch(GITHUB_API + "/repos/" + repo + "/actions/workflows/" + file, { method: "GET", headers: { authorization: "Bearer " + tok, accept: "application/vnd.github+json", "x-github-api-version": API_VERSION, "user-agent": USER_AGENT }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      return res.status;
+    } catch (_e) { return 0; }
+  };
+  const r = { at: new Date(now).toISOString(), token_configured: !!token, github_http: token ? await look(REPO, "jidec-stamp.yml", token) : null,
+    tsunagi_token: which, tsunagi_http: tt ? await look(TSUNAGI_REPO, job.file, tt) : null };
   await store.putMeta("selfcheck", r);
   return { ...r, cached: false };
 }
@@ -340,7 +358,7 @@ function json(o, status = 200) {
   return new Response(JSON.stringify(o, null, 1) + "\n", { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" } });
 }
 
-export async function handleFetch({ request, store, token, now, doFetch }) {
+export async function handleFetch({ request, store, token, tokens, now, doFetch }) {
   const u = new URL(request.url);
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   if (u.pathname === "/" || u.pathname === "/status") return json(await statusView({ store, now, tokenConfigured: !!token }));
@@ -350,6 +368,6 @@ export async function handleFetch({ request, store, token, now, doFetch }) {
     const x = await store.getDay(d);
     return json(x ? { day: d, entries: x.entries } : { day: d, entries: [] });
   }
-  if (u.pathname === "/selfcheck") return json(await selfcheck({ store, token, now, doFetch }));
+  if (u.pathname === "/selfcheck") return json(await selfcheck({ store, token, tokens, now, doFetch }));
   return json({ error: "not_found", paths: ["/status", "/log?day=YYYY-MM-DD", "/selfcheck"] }, 404);
 }

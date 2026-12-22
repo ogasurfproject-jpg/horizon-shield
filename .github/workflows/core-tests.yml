@@ -5,7 +5,8 @@ name: core tests
 # settle core's vectors (and the section 17, 18 and 19 vectors of settle v1.17, v1.18 and v1.19) and its exercise record, TSUGI's recovery suites, the stamper, the SEKI heartbeat,
 # the ledger token rotation, the receipt anchor, and the price bands hs-hearing copies from souba-db. Since 2026-10-20 also
 # MUSUBI's immune rules and the admission records with their JavaScript twin and the ledger intake. Since 2026-12-02 also the
-# check of a peer ledger's signed head (tools/peer_head), and since 2026-12-03 the bytes of the listings kept in tools/peer_head/captures. All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
+# check of a peer ledger's signed head (tools/peer_head), and since 2026-12-03 the bytes of the listings kept in tools/peer_head/captures. Since 2026-12-22 also
+# the nightly OTS check (its explorers, made up), hs-cron-dispatch and bot-watch. All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
 # Not here: the agreement suite (agreement-v0/run_all.mjs, longer than ten minutes) and hs-mcp (its source is not in
 # this repository).
 
@@ -24,6 +25,8 @@ on:
       - "tools/price_copies/**"
       - "tools/receipts/**"
       - "tools/peer_head/**"
+      - "workers/hs-cron-dispatch/**"
+      - "tools/status/bot_watch*.mjs"
       - ".github/workflows/core-tests.yml"
   pull_request:
     paths:
@@ -38,6 +41,8 @@ on:
       - "tools/price_copies/**"
       - "tools/receipts/**"
       - "tools/peer_head/**"
+      - "workers/hs-cron-dispatch/**"
+      - "tools/status/bot_watch*.mjs"
       - ".github/workflows/core-tests.yml"
   schedule:
     - cron: "41 4 * * 2"     # Tuesdays 04:41 UTC, so a suite that rots without a change is still seen
@@ -86,6 +91,11 @@ jobs:
         run: node tools/price_copies/check_bands.mjs
       - name: the daily receipt anchor, offline
         run: node tools/receipts/anchor_day_test.mjs
+      - name: hs-cron-dispatch (test/run_all.mjs; fetch throws in the tests)
+        working-directory: workers/hs-cron-dispatch
+        run: node test/run_all.mjs
+      - name: bot-watch, offline (canned GitHub answers and Worker logs)
+        run: node tools/status/bot_watch_test.mjs
 
   python:
     runs-on: ubuntu-24.04
@@ -122,6 +132,8 @@ jobs:
         run: python -I -B scripts/jidec_stamp_test.py
       - name: the SEKI heartbeat
         run: python -I -B workers/hs-ledger/nenrin/seki-heartbeat/heartbeat.py --selftest
+      - name: the nightly OTS check (made up ledgers and explorers, the spare explorer included)
+        run: python -I -B workers/hs-ledger/nenrin/ots-nightly/ots_nightly.py --selftest
       - name: a peer ledger's signed head (BIP-340 vectors, the first head recorded, the controls that have to fail, and the daily job's rules)
         run: |
           python -I -B tools/peer_head/peer_head.py --selftest | tail -n 1 | grep "checks, ALL PASS$"
