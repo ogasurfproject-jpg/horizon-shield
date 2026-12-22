@@ -1,0 +1,15 @@
+{
+  "n": 562,
+  "work": "SEKI coverage log heads 2026-12-21",
+  "claim_sha256": "00b02e5f5e1d5f7a1f1e8bf5d8dfbc32e9a282b9f88a1494d70e1c2aeba38a27",
+  "record_canonical": "{\"effective_from\":\"2026-12-21\",\"from_day\":\"2026-12-21\",\"gateway\":\"hs-gateway\",\"heads\":[{\"declaration_sha256\":null,\"head\":null,\"records\":0,\"store\":\"hs-seki-demo\",\"utc_day\":\"2026-12-21\"},{\"declaration_sha256\":null,\"head\":null,\"records\":0,\"store\":\"hs-seki-rows\",\"utc_day\":\"2026-12-21\"}],\"log_schema\":\"hs-coverage-log-v1\",\"note\":\"the heads of the closed UTC days of the gateway coverage log of the guarded stores, as the operator read them and checked each line; a day with records 0 had no line; the log is the operator own account (see its does_not_establish)\",\"path\":\"/report\",\"read_from\":\"GET https://hs-gateway.oga-surf-project.workers.dev/seki/log/head and /seki/log/lines\",\"schema\":\"hs-coverage-log-heads-v1\",\"until_day\":\"2026-12-21\"}",
+  "schema": "v0",
+  "created_at": "2026-12-22T02:26:56.906Z",
+  "ots_status": "pending",
+  "bitcoin_block": null,
+  "block_time": null,
+  "stamped_at": "2026-12-22T03:18:28.375Z",
+  "pending_stage": "fresh",
+  "pending_hours": 0,
+  "pending_stale_after_hours": 6
+}
