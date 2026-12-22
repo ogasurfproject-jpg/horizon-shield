@@ -1,5 +1,10 @@
 # TSUNAGI (繋): every night, run every registered implementation against the corpora and publish where they agree.
 #
+# 2026-12-22: the nightly board is made in https://github.com/ogasurfproject-jpg/tsunagi since 2026-12-20 (split out of
+# this repository with its history). This copy has no schedule any more, and hs-cron-dispatch 0.3.5 starts the tsunagi
+# repository's workflow instead of this one; until then it made a second board here every night. It can still be run by
+# hand (workflow_dispatch); keep: false makes a board without committing it.
+#
 # Each implementation lives in its author's own repository (tools/tsunagi/implementations.json). Since 2026-12-08 each
 # one runs in a job of its own, and the board is scored in a job where no implementation's code runs:
 #   plan    makes once what every job shares (the ids, the commit each row runs, the differential's fresh bundles) and
@@ -33,8 +38,6 @@
 name: tsunagi-board
 
 on:
-  schedule:
-    - cron: "41 20 * * *"     # the late fallback, 20:41 UTC (05:41 JST); the Worker starts it at 18:53 UTC
   workflow_dispatch:
     inputs:
       keep:

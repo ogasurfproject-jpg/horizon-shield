@@ -52,6 +52,11 @@ export const WORKER_JOBS = {
   "tsunagi-board": "tsunagi-board.yml"
 };
 export const DISPATCHED_FILES = new Set(Object.values(WORKER_JOBS));
+// 2026-12-22 (hs-cron-dispatch 0.3.5): jobs whose workflow is in another repository. This watcher reads the runs of this
+// repository only, so for these the Worker's log alone is judged: a day whose last dispatch of the job failed (a retry
+// still waiting is not counted) is an alert, filed as an issue here like any other day. GitHub's own schedule in that
+// repository is the job's late fallback; whether it made the day's run is not read here.
+export const WORKER_OTHER_REPOS = { "tsunagi-board": "ogasurfproject-jpg/tsunagi" };
 // The Worker counts a failed slot whose retry is due as waiting until this long after the due time (RETRY_STALE_MS).
 const WORKER_RETRY_STALE_MS = 30 * MIN;
 export const ISSUE_LABEL = "bot-watch";
@@ -205,7 +210,7 @@ export function dayAlerts({ rows, logs, days, nowMs }) {
       const log = logs ? logs[day] : null;
       if (log && Array.isArray(log.entries) && !okDay) {
         for (const [id, file] of Object.entries(WORKER_JOBS)) {
-          if (file !== row.file) continue;
+          if (file !== row.file || WORKER_OTHER_REPOS[id]) continue;
           const mine = log.entries.filter((e) => e && e.job === id && (e.result === "dispatched" || e.result === "failed"));
           const last = mine[mine.length - 1];
           if (!last || last.result !== "failed") continue;
@@ -216,6 +221,26 @@ export function dayAlerts({ rows, logs, days, nowMs }) {
         }
       }
       if (reasons.length) out.push({ file: row.file, day, reasons, evidence, lines, judged_at: new Date(nowMs).toISOString(), success_that_day: okDay });
+    }
+  }
+  return out;
+}
+
+// The alerts of the jobs in WORKER_OTHER_REPOS, from the Worker's log only (see there).
+export function otherRepoAlerts({ logs, days, nowMs }) {
+  const out = [];
+  for (const [id, repo] of Object.entries(WORKER_OTHER_REPOS)) {
+    for (const day of days) {
+      const log = logs ? logs[day] : null;
+      if (!log || !Array.isArray(log.entries)) continue;
+      const mine = log.entries.filter((e) => e && e.job === id && (e.result === "dispatched" || e.result === "failed"));
+      const last = mine[mine.length - 1];
+      if (!last || last.result !== "failed") continue;
+      if (last.retry_next && nowMs <= Date.parse(last.retry_next) + WORKER_RETRY_STALE_MS) continue;
+      out.push({ file: repo + ":" + WORKER_JOBS[id], day, reasons: ["worker"], evidence: ["worker:" + id + "@" + last.slot + "#" + (last.retry || 0)],
+        lines: ["- the Worker's dispatch of " + id + " in " + repo + " for " + last.slot + " failed (http " + (last.http ?? "none") + (last.retry ? ", retry " + last.retry : "") + "): " + String(last.why || "").slice(0, 160),
+          "- that repository's own schedule is the late fallback; its runs are not read here: https://github.com/" + repo + "/actions/workflows/" + WORKER_JOBS[id]],
+        judged_at: new Date(nowMs).toISOString(), success_that_day: null });
     }
   }
   return out;
@@ -428,7 +453,7 @@ async function main() {
   const rows = await watch({ dir: a.dir, repo, api: githubApi(token), nowMs, graceMs });
   const days = [utcDay(nowMs - DAY), utcDay(nowMs)];
   const { logs, errors } = await readWorkerLogs({ days, get: workerGet(a.worker) });
-  const alerts = dayAlerts({ rows, logs, days, nowMs });
+  const alerts = dayAlerts({ rows, logs, days, nowMs }).concat(otherRepoAlerts({ logs, days, nowMs }));
   if (a.alerts) writeFileSync(a.alerts, JSON.stringify({ judged_at: new Date(nowMs).toISOString(), days, worker_errors: errors, alerts }, null, 1) + "\n");
   for (const e of errors) console.log("::warning::the Worker log could not be read for " + e);
   const md = renderBots(rows, nowMs, graceMs, { days, errors, alerts });

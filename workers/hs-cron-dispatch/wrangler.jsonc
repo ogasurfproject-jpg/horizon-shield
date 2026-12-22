@@ -5,6 +5,9 @@
   // Secret (owner only, never in this file or in GitHub): GH_DISPATCH_TOKEN, a fine-grained personal access token for
   // ogasurfproject-jpg/horizon-shield only, repository permission Actions: read and write, nothing else.
   //   cd workers/hs-cron-dispatch && npx --yes wrangler@4.152.0 secret put GH_DISPATCH_TOKEN
+  // 0.3.5: tsunagi-board is dispatched in ogasurfproject-jpg/tsunagi. Either add that repository (Actions: read and
+  // write) to the token above, or put a token for it alone (optional, used when set):
+  //   cd workers/hs-cron-dispatch && npx --yes wrangler@4.152.0 secret put GH_DISPATCH_TOKEN_TSUNAGI
   // Without it the Worker still fires and writes token_not_configured in its log, and calls nothing.
   "$schema": "https://unpkg.com/wrangler@4.149.0/config-schema.json",
   "name": "hs-cron-dispatch",
@@ -19,7 +22,7 @@
   //   17,53 * * * * jidec-stamp every hour at :17; survive-drill at 03:17; bot-watch at 06:17 (0.3.1); seki-heartbeat
   //                 at 21:17; yakumo-guardian at 00:17, 06:17, 12:17 and 18:17 (0.3.2); pending-mirror and
   //                 status-probe every hour at :53, peer-head-anchor at 02:53 (0.3.3; one line, still 5 lines);
-  //                 tsunagi-board at 18:53 (0.3.4)
+  //                 tsunagi-board at 18:53 (0.3.4; in ogasurfproject-jpg/tsunagi since 0.3.5)
   //   37 1 * * *    receipt-anchor (the day before)
   //   23 3 * * *    issuer-keys
   //   5,35 4 * * *  tooshi-daily (04:05 as schedule, 04:35 as second)

@@ -2,7 +2,8 @@ name: ots-nightly
 
 # Every night, the OpenTimestamps proof of every anchored NENRIN ledger entry, rechecked against the Bitcoin block header
 # from two public block explorers (workers/hs-ledger/nenrin/ots-nightly/ots_nightly.py, with nenrin_verify --bitcoin-header from this
-# repository). It reads public endpoints only (the ledger, mempool.space and blockstream.info, GET) and uses no secret.
+# repository). It reads public endpoints only (the ledger, mempool.space and blockstream.info, GET; mempool.emzy.de only
+# for a block one of those two gives no answer for, see SPARE in ots_nightly.py) and uses no secret.
 # The night is the UTC date of the start. A schedule or a dispatch with mode nightly does nothing when the night already
 # has a result (ots-nightly/nights/<night>.json on main) or when it starts in the ledger's batch (00:20 to 01:05 UTC);
 # a dispatch with mode force always runs and keeps the earlier result of the night under earlier. The intended start is

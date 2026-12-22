@@ -6,8 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   parseField, parseCron, fireTimes, expectedIntervalMs, scheduledCrons, writerOf, judge, watch, renderBots, problems, span,
-  WORKER_JOBS, DISPATCHED_FILES, dayAlerts, readWorkerLogs, fileIssues, issueTitle, issueText, SELF_FILE } from "./bot_watch.mjs";
-import { JOBS as WORKER_CORE_JOBS } from "../../workers/hs-cron-dispatch/src/core.mjs";
+  WORKER_JOBS, DISPATCHED_FILES, dayAlerts, readWorkerLogs, fileIssues, issueTitle, issueText, SELF_FILE,
+  WORKER_OTHER_REPOS, otherRepoAlerts } from "./bot_watch.mjs";
+import { JOBS as WORKER_CORE_JOBS, REPO as WORKER_REPO } from "../../workers/hs-cron-dispatch/src/core.mjs";
 
 // no network in this test
 globalThis.fetch = () => { throw new Error("the network is not used in this test"); };
@@ -312,6 +313,26 @@ chk("span: hours and days", span(H) === "1 h" && span(6 * H) === "6 h" && span(D
     if (c.length && !(expectedIntervalMs(c, NOW) > 0)) bad.push(f);
   }
   chk("repo: every scheduled workflow here has a readable cron and an interval", bad.length === 0, bad);
+}
+
+// ---- 2026-12-22: Worker jobs in another repository (hs-cron-dispatch 0.3.5) ----------------------------------
+{
+  chk("WORKER_OTHER_REPOS equals the jobs of hs-cron-dispatch with a repository of their own",
+    JSON.stringify(Object.entries(WORKER_OTHER_REPOS).sort()) === JSON.stringify(WORKER_CORE_JOBS.filter((j) => j.repo && j.repo !== WORKER_REPO).map((j) => [j.id, j.repo]).sort()), WORKER_OTHER_REPOS);
+  const d = "2026-12-22", T0 = Date.parse("2026-12-22T21:00:00Z");
+  const e = (result, extra = {}) => ({ job: "tsunagi-board", slot: d + "T18:53Z", result, http: result === "failed" ? 404 : 204, ...extra });
+  const one = (entries, nowMs = T0) => otherRepoAlerts({ logs: { [d]: { entries } }, days: [d], nowMs });
+  const a = one([e("claimed"), e("failed", { why: "GitHub refused the dispatch (not retried)" })]);
+  chk("other repo: a failed dispatch of tsunagi-board is an alert for that repository's workflow, filed here",
+    a.length === 1 && a[0].file === "ogasurfproject-jpg/tsunagi:tsunagi-board.yml" && a[0].reasons.join() === "worker"
+    && a[0].evidence.join() === "worker:tsunagi-board@" + d + "T18:53Z#0" && issueTitle(a[0]).includes("ogasurfproject-jpg/tsunagi:tsunagi-board.yml " + d), a);
+  chk("other repo: a dispatched day is no alert", one([e("claimed"), e("dispatched")]).length === 0);
+  chk("other repo: a failed slot ok on a retry is no alert", one([e("failed", { http: 502, retry_next: d + "T18:58:00.000Z" }), e("dispatched", { retry: 1 })]).length === 0);
+  chk("other repo: a retry still waiting is no alert yet", one([e("failed", { http: 502, retry_next: d + "T18:58:00.000Z" })], Date.parse(d + "T19:00:00Z")).length === 0);
+  chk("other repo: no log for the day is no alert", otherRepoAlerts({ logs: { [d]: null }, days: [d], nowMs: T0 }).length === 0);
+  const rows = [{ file: "tsunagi-board.yml", runs: { schedule: [], workflow_dispatch: [] } }];
+  chk("other repo: the same failure is not also an alert of a workflow of this repository by that name",
+    dayAlerts({ rows, logs: { [d]: { entries: [e("failed")] } }, days: [d], nowMs: T0 }).length === 0);
 }
 
 console.log("\n" + passed + " passed, " + failed + " failed");
