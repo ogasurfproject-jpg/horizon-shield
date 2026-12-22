@@ -11,7 +11,14 @@
         only the run that opened the day's issue sends it. From contact@the-horizons-innovation.com to the owner, subject
         "TOOSHI red <day>", one line per red check: its id and the first line of its reason, cut at 160 characters. No
         key, no message body and nothing about a person is in it (13 writes only a worker, a time and a place).
-        Prints "TOOSHI_MAIL sent", "TOOSHI_MAIL not_sent: <why>" or "TOOSHI_MAIL failed: <why>" (exit 1).
+        Prints "TOOSHI_MAIL sent", "TOOSHI_MAIL not_sent: <why>" or "TOOSHI_MAIL failed: <why>".
+        2026-12-22: a mail that did not go out (Resend refused or did not answer, or the run that opened the day's issue
+        has no RESEND_API_KEY) used to end in exit 1 under continue-on-error, so the run stayed green and the day's mail
+        was lost in silence. Now it is written on the day's issue as one comment (with GITHUB_TOKEN and
+        GITHUB_REPOSITORY from the job, the same issue the issue command opened) ending in the marker
+        <!-- tooshi-mail: not_delivered <day> -->. Exit 0 with a ::warning:: the first time. Exit 1 when the red day
+        before it (the latest earlier day with an issue) has that marker too, that is MAIL_RED_AFTER (2) red days in a
+        row whose mail did not go out; exit 1 also when the comment cannot be written (then nothing tells it).
     python3 -I -B tools/tooshi/tooshi_tell.py --selftest
 Standard library only; the self test opens no socket.
 """
@@ -25,6 +32,9 @@ MAIL_FROM = "TOOSHI <contact@the-horizons-innovation.com>"
 MAIL_TO = "thehorizon.nnovation@icloud.com"
 MARK = re.compile(r"<!-- tooshi-evidence: ([^>]*) -->")
 UA = "tooshi-tell/0.1"
+NO_KEY = "RESEND_API_KEY is not set for this workflow"
+MAIL_MARK = re.compile(r"<!-- tooshi-mail: not_delivered ")
+MAIL_RED_AFTER = 2
 
 
 def red_of(res):
@@ -92,11 +102,60 @@ def tell_mail(res, action, key, post):
     if not red_of(res):
         return "not_sent", "no red check"
     if not key:
-        return "not_sent", "RESEND_API_KEY is not set for this workflow"
+        return "not_sent", NO_KEY
     s, j = post(RESEND, {"from": MAIL_FROM, "to": [MAIL_TO], "subject": title_of(res), "text": mail_text(res)}, key)
     if s in (200, 201, 202) and isinstance(j, dict) and j.get("id"):
         return "sent", "Resend accepted it"
     return "failed", "Resend answered http %s" % s
+
+
+def tell_mail_trouble(res, why, repo, api, send, need=MAIL_RED_AFTER):
+    """(in_a_row, number): one comment on the day's issue saying its mail did not go out, and how many red days in a row,
+    this one included, had a mail that did not go out (counted back over the earlier days' issues, at most need)"""
+    title = title_of(res)
+    day = str(res.get("checked_at", ""))[:10]
+    issues = [i for i in (api("/repos/%s/issues?labels=%s&state=all&per_page=100" % (repo, LABEL)) or [])
+              if isinstance(i, dict) and not i.get("pull_request") and str(i.get("title", "")).startswith("TOOSHI red ")]
+    first = {}
+    for i in sorted(issues, key=lambda i: i.get("number") or 0):
+        first.setdefault(i.get("title"), i)
+    if title not in first:
+        raise RuntimeError("the day's issue (%s) was not found" % title)
+    num = first[title]["number"]
+    send("POST", "/repos/%s/issues/%s/comments" % (repo, num), {"body": (
+        "The mail for this red day did not go out (%s). This issue is where the day is told; the run log has the rest.\n\n"
+        "<!-- tooshi-mail: not_delivered %s -->\n") % (one_line(why), day)})
+    n = 1
+    for t in sorted((t for t in first if t < title), reverse=True)[: max(need - 1, 0)]:
+        it = first[t]
+        cs = api("/repos/%s/issues/%s/comments?per_page=100" % (repo, it["number"])) or []
+        if any(MAIL_MARK.search(str(b or "")) for b in [it.get("body")] + [x.get("body") for x in cs if isinstance(x, dict)]):
+            n += 1
+        else:
+            break
+    return n, num
+
+
+def mail_and_tell(res, action, key, post, gh=None, repo=None):
+    """(exit code, lines to print): the mail, and when it did not go out, the comment on the day's issue"""
+    st, why = tell_mail(res, action, key, post)
+    lines = ["TOOSHI_MAIL %s: %s" % (st, why)]
+    if not (st == "failed" or (st == "not_sent" and why == NO_KEY)):
+        return 0, lines
+    if not gh or not repo:
+        lines.append("::error::the day's mail did not go out (%s), and GITHUB_TOKEN or GITHUB_REPOSITORY is missing, so the issue was not told either" % why)
+        return 1, lines
+    try:
+        n, num = tell_mail_trouble(res, why, repo, gh[0], gh[1])
+    except (RuntimeError, OSError, ValueError) as e:
+        lines.append("::error::the day's mail did not go out (%s), and the issue could not be told: %s" % (why, e))
+        return 1, lines
+    lines.append("TOOSHI_MAIL_TOLD #%s: not delivered, %d red day(s) in a row" % (num, n))
+    if n >= MAIL_RED_AFTER:
+        lines.append("::error::the mail of a red day did not go out %d red days in a row (now: %s); see issue #%s" % (n, why, num))
+        return 1, lines
+    lines.append("::warning::the day's mail did not go out (%s); it is written on issue #%s. Again on the next red day fails the run" % (why, num))
+    return 0, lines
 
 
 def _gh(token):
@@ -188,6 +247,43 @@ def selftest():
     cases.append(("a run that commented or found the day told sends no mail", (tell_mail(res, "commented", "k", post)[0], tell_mail(res, "already_told", "k", post)[0], len(sent)), ("not_sent", "not_sent", 1)))
     cases.append(("no RESEND_API_KEY: not sent, and it says why", tell_mail(res, "opened", "", post), ("not_sent", "RESEND_API_KEY is not set for this workflow")))
     cases.append(("Resend refuses: failed with its http status", tell_mail(res, "opened", "k", lambda u, o, k: (403, {"message": "x"})), ("failed", "Resend answered http 403")))
+    # 2026-12-22: a mail that did not go out is told on the day's issue; two red days in a row fail the run
+    refuse = lambda u, o, k: (403, {"message": "x"})
+    noanswer = lambda u, o, k: ("URLError", None)
+    g5 = GH()
+    tell_issue(res, "b\n", "o/r", g5.api, g5.send)
+    rc5, ln5 = mail_and_tell(res, "opened", "k", refuse, (g5.api, g5.send), "o/r")
+    c5 = g5.comments.get(40, [""])[0]
+    cases.append(("Resend refuses on a red day with no earlier red day: one comment on the day's issue, a warning, exit 0",
+                  (rc5, len(g5.comments.get(40, [])), "<!-- tooshi-mail: not_delivered 2026-11-07 -->" in c5, any(x.startswith("::warning::") for x in ln5)), (0, 1, True, True)))
+    cases.append(("the mail comment carries no evidence marker, so the checks the issue has told stay the same", marked([c5]), set()))
+    cases.append(("the next run of the same day finds the checks told already (the mail comment does not count as one)",
+                  tell_issue(res, "again\n", "o/r", g5.api, g5.send), ("already_told", 40)))
+    resB = dict(res, checked_at="2026-11-09T04:05:00Z")
+    tell_issue(resB, "b\n", "o/r", g5.api, g5.send)
+    rcB, lnB = mail_and_tell(resB, "opened", "k", noanswer, (g5.api, g5.send), "o/r")
+    cases.append(("the next red day (11-09; 11-08 was not red), Resend does not answer: 2 red days in a row, exit 1 with ::error::",
+                  (rcB, any(x.startswith("::error::") and "2 red days in a row" in x for x in lnB)), (1, True)))
+    g6 = GH([{"number": 30, "title": "TOOSHI red 2026-11-06", "body": "old <!-- tooshi-evidence: 2026-11-06 x -->", "labels": ["tooshi"]}])
+    tell_issue(res, "b\n", "o/r", g6.api, g6.send)
+    cases.append(("the red day before had its mail delivered (no marker): this failure is the first in a row, exit 0",
+                  mail_and_tell(res, "opened", "k", refuse, (g6.api, g6.send), "o/r")[0], 0))
+    g7 = GH()
+    tell_issue(res, "b\n", "o/r", g7.api, g7.send)
+    rc7, ln7 = mail_and_tell(res, "opened", "", post, (g7.api, g7.send), "o/r")
+    cases.append(("no RESEND_API_KEY on the run that opened the issue: told on the issue like a refusal, the key's absence named",
+                  (rc7, "RESEND_API_KEY is not set" in g7.comments.get(40, [""])[0]), (0, True)))
+    g8 = GH()
+    cases.append(("a run that only commented on the day's issue sends no mail and writes nothing more",
+                  (mail_and_tell(res, "commented", "k", refuse, (g8.api, g8.send), "o/r")[0], list(g8.calls)), (0, [])))
+    cases.append(("the mail went out: nothing is written on the issue", (mail_and_tell(res, "opened", "k", post, (g8.api, g8.send), "o/r")[0], list(g8.calls)), (0, [])))
+    cases.append(("the day's issue cannot be found to tell it: exit 1 (nothing else would tell it)",
+                  mail_and_tell(res, "opened", "k", refuse, (g8.api, g8.send), "o/r")[0], 1))
+    cases.append(("no token or repository to tell the issue: exit 1", mail_and_tell(res, "opened", "k", refuse, None, None)[0], 1))
+    g9 = GH()
+    tell_issue(res, "b\n", "o/r", g9.api, g9.send)
+    mail_and_tell(res, "opened", "rk_TESTKEY_0123", lambda u, o, k: (500, None), (g9.api, g9.send), "o/r")
+    cases.append(("the key never goes into the issue comment", "rk_TESTKEY" in json.dumps(g9.comments), False))
     bad = [n for n, got, want in cases if got != want]
     for n, got, want in cases:
         print(("  ok   " if got == want else "  NG   ") + n + ("" if got == want else " (got %r, want %r)" % (got, want)))
@@ -218,9 +314,11 @@ def main(argv):
             open(a["--out"], "w", encoding="utf-8").write(action + "\n")
         print("TOOSHI_ISSUE %s #%s %s" % (action, num, title_of(res)))
         return 0
-    st, why = tell_mail(res, a.get("--issue-action", "").strip(), os.environ.get("RESEND_API_KEY", "").strip(), _post)
-    print("TOOSHI_MAIL %s: %s" % (st, why))
-    return 1 if st == "failed" else 0
+    repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
+    rc, lines = mail_and_tell(res, a.get("--issue-action", "").strip(), os.environ.get("RESEND_API_KEY", "").strip(), _post,
+                              _gh(token) if token else None, repo)
+    print("\n".join(lines))
+    return rc
 
 
 if __name__ == "__main__":

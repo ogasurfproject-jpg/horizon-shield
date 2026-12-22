@@ -9,6 +9,12 @@ name: receipt anchor
 # Cloudflare cron) dispatches this at 01:37 UTC with date = the day before. A second run of a day is harmless: the
 # ledger answers the same claim with the same entry (dedup) and the copy and index do not change. The cron below stays
 # as a late fallback. The checkout takes main as it is when the job starts (ref: main).
+# 2026-12-22: a missed day (the store's list could not be read, or the append failed) used to be red once and then wait
+# for a run by hand with date=. A run without a date now takes the 7 days up to yesterday and anchors each one that is
+# not in ops/receipts/index.json yet (anchor_day.mjs --catch-up). A day it could not finish is a ::warning:: and is tried
+# again the next day; red when three runs running owed a day, when an owed day is on its last try (7 days old), or, as
+# before, when a receipt does not recompute. The count of runs goes from run to run in the receipt-anchor-streak artifact,
+# which is why the job reads actions. A run by hand with a date is as before (that one day, red when it fails).
 
 on:
   schedule:
@@ -21,6 +27,7 @@ on:
 
 permissions:
   contents: write
+  actions: read     # to read the previous run's count of runs that owed a day (an artifact)
 
 concurrency:
   group: receipt-anchor
@@ -40,7 +47,21 @@ jobs:
           node-version: "22"
       - name: the job's rules, offline
         run: node tools/receipts/anchor_day_test.mjs
-      - name: list, recompute and anchor the day
+      - name: the count carried from the previous run (runs running that owed a day)
+        if: github.event.inputs.date == '' || github.event.inputs.date == null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/prev"
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/receipt-anchor.yml/runs?per_page=10" \
+                  --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" || true)
+          for id in $ids; do
+            if gh run download "$id" -R "$GITHUB_REPOSITORY" -n receipt-anchor-streak -D "$RUNNER_TEMP/prev" 2>/dev/null; then
+              echo "count carried from run $id: $(cat "$RUNNER_TEMP/prev/streak.json" 2>/dev/null)"
+              break
+            fi
+          done
+      - name: list, recompute and anchor the day (without a date, every day of the last 7 that is not anchored yet)
         env:
           LEDGER_URL: https://hs-ledger.oga-surf-project.workers.dev
           LEDGER_ADMIN_TOKEN: ${{ secrets.LEDGER_ADMIN_TOKEN }}
@@ -48,7 +69,8 @@ jobs:
         run: |
           set -o pipefail
           if [ -n "${DAY:-}" ]; then node tools/receipts/anchor_day.mjs --date "$DAY" --append | tee -a "$GITHUB_STEP_SUMMARY"
-          else node tools/receipts/anchor_day.mjs --append | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          else node tools/receipts/anchor_day.mjs --catch-up --append --streak-prev "$RUNNER_TEMP/prev/streak.json" \
+                 --streak-out "$RUNNER_TEMP/streak/streak.json" | tee -a "$GITHUB_STEP_SUMMARY"; fi
       - name: keep the copy and the entry number
         if: always()
         env:
@@ -59,7 +81,7 @@ jobs:
           [ -d ops/receipts ] || exit 0
           git add ops/receipts
           git diff --cached --quiet && exit 0
-          git commit -m "receipts: anchor ${DAY:-$(date -u -d yesterday +%Y-%m-%d)}"
+          git commit -m "receipts: anchor ${DAY:-catch-up to $(date -u -d yesterday +%Y-%m-%d)}"
           ok=0
           for i in 1 2 3; do
             if git pull --rebase origin main && git push; then ok=1; break; fi
@@ -67,3 +89,9 @@ jobs:
             sleep 5
           done
           [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (github.event.inputs.date == '' || github.event.inputs.date == null)
+        with:
+          name: receipt-anchor-streak
+          path: ${{ runner.temp }}/streak/
+          retention-days: 7

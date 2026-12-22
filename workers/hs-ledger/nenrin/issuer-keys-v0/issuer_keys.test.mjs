@@ -4,7 +4,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { thumbprint, observe, mergeIndex, checkJwks, sha256 } from "./issuer_keys.mjs";
+import { thumbprint, observe, mergeIndex, checkJwks, sha256, issuerHealth, RED_DAYS } from "./issuer_keys.mjs";
+import { mkdtempSync, writeFileSync, rmSync, readFileSync as rf } from "node:fs";
+import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
 import { checkIdentity, parseTrust } from "../idp-bind-v0/trusted_identity.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -69,6 +72,38 @@ const ri = checkJwks({ index, issuer: "https://login.microsoftonline.com/0000000
 t("an issuer never observed is said so", !ri.ok && ri.code === "issuer_never_observed");
 const rs = checkJwks({ index, issuer: "https://accounts.google.com/", document: pinned.document, at: binding.bound_at });
 t("issuer strings are compared exactly (a trailing slash is another issuer)", !rs.ok && rs.code === "issuer_never_observed");
+
+// 2026-12-22: a day on which one issuer did not answer (issuerHealth, health.mjs)
+const okRow = (name) => ({ name, keys: [{ thumbprint: "t" }] });
+const noRow = (name) => ({ name, error: "discovery_status", discovery_status: 0 });
+const dayOf = (day, ...rows) => ({ day, observations: rows });
+let hh = issuerHealth([dayOf("2026-12-20", okRow("google"), okRow("entra")), dayOf("2026-12-21", okRow("google"), okRow("entra"))]);
+t("health: every issuer observed today is complete, nothing missing", hh.complete && hh.day === "2026-12-21" && !hh.missing.length && !hh.red.length, JSON.stringify(hh));
+hh = issuerHealth([dayOf("2026-12-20", okRow("google"), okRow("entra")), dayOf("2026-12-21", okRow("google"), noRow("entra"))]);
+t("health: one issuer down for one day: not complete (not stamped), a warning, not red", !hh.complete && hh.missing.join() === "entra" && hh.streaks.entra === 1 && !hh.red.length, JSON.stringify(hh));
+hh = issuerHealth([dayOf("2026-12-20", okRow("google"), noRow("entra")), dayOf("2026-12-21", okRow("google"), noRow("entra"))]);
+t("health: the same issuer down " + RED_DAYS + " days running: red", RED_DAYS === 2 && hh.red.join() === "entra" && hh.streaks.entra === 2, JSON.stringify(hh));
+hh = issuerHealth([dayOf("2026-12-20", noRow("google"), okRow("entra")), dayOf("2026-12-21", okRow("google"), noRow("entra"))]);
+t("health: two different issuers on two days: each one day, not red", !hh.red.length && hh.streaks.entra === 1, JSON.stringify(hh));
+hh = issuerHealth([dayOf("2026-12-19", okRow("google"), noRow("entra")), dayOf("2026-12-21", okRow("google"), noRow("entra"))]);
+t("health: a day with no file ends the count (2026-12-20 missing)", !hh.red.length && hh.streaks.entra === 1, JSON.stringify(hh));
+hh = issuerHealth([dayOf("2026-12-21", okRow("google"), noRow("entra")), dayOf("2026-12-20", okRow("google"), noRow("entra")), dayOf("2026-12-19", noRow("google"), noRow("entra"))]);
+t("health: files in any order; three days running is red too", hh.red.join() === "entra" && hh.streaks.entra === 3 && hh.missing.join() === "entra", JSON.stringify(hh));
+// the CLI on a scratch folder: today partial, yesterday partial for the same issuer
+const scratch = mkdtempSync(path.join(tmpdir(), "issuer-keys-health-"));
+try {
+  writeFileSync(path.join(scratch, "2026-12-20.json"), JSON.stringify(dayOf("2026-12-20", okRow("google"), noRow("entra"))));
+  writeFileSync(path.join(scratch, "2026-12-21.json"), JSON.stringify(dayOf("2026-12-21", okRow("google"), noRow("entra"))));
+  writeFileSync(path.join(scratch, "2026-12-21.json.ots"), "x");
+  const gho = path.join(scratch, "gh_output");
+  const so = execFileSync(process.execPath, [path.join(HERE, "health.mjs"), "--dir", scratch, "--github-output", gho], { encoding: "utf8" });
+  t("health.mjs: ::error:: for the issuer down two days, complete=false red=true, exit 0",
+    /::error::entra was not observed on 2026-12-21 \(2 days running\)/.test(so) && rf(gho, "utf8") === "complete=false\nred=true\n", so);
+  writeFileSync(path.join(scratch, "2026-12-20.json"), JSON.stringify(dayOf("2026-12-20", okRow("google"), okRow("entra"))));
+  writeFileSync(gho, "");
+  const s2 = execFileSync(process.execPath, [path.join(HERE, "health.mjs"), "--dir", scratch, "--github-output", gho], { encoding: "utf8" });
+  t("health.mjs: one day down is ::warning::, complete=false red=false", /::warning::entra was not observed/.test(s2) && !/::error::/.test(s2) && rf(gho, "utf8") === "complete=false\nred=false\n", s2);
+} finally { rmSync(scratch, { recursive: true, force: true }); }
 
 console.log("");
 console.log("=== " + pass + " / " + (pass + fail) + (fail ? " 不合格あり" : " 合格") + " (issuer-keys-v0) ===");

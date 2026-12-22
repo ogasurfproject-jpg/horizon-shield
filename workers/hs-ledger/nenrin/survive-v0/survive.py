@@ -24,13 +24,15 @@ What is checked, all from the copy plus two public block explorers:
   3. anchors: every ledger/<n>.ots is walked with the OpenTimestamps library; each Bitcoin attestation's
      merkle root must equal the block header's, as served by two explorers that must agree with each other.
      An entry whose blocks an explorer did not answer for is listed as unconfirmed: not counted, not a finding.
+     0.2.4: when one of the two does not answer for a block, a third, https://mempool.emzy.de/api, is asked in its
+     place (see SPARE). Two explorers that answer and differ are a finding, whichever two they are.
 
 Dependencies: Python 3.8+, opentimestamps (pinned in requirements.txt). Nothing else.
 """
 import argparse, datetime, email.utils, hashlib, io, json, os, socket, sys, tarfile, time, urllib.error, urllib.parse, urllib.request
 
 SCHEMA = "nenrin-survive-drill-v0"
-VERSION = "0.2.3"
+VERSION = "0.2.4"
 # 2026-12-09: the copy this drill reads has to be the one THIS repository keeps. A fork that
 # runs the keep job into itself but reads the canonical repository's copy compares two
 # different ledgers: entry 469's proof was in the fork's kept/ and not yet in the
@@ -39,8 +41,16 @@ REPO_SLUG = os.environ.get("DRILL_REPO", "ogasurfproject-jpg/horizon-shield")
 REPO_ORIGIN = "https://github.com/" + REPO_SLUG
 KEPT_PATH = "workers/hs-ledger/nenrin/survive-v0/kept"
 OPERATOR_SUFFIXES = ("horizonshield.dev", "the-horizons-innovation.com", "oga-surf-project.workers.dev")
-ALLOWED_HOSTS = ("archive.softwareheritage.org", "codeload.github.com", "blockstream.info", "mempool.space")
+ALLOWED_HOSTS = ("archive.softwareheritage.org", "codeload.github.com", "blockstream.info", "mempool.space", "mempool.emzy.de")
 EXPLORERS = ("https://blockstream.info/api", "https://mempool.space/api")
+# 0.2.4 (2026-12-22). With two explorers and both required, one explorer that did not answer left every entry it did
+# not answer for unconfirmed, and the drill was green with a warning (the same shape ots-nightly had until 12-22). The
+# rule stays: an entry is confirmed when two explorers serve, for one of its blocks, the merkle root its proof needs,
+# and any explorer that answers with another root is a finding, never outvoted. What is new is a third explorer run by
+# another operator (ots-nightly and the ledger's door ask it too), asked for a block only when exactly one of the two
+# answered: then the one that answered and the spare are the two. It is not asked when both answered (agreeing or
+# not), nor when neither did (one answer cannot confirm).
+SPARE = "https://mempool.emzy.de/api"
 CANARY_HOST = "ledger.horizonshield.dev"
 CHAIN_ROOT = "0" * 64
 UA = "nenrin-survive-v0/" + VERSION + " (+" + REPO_ORIGIN + ")"
@@ -535,6 +545,7 @@ class ExplorerSession:
         self.requests = self.heights_asked = self.heights_reused = self.second_pass_heights = 0
         self.time_budget_spent = False
         self.rows, self.reusable, self.cache_note = {}, {}, None
+        self.spare_asked = set()
         self._load()
 
     def _load(self):
@@ -549,18 +560,20 @@ class ExplorerSession:
         except (OSError, ValueError) as ex:
             self.cache_note = "unreadable, not used (%s)" % type(ex).__name__
             return
-        hosts, now = [host_of(b) for b in EXPLORERS], time.time()
+        known, now = {host_of(b) for b in EXPLORERS + (SPARE,)}, time.time()
         rows = c.get("heights") if isinstance(c, dict) and c.get("schema") == EXPLORER_CACHE_SCHEMA else None
         for k, row in (rows.items() if isinstance(rows, dict) else []):
             if not (str(k).isdigit() and isinstance(row, dict) and isinstance(row.get("roots"), dict)):
                 continue
-            t, vals = _utc(row.get("at")), [row["roots"].get(h) for h in hosts]
-            # only a root both explorers served, the same, not long ago; anything else is asked again
-            if t is None or now - t > EXPLORER_CACHE_MAX_AGE_S or not all(_is_root(v) for v in vals) or len(set(vals)) != 1:
+            t, got = _utc(row.get("at")), row["roots"]
+            vals = list(got.values())
+            # only a root two explorers served, the same, not long ago, and nothing else in the row; else asked again
+            if (t is None or now - t > EXPLORER_CACHE_MAX_AGE_S or not set(got) <= known or len(vals) < 2
+                    or not all(_is_root(v) for v in vals) or len(set(vals)) != 1):
                 continue
-            self.rows[int(k)] = {"at": row["at"], "roots": dict(zip(hosts, vals))}
-            self.reusable[int(k)] = dict(zip(hosts, vals))
-        self.cache_note = "%d heights that both explorers answered for an earlier drill" % len(self.reusable)
+            self.rows[int(k)] = {"at": row["at"], "roots": dict(got)}
+            self.reusable[int(k)] = dict(got)
+        self.cache_note = "%d heights that two explorers answered for an earlier drill" % len(self.reusable)
 
     def save(self):
         if not self.cache_path:
@@ -624,16 +637,25 @@ class ExplorerSession:
             self.heights_reused += 1
             return self.answers[height]
         self.answers[height] = {host_of(b): self.ask(b, height) for b in EXPLORERS}
+        self._spare(height)
         self.heights_asked += 1
         self._keep(height)
         if self.heights_asked % 100 == 0:
             log("anchors: %d heights asked, %d reused, %d requests, %.0f s" % (self.heights_asked, self.heights_reused, self.requests, _clock() - self.t0))
         return self.answers[height]
 
+    def _spare(self, height, tries=EXPLORER_TRIES):
+        """Ask SPARE for this height when exactly one of the two explorers answered with a root (0.2.4)."""
+        a = self.answers[height]
+        if sum(1 for b in EXPLORERS if _is_root(a.get(host_of(b)))) != 1 or _is_root(a.get(host_of(SPARE))):
+            return
+        a[host_of(SPARE)] = self.ask(SPARE, height, tries=tries)
+        self.spare_asked.add(height)
+
     def _keep(self, height):
-        vals = [self.answers[height].get(host_of(b)) for b in EXPLORERS]
-        if all(_is_root(v) for v in vals) and len(set(vals)) == 1 and height not in self.rows:
-            self.rows[height] = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "roots": dict(self.answers[height])}
+        got = {k: v for k, v in self.answers[height].items() if _is_root(v)}
+        if len(got) >= 2 and len(set(got.values())) == 1 and height not in self.rows:
+            self.rows[height] = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "roots": got}
             if len(self.rows) % 25 == 0:
                 self.save()
 
@@ -651,6 +673,7 @@ class ExplorerSession:
             for b in EXPLORERS:
                 if not _is_root(self.answers[h].get(host_of(b))):
                     self.answers[h][host_of(b)] = self.ask(b, h, tries=2)
+            self._spare(h, tries=2)
             self.second_pass_heights += 1
             self._keep(h)
 
@@ -659,21 +682,24 @@ class ExplorerSession:
                 "second_pass_heights": self.second_pass_heights, "retry_waits_s": round(self.retry_spent, 1),
                 "retry_after_max_s": self.retry_after_max, "seconds": round(_clock() - self.t0, 1),
                 "time_budget_s": EXPLORER_TIME_BUDGET, "time_budget_spent": self.time_budget_spent,
-                "earlier_answers": self.cache_note}
+                "earlier_answers": self.cache_note,
+                "spare": {"explorer": host_of(SPARE), "asked_for": sorted(self.spare_asked),
+                          "answered_for": sorted(h for h in self.spare_asked if _is_root(self.answers.get(h, {}).get(host_of(SPARE))))}}
 
 
 def _judge(atts, answers):
-    """("confirmed", block) for the lowest block whose root both explorers serve as the proof needs; ("finding", None)
-    when an explorer served another root; ("unconfirmed", None) when an explorer did not answer and nothing disagreed."""
-    hosts, differs = [host_of(b) for b in EXPLORERS], False
+    """("confirmed", block) for the lowest block for which two explorers answered and every explorer that answered serves
+    the root the proof needs; ("finding", None) when an explorer served another root; ("unconfirmed", None) when fewer
+    than two answered and nothing disagreed. 0.2.4: the two may be one of EXPLORERS and SPARE (see SPARE)."""
+    differs = False
     for h, want in atts:
         roots = answers.get(h)
         if roots is None:
             continue
-        vals = [roots.get(x) for x in hosts]
-        if all(v == want for v in vals):
+        vals = [v for v in roots.values() if _is_root(v)]
+        if len(vals) >= 2 and all(v == want for v in vals):
             return "confirmed", h
-        differs = differs or any(_is_root(v) and v != want for v in vals)
+        differs = differs or any(v != want for v in vals)
     return ("finding" if differs else "unconfirmed"), None
 
 
@@ -778,7 +804,7 @@ def check_anchors(d, entries, get=http_get, explorer_cache=None, now=None, copy_
             unconfirmed.append(dict(row, why="an_explorer_did_not_answer"))
     ses.save()
     failed.sort(key=lambda x: x["n"])
-    log("anchors: %d confirmed by both explorers, %d unconfirmed, %d failed, %d pending (%d requests, %.0f s)"
+    log("anchors: %d confirmed by two explorers, %d unconfirmed, %d failed, %d pending (%d requests, %.0f s)"
         % (len(confirmed), len(unconfirmed), len(failed), len(pending), ses.requests, _clock() - ses.t0))
     fresh_from = {"basis": copy_basis if copy_at is not None else "drill_clock",
                   "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(copy_at if copy_at is not None else now)),
@@ -898,8 +924,23 @@ def drill(source, work, fenced, get=http_get, ahead=None, explorer_cache=None):
 
 
 def _blind(a):
-    """A rebuilt copy that could not confirm one entry with both explorers, though some had Bitcoin attestations."""
+    """A rebuilt copy that could not confirm one entry with two explorers, though some had Bitcoin attestations."""
     return a.get("outcome") == "rebuilt" and (a.get("confirmed") or 0) == 0 and (a.get("unconfirmed") or 0) > 0
+
+
+# 0.2.4 (2026-12-22): red also when, for two drills running, at least this share of the entries with a Bitcoin
+# attestation was left unconfirmed in every rebuilt copy (no entry confirmed is the case of a share of 1). Every drill
+# asks for every entry again, so an entry left unconfirmed one day is confirmed the next day when the explorers answer:
+# one day is a warning. With the spare, an entry is unconfirmed only when two of the three explorers did not answer for
+# its blocks, so half of them, on two daily drills running (four drills, each with its retries and second pass), is not
+# a busy hour; and the drill's claim (a stranger can check the copy against Bitcoin) is then not shown for most of it.
+UNCONFIRMED_RED_SHARE = 0.5
+
+
+def _short(a):
+    """A rebuilt copy that left at least UNCONFIRMED_RED_SHARE of its attested entries unconfirmed."""
+    c, u = a.get("confirmed") or 0, a.get("unconfirmed") or 0
+    return a.get("outcome") == "rebuilt" and isinstance(u, int) and u > 0 and u >= UNCONFIRMED_RED_SHARE * (c + u)
 
 
 def verdict(drills):
@@ -939,7 +980,7 @@ def verdict(drills):
         if today[s]["unconfirmed"]:
             lines.append("::warning::%s: %d entries unconfirmed (an explorer did not answer for their blocks; nothing disagreed "
                          "with the copy)" % (s, today[s]["unconfirmed"]))
-    if all(_blind(a) for a in today.values()):
+    if all(_short(a) for a in today.values()):
         try:
             with open(os.path.join(drills, "history.jsonl"), encoding="utf-8") as f:
                 rows = [json.loads(x) for x in f if x.strip()]
@@ -947,9 +988,12 @@ def verdict(drills):
             rows = []
         # today's rows are the last ones (the summary step writes them first); the row before is the drill before
         before = {s: ([r for r in rows if isinstance(r, dict) and r.get("source") == s][-2:-1] or [{}])[0] for s in today}
-        if all(_blind(b) for b in before.values()):
-            return 1, lines + ["::error::for two drills running, no entry could be confirmed by both explorers"]
-        lines.append("::warning::no entry could be confirmed by both explorers today; red if the next drill cannot either")
+        blind = all(_blind(a) for a in today.values())
+        what = ("no entry could be confirmed by two explorers" if blind else
+                "at least %d%% of the attested entries could not be confirmed by two explorers" % round(UNCONFIRMED_RED_SHARE * 100))
+        if all(_short(b) for b in before.values()):
+            return 1, lines + ["::error::for two drills running, " + what]
+        lines.append("::warning::" + what + " today; red if the next drill cannot either")
     return 0, lines
 
 

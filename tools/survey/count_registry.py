@@ -35,6 +35,9 @@
 import json, urllib.request, urllib.parse, urllib.error, time, collections, hashlib, os, sys, datetime
 
 BASE = "https://registry.modelcontextprotocol.io"
+# 2026-12-22: 試験(count_registry_test.py)だけが、口を 127.0.0.1 の偽の口に向けられる。ほかの先は受けない。
+if os.environ.get("SURVEY_REGISTRY_BASE_TEST", "").startswith("http://127.0.0.1:"):
+    BASE = os.environ["SURVEY_REGISTRY_BASE_TEST"]
 PATH = "/v0/servers"
 UA = "HorizonShieldSurvey/0.4 (+https://shield.the-horizons-innovation.com/verify-directory/survey/)"
 # 2026-08-24: ここは ~/Desktop/hs-docfix/survey の決め打ちだった。
@@ -264,11 +267,19 @@ rec = {
     "top_hosts": hosts.most_common(40),
     "note": "declared endpoints only. liveness not measured here. active means the registry's own status field.",
 }
+# 2026-12-22: 全件でない数えは data/ に置かない(2026-10-01 の数えは complete false のまま data/ に積まれ、
+#   survey-walk がその一覧を次の歩きに使った)。全件でなければ data/ の外(SURVEY_INCOMPLETE_OUT、既定は data_incomplete)に
+#   置いて 3 で終わる。前回の全件の数えが今の数えのまま残る。
+DEST = OUT if complete else (os.environ.get("SURVEY_INCOMPLETE_OUT") or OUT.rstrip("/") + "_incomplete")
+if not complete:
+    import shutil
+    os.makedirs(DEST, exist_ok=True)
+    shutil.move(PROG, os.path.join(DEST, os.path.basename(PROG)))
 blob = json.dumps(rec, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8")
-p_json = os.path.join(OUT, "survey0_v4_%s.json" % stamp)
+p_json = os.path.join(DEST, "survey0_v4_%s.json" % stamp)
 open(p_json, "wb").write(blob)
 
-p_txt = os.path.join(OUT, "survey0_v4_endpoints_active_%s.txt" % stamp)
+p_txt = os.path.join(DEST, "survey0_v4_endpoints_active_%s.txt" % stamp)
 with open(p_txt, "w", encoding="utf-8") as f:
     for u in sorted(all_https_urls):
         f.write(u + "\n")
@@ -280,4 +291,5 @@ print()
 if complete:
     print("★全件を辿れた。この数字が第0報の見出しになる。")
 else:
-    print("★全件ではない。第0報には出さない。")
+    print("★全件ではない。第0報には出さない。data/ には置かず %s に置いた。終わりの番号 3" % DEST)
+    sys.exit(3)

@@ -20,7 +20,7 @@ of 2026-12-21 and is made at 2026-12-22 00:30 UTC or later; example values for i
    curl -fsS -O "$B/$D.json" -O "$B/$D.json.ots" -O "$B/$D.json.sigstore.json"
    ```
 
-   If not: a 404 on `$D.json` means no record was made for that day (a missed run, or a day before 2026-12-21). A 404 on
+   If not: a 404 on `$D.json` means no record was made for that day (a missed run, a day before 2026-12-21, or a day for which no endpoint answered on any of its three tries). A 404 on
    the `.ots` or the `.sigstore.json` alone means that anchor failed that day; the record says so in the next day's
    `anchors.prev_day_rekor.why`.
 

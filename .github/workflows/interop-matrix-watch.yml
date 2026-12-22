@@ -8,6 +8,10 @@ name: interop matrix watch
 #   go-shapes (kuangmi-bit、#174) で、同じ a2a-go の commit を公開の 2 つの入口 (届いた bytes と、読んで書き直した形) から測り、comment に足す。
 # 何が正しい読み方かは決めない (a2aproject/A2A#2122)。各 SDK の検証器が今どの読み方に従うかを事実として残す。
 # repo には書かない。書くのは Issue の comment だけ。
+# 2026-12-22: 測れなかった回 (pip / npm / go の入れ直しや go build が落ちた) の記録 ("measured": false) を「測った版」と
+#   読んでいたので、その版は二度と測られず、run は緑のままだった。今は測れた記録だけを「前回」とし、測れなかった版は次の朝も
+#   測り直す (watch_state.py)。測れない事が 1 回なら ::warning だけ。最初に測れなかった記録から 20 時間より後にまた測れない
+#   時 (毎朝の回なので 2 回続けて) は、記録を残した後に run を赤にする。同じ版で同じく測れない時、Issue に同じ comment は重ねない。
 
 on:
   schedule:
@@ -54,30 +58,40 @@ jobs:
       - name: Latest versions, and the issue that keeps the record
         id: probe
         run: |
+          python3 -I -B watch_state.py --selftest > /dev/null || { python3 -I -B watch_state.py --selftest; exit 1; }
           PYV=$(curl -sf https://pypi.org/pypi/a2a-sdk/json | python3 -c 'import json,sys;print(json.load(sys.stdin)["info"]["version"])')
           JSV=$(npm view @a2a-js/sdk version)
           GOC=$(git ls-remote https://github.com/a2aproject/a2a-go refs/heads/main | cut -c1-40)
           NOW="a2a-sdk $PYV|@a2a-js/sdk $JSV|a2a-go main ${GOC:0:8}"
           gh label create interop-watch --color 0e8a16 --description "Interop matrix re-measured on new SDK versions" --force >/dev/null
           NUM=$(gh issue list --label interop-watch --state all --limit 1 --json number --jq '.[0].number // empty')
-          LAST=""
+          RECS="[]"
           if [ -n "$NUM" ]; then
-            LAST=$(gh issue view "$NUM" --json comments --jq '[.comments[].body | select(contains("<!-- watch-state "))] | last // ""' \
-              | python3 -c 'import json,re,sys;t=sys.stdin.read();m=re.search(r"<!-- watch-state (\{.*\}) -->",t);v=json.loads(m.group(1))["versions"] if m else None;print("|".join([v["a2a-python"],v["a2a-js"],v["a2a-go"]]) if v else "")')
+            RECS=$(gh issue view "$NUM" --json comments --jq '[.comments[] | select(.body | contains("<!-- watch-state ")) | {body, createdAt}]')
           fi
-          echo "now:  $NOW"; echo "last: $LAST"; echo "issue: ${NUM:-none}"
+          # last = the last record that was measured; a "measured": false record is measured again (2026-12-22)
+          STATE=$(printf '%s' "$RECS" | python3 -I -B watch_state.py --now-versions "$NOW" --force "${{ github.event.inputs.force }}")
+          echo "now:  $NOW"; echo "issue: ${NUM:-none}"; echo "$STATE"
           {
             echo "pyv=$PYV"; echo "jsv=$JSV"; echo "goc=$GOC"; echo "issue=$NUM"
-            if [ "$NOW" = "$LAST" ] && [ "${{ github.event.inputs.force }}" != "true" ]; then echo "run=no"; else echo "run=yes"; fi
+            echo "$STATE"
           } >> "$GITHUB_OUTPUT"
 
+      # 2026-12-22: an install that fails (PyPI, npm or GitHub not answering, a release that does not install) is recorded
+      # as not measured like a build that fails, instead of failing the run with nothing recorded.
       - name: Install exactly those versions
+        id: install
         if: steps.probe.outputs.run == 'yes'
         run: |
-          python3 -m pip install "a2a-sdk[signing]==${{ steps.probe.outputs.pyv }}" cryptography rfc8785==0.1.4
-          npm install --no-save "@a2a-js/sdk@${{ steps.probe.outputs.jsv }}"
-          bash go/refresh_upstream.sh "${{ steps.probe.outputs.goc }}"
-          (cd go && go build -o interop-go .) 2>&1 | tee out_go_build.txt || true
+          set +e
+          I=0
+          python3 -m pip install "a2a-sdk[signing]==${{ steps.probe.outputs.pyv }}" cryptography rfc8785==0.1.4 > out_install.txt 2>&1 || I=1
+          npm install --no-save "@a2a-js/sdk@${{ steps.probe.outputs.jsv }}" >> out_install.txt 2>&1 || I=1
+          bash go/refresh_upstream.sh "${{ steps.probe.outputs.goc }}" >> out_install.txt 2>&1 || I=1
+          (cd go && go build -o interop-go .) 2>&1 | tee out_go_build.txt
+          echo "install=$I" >> "$GITHUB_OUTPUT"
+          tail -40 out_install.txt
+          exit 0
 
       - name: Measure
         id: measure
@@ -85,7 +99,10 @@ jobs:
         run: |
           set +e
           GOC="${{ steps.probe.outputs.goc }}"
-          if [ -x go/interop-go ]; then
+          if [ "${{ steps.install.outputs.install }}" != "0" ]; then
+            echo "the versions could not all be installed; see out_install.txt in the run log" > out_matrix.txt
+            M=8
+          elif [ -x go/interop-go ]; then
             A2A_GO_COMMIT="a2a-go main ${GOC:0:8}" python3 matrix.py > out_matrix.txt 2>&1
             M=$?
           else
@@ -135,7 +152,7 @@ jobs:
               echo
               # 2026-10-13: a missing file (out_watch.txt when the matrix did not run) made tail fail under bash -e, so this
               # step exited 1 without recording anything (run 38337751446). Each tail is now allowed to find nothing.
-              echo '```'; tail -25 out_go_build.txt 2>/dev/null || true; tail -25 out_matrix.txt 2>/dev/null || true; tail -25 out_watch.txt 2>/dev/null || true; echo '```'
+              echo '```'; tail -25 out_install.txt 2>/dev/null || true; tail -25 out_go_build.txt 2>/dev/null || true; tail -25 out_matrix.txt 2>/dev/null || true; tail -25 out_watch.txt 2>/dev/null || true; echo '```'
               echo
               echo "<!-- watch-state {\"versions\": {\"a2a-python\": \"a2a-sdk ${{ steps.probe.outputs.pyv }}\", \"a2a-js\": \"@a2a-js/sdk ${{ steps.probe.outputs.jsv }}\", \"a2a-go\": \"a2a-go main ${GOC:0:8}\"}, \"measured\": false} -->"
             } > body.md
@@ -156,6 +173,14 @@ jobs:
           echo >> body.md
           echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} . Tools: workers/a2a-card-sign/interop-matrix (matrix.py, watch.py)." >> body.md
           NUM="${{ steps.probe.outputs.issue }}"
+          MEASURED=no
+          if [ "${{ steps.measure.outputs.matrix }}" = "0" ] && [ "${{ steps.measure.outputs.watch }}" = "0" ]; then MEASURED=yes; fi
+          if [ "$MEASURED" = no ] && [ "${{ steps.probe.outputs.repeat }}" = "yes" ]; then
+            # the issue already says these versions could not be measured (since ${{ steps.probe.outputs.fail_since }}); not twice
+            echo "not measured again on the same versions; the issue already has that record, nothing new is written"
+            cat body.md
+            exit 0
+          fi
           if [ -z "$NUM" ]; then
             printf '%s\n' \
               "Each time a new version of an official A2A SDK appears (a2a-sdk on PyPI, @a2a-js/sdk on npm, a2a-go main), the Agent Card signing interop matrix and the signed corpus a2a-card-sign-v01 are re-measured on it, and the result is recorded here as one comment." \
@@ -167,3 +192,20 @@ jobs:
             NUM="${URL##*/}"
           fi
           gh issue comment "$NUM" --body-file body.md
+
+      # 2026-12-22: the matrix not measured is no longer green in silence. Once: a warning. Again 20 hours or more after
+      # the first record that could not measure (the daily cron: the second day in a row): the run fails, after the record.
+      - name: Red when the matrix could not be measured two days in a row
+        if: steps.probe.outputs.run == 'yes'
+        env:
+          M: ${{ steps.measure.outputs.matrix }}
+          W: ${{ steps.measure.outputs.watch }}
+          RED: ${{ steps.probe.outputs.red }}
+          SINCE: ${{ steps.probe.outputs.fail_since }}
+        run: |
+          if [ "$M" = "0" ] && [ "$W" = "0" ]; then echo "measured"; exit 0; fi
+          if [ "$RED" = "yes" ]; then
+            echo "::error::the interop matrix could not be measured again (not measured since $SINCE); the issue labelled interop-watch has the record"
+            exit 1
+          fi
+          echo "::warning::the interop matrix could not be measured this time (matrix=$M watch=$W); the next run measures the same versions again, and fails if it cannot"

@@ -19,7 +19,9 @@ BATCH2 = {"schema": "nenrin-witness-batch-v1", "records": [
     {"sha": "f", "signed": True, "signed_domain": "raw.githubusercontent.com"},
     {"sha": "g", "signed": True, "signed_domain": "github.com/Alice"}]}
 ENTRIES = {1: {"record_canonical": "# a plain text claim"}, 2: {"record_canonical": json.dumps(BATCH1)},
-           3: {"record_canonical": json.dumps(BATCH2)}}
+           3: {"record_canonical": json.dumps(BATCH2)},
+           5: {"record_canonical": "# a plain text claim that answers on its second try"}}
+ASKED = {}
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -28,10 +30,11 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/ledger/head":
-            body = {"n": 4, "head": "h"}
+            body = {"n": 5, "head": "h"}
         elif self.path.startswith("/ledger/"):
             n = int(self.path.rsplit("/", 1)[1])
-            if n == 4:
+            ASKED[n] = ASKED.get(n, 0) + 1
+            if n == 4 or (n == 5 and ASKED[n] == 1):   # 4 never answers; 5 answers on its second try
                 self.send_response(500); self.end_headers(); return
             body = ENTRIES[n]
         else:
@@ -46,6 +49,7 @@ def main():
     os.environ["HS_LEDGER"] = "http://127.0.0.1:%d" % s.server_address[1]
     import count_adoption as C
     C.LEDGER = os.environ["HS_LEDGER"]
+    C.ENTRY_PAUSE_S = 0
     bad = 0
 
     def check(name, got, want):
@@ -57,6 +61,10 @@ def main():
     our = ["horizonshield.dev", "the-horizons-innovation.com", "ogasurfproject-jpg"]
     w = C.ledger_witnesses(our, ["horizon shield", "toshikatsu oga"])
     check("outside signed domains, ours left out, case folded, GitHub owner counted", sorted(w["signed_domains"]), ["api.babyblueviper.com", "github.com/alice", "pipavlo82.github.io"])
+    check("2026-12-22: an entry that does not answer is asked 3 times, one that answers on its second try is read", (ASKED.get(4), ASKED.get(5)), (3, 2))
+    check("2026-12-22: an entry still unreadable after its tries makes the ledger numbers not measured",
+          C.ledger_incomplete(w), "1 of 5 ledger entries could not be read after 3 tries (4)")
+    check("2026-12-22: a walk with every entry read is counted", C.ledger_incomplete(dict(w, unreadable_entries=[])), None)
     check("a shared host is never an identity: refused and listed", w["refused_shared_host"], [{"entry": 3, "signed_domain": "raw.githubusercontent.com"}])
     check("a domain that filed twice is one witness", w["signed_domains"]["api.babyblueviper.com"], [2, 3])
     check("unsigned names listed, not counted, our own names left out", list(w["unsigned_names"]), ["someone-unsigned"])

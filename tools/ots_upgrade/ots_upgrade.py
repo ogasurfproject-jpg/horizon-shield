@@ -28,8 +28,15 @@ Standard library only. Exit codes: 0 done (also when a proof stays pending, or a
 proof was put back to be tried the next day), 2 usage or an unreadable list, 3 at least one upgraded proof failed its
 check and was put back (every other proof was handled).
 
+2026-12-22. An explorer that answered HTTP 429 (too many requests) or 5xx (busy, down) was a "fail": exit 3 and a red
+run for an explorer being busy, while a timeout was already "not_yet". 429 and 5xx are now "not_yet" too: the proof is
+put back and tried the next day. An explorer that answers 200 with another block or another header, or 404, is still a
+failure. Days running on which a proof was put back because an explorer did not answer are counted (streak): a
+::warning:: at once, red from RED_AT days running. The count goes from run to run in a small artifact.
+
   python3 -I -B tools/ots_upgrade/ots_upgrade.py select --list LIST --keep DIR
-  python3 -I -B tools/ots_upgrade/ots_upgrade.py check --list LIST --keep DIR --history ots-upgrade/history.jsonl
+  python3 -I -B tools/ots_upgrade/ots_upgrade.py check --list LIST --keep DIR --history ots-upgrade/history.jsonl [--counts FILE]
+  python3 -I -B tools/ots_upgrade/ots_upgrade.py streak --prev PREV.json --out NEXT.json [--counts FILE]
   python3 -I -B tools/ots_upgrade/ots_upgrade.py verify yakumo/no002/verification-record.json.ots
   python3 -I -B tools/ots_upgrade/ots_upgrade.py selftest
 """
@@ -198,13 +205,21 @@ def bits_target(bits):
     return mant << (8 * (exp - 3)) if exp >= 3 else mant >> (8 * (3 - exp))
 
 
+def _busy(status):
+    """HTTP 429 or 5xx: the explorer is busy or down, not wrong (2026-12-22)"""
+    return status == 429 or (isinstance(status, int) and 500 <= status <= 599)
+
+
 def bitcoin_header(height, merkle_internal, get, explorers=EXPLORERS):
-    """-> (state, why, {block_height, block_hash}). state ok, fail, or not_yet (an explorer did not answer)."""
+    """-> (state, why, {block_height, block_hash}). state ok, fail, or not_yet (an explorer did not answer, or answered
+    429 or 5xx)."""
     hashes, headers = [], []
     for name, base in explorers:
         s, b = get(base + "/block-height/%d" % height)
         if s is None:
             return "not_yet", "%s did not answer for height %d" % (name, height), None
+        if _busy(s):
+            return "not_yet", "%s answered http %s for height %d" % (name, s, height), None
         if s != 200:
             return "fail", "%s answered http %s for height %d" % (name, s, height), None
         t = b.decode("latin-1").strip()
@@ -213,6 +228,8 @@ def bitcoin_header(height, merkle_internal, get, explorers=EXPLORERS):
         s, b = get(base + "/block/" + t + "/header")
         if s is None:
             return "not_yet", "%s did not answer the header of %s" % (name, t), None
+        if _busy(s):
+            return "not_yet", "%s answered http %s for the header of %s" % (name, s, t), None
         x = b.decode("latin-1").strip() if s == 200 else ""
         if not H160.fullmatch(x):
             return "fail", name + " did not serve an 80 byte header", None
@@ -337,12 +354,13 @@ def read_list(list_file):
     return paths
 
 
-def cmd_check(root, list_file, keep, history, get=http_get, day=None, explorers=EXPLORERS, deadline=None):
+def cmd_check(root, list_file, keep, history, get=http_get, day=None, explorers=EXPLORERS, deadline=None, counts_out=None):
     day = day or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     paths = read_list(list_file)
     t0 = time.monotonic()
     deadline = CHECK_DEADLINE if deadline is None else deadline
     counts = {"kept": 0, "pending": 0, "put_back": 0, "failed": 0}
+    no_answer = 0   # proofs put back because an explorer did not answer (counted for the streak, 2026-12-22)
     lines = []
     for p in paths:
         full = os.path.join(root, p)
@@ -377,6 +395,8 @@ def cmd_check(root, list_file, keep, history, get=http_get, day=None, explorers=
                     low = min(btc, key=lambda a: a["height"])
                     print("asking    %s  (Bitcoin block %d, %s)" % (p, low["height"], " and ".join(n for n, _ in explorers)), flush=True)
                     state, why0, anchor = bitcoin_header(low["height"], low["msg"], get, explorers)
+                    if state == "not_yet":
+                        no_answer += 1
             except (Bad, OSError) as e:
                 why0 = str(e)
         else:
@@ -404,8 +424,68 @@ def cmd_check(root, list_file, keep, history, get=http_get, day=None, explorers=
         os.makedirs(os.path.dirname(history) or ".", exist_ok=True)
         with open(history, "a", encoding="utf-8") as fh:
             fh.write("".join(l + "\n" for l in lines))
-    print("OTS_UPGRADE_CHECK kept %(kept)d, pending %(pending)d, put back %(put_back)d, failed %(failed)d" % counts)
+    print("OTS_UPGRADE_CHECK kept %(kept)d, pending %(pending)d, put back %(put_back)d, failed %(failed)d" % counts
+          + (" (%d put back because an explorer did not answer)" % no_answer if no_answer else ""))
+    if counts_out:
+        with open(counts_out, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(dict(counts, no_answer=no_answer, day=day), sort_keys=True) + "\n")
     return counts
+
+
+# 3 days: a proof put back is asked again the next day and loses nothing (its Bitcoin attestation does not expire, a
+# reader only sees "pending" for longer), and mempool.space and blockstream.info both busy or down for a day happens
+# (blockstream answered 429 to the survive drill on 12-03 and 12-04). Three days running is no longer that. The job
+# runs once a day, so from then on it is red once a day while it lasts.
+RED_AT = 3
+STREAK_SCHEMA = "ots-upgrade-streak-v0"
+
+
+def next_streak(prev, no_answer, day):
+    """-> (state to keep, "ok" | "warning" | "error", line). A day counts when a proof was put back because an
+    explorer did not answer; a day with none (all kept, all pending at the calendars, or nothing to check) resets."""
+    n = prev.get("days") if isinstance(prev, dict) and prev.get("schema") == STREAK_SCHEMA else 0
+    n = n if isinstance(n, int) and not isinstance(n, bool) and n >= 0 else 0
+    since = prev.get("since") if n and isinstance(prev, dict) else None
+    if isinstance(prev, dict) and prev.get("day") == day and n:
+        n, since = n - 1, (since if n > 1 else None)   # a second run of the same UTC day counts that day once
+    if not no_answer:
+        return {"schema": STREAK_SCHEMA, "days": 0, "since": None, "day": day}, "ok", \
+               "no proof was put back because of an explorer" + (" (after %d days running)" % n if n else "")
+    n += 1
+    since = since or day
+    keep = {"schema": STREAK_SCHEMA, "days": n, "since": since, "day": day}
+    if n >= RED_AT:
+        return keep, "error", ("::error::for %d days running (since %s) a proof was put back because an explorer did not answer "
+                               "(%d today)" % (n, since, no_answer))
+    return keep, "warning", ("::warning::%d proof%s put back because an explorer did not answer (429, 5xx or no answer); tried "
+                             "again tomorrow; day %d running, red at %d" % (no_answer, "" if no_answer == 1 else "s", n, RED_AT))
+
+
+def cmd_streak(prev_path, out, counts_path, day=None):
+    day = day or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    prev = None
+    if prev_path and os.path.exists(prev_path):
+        try:
+            with open(prev_path, encoding="utf-8") as fh:
+                prev = json.load(fh)
+        except (OSError, ValueError) as e:
+            print("::warning::the previous count cannot be read (%s); starting from 0" % type(e).__name__)
+    else:
+        print("no count from an earlier run; starting from 0")
+    no_answer = 0
+    if counts_path and os.path.exists(counts_path):
+        try:
+            with open(counts_path, encoding="utf-8") as fh:
+                no_answer = int(json.load(fh).get("no_answer") or 0)
+        except (OSError, ValueError, TypeError, AttributeError) as e:
+            print("::warning::the check's counts cannot be read (%s); counted as no answer" % type(e).__name__)
+            no_answer = 1
+    state, level, line = next_streak(prev, no_answer, day)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(state, sort_keys=True) + "\n")
+    print(line)
+    return 1 if level == "error" else 0
 
 
 # ---- self test: made up proofs and explorers, no network ----
@@ -575,6 +655,54 @@ def selftest():
         w(p9 + ".ots", _ots(dig[p9], b"\xf0" + _vb(nonce) + b"\x08" + _pending("https://c.example")))
         c = cmd_check(root, lst2, keep, hist, get=mk_get({}), day="2026-12-03")
         ok(c["put_back"] == 1 and c["failed"] == 0, "check: changed without a Bitcoin attestation is put back")
+        # 2026-12-22: 429 and 5xx are an explorer that did not answer (put back, counted), not a failure
+        for code, where in ((429, "/block-height/"), (503, "/header"), (500, "/block-height/"), (502, "/header")):
+            w(p9 + ".ots", _ots(dig[p9], done_tree(pre9, 900010)))
+            good = mk_get({900010: (h9, bh9)})
+            busy = (lambda code, where, good: lambda u: (code, b"busy") if (u.startswith(EXPLORERS[1][1]) and where in u) else good(u))(code, where, good)
+            cpath = os.path.join(td, "counts.json")
+            c = cmd_check(root, lst2, keep, hist, get=busy, day="2026-12-03", counts_out=cpath)
+            cj = json.load(open(cpath, encoding="utf-8"))
+            ok(c["put_back"] == 1 and c["failed"] == 0 and cj["no_answer"] == 1 and judge(root, p9 + ".ots")[0] == "selected",
+               "check: blockstream answering %d at %s puts the proof back, not a failure (%s)" % (code, where, c))
+        w(p9 + ".ots", _ots(dig[p9], done_tree(pre9, 900010)))
+        c = cmd_check(root, lst2, keep, hist, get=lambda u: (404, b"") if u.startswith(EXPLORERS[1][1]) else mk_get({900010: (h9, bh9)})(u),
+                      day="2026-12-03", counts_out=cpath)
+        ok(c["failed"] == 1 and json.load(open(cpath))["no_answer"] == 0, "check: 404 for a height is still a failure, not counted as no answer")
+        w(p9 + ".ots", _ots(dig[p9], done_tree(pre9, 900010)))
+        c = cmd_check(root, lst2, keep, hist, get=mk_get({}, down=True), day="2026-12-03", counts_out=cpath)
+        ok(json.load(open(cpath))["no_answer"] == 1, "check: explorers that do not answer at all are counted as no answer")
+        # the streak, day by day, as the workflow chains it through an artifact
+        sd = os.path.join(td, "streak")
+        prevp, nextp, cnt = os.path.join(sd, "prev.json"), os.path.join(sd, "next.json"), os.path.join(sd, "counts.json")
+        os.makedirs(sd)
+
+        def day_run(day, no_answer, counts=True):
+            if counts:
+                with open(cnt, "w", encoding="utf-8") as fh:
+                    fh.write(json.dumps({"no_answer": no_answer}))
+            elif os.path.exists(cnt):
+                os.remove(cnt)
+            rc = cmd_streak(prevp, nextp, cnt, day=day)
+            os.replace(nextp, prevp)
+            return rc, json.load(open(prevp))
+        rc1 = day_run("2026-12-20", 2)
+        rc1b = day_run("2026-12-20", 1)
+        rc2 = day_run("2026-12-21", 1)
+        rc3 = day_run("2026-12-22", 1)
+        rc4 = day_run("2026-12-23", 1)
+        ok(rc1[0] == 0 and rc1[1]["days"] == 1 and rc1b[1]["days"] == 1 and rc2[0] == 0 and rc2[1]["days"] == 2,
+           "streak: days 1 and 2 with a proof put back are warnings; a second run the same day counts the day once (%s %s)" % (rc1b, rc2))
+        ok(rc3[0] == 1 and rc3[1]["days"] == RED_AT == 3 and rc3[1]["since"] == "2026-12-20" and rc4[0] == 1,
+           "streak: day %d running is red, and the next day too (%s)" % (RED_AT, rc3))
+        rc5 = day_run("2026-12-24", 0, counts=False)
+        ok(rc5[0] == 0 and rc5[1]["days"] == 0, "streak: a day with nothing to check (no counts file) resets (%s)" % (rc5,))
+        rc6 = day_run("2026-12-25", 1)
+        ok(rc6[0] == 0 and rc6[1]["days"] == 1, "streak: after a reset, one day is a warning again (%s)" % (rc6,))
+        with open(prevp, "w") as fh:
+            fh.write("{")
+        rc7 = day_run("2026-12-26", 1)
+        ok(rc7[0] == 0 and rc7[1]["days"] == 1, "streak: an unreadable earlier count starts from 0 (%s)" % (rc7,))
         # the list cannot name a path outside the paths
         with open(lst2, "w", encoding="utf-8") as fh:
             fh.write("../etc/passwd.ots\n")
@@ -640,16 +768,22 @@ def main(argv):
     if len(argv) >= 2 and argv[0] == "verify":
         return cmd_verify(argv[1:])
     args = {}
-    if not argv or argv[0] not in ("select", "check"):
-        print("usage: ots_upgrade.py select|check --list LIST --keep DIR [--history FILE] [--root DIR] [--day YYYY-MM-DD], or selftest", file=sys.stderr)
+    if not argv or argv[0] not in ("select", "check", "streak"):
+        print("usage: ots_upgrade.py select|check --list LIST --keep DIR [--history FILE] [--root DIR] [--day YYYY-MM-DD] [--counts FILE], "
+              "streak --prev FILE --out FILE [--counts FILE] [--day YYYY-MM-DD], or selftest", file=sys.stderr)
         return 2
     it = iter(argv[1:])
     for a in it:
-        if a not in ("--list", "--keep", "--history", "--root", "--day"):
+        if a not in ("--list", "--keep", "--history", "--root", "--day", "--counts", "--prev", "--out"):
             print("unknown argument %s" % a, file=sys.stderr)
             return 2
         args[a[2:]] = next(it, None)
     root = args.get("root") or "."
+    if argv[0] == "streak":
+        if not args.get("out"):
+            print("--out is needed", file=sys.stderr)
+            return 2
+        return cmd_streak(args.get("prev"), args["out"], args.get("counts"), day=args.get("day"))
     if not args.get("list") or not args.get("keep"):
         print("--list and --keep are needed", file=sys.stderr)
         return 2
@@ -660,7 +794,7 @@ def main(argv):
         print("--history is needed", file=sys.stderr)
         return 2
     try:
-        c = cmd_check(root, args["list"], args["keep"], args["history"], day=args.get("day"))
+        c = cmd_check(root, args["list"], args["keep"], args["history"], day=args.get("day"), counts_out=args.get("counts"))
     except (Bad, OSError) as e:
         print("the list cannot be read: %s" % e, file=sys.stderr)
         return 2

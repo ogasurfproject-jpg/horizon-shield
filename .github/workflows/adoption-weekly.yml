@@ -6,8 +6,10 @@
 # and the GitHub API. The count is written to ops/adoption/ and into the block between the adoption-count markers in
 # README.md.
 #
-# A source that cannot be read is written as "not measured" with the reason, never as zero, and the run stays green:
-# an outage of ours is not a finding about anyone. Only a broken tool (the offline test fails, python crashes) is red.
+# A source that cannot be read is written as "not measured" with the reason, never as zero, and the run stays green
+# with a warning: an outage of ours is not a finding about anyone. A broken tool (the offline test fails, python
+# crashes) is red, and so is a number that was not measured two weeks in a row (since 2026-12-22), so that a source
+# that stays down is not left to the README alone.
 name: adoption-weekly
 
 on:
@@ -36,6 +38,9 @@ jobs:
 
       - name: The counting rules, offline (fake ledger, no network)
         run: python3 tools/adoption/count_adoption_test.py
+
+      - name: Keep last week's count to compare
+        run: cp ops/adoption/latest.json "$RUNNER_TEMP/prev_latest.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/prev_latest.json"
 
       - name: Count
         env:
@@ -68,3 +73,20 @@ jobs:
             echo "push failed three times; the record was not kept." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+
+      - name: Red when a number was not measured two weeks in a row
+        run: |
+          python3 -I - "$RUNNER_TEMP/prev_latest.json" ops/adoption/latest.json <<'PY'
+          import json, sys
+          def nm(p):
+              try:
+                  return {x["metric"] for x in json.load(open(p, encoding="utf-8")).get("not_measured") or []}
+              except Exception:
+                  return set()
+          now, both = sorted(nm(sys.argv[2])), sorted(nm(sys.argv[1]) & nm(sys.argv[2]))
+          if now:
+              print("::warning::not measured this week: " + ", ".join(now))
+          if both:
+              print("::error::not measured two weeks in a row: " + ", ".join(both))
+              sys.exit(1)
+          PY

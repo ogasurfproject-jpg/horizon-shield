@@ -7,6 +7,10 @@ name: yakumo-guardian
 # 難しい修繕はIssue上でTOshiとClaudeが協働する(三段構え: 自動修復 -> 報告 -> 共同修繕)。
 # 2026-12-02: workers/hs-cron-dispatch 0.3.2 dispatches this at 00:17, 06:17, 12:17 and 18:17 UTC (the schedule below
 # stays as a late fallback). GitHub ran "23 */6" one or two times a day, and not at all from 12-01 02:35 to 12-02 00:38 UTC.
+# 2026-12-22: 公開ページの 5xx や timeout は「メモ」に回るだけで、run はいつも exit 0 だった (異常があっても緑)。
+#   今は 200 と 404 以外は「異常」に入れる。異常のある巡回が続けて 3 回 (開いている保全 Issue の本文と、巡回が書いた
+#   comment の数で数える) になった回で run を赤にする。その後も続く間は 4 回ごと (1 日に 1 回ほど) にもう一度赤にする。
+#   1 回や 2 回の異常は Issue と ::warning で知らせ、run は緑のまま。
 
 on:
   schedule:
@@ -140,7 +144,8 @@ jobs:
                   if st == 404 and os.path.exists(slug + "/index.html"):
                       dead.append(slug)
                   elif st not in (200, 404):
-                      notes.append("%s -> HTTP %s" % (slug, st))
+                      # 2026-12-22: notes に回すだけだった (5xx も timeout の 0 も)。公開ページが開けないのは異常。
+                      problems.append("公開ページが開けない: /%s/ (HTTP %s%s)" % (slug, st, "、timeout か接続できない" if st == 0 else ""))
           except FileNotFoundError:
               notes.append("台帳なし(まだ生成ゼロ)")
           if dead:
@@ -303,6 +308,29 @@ jobs:
                   if it.get("title", "").startswith(TITLE):
                       existing = it; break
 
+          # 2026-12-22: 異常のある巡回が何回続いたか。保全 Issue は全緑で閉じるので、開いている Issue の本文と、
+          # 巡回が書いた comment (どれも「巡回時刻:」で始まる) の数が、今回より前に続いた回数になる。人の comment は数えない。
+          RED_AFTER = 3   # 3 回目で赤。巡回は 1 日 4 回 (00:17, 06:17, 12:17, 18:17 UTC) なので 12 時間ほど続いた所
+          AGAIN_EVERY = 4 # その後も続く間は 4 回ごと (1 日に 1 回ほど) にもう一度赤
+          streak = None
+          if problems:
+              streak = 1
+              if existing:
+                  n = 1 if str(existing.get("body") or "").startswith("巡回時刻:") else 0
+                  for page in range(1, 11):
+                      st_c, body_c = gh("/repos/%s/issues/%d/comments?per_page=100&page=%d" % (REPO, existing["number"], page))
+                      try:
+                          cs = json.loads(body_c) if st_c == 200 else None
+                      except Exception:
+                          cs = None
+                      if not isinstance(cs, list):
+                          n = None
+                          break
+                      n += sum(1 for c in cs if isinstance(c, dict) and str(c.get("body") or "").startswith("巡回時刻:"))
+                      if len(cs) < 100:
+                          break
+                  streak = None if n is None else n + 1
+
           summary = []
           if problems:
               summary.append("## 異常 (%d件)\n" % len(problems) + "\n".join("- [ ] " + p for p in problems))
@@ -311,6 +339,9 @@ jobs:
           if notes:
               summary.append("## メモ\n" + "\n".join("- " + n for n in notes))
           report_md = ("巡回時刻: %s\n\n" % time.strftime("%Y-%m-%d %H:%M UTC")) + ("\n\n".join(summary) or "全チェック緑。")
+          if problems:
+              report_md += "\n\n異常のある巡回: %s (続けて %d 回目で run を赤にする)" % (
+                  "続けて %d 回目" % streak if streak else "何回続いたか読めなかった (Issue の comment を取れない)", RED_AFTER)
           report_md += "\n\n---\n軽微は自動修復済み。未解決の項目は TOshi と Claude で修繕する(このIssueに経緯を残す)。"
 
           if problems:
@@ -331,6 +362,13 @@ jobs:
 
           print("\n=== 巡回結果 ===")
           print(report_md)
-          # 異常が残っている時だけジョブを黄色くする(Issueは既に出してある)
+          # 2026-12-22: 異常があっても exit 0 だった。異常は Issue に出し、::warning で知らせ、続けて RED_AFTER 回目の巡回
+          # (と、その後 AGAIN_EVERY 回ごと) で run を赤にする。何回続いたか読めない時は赤にしない (GitHub API の一時の落ち)。
+          if problems:
+              if streak and streak >= RED_AFTER and (streak - RED_AFTER) % AGAIN_EVERY == 0:
+                  print("::error::保全の異常 %d 件が続けて %d 回の巡回で残っている。保全 Issue を見ること" % (len(problems), streak))
+                  raise SystemExit(1)
+              print("::warning::保全の異常 %d 件 (異常のある巡回は %s)。続けて %d 回目で run を赤にする" % (
+                  len(problems), ("続けて %d 回目" % streak) if streak else "何回続いたか読めない", RED_AFTER))
           raise SystemExit(0)
           PY

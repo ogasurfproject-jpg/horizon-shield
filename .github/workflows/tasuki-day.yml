@@ -10,6 +10,10 @@ name: tasuki day
 # A push with the workflow token starts no other workflow, and main is not touched.
 # A day already in the series is never made again. When a scheduled run was missed, the next run makes the missing days
 # of the last three, oldest first; their read_at says when they were read.
+# Each day is tried by the runs of the three days after it. While a layer cannot be read, the day is not made and the
+# run stays green with a warning, so that a later run reads every layer. Only the last try (the oldest of the three)
+# makes the day with that layer null and its why, and that run is red: one outside service down for one night is not
+# red, a layer lost from a record for good is.
 
 on:
   schedule:
@@ -20,6 +24,11 @@ on:
         description: "a UTC day to close (YYYY-MM-DD); empty: the closed days of the last three not yet in the series"
         required: false
         default: ""
+      final:
+        description: "with a day: make it even if a layer cannot be read (its last try)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -74,21 +83,37 @@ jobs:
         id: make
         env:
           IN_DAY: ${{ github.event.inputs.day }}
+          IN_FINAL: ${{ github.event.inputs.final }}
         run: |
           # GitHub runs a step with bash -e: without set +e a day before the first day (exit 5) or a day already
           # in the series (exit 4) would end the step before its exit code is read (the run of 2026-12-21 06:00 UTC).
           set +e
           set -uo pipefail
-          if [ -n "${IN_DAY:-}" ]; then DAYS="$IN_DAY"; else DAYS="$(for i in 3 2 1; do date -u -d "-$i day" +%F; done)"; fi
+          # The oldest of the three days is its last try; a day given by hand is a last try only with final.
+          if [ -n "${IN_DAY:-}" ]; then
+            DAYS="$IN_DAY"; LAST=""; [ "${IN_FINAL:-false}" != "true" ] || LAST="$IN_DAY"
+          else
+            DAYS="$(for i in 3 2 1; do date -u -d "-$i day" +%F; done)"; LAST="$(date -u -d "-3 day" +%F)"
+          fi
           bad=0
           : > "$RUNNER_TEMP/new_days.txt"
           for D in $DAYS; do
-            python3 -I -B "main/$KIT/tasuki_day.py" --day "$D" --out "rec/$SERIES" --first-day "$FIRST_DAY"
+            FIN=(); [ "$D" != "$LAST" ] || FIN=(--final)
+            python3 -I -B "main/$KIT/tasuki_day.py" --day "$D" --out "rec/$SERIES" --first-day "$FIRST_DAY" "${FIN[@]}"
             rc=$?
             case "$rc" in
               0) echo "made $D" >> "$GITHUB_STEP_SUMMARY"; echo "$D" >> "$RUNNER_TEMP/new_days.txt" ;;
               4) echo "$D is already in the series" >> "$GITHUB_STEP_SUMMARY" ;;
               5) echo "$D is before the first day $FIRST_DAY" >> "$GITHUB_STEP_SUMMARY" ;;
+              6|7)
+                if [ "$D" = "$LAST" ]; then
+                  echo "::error::$D was not made on its last try: no source answered (exit $rc)"; bad=1
+                else
+                  echo "::warning::$D not made yet (exit $rc: a layer or every source could not be read); a later run makes it"
+                  echo "$D not made yet (exit $rc); a later run tries again" >> "$GITHUB_STEP_SUMMARY"
+                fi ;;
+              8) echo "made $D on its last try with a layer not read" >> "$GITHUB_STEP_SUMMARY"; echo "$D" >> "$RUNNER_TEMP/new_days.txt"
+                 echo "::error::$D was made on its last try with a layer not read; the record keeps the layer null with its why"; bad=1 ;;
               *) echo "::error::$D was not made (exit $rc)"; bad=1 ;;
             esac
           done
