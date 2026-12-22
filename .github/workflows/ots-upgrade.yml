@@ -9,6 +9,10 @@ name: ots-upgrade
 # fails is put back as it was and the run turns red. One line per kept proof goes to ots-upgrade/history.jsonl.
 # Reads public endpoints only (the OpenTimestamps calendars, the two explorers) and uses no secret.
 # The copy of the ledger under survive-v0/kept, the issuer key observations and the test vectors are not touched.
+# 2026-12-22: an explorer answering 429 or 5xx was a failed proof (exit 3, red) while a timeout was not; both are now an
+# explorer that did not answer: the proof is put back and tried the next day, with a ::warning::. Red when that has
+# happened three days running (the count goes from run to run in the ots-upgrade-streak artifact, which is why the job
+# reads actions). An explorer that answers and differs, or a proof that does not reach the header, is red as before.
 
 on:
   schedule:
@@ -17,6 +21,7 @@ on:
 
 permissions:
   contents: write
+  actions: read     # to read the previous run's count of days on which an explorer did not answer (an artifact)
 
 concurrency:
   group: ots-upgrade
@@ -55,7 +60,7 @@ jobs:
         timeout-minutes: 12
         run: |
           set +e
-          timeout 660 python -u -I -B tools/ots_upgrade/ots_upgrade.py check --list "$RUNNER_TEMP/pending.txt" --keep "$RUNNER_TEMP/before" --history ots-upgrade/history.jsonl 2>&1 | tee "$RUNNER_TEMP/check.txt"
+          timeout 660 python -u -I -B tools/ots_upgrade/ots_upgrade.py check --list "$RUNNER_TEMP/pending.txt" --keep "$RUNNER_TEMP/before" --history ots-upgrade/history.jsonl --counts "$RUNNER_TEMP/counts.json" 2>&1 | tee "$RUNNER_TEMP/check.txt"
           rc=${PIPESTATUS[0]}
           cat "$RUNNER_TEMP/check.txt" >> "$GITHUB_STEP_SUMMARY"
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
@@ -85,3 +90,30 @@ jobs:
         run: |
           echo "::error::an upgraded proof failed its check and was put back (see the check step)"
           exit 1
+      - name: the count carried from the previous run (days running on which an explorer did not answer)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/prev"
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ots-upgrade.yml/runs?per_page=10" \
+                  --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" || true)
+          for id in $ids; do
+            if gh run download "$id" -R "$GITHUB_REPOSITORY" -n ots-upgrade-streak -D "$RUNNER_TEMP/prev" 2>/dev/null; then
+              echo "count carried from run $id: $(cat "$RUNNER_TEMP/prev/streak.json" 2>/dev/null)"
+              break
+            fi
+          done
+      - name: a proof put back because an explorer did not answer is a warning; red at three days running
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          python -I -B tools/ots_upgrade/ots_upgrade.py streak --prev "$RUNNER_TEMP/prev/streak.json" --out "$RUNNER_TEMP/streak/streak.json" \
+            --counts "$RUNNER_TEMP/counts.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ots-upgrade-streak
+          path: ${{ runner.temp }}/streak/
+          retention-days: 7

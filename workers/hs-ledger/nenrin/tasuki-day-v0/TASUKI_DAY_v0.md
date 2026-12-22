@@ -15,7 +15,7 @@ of 2026-12-21 and is made at 2026-12-22 00:30 UTC or later; example values for i
    curl -fsS -O "$B/$D.json" -O "$B/$D.json.ots" -O "$B/$D.json.sigstore.json"
    ```
 
-   If not: a 404 on `$D.json` means no record was made for that day (a missed run, or a day before 2026-12-21). A 404 on
+   If not: a 404 on `$D.json` means no record was made for that day (a missed run, a day before 2026-12-21, or a day for which no endpoint answered on any of its three tries). A 404 on
    the `.ots` or the `.sigstore.json` alone means that anchor failed that day; the record says so in the next day's
    `anchors.prev_day_rekor.why`.
 
@@ -158,11 +158,16 @@ holds and the digest the `.ots` proof is over.
 
 ## 5. Making
 
-`tasuki_day.py --day <day> --out <dir> --first-day 2026-12-21`. Exit 0 made; 4 the day is already in the series
-(nothing written: a day is never made twice); 5 the day is before the first day; 6 no endpoint answered 200 (nothing
-written, so a later run can make the day); 2 usage, or the day is not closed yet.
+`tasuki_day.py --day <day> --out <dir> --first-day 2026-12-21 [--final]`. Exit 0 made; 4 the day is already in the
+series (nothing written: a day is never made twice); 5 the day is before the first day; 6 no endpoint answered 200
+(nothing written, so a later run can make the day); 7 a layer was not read and this is not the last try (nothing
+written, so a later run can read every layer); 8 made on the last try (`--final`) with a layer not read, that layer
+null with its why; 2 usage, or the day is not closed yet.
 
 The workflow runs at 00:30 UTC and makes, oldest first, the closed days of the last three that are not yet in the series.
+Each day is tried by the runs of the three days after it, and the oldest of the three is its last try. Before the last
+try a day with a layer not read is not made and the run stays green with a warning; on the last try it is made with that
+layer null and its why, and the run is red. Since 2026-12-22; the record's form is unchanged.
 GitHub's schedule can be late; a late record says so by its `read_at`, and its door calls may then be null. It stamps
 every record that has no `.ots`, and for each `.ots` without an `.ots.upgraded` it upgrades a copy; the copy is kept as
 `<day>.json.ots.upgraded` only when it holds a Bitcoin attestation. The stamped `.ots` is never rewritten. It then

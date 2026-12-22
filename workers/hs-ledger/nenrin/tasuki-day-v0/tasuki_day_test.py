@@ -117,9 +117,9 @@ def run(args, env=None):
     return r.returncode, r.stdout + r.stderr
 
 
-def mk(day, now, first="2026-12-21", ser=SER, event="schedule"):
+def mk(day, now, first="2026-12-21", ser=SER, event="schedule", final=False):
     RUN["id"] += 1
-    return run([MAKE, "--day", day, "--out", ser, "--first-day", first, "--endpoints", EP, "--now", now, "--pause", "0"], env=genv(RUN["id"], event=event))
+    return run([MAKE, "--day", day, "--out", ser, "--first-day", first, "--endpoints", EP, "--now", now, "--pause", "0"] + (["--final"] if final else []), env=genv(RUN["id"], event=event))
 
 
 def ver(ser=SER, loop=True, day=None, rekor=False):
@@ -269,7 +269,12 @@ ok("T2 same day twice is refused (exit 4) and the file is unchanged", rc == 4 an
 # T3 gateway down on the next day; door check rolled to _prev; the Rekor entry of the day before is carried
 STATE.update(down={"/gw/seki/log"}, check_day="2026-12-23", check_prev_day="2026-12-22")
 rc, out = mk("2026-12-22", "2026-12-23T04:00:00Z")
-ok("T3 a day with the gateway down is still made (exit 0)", rc == 0, out)
+ok("T3 a layer not read and not the last try: exit 7, nothing written, the layer and its why are printed",
+   rc == 7 and not os.path.exists(os.path.join(SER, "2026-12-22.json")) and "gateway: not read (GET /seki/log: http 503)" in out, out)
+rc, out = mk("2026-12-22", "2026-12-24T00:30:00Z")
+ok("T3 the second try, still not the last: exit 7 and nothing written", rc == 7 and not os.path.exists(os.path.join(SER, "2026-12-22.json")), out)
+rc, out = mk("2026-12-22", "2026-12-23T04:00:00Z", final=True)
+ok("T3 the last try (--final) makes the day with the gateway down (exit 8, the layer named)", rc == 8 and "made on the last try with a layer not read (gateway)" in out, out)
 r = rec("2026-12-22")
 g = r["layers"]["gateway"]
 ok("T3 gateway read false with why http 503", g["read"] is False and g["why"] == "GET /seki/log: http 503" and g["stores"] == [], json.dumps(g))
@@ -324,8 +329,10 @@ ok("T9 day before the first day: exit 5 and no file", rc == 5 and not os.path.ex
 # T10 ledger head is not JSON; redirect not followed; the manual Rekor heads are down
 STATE.update(head_garbage=True, redirect={"/r1"}, down={"/raw"})
 rc, out = mk("2026-12-27", "2026-12-28T00:30:00Z")
+ok("T10 two layers not read, not the last try: exit 7 and nothing written", rc == 7 and not os.path.exists(os.path.join(SER, "2026-12-27.json")), out)
+rc, out = mk("2026-12-27", "2026-12-28T00:30:00Z", final=True)
 r = rec("2026-12-27")
-ok("T10 ledger head not JSON: read false", rc == 0 and r["layers"]["ledger"]["read"] is False and "not JSON" in r["layers"]["ledger"]["why"], json.dumps(r["layers"]["ledger"]))
+ok("T10 ledger head not JSON: read false", rc == 8 and "(ledger, runner-1)" in out and r["layers"]["ledger"]["read"] is False and "not JSON" in r["layers"]["ledger"]["why"], json.dumps(r["layers"]["ledger"]))
 ok("T10 a redirect is not followed (http 302)", r["layers"]["runner-1"]["read"] is False and "302" in r["layers"]["runner-1"]["why"], json.dumps(r["layers"]["runner-1"]))
 ok("T10 manual Rekor heads down: null with its why", r["anchors"]["manual_rekor_last"]["day"] is None and r["anchors"]["manual_rekor_last"]["why"] == "GET rekor-heads.jsonl: http 503", json.dumps(r["anchors"]))
 ok("T10 the day before (12-26) had no bundle: prev_day_rekor null with its why", r["anchors"]["prev_day_rekor"]["log_index"] is None and "no Sigstore bundle" in r["anchors"]["prev_day_rekor"]["why"], json.dumps(r["anchors"]))

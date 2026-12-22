@@ -9,6 +9,8 @@ name: survive drill
 # slot=cron でこの workflow を dispatch する。schedule の run と slot=cron の run は、今日の drill が main に記録済み
 # (drills/latest-github.json の drill_at が今日)なら何もしない。手で回す run(slot が空)は今までどおり必ず回る。
 # 下の cron は遅れて来る控えとして残す。
+# 2026-12-22: 錨の検算に予備の explorer(mempool.emzy.de)を入れた。2 つのどちらかが答えない block だけに聞き、答えて
+# 違う相手は誤りのまま(多数決しない)。続けて 2 回の drill で、組み立てた写しのどれもが錨の半分以上を確かめられない時は赤。
 
 on:
   schedule:
@@ -264,4 +266,8 @@ jobs:
         # 2026-12-04: the verdict is survive.py's own (verdict, tested offline with the rest). New: an entry whose blocks an
         # explorer did not answer for is unconfirmed, not a finding, so it is a warning; and a day on which no rebuilt copy
         # could confirm one entry with both explorers is a warning, red when the drill before it could not either.
+        # 2026-12-22 (survive.py 0.2.4): when one of mempool.space and blockstream.info does not answer for a block, a third
+        # explorer (mempool.emzy.de) is asked in its place; any explorer that answers with another root is still a finding,
+        # never outvoted. Red also when, two drills running, every rebuilt copy left at least half of its attested entries
+        # unconfirmed (one such day is a warning: the next drill asks for every entry again).
         run: python3 "$SV/survive.py" verdict --drills "$SV/drills"

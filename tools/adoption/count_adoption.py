@@ -33,6 +33,8 @@ Five numbers, each from a source a stranger can read, none typed by hand:
 
 A source that cannot be read is reported as not measured, with the reason, and its number is null. It is never
 counted as zero: an outage of ours is not a finding about anyone.
+Since 2026-12-22 a ledger entry that does not answer is asked again twice; one still unreadable after that makes every
+number read from the ledger not measured, since a count over the other entries could be too low.
 
     python3 tools/adoption/count_adoption.py            # print the count
     python3 tools/adoption/count_adoption.py --write    # also write ops/adoption/ and the README block
@@ -40,7 +42,7 @@ counted as zero: an outage of ours is not a finding about anyone.
 
 GITHUB_TOKEN, when set, is sent to api.github.com only (higher rate limit). Standard library only.
 """
-import argparse, datetime, glob, hashlib, io, json, os, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
+import argparse, datetime, glob, hashlib, io, json, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REG = os.path.join(ROOT, "tools", "adoption", "registry.json")
@@ -171,16 +173,30 @@ def implementations(reg):
             "items": items}
 
 
+ENTRY_TRIES = 3          # 2026-12-22: an entry that does not answer is asked again, twice, before it is unreadable
+ENTRY_PAUSE_S = 5
+
+
 def ledger_witnesses(our, our_names=(), rel=()):
     head = get_json(LEDGER + "/ledger/head")
     n = int(head["n"])
     signed, unsigned, batches, unreadable, trace, refused, close = {}, {}, 0, [], [], [], {}
-    for i in range(1, n + 1):
-        try:
-            e = get_json("%s/ledger/%d" % (LEDGER, i))
-        except Exception as ex:
-            unreadable.append(i)
-            continue
+    entries = []
+    pending = list(range(1, n + 1))
+    for attempt in range(ENTRY_TRIES):
+        if attempt:
+            time.sleep(ENTRY_PAUSE_S)
+        again = []
+        for i in pending:
+            try:
+                entries.append((i, get_json("%s/ledger/%d" % (LEDGER, i))))
+            except Exception:
+                again.append(i)
+        pending = again
+        if not pending:
+            break
+    unreadable.extend(pending)
+    for i, e in sorted(entries, key=lambda x: x[0]):
         rc = e.get("record_canonical")
         if isinstance(rc, str) and "nenrin-trace-pin-batch-v0" in rc:
             try:
@@ -218,6 +234,18 @@ def ledger_witnesses(our, our_names=(), rel=()):
             "signed_domains": {k: sorted(set(v)) for k, v in sorted(signed.items())},
             "related_domains": {k: sorted(set(v)) for k, v in sorted(close.items())},
             "unsigned_names": {k: sorted(set(v)) for k, v in sorted(unsigned.items())}, "trace_pins_anchored": trace}
+
+
+def ledger_incomplete(w):
+    """Why the ledger walk cannot be counted, or None. 2026-12-22: entries that stayed unreadable after their tries make
+    every number read from the ledger not measured, since a count over the rest could be too low."""
+    if w is None:
+        return "the ledger was not readable"
+    if w.get("unreadable_entries"):
+        u = w["unreadable_entries"]
+        return "%d of %d ledger entries could not be read after %d tries (%s)" % (
+            len(u), w.get("ledger_n") or 0, ENTRY_TRIES, ", ".join(str(i) for i in u[:10]) + (", ..." if len(u) > 10 else ""))
+    return None
 
 
 def trace_pins(anchored, our_thumbprints):
@@ -429,10 +457,13 @@ def measure():
     except Exception as e:
         w = None
         not_measured.append({"metric": "independent_witnesses", "reason": "ledger not readable: %s" % e})
+    partial = ledger_incomplete(w) if w is not None else None
+    if partial:
+        not_measured.append({"metric": "independent_witnesses", "reason": partial})
     pool = json.load(io.open(POOL, encoding="utf-8")) if os.path.exists(POOL) else {}
     diversity = json.load(io.open(DIVERSITY, encoding="utf-8")) if os.path.exists(DIVERSITY) else {}
     m["independent_witnesses"] = {
-        "count": None if w is None else len(w["signed_domains"]),
+        "count": None if (w is None or partial) else len(w["signed_domains"]),
         "ledger": w,
         "reverification_pool": {"admitted": pool.get("admitted", []), "file": os.path.relpath(POOL, ROOT),
                                 "generated_at": pool.get("generated_at"), "quorum_of_independent_controls_needed": 2,
@@ -440,8 +471,8 @@ def measure():
     }
 
     try:
-        if w is None:
-            raise RuntimeError("the ledger was not readable")
+        if w is None or partial:
+            raise RuntimeError(partial or "the ledger was not readable")
         m["outside_trace_pins"] = trace_pins(w.get("trace_pins_anchored"), set(reg.get("our_trace_key_thumbprints", [])))
     except Exception as e:
         m["outside_trace_pins"] = {"count": None}
@@ -465,14 +496,14 @@ def measure():
         for d in it["outside_parties"]:
             producers.setdefault(d, set()).add("agreement record")
     m["external_evidence_producers"] = {
-        "count": len(producers) if w is not None else None,
+        "count": len(producers) if (w is not None and not partial) else None,
         "identities": [{"id": k, "via": sorted(v)} for k, v in sorted(producers.items())],
         "agreements_signed_by_both": ag,
         "related_not_counted": sorted(close),
         "related_identities": reg.get("related_identities") or [],
     }
-    if w is None:
-        not_measured.append({"metric": "external_evidence_producers", "reason": "depends on the ledger, which was not readable"})
+    if w is None or partial:
+        not_measured.append({"metric": "external_evidence_producers", "reason": "depends on the ledger, which was not readable" if w is None else "depends on the ledger: " + partial})
 
     try:
         m["third_party_ci_reproductions"] = ci_reproductions()

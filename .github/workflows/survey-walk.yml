@@ -64,7 +64,20 @@ jobs:
         id: plan
         run: |
           n="${{ github.event.inputs.shards || '12' }}"
-          list=$(ls -1 verify-directory/survey/data/survey0_v4_endpoints_active_*.txt | sort | tail -1)
+          # 2026-12-22: 全件の数え(survey0_v4_<日>.json の complete が true)の一覧だけを使う。
+          list=$(python3 -I - <<'PY'
+          import glob, json, os
+          for t in sorted(glob.glob("verify-directory/survey/data/survey0_v4_endpoints_active_*.txt"), reverse=True):
+              j = t.replace("survey0_v4_endpoints_active_", "survey0_v4_").replace(".txt", ".json")
+              try:
+                  if json.load(open(j, encoding="utf-8")).get("complete") is True:
+                      print(t)
+                      break
+              except (OSError, ValueError):
+                  continue
+          PY
+          )
+          [ -n "$list" ] || { echo "::error::全件の数えの一覧が無い。歩かない"; exit 1; }
           echo "使う一覧: $list"
           python3 tools/survey/shard_endpoints.py --input "$list" --shards "$n" --out-dir shards
           echo "shards=$n" >> "$GITHUB_OUTPUT"

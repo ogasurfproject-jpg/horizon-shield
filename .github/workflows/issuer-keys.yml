@@ -10,6 +10,10 @@ name: issuer keys
 # 03:23 UTC with slot=cron. A scheduled run and a slot=cron run do nothing when main already has today's observation
 # and its stamp (a second run would replace both, and the later stamp bounds the day less tightly). A run by hand
 # (slot empty) always runs, as before. The cron below stays as a late fallback.
+# 2026-12-22: a day on which an issuer did not answer was green and stamped like a full day, so the later runs of that
+# day did nothing and the issuer stayed missing for good. Now such a day is recorded but not stamped (a later run of the
+# same day, the late schedule, observes it again), one issuer missing is a ::warning::, and the same issuer missing on
+# two UTC days running is red (health.mjs; the count is read from the observation files on main, nothing else is kept).
 
 on:
   schedule:
@@ -63,19 +67,31 @@ jobs:
         run: |
           set -o pipefail
           node workers/hs-ledger/nenrin/issuer-keys-v0/observe.mjs --out workers/hs-ledger/nenrin/issuer-keys-v0/log | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: did every issuer answer (one missing is a warning and the day is not stamped; the same one two days running is red)
+        id: health
+        if: steps.decide.outputs.ran == 'true'
+        run: |
+          set -o pipefail
+          node workers/hs-ledger/nenrin/issuer-keys-v0/health.mjs --dir workers/hs-ledger/nenrin/issuer-keys-v0/log/observations --github-output "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: steps.decide.outputs.ran == 'true'
         with:
           python-version: "3.11"
-      - name: stamp today's file, upgrade earlier stamps (a calendar outage does not fail the job)
+      - name: stamp today's file when every issuer answered, upgrade earlier stamps (a calendar outage does not fail the job)
         if: steps.decide.outputs.ran == 'true'
+        env:
+          COMPLETE: ${{ steps.health.outputs.complete }}
         run: |
           set +e
           pip install -q opentimestamps-client
           D=workers/hs-ledger/nenrin/issuer-keys-v0/log/observations
           F="$D/$(date -u +%Y-%m-%d).json"
           rm -f "$F.ots"
-          ots stamp "$F" && echo "stamped $F" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$COMPLETE" = "true" ]; then
+            ots stamp "$F" && echo "stamped $F" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$F is not stamped: not every issuer answered today, so a later run today observes it again" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           for p in "$D"/*.json.ots; do [ "$p" = "$F.ots" ] || ots upgrade "$p" >/dev/null 2>&1; done
           rm -f "$D"/*.json.ots.bak
           exit 0
@@ -94,3 +110,8 @@ jobs:
             sleep 5
           done
           [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
+      - name: red when the same issuer was not observed two days running
+        if: steps.decide.outputs.ran == 'true' && steps.health.outputs.red == 'true'
+        run: |
+          echo "::error::an issuer was not observed two UTC days running (see the health step); the days are recorded, not stamped"
+          exit 1

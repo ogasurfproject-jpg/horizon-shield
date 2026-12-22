@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """tasuki-day v0: close one UTC day across the public layers into one canonical JSON record.
 
-Usage: tasuki_day.py --day YYYY-MM-DD --out DIR [--first-day YYYY-MM-DD] [--endpoints FILE] [--now ISO]
+Usage: tasuki_day.py --day YYYY-MM-DD --out DIR [--first-day YYYY-MM-DD] [--final] [--endpoints FILE] [--now ISO]
 
 Reads only public GET answers (no key, no secret), writes DIR/<day>.json once, and never writes a day twice.
 Standard library only. The record is described in TASUKI_DAY_v0.md.
 
 Exit codes: 0 the record was made; 4 the record of this day is already there (nothing written); 5 the day is before
-the first day of the series (nothing written); 6 no source answered (nothing written, run again later); 2 usage error
-or the day is not closed yet.
+the first day of the series (nothing written); 6 no source answered (nothing written, run again later); 7 a layer was
+not read and this is not the last try (nothing written, a later run makes the day); 8 the record was made on the last
+try with a layer not read (the layer is null with its why); 2 usage error or the day is not closed yet.
+
+A day is tried by the runs of the three days after it. Only the last of them (--final) makes a record with a layer that
+was not read; the runs before it write nothing for that day, so that a later run can read every layer.
 """
 import datetime
 import hashlib
@@ -373,6 +377,7 @@ def main(argv):
     ap.add_argument("--endpoints", default=None, help="a JSON file of base URLs (tests only; http only to 127.0.0.1)")
     ap.add_argument("--now", default=None, help="tests only: the instant of the read, YYYY-MM-DDTHH:MM:SSZ")
     ap.add_argument("--pause", type=float, default=10.0, help="seconds between two tries of one URL")
+    ap.add_argument("--final", action="store_true", help="the last try for this day: make the record even with a layer not read")
     a = ap.parse_args(argv)
     day = parse_day(a.day)
     first = parse_day(a.first_day) if a.first_day else None
@@ -407,6 +412,12 @@ def main(argv):
     if rec is None:
         print("no source answered 200; nothing written, run again later", file=sys.stderr)
         return 6
+    missing = sorted(k for k, v in rec["layers"].items() if not v.get("read"))
+    if missing and not a.final:
+        for k in missing:
+            print("  %s: not read (%s)" % (k, rec["layers"][k].get("why")), file=sys.stderr)
+        print("a layer was not read (%s); nothing written for %s, a later run makes it" % (", ".join(missing), day), file=sys.stderr)
+        return 7
     b = record_bytes(rec)
     tmp = path + ".tmp%d" % os.getpid()
     with open(tmp, "xb") as f:
@@ -419,6 +430,9 @@ def main(argv):
     print("made %s sha256 %s" % (path, sha256_hex(b)))
     for k, v in rec["layers"].items():
         print("  %s: %s" % (k, "read" if v.get("read") else "not read (%s)" % v.get("why")))
+    if missing:
+        print("made on the last try with a layer not read (%s)" % ", ".join(missing))
+        return 8
     return 0
 
 

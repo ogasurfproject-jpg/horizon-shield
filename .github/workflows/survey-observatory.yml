@@ -52,11 +52,17 @@ jobs:
           echo "file=$prev" >> "$GITHUB_OUTPUT"
           echo "前回: ${prev:-無し}"
 
+      - name: 数えの決まりを網なしで確かめる(偽の口、127.0.0.1)
+        run: python3 -I -B tools/survey/count_registry_test.py
+
+      # 2026-12-22: 全件でない数えは data/ に置かない(2026-10-01 の数えは complete false のまま積まれた)。
+      #   count_registry.py は全件でなければ SURVEY_INCOMPLETE_OUT に置いて 3 で終わる。前回の全件の数えが今の数えのまま残る。
       - name: レジストリを数える(1本も叩かない)
         id: count
         continue-on-error: true
         env:
           SURVEY_OUT: verify-directory/survey/data
+          SURVEY_INCOMPLETE_OUT: ${{ runner.temp }}/survey_incomplete
         run: python3 tools/survey/count_registry.py
 
       # 届かなかったのは、こちらの計器の話である。レジストリについての発見ではない。
@@ -73,6 +79,9 @@ jobs:
             "what_this_is": "This is a statement about our run, not about the registry. "
                             "held is not a finding. The previous count remains the current one.",
             "run": os.environ.get("GITHUB_RUN_ID"),
+            "stop_reason": next((json.load(io.open(os.path.join(d, f), encoding="utf-8")).get("stop_reason")
+                                 for d in [os.path.join(os.environ.get("RUNNER_TEMP", ""), "survey_incomplete")] if os.path.isdir(d)
+                                 for f in sorted(os.listdir(d)) if f.startswith("survey0_v4_2") and f.endswith(".json")), None),
           }, ensure_ascii=False, indent=2))
           print("記録しました:", p)
           PY
@@ -118,4 +127,12 @@ jobs:
             sleep $((i * 10))
           done
           echo "3 回やり直しても push できませんでした。数えの記録は残っていません。" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      # 月に 1 回の回なので、全件でない数えは 1 回目で赤にする(次の回は 1 か月後。手で回し直せば取り戻せる)。
+      # 試みの記録は上で積んである。
+      - name: 数えが全件でなかったら赤
+        if: steps.count.outcome != 'success'
+        run: |
+          echo "::error::今月の数えは全件に届かなかった(data/ には置いていない。前回の全件の数えが今の数え)。手で回し直せば取り戻せる"
           exit 1

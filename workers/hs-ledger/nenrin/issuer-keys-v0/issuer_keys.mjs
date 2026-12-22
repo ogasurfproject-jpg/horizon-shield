@@ -119,3 +119,36 @@ export function checkJwks({ index, issuer, document, at, windowDays = 7 }) {
   return { ok, code: ok ? "every_key_observed" : keys.some((x) => !x.observed) ? "key_not_observed" : "observed_outside_window",
            keys, trust: ok ? issuer + "=" + sha256(document) : null };
 }
+
+// 2026-12-22. observe.mjs exits 0 when at least one issuer was observed, so a day on which one issuer did not answer
+// was green and, before this, stamped like a full day; the scheduled and slot=cron runs then saw the stamp and did
+// nothing more that day, so the missing issuer stayed missing. Now a day that is not complete is not stamped (the late
+// scheduled run of the same day tries again), one issuer missing is a warning, and the same issuer missing on
+// RED_DAYS UTC days running is red. Two, because checkJwks accepts a key seen within windowDays (7) of bound_at, so one
+// missing day is covered by the days around it, while a second one running is no longer a passing outage: each day has
+// had two runs (the 03:23 dispatch and the late schedule), so four tries failed, and a key that lived only those days
+// would be missed.
+export const RED_DAYS = 2;
+
+// days: [{ day: "YYYY-MM-DD", observations: [...] }] (the observation files, any order). The last day is today.
+// -> { day, complete, missing: [names], streaks: { name: days running }, red: [names] }
+export function issuerHealth(days, redDays = RED_DAYS) {
+  const byDay = new Map(days.filter((d) => d && typeof d.day === "string" && Array.isArray(d.observations)).map((d) => [d.day, d]));
+  const sorted = [...byDay.keys()].sort();
+  if (!sorted.length) return { day: null, complete: false, missing: [], streaks: {}, red: [] };
+  const today = sorted[sorted.length - 1];
+  const failed = (d, name) => d.observations.some((o) => o.name === name && !o.keys);
+  const missing = byDay.get(today).observations.filter((o) => !o.keys).map((o) => o.name);
+  const streaks = {};
+  for (const name of missing) {
+    let n = 0, t = Date.parse(today + "T00:00:00Z");
+    // calendar days running, back from today; a day with no file ends the count (nothing was recorded that day)
+    for (;;) {
+      const d = byDay.get(new Date(t).toISOString().slice(0, 10));
+      if (!d || !failed(d, name)) break;
+      n++; t -= 86400000;
+    }
+    streaks[name] = n;
+  }
+  return { day: today, complete: missing.length === 0, missing, streaks, red: missing.filter((n) => streaks[n] >= redDays) };
+}

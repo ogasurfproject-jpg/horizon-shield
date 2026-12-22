@@ -1,0 +1,70 @@
+# The offline tests of the 2026-12-22 "silent green" fixes, on every pull request that touches their files.
+# Each test also runs inside its own workflow before the real work; this runs them on the pull request, before merge.
+# No network is needed: every outside party in these tests is a fake on 127.0.0.1 or a stand-in function.
+name: silent green tests
+on:
+  pull_request:
+    paths:
+      - .github/workflows/silent-green-tests.yml
+      - .github/workflows/tasuki-day.yml
+      - .github/workflows/survey-observatory.yml
+      - .github/workflows/survey-walk.yml
+      - .github/workflows/adoption-weekly.yml
+      - .github/workflows/issuer-keys.yml
+      - .github/workflows/pending-mirror.yml
+      - .github/workflows/survive-drill.yml
+      - .github/workflows/ots-upgrade.yml
+      - .github/workflows/receipt-anchor.yml
+      - .github/workflows/interop-matrix-watch.yml
+      - .github/workflows/gate-register-partners.yml
+      - .github/workflows/yakumo-guardian.yml
+      - .github/workflows/tooshi-daily.yml
+      - workers/hs-ledger/nenrin/tasuki-day-v0/**
+      - workers/hs-ledger/nenrin/issuer-keys-v0/**
+      - workers/hs-ledger/nenrin/pending-v0/**
+      - workers/hs-ledger/nenrin/survive-v0/**
+      - workers/a2a-card-sign/interop-matrix/**
+      - tools/survey/**
+      - tools/adoption/**
+      - tools/ots_upgrade/**
+      - tools/receipts/**
+      - tools/tooshi/**
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Libraries the tests read (the same pins as the workflows that run them)
+        run: python -m pip install --disable-pip-version-check -q "cryptography==46.0.7" -r workers/hs-ledger/nenrin/survive-v0/requirements.txt
+      - name: tasuki-day (a day with a layer not read is made only on its last try)
+        run: python3 -I -B workers/hs-ledger/nenrin/tasuki-day-v0/tasuki_day_test.py workers/hs-ledger/nenrin/tasuki-day-v0 "$RUNNER_TEMP/tasuki_day_test"
+      - name: survey count (a count cut short is not written to data/)
+        run: python3 -I -B tools/survey/count_registry_test.py
+      - name: adoption (an entry still unreadable makes the ledger numbers not measured)
+        run: python3 -I -B tools/adoption/count_adoption_test.py
+      - name: issuer-keys
+        run: node workers/hs-ledger/nenrin/issuer-keys-v0/issuer_keys.test.mjs
+      - name: pending-mirror
+        run: python3 workers/hs-ledger/nenrin/pending-v0/pending_mirror_test.py
+      - name: survive-drill (the spare explorer)
+        run: python3 workers/hs-ledger/nenrin/survive-v0/survive_test.py
+      - name: ots-upgrade (429 and 5xx are not_yet)
+        run: python -I -B tools/ots_upgrade/ots_upgrade.py selftest | tail -1 | grep "^SELF-TEST PASSED"
+      - name: receipt-anchor (catch-up)
+        run: node tools/receipts/anchor_day_test.mjs
+      - name: interop-matrix-watch (the watch state)
+        run: python3 -I -B workers/a2a-card-sign/interop-matrix/watch_state.py --selftest
+      - name: tooshi-daily (a mail not delivered is written on the day's issue)
+        run: python -I -B tools/tooshi/tooshi_tell.py --selftest

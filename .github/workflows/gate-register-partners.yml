@@ -23,6 +23,7 @@ on:
 jobs:
   register:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Derive webmcp partner endpoints from the published roster
@@ -47,26 +48,58 @@ jobs:
           PY
           echo "derived $(wc -l < endpoints.txt) endpoint(s):"
           cat endpoints.txt
+      # 2026-12-22: this step had continue-on-error and never exited non-zero, so an endpoint the gate did not take
+      # stayed off the register until the next Monday with the run green. Now: each curl has a time limit; an endpoint
+      # that is not taken is tried 3 times in all (now, after 60 s, after 240 s more). One that is still not taken is looked
+      # up on the gate's public /watchlist: already there (taken on an earlier run) is a ::warning only; not there is red.
+      # Counted inside the run, not across runs: the cron is weekly, so a second failed run would come 7 days later.
       - name: Put each endpoint on the gate register (POST /watch)
+        env:
+          GATE: https://gate.horizonshield.dev
+          TRIES: "3"
+          WAITS: "60 240"
         run: |
           set -uo pipefail
-          fail=0
+          post() {
+            local ep="$1" code
+            code=$(curl -sS -m 30 --connect-timeout 10 -o resp.json -w '%{http_code}' \
+              -X POST "$GATE/watch" \
+              -H 'content-type: application/json' \
+              --data "{\"endpoint\":\"$ep\"}") || code="000"
+            echo "watch: $ep -> http $code"
+            sed -n '1,20p' resp.json 2>/dev/null || true
+            echo
+            case "$code" in 2??) return 0 ;; *) return 1 ;; esac
+          }
+          pending=()
           while IFS= read -r ep; do
             [ -z "$ep" ] && continue
-            echo "watch: $ep"
-            code=$(curl -sS -o resp.json -w '%{http_code}' \
-              -X POST https://gate.horizonshield.dev/watch \
-              -H 'content-type: application/json' \
-              --data "{\"endpoint\":\"$ep\"}" || echo "000")
-            echo "  http $code"
-            sed -n '1,20p' resp.json || true
-            echo
-            case "$code" in
-              2*) : ;;
-              *) fail=1 ;;
-            esac
+            pending+=("$ep")
           done < endpoints.txt
-          if [ "$fail" -ne 0 ]; then
-            echo "::warning::one or more endpoints did not register (see log). The gate is the source of truth; a failed row is a fact, not a build break."
-          fi
-        continue-on-error: true
+          try=1
+          set -- $WAITS
+          while [ "${#pending[@]}" -gt 0 ]; do
+            left=()
+            for ep in "${pending[@]}"; do post "$ep" || left+=("$ep"); done
+            pending=("${left[@]+"${left[@]}"}")
+            [ "${#pending[@]}" -eq 0 ] && break
+            [ "$try" -ge "$TRIES" ] && break
+            w="${1:-60}"; shift || true
+            echo "try $try of $TRIES: ${#pending[@]} not taken; again in ${w}s"
+            sleep "$w"
+            try=$((try + 1))
+          done
+          if [ "${#pending[@]}" -eq 0 ]; then echo "every endpoint was taken"; exit 0; fi
+          wl=$(curl -sS -m 30 --connect-timeout 10 "$GATE/watchlist") || wl=""
+          missing=()
+          for ep in "${pending[@]}"; do
+            if [ -n "$wl" ] && printf '%s' "$wl" | python3 -c 'import json,sys;ep=sys.argv[1];w=json.load(sys.stdin).get("watched") or [];sys.exit(0 if any(isinstance(x,dict) and x.get("endpoint")==ep for x in w) else 1)' "$ep"; then
+              echo "::warning::$ep was not taken by POST /watch after $TRIES tries, but it is on the gate's /watchlist already (from an earlier run)"
+            else
+              missing+=("$ep")
+            fi
+          done
+          if [ "${#missing[@]}" -eq 0 ]; then exit 0; fi
+          [ -n "$wl" ] || echo "the gate's /watchlist could not be read either"
+          echo "::error::not on the gate register after $TRIES tries of POST /watch: ${missing[*]} (see the log above for the gate's answers)"
+          exit 1

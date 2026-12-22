@@ -409,7 +409,8 @@ try:
         r = run(d, Flaky(roots))
         ok("a 429 the first time is asked again, and the 4 anchors confirm",
            r["anchors"]["confirmed"] == 4 and not r["anchors"]["failed"], r["anchors"])
-        fl = Flaky(roots, always={"mempool.space"})
+        # 2026-12-22 (0.2.4): the spare is asked when one of the two does not answer, so it refuses here too
+        fl = Flaky(roots, always={"mempool.space", "mempool.emzy.de"})
         r = run(d, fl)
         u = r["anchors"]["unconfirmed"]
         ok("an explorer that keeps refusing leaves the 4 entries unconfirmed: not confirmed by one explorer alone, and not a finding",
@@ -425,7 +426,7 @@ try:
         ok("the second pass is reported", r["anchors"]["asked"]["second_pass_heights"] == 4, r["anchors"]["asked"])
         budget, S.EXPLORER_RETRY_BUDGET = S.EXPLORER_RETRY_BUDGET, 0
         S.EXPLORER_WAITS = (1, 1)
-        fl = Flaky(roots, always={"mempool.space"}); n0 = len(CLK.slept)
+        fl = Flaky(roots, always={"mempool.space", "mempool.emzy.de"}); n0 = len(CLK.slept)
         r = run(d, fl)
         S.EXPLORER_RETRY_BUDGET = budget
         ok("with no retry budget, a refusing explorer is asked once per height in each pass and no retry waits",
@@ -510,12 +511,12 @@ try:
 
     print("18. heights an explorer did not answer are asked again after a cool-down (2026-12-04)")
     class Busy(Explorer):
-        """blockstream refuses everything until the clock reaches `until`"""
+        """blockstream (and, since 0.2.4, the spare) refuses everything until the clock reaches `until`"""
         def __init__(self, roots, until):
             super().__init__(roots); self.until = until
         def __call__(self, url, timeout=60, data=None, method=None):
             S.guard(url)
-            if S.host_of(url) == "blockstream.info" and CLK.t < self.until:
+            if S.host_of(url) in ("blockstream.info", "mempool.emzy.de") and CLK.t < self.until:
                 raise _ue.HTTPError(url, 429, "Too Many Requests", None, None)
             return Explorer.__call__(self, url, timeout, data, method)
     waits, S.EXPLORER_WAITS = S.EXPLORER_WAITS, (0, 0)
@@ -723,6 +724,102 @@ try:
     ok("both rebuilt copies too old: red", rc == 1 and any("(github, swh)" in x for x in L), L)
     rc, L = verdict_of("old4", rp("findings", 418), old)
     ok("findings still come first", rc == 1 and any("copy problems in: swh" in x for x in L), L)
+
+    print("24. a spare explorer when one of the two does not answer; answers that differ stay findings (2026-12-22, 0.2.4)")
+    waits, S.EXPLORER_WAITS = S.EXPLORER_WAITS, (0, 0)
+    try:
+        d = os.path.join(tmp, "spare"); _, roots, _ = build_ledger(d)
+        fl = Flaky(roots, always={"blockstream.info"})
+        r = run(d, fl)
+        sp = r["anchors"]["asked"]["spare"]
+        ok("blockstream down for good: mempool and the spare confirm the 4, nothing unconfirmed",
+           r["outcome"] == "rebuilt" and r["anchors"]["confirmed"] == 4 and not r["anchors"]["unconfirmed"] and not r["anchors"]["failed"], r["anchors"])
+        ok("the report names the spare and the heights it was asked for and answered",
+           sp["explorer"] == "mempool.emzy.de" and sp["asked_for"] == [800001, 800002, 800004, 800005] and sp["answered_for"] == sp["asked_for"], sp)
+        ex = Explorer(roots); r = run(d, ex)
+        ok("both answer: the spare is not asked", r["anchors"]["confirmed"] == 4 and not any("emzy" in u for u in ex.calls)
+           and r["anchors"]["asked"]["spare"]["asked_for"] == [], r["anchors"]["asked"]["spare"])
+        class DownAnd(Flaky):
+            def __init__(self, roots, always, disagree):
+                super().__init__(roots, always); self.disagree = dict(disagree)
+        r = run(d, DownAnd(roots, {"blockstream.info"}, {("mempool.emzy.de", 800001): "ab" * 32}))
+        f = r["anchors"]["failed"]
+        ok("blockstream down and the spare serves another root for 800001: a finding, not outvoted by mempool",
+           r["outcome"] == "findings" and [x["n"] for x in f] == [1] and f[0]["why"] == "an_explorer_served_another_merkle_root"
+           and f[0]["answers"]["800001"]["mempool.emzy.de"] == "ab" * 32 and r["anchors"]["confirmed"] == 3, r["anchors"])
+        ex = Explorer(roots, disagree={("blockstream.info", 800002): "cd" * 32}); r = run(d, ex)
+        ok("the two answer and differ: a finding, and the spare is not asked to break the tie",
+           r["outcome"] == "findings" and [x["n"] for x in r["anchors"]["failed"]] == [2] and not any("emzy" in u for u in ex.calls), r["anchors"])
+        fl = Flaky(roots, always={"blockstream.info", "mempool.space"})
+        r = run(d, fl)
+        ok("neither of the two answers: the spare is not asked (one answer cannot confirm), the 4 are unconfirmed",
+           r["anchors"]["confirmed"] == 0 and len(r["anchors"]["unconfirmed"]) == 4 and not any("emzy" in u for u in fl.asked)
+           and r["outcome"] == "rebuilt", r["anchors"])
+        fl = Flaky(roots, always={"mempool.space"})
+        r = run(d, fl)
+        ok("mempool down: blockstream and the spare confirm the 4", r["anchors"]["confirmed"] == 4 and not r["anchors"]["unconfirmed"], r["anchors"])
+        class LateSpare(Flaky):
+            """blockstream down for good; the spare refuses until the clock reaches `until`"""
+            def __init__(self, roots, until):
+                super().__init__(roots, {"blockstream.info"}); self.until = until
+            def __call__(self, url, timeout=60, data=None, method=None):
+                if S.host_of(url) == "mempool.emzy.de" and CLK.t < self.until:
+                    raise _ue.HTTPError(url, 503, "busy", None, None)
+                return Flaky.__call__(self, url, timeout, data, method)
+        r = run(d, LateSpare(roots, CLK.t + 20))
+        ok("the spare busy in the first pass is asked again in the second pass and confirms",
+           r["anchors"]["confirmed"] == 4 and r["anchors"]["asked"]["second_pass_heights"] == 4, r["anchors"])
+    finally:
+        S.EXPLORER_WAITS = waits
+    for u in ["https://mempool.emzy.de/api/block-height/1"]:
+        ok("the spare is on the allowlist (https only)", S.guard(u) == u)
+    try:
+        S.guard("http://mempool.emzy.de/api/x"); ok("the spare over http is refused", False)
+    except S.Refused:
+        ok("the spare over http is refused", True)
+    # the explorer cache: a root two explorers served, either two, is reused; a row with a third that differs is not
+    d = os.path.join(tmp, "spare-cache"); _, roots, _ = build_ledger(d)
+    cache = os.path.join(tmp, "answers-spare.json")
+    waits, S.EXPLORER_WAITS = S.EXPLORER_WAITS, (0, 0)
+    try:
+        S.drill("dir:" + d, os.path.join(d, ".w1"), fenced=False, get=Flaky(roots, always={"blockstream.info"}), explorer_cache=cache)
+    finally:
+        S.EXPLORER_WAITS = waits
+    c = json.load(open(cache))
+    ok("the cache keeps the roots mempool and the spare served, and not blockstream's error",
+       sorted(c["heights"]["800001"]["roots"]) == ["mempool.emzy.de", "mempool.space"], c["heights"].get("800001"))
+    ex = Explorer(roots)
+    r = S.drill("dir:" + d, os.path.join(d, ".w2"), fenced=False, get=ex, explorer_cache=cache)
+    ok("a second drill reuses them and asks no explorer", r["anchors"]["confirmed"] == 4 and ex.calls == [], ex.calls)
+    c["heights"]["800001"]["roots"]["blockstream.info"] = "ab" * 32; json.dump(c, open(cache, "w"))
+    ex = Explorer(roots)
+    r = S.drill("dir:" + d, os.path.join(d, ".w3"), fenced=False, get=ex, explorer_cache=cache)
+    ok("a kept row where a third explorer differs is asked again", r["anchors"]["confirmed"] == 4 and len(ex.calls) == 4
+       and all("800001" in x for x in ex.calls), ex.calls)
+    c["heights"]["800001"]["roots"] = {"mempool.space": c["heights"]["800002"]["roots"]["mempool.space"], "example.org": "00" * 32}
+    json.dump(c, open(cache, "w"))
+    ex = Explorer(roots)
+    S.drill("dir:" + d, os.path.join(d, ".w4"), fenced=False, get=ex, explorer_cache=cache)
+    ok("a kept row naming a host that is not an explorer is asked again", len(ex.calls) == 4, ex.calls)
+
+    print("25. many entries unconfirmed: a warning one day, red two drills running (2026-12-22, share %s)" % S.UNCONFIRMED_RED_SHARE)
+    half = [{"source": "swh", "outcome": "rebuilt", "confirmed": 200, "unconfirmed": 237},
+            {"source": "github", "outcome": "rebuilt", "confirmed": 210, "unconfirmed": 227}]
+    rc, L = verdict_of("share1", rp("rebuilt", 200, 237), rp("rebuilt", 210, 227), seen_ok)
+    ok("more than half unconfirmed in both copies today, the drill before fine: a warning", rc == 0
+       and any("at least 50% of the attested entries" in x and "red if the next" in x for x in L), L)
+    rc, L = verdict_of("share2", rp("rebuilt", 200, 237), rp("rebuilt", 210, 227), half)
+    ok("more than half unconfirmed two drills running: red", rc == 1 and any("two drills running, at least 50%" in x for x in L), L)
+    rc, L = verdict_of("share3", rp("rebuilt", 200, 237), rp("rebuilt", 437, 0), half)
+    ok("one copy confirms (nearly) all: not red, the other copy's unconfirmed are a warning", rc == 0 and not any("::error::" in x for x in L)
+       and any("swh: 237 entries unconfirmed" in x for x in L), L)
+    some = [{"source": "swh", "outcome": "rebuilt", "confirmed": 337, "unconfirmed": 100},
+            {"source": "github", "outcome": "rebuilt", "confirmed": 337, "unconfirmed": 100}]
+    rc, L = verdict_of("share4", rp("rebuilt", 337, 100), rp("rebuilt", 337, 100), some)
+    ok("a quarter unconfirmed two drills running: warnings, not red", rc == 0 and not any("::error::" in x for x in L), L)
+    rc, L = verdict_of("share5", rp("rebuilt", 0, 400), rp("rebuilt", 0, 437), half)
+    ok("none confirmed today after a day with more than half unconfirmed: red, and it says none", rc == 1
+       and any("two drills running, no entry could be confirmed" in x for x in L), L)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

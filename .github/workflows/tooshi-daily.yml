@@ -45,6 +45,12 @@ name: tooshi-daily
 # 2026-11-08: 25 tasuki_chain walks each paid call of 17's window with nenrin-verify tasuki (workers/hs-ledger/nenrin/
 # sdk-python, read from this checkout, not installed), a notice for now. The walk reads Ed25519 signatures with the
 # cryptography package, pinned below as in the other workflows; it reads public endpoints only, like the other checks.
+# 2026-12-22: the mail step had continue-on-error and its failure (Resend refused or did not answer) ended green, so the
+# red day's mail was lost in silence. tools/tooshi/tooshi_tell.py mail now writes a mail that did not go out (also: no
+# RESEND_API_KEY on the run that opened the issue) on the day's issue, with the job's GITHUB_TOKEN (issues: write, as the
+# issue step). One such day is a ::warning. The second red day in a row whose mail did not go out, or a comment that
+# cannot be written, ends the mail step in failure; it keeps continue-on-error so the day is still kept, and the verdict
+# job fails the run on it (outputs.mail).
 
 on:
   schedule:
@@ -76,6 +82,7 @@ jobs:
       ran: ${{ steps.decide.outputs.ran }}
       rc: ${{ steps.run.outputs.rc }}
       trigger: ${{ steps.decide.outputs.trigger }}
+      mail: ${{ steps.mail.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -168,10 +175,13 @@ jobs:
           set -o pipefail
           python -I -B tools/tooshi/tooshi_tell.py issue --result tooshi_result.json --body tooshi_body.md --out tooshi_issue.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - name: the run that opened the day's issue sends one mail to the owner (check names and one line each)
+        id: mail
         if: steps.run.outputs.rc == '1' && steps.issue.outcome == 'success'
         continue-on-error: true
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -o pipefail
           python -I -B tools/tooshi/tooshi_tell.py mail --result tooshi_result.json --issue-action "$(cat tooshi_issue.txt 2>/dev/null)" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -234,10 +244,14 @@ jobs:
           RC: ${{ needs.tooshi.outputs.rc }}
           TJOB: ${{ needs.tooshi.result }}
           KJOB: ${{ needs.keep.result }}
+          MAIL: ${{ needs.tooshi.outputs.mail }}
         run: |
           if [ "$TJOB" != "success" ]; then echo "the check job itself failed ($TJOB)"; exit 1; fi
           if [ "$RAN" != "true" ]; then echo "nothing to do (see the summary of the check job)"; exit 0; fi
           if [ "$KJOB" != "success" ]; then echo "the day was checked but not kept ($KJOB)"; exit 1; fi
+          # 2026-12-22: the mail step keeps continue-on-error (so the day is kept), and its failure fails the run here:
+          # the second red day in a row whose mail did not go out, or a mail that did not go out and could not be told on the issue.
+          if [ "$MAIL" = "failure" ]; then echo "the red day's mail did not go out on two red days in a row, or could not be told on the issue (see the mail step and the issue labelled tooshi)"; exit 1; fi
           if [ "$RC" = "0" ]; then echo "no red (green or not all checked; see the summary)"; exit 0; fi
           # 2026-11-12: a red day no longer fails the run. The day's red is already told once, by the issue labelled tooshi
           # and by tooshi/latest.json; a failed run only added GitHub's "Run failed" mail, twice a day, for the same red.
