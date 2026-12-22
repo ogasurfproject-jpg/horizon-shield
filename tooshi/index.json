@@ -15,10 +15,10 @@
     "red_zero_streak": 0
    },
    "path": "days/2026-12-22.json",
-   "result_sha256": "3fe3b718afb928cd818836f369176905b12145664a50cc94b5d13777532ff7e2",
-   "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/50968839268",
-   "runs": 1,
-   "trigger": "schedule",
+   "result_sha256": "275143490cc9c5506e58458a9f4dbb2b8aedb2fe6c6fcd90b3eab1ef30d0bb31",
+   "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/50973319557",
+   "runs": 2,
+   "trigger": "second",
    "verdict": "red"
   },
   {
