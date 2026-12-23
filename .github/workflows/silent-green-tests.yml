@@ -19,6 +19,7 @@ on:
       - .github/workflows/gate-register-partners.yml
       - .github/workflows/yakumo-guardian.yml
       - .github/workflows/tooshi-daily.yml
+      - .github/workflows/tooshi-follow.yml
       - workers/hs-ledger/nenrin/tasuki-day-v0/**
       - workers/hs-ledger/nenrin/issuer-keys-v0/**
       - workers/hs-ledger/nenrin/pending-v0/**
@@ -70,3 +71,7 @@ jobs:
         run: python -I -B tools/tooshi/tooshi_tell.py --selftest
       - name: tooshi-daily (the day's mail state in the day file and tooshi/latest.json, outside the shas)
         run: python -I -B tools/tooshi/tooshi_publish.py --selftest
+      - name: tooshi-daily (the audit's own scenes on fixed answers; the daily run starts with the same test, so a red here would cost a day)
+        run: python -I -B tools/tooshi/tooshi_daily.py --selftest
+      - name: tooshi-follow (closing a red issue, filled later, the note to witnesses, on fixed answers)
+        run: python -I -B tools/tooshi/tooshi_follow.py --selftest
