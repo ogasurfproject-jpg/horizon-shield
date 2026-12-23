@@ -90,6 +90,8 @@ leaving earlier files untouched; `PY1287` names a virtualenv with a2a-python at 
 
 `three_functions.py` holds three short functions, one for each way of reading rule 1 and undefined fields that we have seen in an SDK, and it imports no SDK. With the published test key it gives, for all 63 signed cards of six groups, the answers that the four official SDKs gave on 23 December 2026 (`verdicts_20261223/four_sdks.json`, with the commits and the run). The s4 group is not part of it.
 
+`proposed_change.py` adds a fourth function, for a change that is proposed for the Python SDK and not merged (a2aproject/a2a-python#1615, a draft on 23 December 2026). It gives the 63 answers of the pull request's head at b2fb0082 (`verdicts_20261223/python_pr_1615.json`, with the run), and prints for each group on how many cards the Python SDK agrees with each other SDK before and after the change.
+
 ## Watch (`watch.py`, `.github/workflows/interop-matrix-watch.yml`)
 
 Every morning the workflow looks up the newest a2a-sdk on PyPI, @a2a-js/sdk on npm and a2a-go `main`. When any of

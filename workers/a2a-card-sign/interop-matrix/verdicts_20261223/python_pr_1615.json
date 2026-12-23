@@ -1,0 +1,263 @@
+{
+ "what": "the answers of the A2A Python SDK, at the head of pull request a2aproject/a2a-python#1615 and at its main branch, to the 63 signed cards of four_sdks.json; one run of the workflow tsunagi-candidate",
+ "run": "https://github.com/ogasurfproject-jpg/tsunagi/actions/runs/51314646965",
+ "measured_at": "2026-12-23T10:55:40Z",
+ "commits": {
+  "pull_request": "b2fb008211be594f6d47c0961954b87b866b8332",
+  "main": "b0a9bde5d50840d72147b729830fc09628fb84a7"
+ },
+ "answers": {
+  "S0-001": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S0-002": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S0-003": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S0-004": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S0-REJECT-005": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S1-001": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S1-002": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S1-003": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S1-004": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S1-005": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S1-006": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S1-007": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S1-008": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S1-009": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S1-010": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S2-001": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S2-002": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S2-003": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S2-004": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S2-005": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S2-006": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S2-007": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S2-008": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S2-009": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S2-010": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S2-WE-011": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S3-001": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S3-002": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S3-003": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S3-004": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S3-005": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S3-006": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S3-007": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S3-008": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S3-009": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S3-010": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S3-D-012": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S3-D-013": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S3-T-011": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S3-G-014": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S3-G-014E": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S3-G-016": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S3-G-016E": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S5-001": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S5-002": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S5-003": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S5-004": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S5-005": {
+   "pull_request": "admitted",
+   "main": "admitted"
+  },
+  "S5-006": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S5-007": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S5-008": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S5-009": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S5-010": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S5-011": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S5-012": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S5-013": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S5-014": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S5-015": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S5-016": {
+   "pull_request": "refused",
+   "main": "admitted"
+  },
+  "S5-017": {
+   "pull_request": "admitted",
+   "main": "refused"
+  },
+  "S5-018": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S5-REJECT-019": {
+   "pull_request": "refused",
+   "main": "refused"
+  },
+  "S5-REJECT-020": {
+   "pull_request": "refused",
+   "main": "refused"
+  }
+ }
+}
