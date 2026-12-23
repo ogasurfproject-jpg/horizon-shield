@@ -66,5 +66,7 @@ jobs:
         run: node tools/receipts/anchor_day_test.mjs
       - name: interop-matrix-watch (the watch state)
         run: python3 -I -B workers/a2a-card-sign/interop-matrix/watch_state.py --selftest
-      - name: tooshi-daily (a mail not delivered is written on the day's issue)
+      - name: tooshi-daily (the day's issue by its number; no RESEND_API_KEY is mail not configured; a mail not delivered with the key set is written on the issue)
         run: python -I -B tools/tooshi/tooshi_tell.py --selftest
+      - name: tooshi-daily (the day's mail state in the day file and tooshi/latest.json, outside the shas)
+        run: python -I -B tools/tooshi/tooshi_publish.py --selftest
