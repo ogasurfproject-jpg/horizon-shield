@@ -1,0 +1,17 @@
+{
+ "checked_at": "2026-12-23T04:06:15Z",
+ "day": "2026-12-21",
+ "domains": {},
+ "line": {},
+ "not_counted_read": true,
+ "note": "Domains are self-declared; we have not verified who operates them.",
+ "records": {
+  "runner-1": "67cb7e1ebdecf022d75d02a975755f53990cdefc4b11223bcff0bfd1b9bb4a9b",
+  "runner-2": "8524c2c515d39945027bc6c9acca1b432789ea938945eb20a85d59bad9c96067"
+ },
+ "result_sha256": "c67982ccbf712f1ff11aa3a6f736867383b210bdffd956254423c11148710b40",
+ "rows": [],
+ "rule": "A domain is counted when a person found a named operator on its pages (operator_named, with basis_url and checked_at), its operator_name is not an insider of the operator or Yakumo (insider_name), and it is not in NOT_COUNTED.json. matched_operators counts the distinct operator_name of counted domains with an ok row, per runner; own counts those rows of origin own.",
+ "schema": "tooshi-witness-day-v0",
+ "state": "not_yet"
+}
