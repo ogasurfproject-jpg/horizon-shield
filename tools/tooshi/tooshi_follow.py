@@ -27,7 +27,7 @@
 Reads: tooshi/days/<day>.json in the checkout, the runner's GET /furui/day/<day>/status, the ledger's GET
 /furui-check-day/<sha>, GitHub's issue API. Writes: issue comments and one issue state, with the job's token. No secret.
 """
-import datetime, hashlib, json, os, re, sys, urllib.error, urllib.request
+import datetime, hashlib, importlib.util, json, os, re, sys, urllib.error, urllib.request
 
 API = "https://api.github.com"
 RUNNER = "https://furui.horizonshield.dev"
@@ -42,6 +42,8 @@ H64 = re.compile(r"^[0-9a-f]{64}$")
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 CLOSED_MARK = "<!-- tooshi-follow: closed %s -->"
 HELD_MARK = "<!-- tooshi-follow: held %s -->"
+FILLED_MARK = "<!-- tooshi-follow: filled-later 17 %s -->"   # 2026-12-24: one per call of a 17 red whose lacked records are there now
+NOT_FILLED_MARK = "<!-- tooshi-follow: not-filled 17 %s -->"   # the red day, when FILL_DAYS passed without that
 READY_MARK = "<!-- furui-day-ready: %s -->"
 READY_ANY = re.compile(r"<!-- furui-day-ready: (\d{4}-\d{2}-\d{2}) -->")
 REPEAT_DAYS = 7         # while check 9 goes on waiting, the witness issue gets one announcement in this many days at most
@@ -50,7 +52,9 @@ MAX_CLOSE = 10          # issues closed in one run at most
 LOOKAHEAD = 60          # later days read for one issue at most
 KEEP_DAYS = 7           # the runner serves a day's leaves this many days
 STREAK = 2              # announce when check 9 was not_yet on this many published days in a row, today included
+NINE_HOURS = 72         # check 14's deadline for check 9 (tooshi_daily.py NOT_YET_HOURS), counted from the request
 MAX_PAGES = 10          # pages of 100 read from one GitHub list at most
+FILL_DAYS = 14          # 17: the records a red day's calls lacked are read again for this many days after the red day
 C17 = "17_paid_call_chain"
 # the checks that read a window: what each one's facts name (a record sha, a day, the days stalled; 17: the calls it lists
 # in missing on a red day, and in complete_calls on an ok day, a list tooshi_daily.py does not write yet)
@@ -201,12 +205,14 @@ def named_text(t):
     return ", ".join("%s %s" % kv for kv in sorted(t))
 
 
-def closing_note(day, ids, ans, latest, lc, named=None):
+def closing_note(day, ids, ans, latest, lc, named=None, filled=None):
     named = named or {}
     lines = ["**Closing note (automatic).** The day %s stays red in `tooshi/days/%s.json`. Closing this issue does not change that record." % (day, day), "",
              "What was red, and the first later audit that read the same check ok:", ""]
-    lines += ["- `%s`: ok on %s%s." % (k, ans[k], ", reading the same %s" % named_text(named[k]) if k in WINDOW else "") for k in ids]
-    lines += ["", "The latest audit, %s, reads ok %d, red %d, notice %d, not yet %d. This issue is closed because every check it named has read ok since, not because the day was repaired." % (latest, lc["ok"], lc["red"], lc["notice"], lc["not_yet"]),
+    lines += [("- `%s`: filled later: each record its red named missing was read on %s (the note above names them)." % (k, filled)) if k == C17 and filled else
+              "- `%s`: ok on %s%s." % (k, ans[k], ", reading the same %s" % named_text(named[k]) if k in WINDOW else "") for k in ids]
+    lines += ["", "The latest audit, %s, reads ok %d, red %d, notice %d, not yet %d. This issue is closed because every check it named has read ok since%s, not because the day was repaired." % (
+        latest, lc["ok"], lc["red"], lc["notice"], lc["not_yet"], " or had its missing records filled later" if filled else ""),
               "", "Written by the workflow tooshi-follow (tools/tooshi/tooshi_follow.py).", CLOSED_MARK % day]
     return "\n".join(lines) + "\n"
 
@@ -221,9 +227,59 @@ def held_note(day, ids, named):
     return "\n".join(lines) + "\n"
 
 
-def follow_close(dirp, repo, api, send, today, dry=False):
+def daily():
+    """tooshi_daily.py of this folder (17's filled_later and its reader), loaded by path: python -I puts no folder on the path"""
+    if "tooshi_daily" not in sys.modules:
+        sp = importlib.util.spec_from_file_location("tooshi_daily", os.path.join(os.path.dirname(os.path.abspath(__file__)), "tooshi_daily.py"))
+        m = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(m)
+        sys.modules["tooshi_daily"] = m
+    return sys.modules["tooshi_daily"]
+
+
+def fill_17(get, facts, now):
+    """17 filled later (2026-12-24): (state, rows) for the calls a 17 red named in facts.missing, each read again now by
+    tooshi_daily.filled_later: state filled when every call is filled, unread when one could not be read, lacking otherwise
+    (also when the red named no call); rows [(call, state, why, facts)]"""
+    fl = daily().filled_later
+    miss = facts.get("missing") if isinstance(facts, dict) else None
+    if not isinstance(miss, list) or not miss:
+        return "lacking", []
+    rows = []
+    for m in miss:
+        st, why, f = fl(get, m, now)
+        rows.append(((m.get("call") if isinstance(m, dict) else None) or "?", st, why, f))
+    sts = {r[1] for r in rows}
+    return ("filled" if sts == {"filled"} else ("unread" if "unread" in sts else "lacking")), rows
+
+
+def filled_note(day, rows):
+    lines = ["**Filled later (automatic).** The records that `%s` named missing on the red day %s are there now:" % (C17, day), ""]
+    for x, _, _, f in rows:
+        said = []
+        if f.get("settled_in"):
+            said.append("settled in `%s` (settlement_sha256 `%s`)" % (f["settled_in"], f.get("settlement_sha256")))
+        if f.get("ledger_entries"):
+            said.append("in the agreement batch of ledger entry %s" % ", ".join(str(n) for n in f["ledger_entries"]))
+        lines.append("- call `%s`: %s, read at %s." % (x, "; ".join(said) or "the door and the ledger serve its record", f.get("read_at")))
+    lines += ["", "The day %s stays red in `tooshi/days/%s.json`; this note does not change that record. It counts as the answer to `%s` when this issue is closed." % (day, day, C17),
+              "", "Written by the workflow tooshi-follow (tools/tooshi/tooshi_follow.py)."] + [FILLED_MARK % x for x, _, _, _ in rows]
+    return "\n".join(lines) + "\n"
+
+
+def not_filled_note(day, calls):
+    lines = ["**Note (automatic).** The records that `%s` named missing on the red day %s were not all there within %d days, so they are not read again:" % (C17, day, FILL_DAYS), ""]
+    lines += ["- call `%s`" % x for x in calls]
+    lines += ["", "A person looks at these calls, writes a note with the reason and closes this issue. The day %s stays red in `tooshi/days/%s.json`." % (day, day),
+              "", "Written by the workflow tooshi-follow (tools/tooshi/tooshi_follow.py).", NOT_FILLED_MARK % day]
+    return "\n".join(lines) + "\n"
+
+
+def follow_close(dirp, repo, api, send, today, dry=False, get=None, now=None):
     """returns the list of (issue number, day, action) with action closed, would_close, open:<ids not answered>, held:<ids not
-    answered> (the note on window checks written), would_hold:<ids>, skipped:<why>"""
+    answered> (the note on window checks written), would_hold:<ids>, skipped:<why>. With get (2026-12-24), a 17 red whose
+    issue is still open has the records its calls lacked read again for FILL_DAYS days (fill_17): when all are there, one
+    note "filled later" is written and counts as 17's answer; after FILL_DAYS without that, one note says so."""
     latest, lst = latest_day(dirp, today)
     if latest is None:
         return [(0, "", "skipped:no published day is readable")]
@@ -259,6 +315,20 @@ def follow_close(dirp, repo, api, send, today, dry=False):
             named = {k: (things(k, res[k][1], True) if k in res and res[k][0] == "red" else set()) for k in ids if k in WINDOW}
             ans = answered(dirp, day, ids, today, named)
             left = [k for k in ids if k not in ans]
+            filled = None
+            if C17 in left and get is not None and C17 in res and res[C17][0] == "red":
+                calls = sorted(x for _, x in things(C17, res[C17][1], True))
+                if (d_(today) - d_(day)).days > FILL_DAYS:
+                    if calls and not any((NOT_FILLED_MARK % day) in t for t in texts) and not dry and done < MAX_CLOSE:
+                        send("POST", "/repos/%s/issues/%d/comments" % (repo, i["number"]), {"body": not_filled_note(day, calls)})
+                        done += 1
+                else:
+                    fs, rows = fill_17(get, res[C17][1], now or datetime.datetime.now(datetime.timezone.utc))
+                    if fs == "filled":
+                        filled = today
+                        left.remove(C17)
+                        if not all(any((FILLED_MARK % x) in t for t in texts) for x, _, _, _ in rows) and not dry:
+                            send("POST", "/repos/%s/issues/%d/comments" % (repo, i["number"]), {"body": filled_note(day, rows)})
             if left:
                 held = [k for k in left if k in WINDOW]
                 if not held or any((HELD_MARK % day) in t for t in texts):
@@ -278,7 +348,7 @@ def follow_close(dirp, repo, api, send, today, dry=False):
             if dry:
                 out.append((i["number"], day, "would_close"))
                 continue
-            send("POST", "/repos/%s/issues/%d/comments" % (repo, i["number"]), {"body": closing_note(day, ids, ans, latest, counts(lst), named)})
+            send("POST", "/repos/%s/issues/%d/comments" % (repo, i["number"]), {"body": closing_note(day, ids, ans, latest, counts(lst), named, filled)})
             send("PATCH", "/repos/%s/issues/%d" % (repo, i["number"]), {"state": "closed", "state_reason": "completed"})
             done += 1
             out.append((i["number"], day, "closed"))
@@ -335,8 +405,8 @@ def ready_note(day, rec, k, today):
         "- Runner status: %s/furui/day/%s/status" % (RUNNER, day),
         "- Leaves are served until %s." % until, "",
         "The procedure is the one in the issue text above, with the day changed and %s. If the Bitcoin anchor is not confirmed when you run, leave `bitcoin_anchor` out. An answer made before the anchor stays valid." % leaf, "",
-        "Why this comment: check 9 of the daily audit (TOOSHI) has read \"no signed witness answer\" on %d audit days in a row. The audit of %s (04:05 UTC) reads this day record. Only an answer signed with a key served from a witness's own domain closes that line, so we cannot close it ourselves. One answer is enough." % (k, nxt), "",
-        "Written by the workflow tooshi-follow (tools/tooshi/tooshi_follow.py), not by hand. It writes only when check 9 has waited %d audits in a row, and then at most once in %d days. Check 9 reads only the day before yesterday: the audit of D+2 counts an answer for day D that is at the ledger when it runs. Any day record of the last %d days can still be answered, and such an answer counts in the witness pool (check 16), but an answer for an older day does not close check 9 on a later audit." % (STREAK, REPEAT_DAYS, KEEP_DAYS),
+        "Why this comment: check 9 of the daily audit (TOOSHI) has read \"no signed witness answer\" on %d audit days in a row. From the audit of %s (04:05 UTC) on, check 9 waits for an answer to this request. Only an answer signed with a key served from a witness's own domain closes that line, so we cannot close it ourselves. One answer is enough." % (k, nxt), "",
+        "Written by the workflow tooshi-follow (tools/tooshi/tooshi_follow.py), not by hand. It writes only when check 9 has waited %d audits in a row, and then at most once in %d days. A signed answer that holds for this day record, or for the day record of any later day, answers this request, on the first audit after it reaches the ledger. Check 9 waits for the oldest request that has no such answer, and check 14 turns red when that request is more than %d hours old. Leaves are served %d days, so a later day record may be easier to answer than this one; such an answer also counts in the witness pool (check 16)." % (STREAK, REPEAT_DAYS, NINE_HOURS, KEEP_DAYS),
         READY_MARK % day]) + "\n"
 
 
@@ -592,14 +662,15 @@ def selftest():
     a = follow_announce(wn, "o/r", 75, g.api, g.send, getter(), "2026-11-13")
     body = g.comments[75][-1]
     cases.append(("check 9 not_yet two days in a row: yesterday's day record is announced once, with sha, n, root and the marker",
-                  (a, len(g.sent), "- record_sha256: `%s`" % rs in body, "- Leaves (`n`): 6, root `%s`" % ("ab" * 32) in body, "from `--leaf 0` to `--leaf 5`" in body, "until 2026-11-19" in body, "on 2 audit days in a row" in body, "The audit of 2026-11-14" in body, body.endswith(READY_MARK % "2026-11-12" + "\n")),
+                  (a, len(g.sent), "- record_sha256: `%s`" % rs in body, "- Leaves (`n`): 6, root `%s`" % ("ab" * 32) in body, "from `--leaf 0` to `--leaf 5`" in body, "until 2026-11-19" in body, "on 2 audit days in a row" in body, "From the audit of 2026-11-14 (04:05 UTC) on, check 9 waits for an answer to this request" in body, body.endswith(READY_MARK % "2026-11-12" + "\n")),
                   (("announced", "2026-11-12 %s n 6" % rs[:8]), 1, True, True, True, True, True, True, True)))
     a2 = follow_announce(wn, "o/r", 75, g.api, g.send, getter(), "2026-11-13")
     cases.append(("a second run of the day writes nothing", (a2[0], len(g.sent)), ("nothing", 1)))
-    cases.append(("0.2: the note says once in 7 days at most, and that any day record of the last 7 days can be answered",
-                  ("at most once in 7 days" in body, "Any day record of the last 7 days can still be answered" in body), (True, True)))
-    cases.append(("the note does not say that an older day's answer closes check 9 (check 9 reads only the day before yesterday)",
-                  ("closes the line just as well" in body, "does not close check 9 on a later audit" in body, "the audit of D+2 counts an answer for day D" in body), (False, True, True)))
+    cases.append(("0.2: the note says once in 7 days at most, and that leaves are served 7 days",
+                  ("at most once in 7 days" in body, "Leaves are served 7 days" in body), (True, True)))
+    cases.append(("2026-12-24: the note says an answer for this day record or any later one answers the request, and the deadline of 14 counts from the oldest request not answered",
+                  ("or for the day record of any later day, answers this request" in body, "check 14 turns red when that request is more than 72 hours old" in body,
+                   "Check 9 waits for the oldest request that has no such answer" in body, "does not close check 9 on a later audit" in body, "the audit of D+2 counts an answer for day D" in body), (True, True, True, False, False)))
     for lb, old, want in (("the bot announced 1 day before: nothing, and the reason names the next day", [READY_MARK % "2026-11-11"], "nothing"),
                           ("the bot announced 6 days before: nothing", [READY_MARK % "2026-11-06"], "nothing"),
                           ("the bot announced 7 days before: announced again", [READY_MARK % "2026-11-05"], "announced"),
@@ -663,6 +734,57 @@ def selftest():
     g5 = GH([issue(75, "", title="W", login="owner", labels=())])
     cases.append(("F5: with that day, check 9's two days in a row are seen at 00:05 UTC of the next day (the UTC day would read 0)",
                   (follow_announce(wn5, "o/r", 75, g5.api, g5.send, getter(), run_day(lw({"day": "2026-11-13"}), T("2026-11-14T00:05:00Z"))[0], dry=True)[0], streak9(wn5, "2026-11-14")), ("would_announce", 0)))
+    # 17 filled later (2026-12-24): tooshi_daily.filled_later is tested in tooshi_daily's selftest; here it answers by a table
+    dm = daily()
+    real_fl = dm.filled_later
+    FT = datetime.datetime(2026, 11, 15, 4, 10, tzinfo=datetime.timezone.utc)
+    FF = {"settled_in": "runs/2026-11-12/SETTLED.json", "settlement_sha256": "ab" * 32, "read_at": "2026-11-15T04:10:00Z"}
+    table = {}
+    dm.filled_later = lambda get, m, now: table[m["call"]]
+    try:
+        table[X] = ("filled", "each record the call lacked is there now", dict(FF))
+        g = GH([issue(1, "2026-11-14", ev("2026-11-14", C17))])
+        r = follow_close(wf, "o/r", g.api, g.send, "2026-11-15", get=object(), now=FT)
+        fn, cn = (g.comments.get(1) or ["", ""])[0], (g.comments.get(1) or ["", ""])[-1]
+        cases.append(("C17: the call's lacked settlement is there now: one note filled later (call, SETTLED.json, its sha, read at), then closed; the day stays red",
+                      (r, [i["state"] for i in g.issues], [(m_, p_) for m_, p_, _ in g.sent], ("call `%s`: settled in `runs/2026-11-12/SETTLED.json` (settlement_sha256 `%s`), read at 2026-11-15T04:10:00Z." % (X, "ab" * 32)) in fn,
+                       fn.rstrip().endswith(FILLED_MARK % X), "The day 2026-11-14 stays red" in fn, "- `17_paid_call_chain`: filled later: each record its red named missing was read on 2026-11-15" in cn, "or had its missing records filled later" in cn),
+                      ([(1, "2026-11-14", "closed")], ["closed"], [("POST", "/repos/o/r/issues/1/comments"), ("POST", "/repos/o/r/issues/1/comments"), ("PATCH", "/repos/o/r/issues/1")], True, True, True, True, True)))
+        g = GH([issue(1, "2026-11-14", ev("2026-11-14", C17))])
+        cases.append(("C17: dry: nothing is written, would_close", (follow_close(wf, "o/r", g.api, g.send, "2026-11-15", dry=True, get=object(), now=FT), g.sent), ([(1, "2026-11-14", "would_close")], [])))
+        wfa = world({"2026-11-14": {C17: "red", B: "red"}, "2026-11-15": {C17: "ok", B: "red"}}, {"2026-11-14": red17, "2026-11-15": {C17: ok0}})
+        g = GH([issue(1, "2026-11-14", ev("2026-11-14", C17, B))])
+        r1 = follow_close(wfa, "o/r", g.api, g.send, "2026-11-15", get=object(), now=FT)
+        r2 = follow_close(wfa, "o/r", g.api, g.send, "2026-11-15", get=object(), now=FT)
+        cases.append(("C17: filled, but another check is still red: the note is written once (not again on the next run), the issue stays open",
+                      (r1, r2, len(g.sent), [i["state"] for i in g.issues]), ([(1, "2026-11-14", "open:" + B)], [(1, "2026-11-14", "open:" + B)], 1, ["open"])))
+        for st_ in ("lacking", "unread"):
+            table[X] = (st_, "MUSUBI: 0 final settlements list the admission", {"read_at": "x"})
+            g = GH([issue(1, "2026-11-14", ev("2026-11-14", C17))])
+            r = follow_close(wf, "o/r", g.api, g.send, "2026-11-15", get=object(), now=FT)
+            cases.append(("C17: %s: no filled note, the held note as before" % st_, (r, len(g.sent), FILLED_MARK % X in g.comments[1][0], (HELD_MARK % "2026-11-14") in g.comments[1][0]),
+                          ([(1, "2026-11-14", "held:17_paid_call_chain")], 1, False, True)))
+        table.update({X: ("filled", "each record the call lacked is there now", dict(FF)), Y: ("lacking", "NENRIN: in no agreement batch yet", {"read_at": "x"})})
+        red17b = {C17: dict(red17[C17], calls=2, missing=red17[C17]["missing"] + [{"call": Y, "store": "hs-seki-demo", "lacks": ["nenrin_entry"]}])}
+        wfb = world({"2026-11-14": {C17: "red"}, "2026-11-15": {C17: "ok"}}, {"2026-11-14": red17b, "2026-11-15": {C17: ok0}})
+        g = GH([issue(1, "2026-11-14", ev("2026-11-14", C17))])
+        r = follow_close(wfb, "o/r", g.api, g.send, "2026-11-15", get=object(), now=FT)
+        cases.append(("C17: two calls named, one filled and one still lacking: not filled, no filled note, the held note as before",
+                      (r, len(g.sent), "Filled later" in g.comments[1][0]), ([(1, "2026-11-14", "held:17_paid_call_chain")], 1, False)))
+        table.clear()   # after FILL_DAYS nothing is read again (a read would raise KeyError here)
+        wfo = world({"2026-11-14": {C17: "red"}, "2026-11-29": {C17: "ok"}}, {"2026-11-14": red17, "2026-11-29": {C17: ok0}})
+        g = GH([issue(1, "2026-11-14", ev("2026-11-14", C17))], {1: [held_note("2026-11-14", [C17], {C17: {("call", X)}})]})
+        r1 = follow_close(wfo, "o/r", g.api, g.send, "2026-11-29", get=object(), now=FT)
+        r2 = follow_close(wfo, "o/r", g.api, g.send, "2026-11-29", get=object(), now=FT)
+        nn = g.comments[1][-1]
+        cases.append(("C17: 15 days after the red day, not read again: one note says the records were not there within 14 days and names the call; a person closes it",
+                      (r1, r2, len(g.sent), "were not all there within 14 days" in nn, "- call `%s`" % X in nn, nn.rstrip().endswith(NOT_FILLED_MARK % "2026-11-14"), [i["state"] for i in g.issues]),
+                      ([(1, "2026-11-14", "open:17_paid_call_chain")], [(1, "2026-11-14", "open:17_paid_call_chain")], 1, True, True, True, ["open"])))
+        g = GH([issue(1, "2026-11-14", ev("2026-11-14", C17))])
+        cases.append(("C17: without get (the old call) nothing is read again", follow_close(wf, "o/r", g.api, g.send, "2026-11-15", dry=True), [(1, "2026-11-14", "would_hold:17_paid_call_chain")]))
+    finally:
+        dm.filled_later = real_fl
+    cases.append(("C17: tooshi_daily.py of this folder is loaded, with filled_later and http_get", (callable(daily().filled_later), callable(daily().http_get), daily().FILL_LACKS), (True, True, ("seki_record", "musubi_settlement", "nenrin_entry"))))
     bad = 0
     for name, got, want in cases:
         ok = got == want
@@ -703,7 +825,7 @@ def main(argv):
     api, send = _gh(token)
     try:
         if argv[1] == "close":
-            rows = follow_close(dirp, repo, api, send, today, dry)
+            rows = follow_close(dirp, repo, api, send, today, dry, get=daily().http_get)
             for n, day, act in rows:
                 print("close: issue %s %s %s" % (n, day, act))
             if not rows:

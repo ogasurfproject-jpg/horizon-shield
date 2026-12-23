@@ -128,7 +128,17 @@ Added on 2026-11-06 (the canary scene and signed witness answers):
                    a furui_witness.py of workers/hs-ledger/nenrin/witness-kit/VERSIONS.json, modified when it is not,
                    own), the kept ledger head, state, counted and revocation (checked, revoked, no_status, unread).
                    tooshi_publish.py writes it to tooshi/witness/<D>.json.
-    19             head_kept_by_witness (2026-11-20): each v0.2 answer of the day before yesterday that 9 counted carries
+                   2026-12-24: the requests. tooshi-follow asks witnesses for a day record on the witness issue (a comment
+                   by github-actions[bot] carrying <!-- furui-day-ready: <D> -->). 9 reads those comments made in the
+                   REQUEST_LOOKBACK days before the run (GitHub's REST API). A request for day D is answered when a signed
+                   answer for D or for any later day holds (ok, as above) at the ledger. When the newest request is
+                   answered, 9 is ok; otherwise 9 is not_yet and waits for the oldest request made after the newest
+                   answered one (all of them when none is answered), named in facts.waits_for_request {day, asked_at}.
+                   An answer for a requested day or a later one that does not hold is red, as above. The day before
+                   yesterday is still read as above and its red stays red. With no request in the lookback, 9 reads the
+                   day before yesterday only, as before; when the comments are not read, the same, with facts.requests
+                   "unread".
+    19            head_kept_by_witness (2026-11-20): each v0.2 answer of the day before yesterday that 9 counted carries
                    ledger_head {n, head, observed_at}, read once per run from GET /ledger/head by the witness. The chain is
                    recomputed from GET /ledger/export.jsonl (jidec-chain-v1: entry_sha256 = sha256 of the line without
                    entry_sha256, keys sorted, no spaces, non-ASCII escaped; entry 1 links to 64 zeros). Red when a kept n is
@@ -184,6 +194,8 @@ later run of the same day reads the same window.
                    read. 12 with no paid row has no deadline: it waits for a fact, not a time (a time limit would turn the
                    day red and send a mail every day while there is nothing to measure), and it is named in facts.exempt
                    with that reason in facts.exempt_why. It ends when the register has a paid row.
+                   2026-12-24: when 9 waits for a request (facts.waits_for_request), its age is the hours since that
+                   request was made, not the published days; the deadline is the same (72 hours).
     15             recovery_fresh: Software Heritage's last visit of the repository is at most 7 days before 03:47 UTC,
                    both recovery drills (survive-drill.yml, latest-github.json and latest-swh.json) rebuilt the ledger
                    unbroken, and the daily drill rebuilt up to an entry made at most 48 hours before the ledger's head.
@@ -391,6 +403,13 @@ DAY_URL = "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/m
 CANARY_AFTER = (3, 47)                   # the door's canary call runs right after its check call (cron 47 3 * * *)
 ANSWER_KEYS = sorted(["schema", "kind", "day", "day_sha256", "n", "root", "leaf_index", "recomputed", "tool", "observed_at", "limits", "witness", "signature"])
 WITNESS_SCAN_MAX = 40                    # at most this many ledger entries are read back from the head for witness batches
+WITNESS_ISSUE = ("ogasurfproject-jpg/horizon-shield", 75)   # 9 (2026-12-24): where tooshi-follow asks witnesses for a day record
+REQUEST_BOT = "github-actions[bot]"      # only this account's comments are requests
+REQUEST_RE = re.compile(r"<!-- furui-day-ready: (\d{4}-\d{2}-\d{2}) -->")
+REQUEST_LOOKBACK = 28                    # days: 9 reads the requests made in this many days before the run
+REQUEST_PAGES = 5                        # pages of 100 comments read at most; more is "unread"
+REQUEST_SCAN = 200                       # ledger entries read back from the head for answers to the requests (about 6 a day)
+FURUI_PURPOSE = re.compile(r"^furui-day-v0: (\d{4}-\d{2}-\d{2})$")
 # 9 and 19 (2026-11-20): witness-answer-v0.2 (workers/hs-ledger/nenrin/witness-answer-v0, check_shape_v02)
 ANSWER_V02 = "witness-answer-v0.2"
 ANSWER_KEYS_V02 = sorted(ANSWER_KEYS + ["runner_id", "outcome", "failures", "implementation", "ledger_head"])
@@ -1619,20 +1638,36 @@ def witness_shas(get, d, found=None):
     With found (9, 2026-11-20): found["at"][sha] is the created_at of the batch entry that lists the record, and
     found["notes"][answer sha] the n of a chain entry of schema witness-mismatch-note-v0 read on the way, whose body (the
     bytes that hash to its claim_sha256) names answer_sha256. A record of an intake anyone can POST to is never a note."""
-    purpose, out = "furui-day-v0: " + d, []
+    return witness_scan(get, d, lambda e: e == d, found).get(d, [])
+
+
+def witness_scan(get, lo, want, found=None, limit=WITNESS_SCAN_MAX):
+    """{day: shas} of the witness intake's records whose purpose is furui-day-v0: <day> for a day that want(day) takes,
+    pending or in a witness batch made after lo (read back from the head, limit entries at most); found as in witness_shas,
+    and found["short"] True when the limit stopped the read before an entry made on lo or earlier"""
+    out = {}
+
+    def take(x):
+        m = FURUI_PURPOSE.match(x.get("purpose") or "") if isinstance(x.get("purpose"), str) else None
+        if m and want(m.group(1)) and isinstance(x.get("sha"), str) and H64.match(x["sha"]):
+            out.setdefault(m.group(1), set()).add(x["sha"])
+            return True
+        return False
     s, pend = get(LEDGER + "/witness/pending")
     for x in ((pend or {}).get("pending") or []) if s == 200 and isinstance(pend, dict) else []:
-        if isinstance(x, dict) and x.get("purpose") == purpose and isinstance(x.get("sha"), str) and H64.match(x["sha"]):
-            out.append(x["sha"])
+        if isinstance(x, dict):
+            take(x)
     s, h = get(LEDGER + "/ledger/head")
     n = h.get("n") if s == 200 and isinstance(h, dict) else None
     if not _int(n, 1):
         raise ValueError("ledger head")
-    for i in range(n, max(0, n - WITNESS_SCAN_MAX), -1):
+    short = n > limit
+    for i in range(n, max(0, n - limit), -1):
         es, e = get(LEDGER + "/ledger/%d?format=json" % i)
         if es != 200 or not isinstance(e, dict):
             continue
-        if str(e.get("created_at") or "")[:10] <= d:
+        if str(e.get("created_at") or "")[:10] <= lo:
+            short = False
             break
         if e.get("schema") == NOTE_SCHEMA:
             # a note is a chain entry of this schema only; its body is the bytes whose sha256 is the entry's claim_sha256
@@ -1651,11 +1686,11 @@ def witness_shas(get, d, found=None):
             continue
         if isinstance(b, dict) and b.get("schema") == "nenrin-witness-batch-v1":
             for r in b.get("records") or []:
-                if isinstance(r, dict) and r.get("purpose") == purpose and isinstance(r.get("sha"), str) and H64.match(r["sha"]):
-                    out.append(r["sha"])
-                    if found is not None:
-                        found["at"][r["sha"]] = e.get("created_at")
-    return sorted(set(out))
+                if isinstance(r, dict) and take(r) and found is not None:
+                    found["at"][r["sha"]] = e.get("created_at")
+    if found is not None:
+        found["short"] = short
+    return {k: sorted(v) for k, v in out.items()}
 
 
 def witness_answer_of(get, w, d):
@@ -1782,75 +1817,157 @@ def table_row(w, dom, rid, a, state, kit, counted=True, revocation=None):
             "state": state, "counted": counted, "revocation": revocation}
 
 
+def witness_day(get, y, shas=None, found=None):
+    """9: the signed answers for day y held to its day records (runner-1 and runner-2), as the table reads them: {days, whys,
+    good, bad, warn, aside, rows, heads, found}. shas: the intake's records to read (witness_shas of y when None)."""
+    days, whys = {}, {}
+    for rid in RUNNER_DAYS:
+        why, day = ledger_day(get, y, rid)
+        if why:
+            whys[rid] = why
+        else:
+            days[rid] = day
+    found = {"at": {}, "notes": {}} if found is None else found
+    out = {"days": days, "whys": whys, "good": [], "bad": [], "warn": [], "aside": [], "rows": [], "heads": [], "found": found}
+    if not days:
+        return out
+    good, bad, warn, aside, rows, heads, kc, sc = [], [], [], [], [], [], {}, {}
+    for w in (witness_shas(get, y, found) if shas is None else shas):
+        x = witness_answer_of(get, w, y)
+        if x is None:
+            continue
+        st, r, a, p = x
+        dom, v02, trusted = st.get("signed_domain"), a.get("schema") == ANSWER_V02, not p
+        if p == MALFORMED_MATCH:
+            warn.append((w, dom, "read as malformed and not counted: " + p))
+            rows.append(table_row(w, dom, a["runner_id"], a, "notice", None, counted=False))
+            continue
+        # the answer is about the runner whose day record has its day_sha256; otherwise the runner it names (v0: runner-1)
+        rid = next((k for k in sorted(days) if days[k]["sha"] == a.get("day_sha256")), None) or (a["runner_id"] if v02 and not p else "runner-1")
+        day = days.get(rid)
+        if not p and v02 and a["runner_id"] != rid:
+            p = "runner_id names %s, but the answer's day_sha256 is %s's day record" % (a["runner_id"], rid)
+        kit = kit_label(get, a["implementation"], kc) if v02 and trusted else None
+        if not p and day is None:
+            warn.append((w, dom, "the day record of %s is not served, so the answer is not held to it" % rid))
+            rows.append(table_row(w, dom, rid, a, "notice", kit))
+            continue
+        if not p and a["day_sha256"] is not None and a["day_sha256"] != day["sha"]:
+            p = "day_sha256 %s is not the day record's %s" % (a["day_sha256"], day["sha"])
+        if not p and ((a["root"] is not None and a["root"] != day["root"]) or (a["n"] is not None and a["n"] != day["n"])):
+            p = "root or n is not the day record's"
+        side, rv = None, None
+        if trusted and v02:
+            ss, side, rv = witness_side(get, st, a, w, y, found["at"], sc)
+            if ss == "revoked":
+                aside.append({"answer_sha256": w, "domain": dom, "why": side})
+                rows.append(table_row(w, dom, rid, a, "set_aside", kit, counted=False, revocation=rv))
+                continue
+            if ss == "red" and not p:
+                p = side
+            if ss != "notice":
+                side = None
+            heads.append({"sha": w, "domain": dom, "ledger_head": a["ledger_head"]})
+        if not p and v02 and a["outcome"] == "mismatch":
+            p = "the witness signed a mismatch on %s (steps: %s)" % (rid, ", ".join(sorted({f["step"] for f in a["failures"]})))
+        if p:
+            if w in found["notes"]:
+                p += "; red, answered by note %d" % found["notes"][w]
+            bad.append((w, dom, p, st.get("status") or r.get("status")))
+            rows.append(table_row(w, dom, rid, a, "red", kit, revocation=rv))
+        elif side or (v02 and a["outcome"] == "incomplete"):
+            warn.append((w, dom, side or "the witness could not finish on %s (steps: %s)" % (rid, ", ".join(sorted({f["step"] for f in a["failures"]})))))
+            rows.append(table_row(w, dom, rid, a, "notice", kit, revocation=rv))
+        else:
+            good.append((w, dom, None, st.get("status") or r.get("status")))
+            rows.append(table_row(w, dom, rid, a, "ok", kit, revocation=rv))
+    out.update(good=good, bad=bad, warn=warn, aside=aside, rows=rows, heads=heads)
+    return out
+
+
+def witness_requests(get, now):
+    """9 (2026-12-24): the requests for witnesses on the witness issue made in the REQUEST_LOOKBACK days before now, oldest
+    first: [(asked_at, day)]. A request is a comment by REQUEST_BOT carrying <!-- furui-day-ready: <D> --> for a day before
+    the comment's own day; a marker in anyone else's comment is not one. None when the comments were not read to their end."""
+    repo, num = WITNESS_ISSUE
+    lo = now - datetime.timedelta(days=REQUEST_LOOKBACK)
+    out = []
+    for pg in range(1, REQUEST_PAGES + 1):
+        s, j = get("%s/repos/%s/issues/%d/comments?per_page=100&since=%s&page=%d" % (GH_API, repo, num, urllib.parse.quote(iso(lo), safe=""), pg))
+        if s != 200 or not isinstance(j, list):
+            return None
+        for x in j:
+            t = when(x.get("created_at")) if isinstance(x, dict) and isinstance(x.get("user"), dict) and x["user"].get("login") == REQUEST_BOT else None
+            if t is None or not (lo <= t <= now) or not isinstance(x.get("body"), str):
+                continue
+            out += [(t, d) for d in REQUEST_RE.findall(x["body"]) if d < t.strftime("%Y-%m-%d")]
+        if len(j) < 100:
+            return sorted(set(out))
+    return None
+
+
+def with_requests(get, now, out):
+    """9 (2026-12-24): out, the reading of the day before yesterday, under the requests made on the witness issue. A request
+    for day D is answered by an answer that holds for D or for any later day. The newest request answered: ok; otherwise
+    not_yet, waiting for the oldest request made after the newest answered one (facts.waits_for_request, 14 counts its
+    hours). Red stays red and an answer to a requested day that does not hold is red; a notice stays a notice when the
+    requests are answered. No request, or the comments not read: out as it is."""
+    try:
+        reqs = witness_requests(get, now)
+    except Unreachable:
+        reqs = None
+    f = out["facts"]
+    if not reqs:
+        f["requests"] = "unread" if reqs is None else 0
+        return out
+    lo = min(d for _, d in reqs)
+    found = {"at": {}, "notes": {}}
+    held, bad = {}, []
+    for e, shas in sorted(witness_scan(get, lo, lambda e: lo <= e, found, REQUEST_SCAN).items()):
+        j = witness_day(get, e, shas, found)
+        if j["good"]:
+            held[e] = len(j["good"])
+        if e != f.get("day"):   # the day before yesterday's red is in out already
+            bad += ["%s for %s (%s): %s" % (x[0][:12], e, x[1], x[2]) for x in j["bad"]]
+    top = max(held) if held else None
+    done = [t for t, d in reqs if top is not None and d <= top]
+    waiting = [(t, d) for t, d in reqs if not done or t > max(done)]
+    f.update(requests=len(reqs), answered_days=held, newest_request={"day": reqs[-1][1], "asked_at": iso(reqs[-1][0])})
+    if found.get("short"):
+        f["requests_read_short"] = REQUEST_SCAN
+    if bad:
+        f["request_contradicting"] = len(bad)
+        why = "an answer for a requested day record or a later one does not hold: " + "; ".join(bad)
+        return c(out["id"], "red", (out["why"] + "; " + why) if out["state"] == "red" else why, **f)
+    if out["state"] == "red":
+        return out
+    if waiting:
+        t, d = waiting[0]
+        f["waits_for_request"] = {"day": d, "asked_at": iso(t)}
+        return c(out["id"], "not_yet", "no signed answer that holds for the requested day record of %s, or for a later day, is at the ledger yet (asked %s%s%s)%s" % (
+            d, iso(t), "; %d later request(s) wait too" % (len(waiting) - 1) if len(waiting) > 1 else "",
+            "; the ledger was read back %d entries only, not to %s" % (REQUEST_SCAN, lo) if found.get("short") else "",
+            ("; " + out["why"]) if out["state"] == "notice" else ""), **f)
+    if out["state"] == "notice":
+        return out
+    return c(out["id"], "ok", "the request for the day record of %s (asked %s) is answered: a signed answer for %s holds" % (reqs[-1][1], iso(reqs[-1][0]), top), **f)
+
+
 def check_witness_answer(get, now):
     """9: the day before yesterday's day records (runner-1 and runner-2) have signed witness answers at the ledger with their
-    day_sha256, root and n; a v0.2 mismatch is red, an incomplete a notice"""
+    day_sha256, root and n; a v0.2 mismatch is red, an incomplete a notice. 2026-12-24: read under the requests on the
+    witness issue (with_requests)."""
     cid = "9_witness_answer"
     y = (now - datetime.timedelta(days=2)).strftime("%Y-%m-%d")
     try:
-        days, whys = {}, {}
-        for rid in RUNNER_DAYS:
-            why, day = ledger_day(get, y, rid)
-            if why:
-                whys[rid] = why
-            else:
-                days[rid] = day
+        j = witness_day(get, y)
+        days, whys = j["days"], j["whys"]
         why = whys.get("runner-1")
         if not days:
             if why == "empty":
-                return c(cid, "notice", "%s had no checks, so there is no day record to witness (not red)" % y, day=y)
-            return c(cid, "not_yet", "the day record of %s is not served for a witness to answer yet: %s" % (y, why), day=y)
-        found = {"at": {}, "notes": {}}
-        good, bad, warn, aside, rows, heads, kc, sc = [], [], [], [], [], [], {}, {}
-        for w in witness_shas(get, y, found):
-            x = witness_answer_of(get, w, y)
-            if x is None:
-                continue
-            st, r, a, p = x
-            dom, v02, trusted = st.get("signed_domain"), a.get("schema") == ANSWER_V02, not p
-            if p == MALFORMED_MATCH:
-                warn.append((w, dom, "read as malformed and not counted: " + p))
-                rows.append(table_row(w, dom, a["runner_id"], a, "notice", None, counted=False))
-                continue
-            # the answer is about the runner whose day record has its day_sha256; otherwise the runner it names (v0: runner-1)
-            rid = next((k for k in sorted(days) if days[k]["sha"] == a.get("day_sha256")), None) or (a["runner_id"] if v02 and not p else "runner-1")
-            day = days.get(rid)
-            if not p and v02 and a["runner_id"] != rid:
-                p = "runner_id names %s, but the answer's day_sha256 is %s's day record" % (a["runner_id"], rid)
-            kit = kit_label(get, a["implementation"], kc) if v02 and trusted else None
-            if not p and day is None:
-                warn.append((w, dom, "the day record of %s is not served, so the answer is not held to it" % rid))
-                rows.append(table_row(w, dom, rid, a, "notice", kit))
-                continue
-            if not p and a["day_sha256"] is not None and a["day_sha256"] != day["sha"]:
-                p = "day_sha256 %s is not the day record's %s" % (a["day_sha256"], day["sha"])
-            if not p and ((a["root"] is not None and a["root"] != day["root"]) or (a["n"] is not None and a["n"] != day["n"])):
-                p = "root or n is not the day record's"
-            side, rv = None, None
-            if trusted and v02:
-                ss, side, rv = witness_side(get, st, a, w, y, found["at"], sc)
-                if ss == "revoked":
-                    aside.append({"answer_sha256": w, "domain": dom, "why": side})
-                    rows.append(table_row(w, dom, rid, a, "set_aside", kit, counted=False, revocation=rv))
-                    continue
-                if ss == "red" and not p:
-                    p = side
-                if ss != "notice":
-                    side = None
-                heads.append({"sha": w, "domain": dom, "ledger_head": a["ledger_head"]})
-            if not p and v02 and a["outcome"] == "mismatch":
-                p = "the witness signed a mismatch on %s (steps: %s)" % (rid, ", ".join(sorted({f["step"] for f in a["failures"]})))
-            if p:
-                if w in found["notes"]:
-                    p += "; red, answered by note %d" % found["notes"][w]
-                bad.append((w, dom, p, st.get("status") or r.get("status")))
-                rows.append(table_row(w, dom, rid, a, "red", kit, revocation=rv))
-            elif side or (v02 and a["outcome"] == "incomplete"):
-                warn.append((w, dom, side or "the witness could not finish on %s (steps: %s)" % (rid, ", ".join(sorted({f["step"] for f in a["failures"]})))))
-                rows.append(table_row(w, dom, rid, a, "notice", kit, revocation=rv))
-            else:
-                good.append((w, dom, None, st.get("status") or r.get("status")))
-                rows.append(table_row(w, dom, rid, a, "ok", kit, revocation=rv))
+                return with_requests(get, now, c(cid, "notice", "%s had no checks, so there is no day record to witness (not red)" % y, day=y))
+            return with_requests(get, now, c(cid, "not_yet", "the day record of %s is not served for a witness to answer yet: %s" % (y, why), day=y))
+        good, bad, warn, aside, rows, heads, found = j["good"], j["bad"], j["warn"], j["aside"], j["rows"], j["heads"], j["found"]
     except Unreachable as e:
         return c(cid, "red", "an endpoint did not answer: " + str(e), day=y)
     except (ValueError, KeyError, TypeError, AttributeError) as e:
@@ -1873,6 +1990,12 @@ def check_witness_answer(get, now):
                else c(cid, "not_yet", "the day record of %s is not served for a witness to answer yet: %s" % (y, why), **facts))
     else:
         out = c(cid, "not_yet", "no signed witness answer for %s is at the ledger yet" % y, **facts)
+    try:
+        out = with_requests(get, now, out)
+    except Unreachable as e:
+        out = c(cid, "red", "an endpoint did not answer: " + str(e), **out["facts"])
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        out = c(cid, "red", "an answer did not have its shape: %s" % type(e).__name__, **out["facts"])
     out[HEADS_KEY] = heads
     return out
 
@@ -2422,6 +2545,16 @@ def check_deadlines(get, now, checks):
             exempt.append(x["id"])
             continue
         limit = BITCOIN_HOURS if re.search(r"Bitcoin|not yet anchored|not_yet_anchored", why) else (GATE_WAIT_HOURS if f.get("waits_for") == "gate_0.4.24" else NOT_YET_HOURS.get(x["id"], 48))
+        wr = f.get("waits_for_request") if x["id"] == "9_witness_answer" else None
+        asked = when(wr.get("asked_at")) if isinstance(wr, dict) else None
+        if asked is not None and asked <= now:
+            # 9 waits for a request on the witness issue (2026-12-24): its age is the hours since the request was made
+            hours = int((now - asked).total_seconds() // 3600)
+            if hours > limit:
+                over.append("%s not_yet for %d hours since the request for the day record of %s (deadline %d)" % (x["id"], hours, wr.get("day"), limit))
+            else:
+                open_.append({"id": x["id"], "hours": hours, "deadline": limit, "history": "request"})
+            continue
         streak, blind = 0, False
         for i in range(1, DEADLINE_LOOKBACK + 1):
             st = days[(now - datetime.timedelta(days=i)).strftime("%Y-%m-%d")]
@@ -2977,6 +3110,92 @@ def check_paid_chain(get, now):
     if short:
         out[SHORT_KEY] = sorted(short, key=lambda r: r["call"])   # for 18, taken out by run() before the result is written
     return out
+
+
+FILL_LACKS = ("seki_record", "musubi_settlement", "nenrin_entry")   # 17 records a later read can find (filled_later)
+
+
+def filled_later(get, m, now):
+    """17 (2026-12-24), for tooshi_follow: whether the records one call of a red day lacked (m, an entry of that day's
+    facts.missing: {call, store, lacks}) are there now, read as 17 reads them, only the lacked ones (the others held on the
+    red day). (state, why, facts): filled when each lacked record is read now; lacking when one is still absent; unread when
+    the ledger or a place did not answer. furui_envelope is never filled later: the leaf of the call's day is fixed when the
+    runner closes that day. facts: settled_in (runs/<d>/SETTLED.json), settlement_sha256, ledger_entries, read_at."""
+    x, store, lacks = m.get("call") if isinstance(m, dict) else None, (m or {}).get("store"), (m or {}).get("lacks")
+    if not (isinstance(x, str) and H64.match(x) and isinstance(store, str) and isinstance(lacks, list) and lacks
+            and all(k in FILL_LACKS + ("furui_envelope",) for k in lacks)):
+        return "lacking", "the red day's entry does not name a call, its store and what it lacked", {}
+    if "furui_envelope" in lacks:
+        return "lacking", "the FURUI envelope is a leaf of the call's day, which the runner closed without it", {}
+    f, still = {"read_at": iso(now)}, []
+    try:
+        a_s, a = get(LEDGER + "/admission/" + x)
+        rc = a.get("record_canonical") if a_s == 200 and isinstance(a, dict) else None
+        if not isinstance(rc, str) or sha(rc) != x:
+            return "unread", "the ledger does not serve admission %s as bytes that hash to it (http %s)" % (x, a_s), f
+        at = when(a.get("submitted_at"))
+        am = (a.get("report") or {}).get("admission_sha256") if isinstance(a.get("report"), dict) else None
+        if at is None:
+            return "unread", "the ledger's admission %s has no submitted_at" % x, f
+        if "seki_record" in lacks:
+            w, rec, _ = door_record(get, x)
+            if w is None and rec.get("decision") != "admit":
+                w = "the record is not an admit"
+            if w:
+                still.append("SEKI: " + w)
+        if "musubi_settlement" in lacks:
+            place = SETTLE_PLACES.get(store)
+            if not place or not (isinstance(am, str) and H64.match(am)):
+                still.append("MUSUBI: %s" % ("no public place keeps the settlements of %s" % store if not place else "the call's admission_sha256 is not known"))
+            else:
+                hits, un = [], []
+                for d in sorted({(at - HEARTBEAT_DAY_SHIFT).strftime("%Y-%m-%d"), at.strftime("%Y-%m-%d")}):
+                    pr, got = chain_settled(get, place, d)
+                    if pr:
+                        un.append(pr)
+                    if am in got:
+                        hits.append(d)
+                if len(hits) != 1 and un:
+                    return "unread", "MUSUBI: " + "; ".join(un), f
+                if len(hits) != 1:
+                    still.append("MUSUBI: %d final settlements list the admission %s" % (len(hits), am[:8]))
+                else:
+                    ss, sj = get(place + hits[0] + "/SETTLED.json")
+                    f.update(settled_in="runs/%s/SETTLED.json" % hits[0], settlement_sha256=sj.get("settlement_sha256") if ss == 200 and isinstance(sj, dict) else None)
+        if "nenrin_entry" in lacks:
+            s, h = get(LEDGER + "/ledger/head")
+            n = h.get("n") if s == 200 and isinstance(h, dict) else None
+            if not _int(n, 1):
+                return "unread", "the ledger's head answered http %s without n" % s, f
+            ns, i = [], n
+            while i >= 1:
+                if n - i >= CHAIN_SCAN:
+                    return "unread", "more than %d ledger entries were made since %s; not all were read" % (CHAIN_SCAN, iso(at)), f
+                es, e = get(LEDGER + "/ledger/%d?format=json" % i)
+                t = when(e.get("created_at")) if es == 200 and isinstance(e, dict) else None
+                if t is None:
+                    return "unread", "ledger entry %d answered http %s without created_at" % (i, es), f
+                if t < at:
+                    break
+                try:
+                    b = json.loads(e.get("record_canonical") or "")
+                except (ValueError, TypeError):
+                    b = None
+                if isinstance(b, dict) and b.get("schema") == "nenrin-agreement-batch-v1" and isinstance(b.get("records"), list) and any(
+                        isinstance(r, dict) and r.get("canonical_sha256") == x and r.get("record_schema") == "a2a-admission-v0" for r in b["records"]):
+                    ns.append(e.get("n", i))
+                i -= 1
+            if len(ns) != 1:
+                still.append("NENRIN: %s" % ("in no agreement batch yet" if not ns else "in %d agreement batches (%s)" % (len(ns), ", ".join(str(v) for v in ns))))
+            else:
+                f["ledger_entries"] = ns
+    except Unreachable as e:
+        return "unread", "an endpoint did not answer: %s" % e, f
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        return "unread", "an answer did not have its shape: %s" % type(e).__name__, f
+    if still:
+        return "lacking", "; ".join(still), f
+    return "filled", "each record the call lacked is there now", f
 
 
 def check_two_runners(get, now, v05, short=()):
@@ -5253,6 +5472,83 @@ def selftest():
     cases.append(("redo: the door not answering here changes nothing", [x["state"] for x in r5] == ["ok", "ok", "ok"], True))
     r6 = {x["id"]: x for x in with_redo(rg({"check_call": {"day": "2026-11-05", "redo": "yes"}}), now, base())}
     cases.append(("redo: a redo that is not an object is not read", r6["2_admission_ledger"]["state"] == "ok", True))
+
+    # 9 and 14 under the requests on the witness issue (2026-12-24): a request for day D is answered by an answer that holds
+    # for D or a later day; 9 waits for the oldest request after the newest answered one; 14 counts its hours from that request
+    def req_url(pg=1):
+        return "%s/repos/%s/issues/%d/comments?per_page=100&since=%s&page=%d" % (GH_API, WITNESS_ISSUE[0], WITNESS_ISSUE[1], urllib.parse.quote(iso(now - datetime.timedelta(days=REQUEST_LOOKBACK)), safe=""), pg)
+
+    def req_c(day, at, login=REQUEST_BOT):
+        return {"user": {"login": login}, "created_at": at, "body": "### Day record of %s is ready for witnesses\n<!-- furui-day-ready: %s -->" % (day, day)}
+
+    def reqs(*cs, **w):
+        return dict({req_url(): (200, list(cs))}, **w)
+    NOANS = lambda ds, rt, n: ([],)
+    x9d = st9(world(cc=True))
+    cases.append(("9 req: the issue's comments not read (404): the day before yesterday is read as before, facts.requests unread", (x9d["state"], x9d["facts"]["requests"]), ("ok", "unread")))
+    x9a = st9(world(cc=True, **reqs(req_c("2026-11-02", "2026-11-03T04:08:00Z"))))
+    cases.append(("9 req ok: the request for 11-02 is answered by an answer that holds for a later day (11-03)", (x9a["state"], x9a["facts"]["answered_days"], x9a["facts"]["newest_request"]),
+                  ("ok", {"2026-11-03": 1}, {"day": "2026-11-02", "asked_at": "2026-11-03T04:08:00Z"})))
+    x9b = st9(world(cc=True, **reqs(req_c("2026-10-30", "2026-10-31T04:08:00Z"), req_c("2026-11-04", "2026-11-05T04:01:00Z"))))
+    cases.append(("9 req not_yet: the newest request (11-04) has no answer for 11-04 or later; it waits for that one, not for the answered request before it",
+                  (x9b["state"], x9b["facts"]["waits_for_request"], st(world(cc=True, **reqs(req_c("2026-10-30", "2026-10-31T04:08:00Z"), req_c("2026-11-04", "2026-11-05T04:01:00Z"))), S14)["state"]),
+                  ("not_yet", {"day": "2026-11-04", "asked_at": "2026-11-05T04:01:00Z"}, "ok")))
+    R2 = reqs(req_c("2026-10-25", "2026-10-26T04:08:00Z"), req_c("2026-11-01", "2026-11-02T04:08:00Z"))
+    x9c, x14c = st9(world(cc=True, wit=NOANS, **R2)), st(world(cc=True, wit=NOANS, **R2), S14)
+    cases.append(("9 req not_yet and 14 red: no request answered; 9 waits for the oldest, 14 counts 239 hours from it (deadline 72)",
+                  (x9c["state"], x9c["facts"]["waits_for_request"]["day"], x14c["state"], "9_witness_answer not_yet for 239 hours since the request for the day record of 2026-10-25 (deadline 72)" in x14c["why"]),
+                  ("not_yet", "2026-10-25", "red", True)))
+    cases.append(("14 req: 71 hours since the request is ok, 73 hours red (the published days are not read for 9)",
+                  [st(world(cc=True, wit=NOANS, **reqs(req_c("2026-11-01", at))), S14)["state"] for at in ("2026-11-02T05:05:00Z", "2026-11-02T03:05:00Z")], ["ok", "red"]))
+    cases.append(("9 req: a marker in someone else's comment is not a request (read as before)",
+                  (lambda x: (x["state"], x["facts"]["requests"]))(st9(world(cc=True, wit=NOANS, **reqs(req_c("2026-10-25", "2026-10-26T04:08:00Z", login="someone"))))), ("not_yet", 0)))
+    cases.append(("9 req: a marker for a day not before its comment's day, and a request older than the lookback, are not requests",
+                  [st9(world(cc=True, wit=NOANS, **reqs(c_)))["facts"]["requests"] for c_ in (req_c("2026-11-04", "2026-11-04T04:08:00Z"), req_c("2026-10-06", "2026-10-07T04:08:00Z"))], [0, 0]))
+    x9e = st9(world(cc=True, wit=lambda ds, rt, n: ([answer("2026-11-03", ds, "ee" * 32, n)],), **reqs(req_c("2026-11-02", "2026-11-03T04:08:00Z"))))
+    cases.append(("9 req: an answer that does not hold stays red and does not answer the request", (x9e["state"], x9e["facts"]["answered_days"], x9e["facts"]["waits_for_request"] if "waits_for_request" in x9e["facts"] else None), ("red", {}, None)))
+    PG = [req_c("2026-10-20", "2026-10-21T04:08:00Z", login="someone")] * 100
+    x9p = st9(world(cc=True, **dict(reqs(*PG), **{req_url(2): (200, [req_c("2026-11-04", "2026-11-05T04:01:00Z")])})))
+    cases.append(("9 req: a request on the second page of comments is read", (x9p["state"], (x9p["facts"].get("waits_for_request") or {}).get("day")), ("not_yet", "2026-11-04")))
+    cases.append(("9 req: the second page not answering is unread: the day before yesterday is read as before", (lambda x: (x["state"], x["facts"]["requests"]))(st9(world(cc=True, **dict(reqs(*PG), **{req_url(2): "down"})))), ("ok", "unread")))
+    x9s = st9(world(cc=True, wit=NOANS, **dict(R2, **{LEDGER + "/ledger/head": (200, {"n": 280 + REQUEST_SCAN})})))
+    cases.append(("9 req: when the ledger holds more entries than the read goes back, the why says so", (x9s["state"], x9s["facts"].get("requests_read_short"), "read back %d entries only" % REQUEST_SCAN in x9s["why"]), ("not_yet", REQUEST_SCAN, True)))
+
+    # 17 filled later (2026-12-24, read by tooshi_follow): only the records the red day's call lacked are read again, now
+    FX, FAM = hsh("filled call"), hsh("filled adm")
+    FRC = canonical({"decision": "admit", "x": 1})
+    FX = hsh(FRC)
+    FSET = canonical({"admission_gate": {"admissions_read": [{"admission_sha256": FAM, "decision": "admit"}]}})
+
+    def fworld(settled=True, batches=1, at="2026-11-04T10:00:00.000Z", **over):
+        w = {LEDGER + "/admission/" + FX: (200, {"canonical_sha256": FX, "record_canonical": FRC, "submitted_at": at, "report": {"admission_sha256": FAM}}),
+             HEARTBEAT_RUNS + "2026-11-04/SETTLED.json": (200, {"status": "final", "settlement_sha256": hsh(FSET)}) if settled else (404, None),
+             HEARTBEAT_RUNS + "2026-11-04/settlement.json": (200, FSET), LEDGER + "/ledger/head": (200, {"n": 303}), DOOR_RECORD + FX: (200, FRC)}
+        for i, n in enumerate((303, 302, 301)):
+            recs = [{"canonical_sha256": FX, "record_schema": "a2a-admission-v0"}] if i < batches else []
+            w[LEDGER + "/ledger/%d?format=json" % n] = (200, {"n": n, "created_at": "2026-11-0%dT00:30:00.000Z" % (6 - i), "record_canonical": canonical({"schema": "nenrin-agreement-batch-v1", "records": recs})})
+        w[LEDGER + "/ledger/300?format=json"] = (200, {"n": 300, "created_at": "2026-11-03T00:30:00.000Z", "record_canonical": "{}"})
+        w.update(over)
+
+        def get(url, raw=False):
+            v = w.get(url, (404, None))
+            if v == "down":
+                raise Unreachable(url + ": http 503 after 3 tries")
+            return v
+        return get
+    fm = lambda *lacks: {"call": FX, "store": "hs-seki-demo", "lacks": list(lacks)}
+    f1 = filled_later(fworld(), fm("musubi_settlement"), now)
+    cases.append(("17 filled later: the settlement the red day lacked is final now; it names SETTLED.json and its sha", (f1[0], f1[2].get("settled_in"), f1[2].get("settlement_sha256")), ("filled", "runs/2026-11-04/SETTLED.json", hsh(FSET))))
+    cases.append(("17 filled later: no final settlement yet is lacking; a place that does not answer is unread",
+                  [filled_later(g_, fm("musubi_settlement"), now)[0] for g_ in (fworld(settled=False), fworld(**{HEARTBEAT_RUNS + "2026-11-04/SETTLED.json": "down"}))], ["lacking", "unread"]))
+    cases.append(("17 filled later: the NENRIN entry in exactly one agreement batch is filled (entry 303); in none or in two is lacking",
+                  [(lambda r: (r[0], r[2].get("ledger_entries")))(filled_later(fworld(batches=b), fm("nenrin_entry"), now)) for b in (1, 0, 2)], [("filled", [303]), ("lacking", None), ("lacking", None)]))
+    cases.append(("17 filled later: a lacked FURUI envelope is never filled; an entry that names no call, no lack or a lack 17 does not write is not read",
+                  [filled_later(fworld(), m_, now)[0] for m_ in (fm("furui_envelope", "musubi_settlement"), {"call": "x", "store": "s", "lacks": ["musubi_settlement"]}, fm(), fm("musubi_settlement", "other"))], ["lacking"] * 4))
+    cases.append(("17 filled later: a call at 02:00 UTC of 11-05 is settled on the heartbeat's day 11-04 (6 hours back), and the note names that day",
+                  (lambda r: (r[0], r[2].get("settled_in")))(filled_later(fworld(at="2026-11-05T02:00:00.000Z"), fm("musubi_settlement"), now)), ("filled", "runs/2026-11-04/SETTLED.json")))
+    cases.append(("17 filled later: all lacked records must be there (the settlement is, the door record is not)",
+                  filled_later(fworld(**{DOOR_RECORD + FX: (404, None)}), fm("musubi_settlement", "seki_record"), now)[:2][0], "lacking"))
+    cases.append(("17 filled later: the ledger not answering for the admission is unread", filled_later(fworld(**{LEDGER + "/admission/" + FX: "down"}), fm("musubi_settlement"), now)[0], "unread"))
 
     bad = [n for n, got, want in cases if got != want]
     for n, got, want in cases:

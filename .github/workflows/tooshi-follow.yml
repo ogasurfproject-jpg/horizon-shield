@@ -7,7 +7,8 @@ name: tooshi-follow
 #   answered red looked open from outside (six issues, 2026-11-06 to 2026-11-12, were closed by hand).
 # announce: when check 9 (a signed witness answer) has been not_yet on two published days in a row, yesterday's day
 #   record (sha, n, root, read from the runner and the ledger) is written once as a comment on the witness issue, so the
-#   witnesses know which record the next audit reads. Three days were not announced by hand (2026-11-09 to 2026-11-11).
+#   witnesses know which record to answer. Three days were not announced by hand (2026-11-09 to 2026-11-11). From
+#   2026-12-24 check 9 reads these comments as requests: an answer for the requested day or a later one answers it.
 # It reads public endpoints and this checkout only and uses no secret. It writes issue comments and one issue state with
 # the job's token (issues: write). A run by hand is dry (it prints what it would do) unless dry is set to no.
 # workflow_run starts it when tooshi-daily ends, also for a run that had nothing to do; both steps then do nothing twice.
@@ -15,6 +16,9 @@ name: tooshi-follow
 # day's announcement; it does not run when the self test or the dry-or-not step did not pass, so a run by hand stays dry.
 # A check that reads a window (1, 2, 3, 6b, 9, 17) closes only when a later audit reads ok the same record, call or day its
 # red named; otherwise the issue stays open with one note, and a person writes the reason and closes it.
+# 17 (2026-12-24): for 14 days after a red day, the records its calls lacked are read again; when all are there, one note
+#   "filled later" names them and counts as 17's answer for closing. After 14 days without that, one note says so and a
+#   person closes it. The day file is not touched either way.
 
 on:
   workflow_run:
