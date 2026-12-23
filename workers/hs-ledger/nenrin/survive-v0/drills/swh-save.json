@@ -1,0 +1,17 @@
+{
+  "answer": {
+    "at": "2026-12-23T11:23:51Z",
+    "body": "{\"id\":2795862,\"origin_url\":\"https://github.com/ogasurfproject-jpg/horizon-shield\",\"visit_type\":\"git\",\"save_request_date\":\"2026-12-23T11:23:51.029740+00:00\",\"save_request_status\":\"accepted\",\"save_task_status\":\"pending\",\"visit_status\":null,\"visit_date\":null,\"loading_task_id\":423105931,\"note\":\"\",\"from_webhook\":false,\"webhook_origin\":\"\",\"snapshot_swhid\":null,\"next_run\":\"2026-12-23T11:23:50.821171Z\",\"request_url\":\"https://archive.softwareheritage.org/api/1/origin/save/2795862/\"}",
+    "body_sha256": "a81e559084a34f18ef0b2a17c542cec51a723eabf74d65dac9ff219486e22374",
+    "http_status": 200,
+    "method": "POST",
+    "url": "https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/ogasurfproject-jpg/horizon-shield/"
+  },
+  "asked_at": "2026-12-23T11:23:49Z",
+  "last_accepted_at": "2026-12-23T11:23:49Z",
+  "origin": "https://github.com/ogasurfproject-jpg/horizon-shield",
+  "outcome": "accepted",
+  "save_request_id": 2795862,
+  "save_request_status": "accepted",
+  "schema": "nenrin-survive-save-v0"
+}
