@@ -6,17 +6,27 @@ name: recorded sets (agent-evidence-vectors)
 # check_recorded_sets.py, the bindings the anchored set declares (its ledger batches' OpenTimestamps proofs
 # against the held header of block 978556), and the listings of each record in its batch. Changed copies must be
 # refused, so a pass is not vacuous. A version bump of the requirements file runs this workflow too.
+# The second job reads the set 2026-12-22-coverage: it makes the two event_absence/v1 cases again from the day's lines
+# (workers/hs-gateway/tools/absence_records.mjs must give the same bytes) and runs the released agent-evidence-verify,
+# pinned by hash, on both: one must be supported, one contradicted, and the changed copies neither. The suites of
+# hs-gateway, the tool's among them, run in core-tests.yml.
 
 on:
   push:
     paths:
       - "workers/hs-ledger/nenrin/seki-heartbeat/recorded/**"
+      - "workers/hs-gateway/**"
       - ".github/requirements/agent-evidence-vectors.txt"
+      - ".github/requirements/agent-evidence-verify.txt"
+      - ".github/requirements/agent-evidence-verify-deps.txt"
       - ".github/workflows/recorded-sets.yml"
   pull_request:
     paths:
       - "workers/hs-ledger/nenrin/seki-heartbeat/recorded/**"
+      - "workers/hs-gateway/**"
       - ".github/requirements/agent-evidence-vectors.txt"
+      - ".github/requirements/agent-evidence-verify.txt"
+      - ".github/requirements/agent-evidence-verify-deps.txt"
       - ".github/workflows/recorded-sets.yml"
   workflow_dispatch:
 
@@ -35,3 +45,33 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r .github/requirements/agent-evidence-vectors.txt
       - name: recorded check of the SEKI recorded sets
         run: python workers/hs-ledger/nenrin/seki-heartbeat/recorded/check_recorded_sets.py
+
+  absence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: "22"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: the two cases come out of the day's lines byte for byte
+        run: |
+          set=workers/hs-ledger/nenrin/seki-heartbeat/recorded/2026-12-22-coverage
+          make_case() {
+            node workers/hs-gateway/tools/absence_records.mjs --lines "$set/lines.json" --head "$set/head.json" \
+              --request "$2" --case "hs-seki-demo-2026-12-22-$1" --out "$RUNNER_TEMP/$1"
+            diff -r "$set/$1" "$RUNNER_TEMP/$1"
+          }
+          make_case compare-not-asked c40c94529c5a79bd3c2a35be10b527b01a5c9464feccab996eecfe5c16c6ae4b
+          make_case report-admitted 0e44fa1db294f41d902b86bb2c6316f4c55ee592f48368aa43bd5c3fa323c1ba
+      - name: install the released verifier (pinned)
+        run: |
+          python -m pip install --disable-pip-version-check -r .github/requirements/agent-evidence-verify-deps.txt
+          python -m pip install --disable-pip-version-check --no-deps --require-hashes -r .github/requirements/agent-evidence-verify.txt
+          python -m pip check
+      - name: event_absence/v1 on both cases, and on changed copies
+        run: python workers/hs-ledger/nenrin/seki-heartbeat/recorded/check_absence_pair.py

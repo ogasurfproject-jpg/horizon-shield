@@ -1,0 +1,2 @@
+# the released verifier, by hash; what it needs is in agent-evidence-verify-deps.txt, and pip installs this with --no-deps
+agent-evidence-verify==0.14.0 --hash=sha256:60e381134c3748d6c6445efd80900a73f46d071760485feec839e03087b88423
