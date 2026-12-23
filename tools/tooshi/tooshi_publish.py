@@ -13,7 +13,7 @@
         a day written by the second run or by hand is not read again by a scheduled run.
         The checks 8 canary_scene and 9 witness_answer (2026-11-06) are counted like the others: a not_yet in either at
         04:05 (no canary call recorded yet, no signed witness answer for the day before yesterday yet) is read again by the second run.
-    python3 -I -B tools/tooshi/tooshi_publish.py write --result tooshi_result.json [--notes tooshi_notes.json] --run-url URL --dir tooshi
+    python3 -I -B tools/tooshi/tooshi_publish.py write --result tooshi_result.json [--notes tooshi_notes.json] [--mail "not_configured #285"] --run-url URL --dir tooshi
         checks that the file is the canonical result tooshi_daily.py wrote, then writes
           tooshi/days/<day>.json   the day: verdict, counts, each check's state and why, the exact result bytes
                                    (result_canonical), result_sha256, day_sha256, trigger, checked_at, run_url, and the
@@ -21,6 +21,13 @@
                                    with --notes, the run's notes (tooshi_daily.py --notes, tooshi-notes-v0, observed_at
                                    equal to the result's checked_at) under notes. The notes are outside result_canonical,
                                    so they change neither result_sha256 nor day_sha256 (added 2026-11-05).
+                                   With --mail (2026-12-23), how the red day's mail went, as tools/tooshi/tooshi_tell.py
+                                   mail --state-out wrote it, under mail: {state, issue, why}, state one of sent,
+                                   not_configured (no RESEND_API_KEY: no mail route is made, the day's issue is the
+                                   notice), not_delivered (the key is set and the mail did not go out) or not_told. The
+                                   mail belongs to the day (only the run that opened the day's issue sends it), so a later
+                                   run of the day without --mail keeps the day's mail as it was. Outside
+                                   result_canonical, like the notes.
                                    When the result carries facts (tooshi_daily.py, 2026-11-10: red_zero_streak,
                                    anchored_ledger_days, pypi_wheel), a copy of them sits at the top of the day file under
                                    facts; they are inside result_canonical, so both shas cover them.
@@ -150,9 +157,30 @@ def read_notes(path, res):
     return nt
 
 
-def write(result_path, run_url, out_dir, notes_path=None):
+MAIL_RE = re.compile(r"^(sent|not_configured|not_delivered|not_told)(?: #(\d+))?$")
+MAIL_WHY = {
+    "sent": "the run that opened the day's issue sent the mail to the owner (Resend accepted it)",
+    "not_configured": "mail: not configured. RESEND_API_KEY is not set, so no mail route is made; the day's issue, opened by the run, is the day's notice",
+    "not_delivered": "RESEND_API_KEY is set and the mail did not go out; it is written on the day's issue (two red days in a row fail the run)",
+    "not_told": "the mail did not go out and the day's issue could not be told; the run failed",
+}
+
+
+def read_mail(text):
+    """{state, issue, why} from tooshi_tell.py mail --state-out ("not_configured #285"); an empty text is no mail state"""
+    t = str(text or "").strip()
+    if not t:
+        return None
+    m = MAIL_RE.fullmatch(t)
+    if not m:
+        raise ValueError("not a mail state: %r" % t[:40])
+    return {"state": m.group(1), "issue": int(m.group(2)) if m.group(2) else None, "why": MAIL_WHY[m.group(1)]}
+
+
+def write(result_path, run_url, out_dir, notes_path=None, mail=None):
     res, text = read_result(result_path)
     nt = read_notes(notes_path, res) if notes_path else None
+    ml = read_mail(mail)
     d = res["checked_at"][:10]
     rs, ds = sha(text), day_sha256(res)
     dayf = os.path.join(out_dir, "days", d + ".json")
@@ -163,6 +191,8 @@ def write(result_path, run_url, out_dir, notes_path=None):
         e = {k: old.get(k) for k in ("checked_at", "trigger", "result_sha256", "day_sha256", "run_url", "verdict")}
         if "notes" in old:
             e["notes"] = old["notes"]
+        if "mail" in old:
+            e["mail"] = old["mail"]
         earlier.append(e)
     day = {
         "schema": "tooshi-day-v0", "day": d, "verdict": res["verdict"], "counts": res["counts"],
@@ -175,6 +205,10 @@ def write(result_path, run_url, out_dir, notes_path=None):
         day["facts"] = res["facts"]   # a copy of the result's facts, which result_canonical already holds
     if nt is not None:
         day["notes"] = nt   # outside result_canonical: neither result_sha256 nor day_sha256 covers it
+    if ml is None and isinstance(old, dict) and isinstance(old.get("mail"), dict):
+        ml = old["mail"]   # the day's mail is sent once, by the run that opened the day's issue
+    if ml is not None:
+        day["mail"] = ml   # outside result_canonical, like the notes
     _write(dayf, day)
     idxf = os.path.join(out_dir, "index.json")
     idx = _load(idxf) or {}
@@ -362,6 +396,30 @@ def selftest():
     write(p7, "u", da)
     ya = _load(os.path.join(da, "days", "2026-11-06.json"))
     cases.append(("a later run without notes: its day has no notes, the earlier run keeps its own", ("notes" in ya, ya["earlier"][0]["notes"]["items"][0]["state"]), (False, "not_confirmed")))
+    # 2026-12-23: the red day's mail (tooshi_tell.py mail --state-out) in the day file and latest.json, outside the shas
+    dm, dn = os.path.join(tmp, "ma"), os.path.join(tmp, "mb")
+    p8, r8 = result("2026-11-08T04:05:00Z", "schedule")
+    write(p8, "u", dm, None, "not_configured #285")
+    write(p8, "u", dn)
+    ym, yn, lm = _load(os.path.join(dm, "days", "2026-11-08.json")), _load(os.path.join(dn, "days", "2026-11-08.json")), _load(os.path.join(dm, "latest.json"))
+    cases.append(("no RESEND_API_KEY: the day file and latest.json say mail: not configured, with the day's issue",
+                  (ym["mail"]["state"], ym["mail"]["issue"], ym["mail"]["why"].startswith("mail: not configured."), lm["mail"] == ym["mail"]), ("not_configured", 285, True, True)))
+    cases.append(("the mail state is outside the shas: the same result_sha256 and day_sha256 with and without it, not in result_canonical",
+                  (ym["result_sha256"] == yn["result_sha256"], ym["day_sha256"] == yn["day_sha256"], "mail" in yn, "not_configured" in ym["result_canonical"]), (True, True, False, False)))
+    p9, r9 = result("2026-11-08T04:35:00Z", "second")
+    write(p9, "u", dm)
+    ym = _load(os.path.join(dm, "days", "2026-11-08.json"))
+    cases.append(("a later run of the day that did not send the mail keeps the day's mail; the earlier run keeps it too",
+                  (ym["mail"]["state"], ym["earlier"][0]["mail"]["issue"], ym["trigger"]), ("not_configured", 285, "second")))
+    write(p9, "u", dm, None, "sent #286")
+    cases.append(("a run that sent the mail writes its own state", _load(os.path.join(dm, "days", "2026-11-08.json"))["mail"]["state"], "sent"))
+    for bad_mail in ("broken #1", "not_configured #x", "not_configured\n#1", "sent; rm -rf"):
+        try:
+            write(p9, "u", dm, None, bad_mail); refused = False
+        except ValueError:
+            refused = True
+        cases.append(("a mail state that is not one of the four words is refused: %r" % bad_mail, refused, True))
+    cases.append(("an empty mail state (a run that did not send the day's mail) is no state", read_mail(" \n"), None))
     # the witness table (2026-11-20): tooshi/witness/<D>.json from check 9's facts.table
     def row(dom, rid="runner-1", state="ok", origin="operator-kit", counted=True):
         return {"answer_sha256": sha(dom + rid), "runner_id": rid, "domain": dom, "schema": "witness-answer-v0.2", "outcome": "match", "steps": [], "origin": origin,
@@ -431,7 +489,7 @@ def main(argv):
     it = iter(rest)
     try:
         for a in it:
-            if a not in ("--trigger", "--now", "--have-day", "--day-file", "--result", "--notes", "--run-url", "--dir"):
+            if a not in ("--trigger", "--now", "--have-day", "--day-file", "--result", "--notes", "--mail", "--run-url", "--dir"):
                 raise StopIteration
             opts[a] = next(it)
     except StopIteration:
@@ -449,7 +507,7 @@ def main(argv):
         print(what + " " + why)
         return 0
     if cmd == "write":
-        d, rs, ds = write(opts["--result"], opts.get("--run-url", ""), opts.get("--dir", "tooshi"), opts.get("--notes"))
+        d, rs, ds = write(opts["--result"], opts.get("--run-url", ""), opts.get("--dir", "tooshi"), opts.get("--notes"), opts.get("--mail"))
         print("TOOSHI_KEPT %s %s %s" % (d, rs, ds))
         return 0
     print("usage: see the docstring")
