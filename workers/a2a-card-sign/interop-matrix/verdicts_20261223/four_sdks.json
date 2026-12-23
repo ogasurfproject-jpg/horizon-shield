@@ -1,0 +1,876 @@
+{
+ "what": "the answers of the four official A2A SDKs, at the commits below, to the 63 signed cards of the six groups listed; one run of the tsunagi preview",
+ "run": "https://github.com/ogasurfproject-jpg/tsunagi/actions/runs/51243959026",
+ "measured_at": "2026-12-23T04:14:24Z",
+ "commits": {
+  "python": "b0a9bde5d50840d72147b729830fc09628fb84a7",
+  "dotnet": "de125120119e4a2ef70a6df0f58d5f87d00e2968",
+  "js": "e324a1c57ebedc0eda1d66871883cb9959ed1dc4",
+  "go": "1f826801fc882c45a65dc83cc4f0e1253dfb8206"
+ },
+ "cards": [
+  {
+   "group": "s0-control",
+   "id": "S0-001",
+   "accept_under": [
+    "rule-1-as-written",
+    "prune-empty",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s0-control",
+   "id": "S0-002",
+   "accept_under": [
+    "rule-1-as-written",
+    "prune-empty",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s0-control",
+   "id": "S0-003",
+   "accept_under": [
+    "rule-1-as-written",
+    "prune-empty",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s0-control",
+   "id": "S0-004",
+   "accept_under": [
+    "rule-1-as-written",
+    "prune-empty",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s0-control",
+   "id": "S0-REJECT-005",
+   "accept_under": [],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-001",
+   "accept_under": [
+    "rule-1-as-written",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-002",
+   "accept_under": [
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-003",
+   "accept_under": [
+    "rule-1-as-written",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-004",
+   "accept_under": [
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-005",
+   "accept_under": [
+    "rule-1-as-written",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-006",
+   "accept_under": [
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-007",
+   "accept_under": [
+    "rule-1-as-written",
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-008",
+   "accept_under": [
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-009",
+   "accept_under": [
+    "rule-1-as-written",
+    "served-as-is",
+    "field-level-prune"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s1-default-valued",
+   "id": "S1-010",
+   "accept_under": [
+    "prune-empty",
+    "rule-1-element-collapse"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-001",
+   "accept_under": [
+    "rule-1-served-scope",
+    "prune-empty",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-002",
+   "accept_under": [
+    "rule-1-descriptor-scope"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-003",
+   "accept_under": [
+    "rule-1-served-scope",
+    "prune-empty",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-004",
+   "accept_under": [
+    "rule-1-descriptor-scope"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-005",
+   "accept_under": [
+    "rule-1-served-scope",
+    "prune-empty",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-006",
+   "accept_under": [
+    "rule-1-descriptor-scope"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-007",
+   "accept_under": [
+    "rule-1-served-scope",
+    "prune-empty",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-008",
+   "accept_under": [
+    "rule-1-descriptor-scope"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-009",
+   "accept_under": [
+    "rule-1-served-scope",
+    "prune-empty",
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-010",
+   "accept_under": [
+    "rule-1-descriptor-scope"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s2-absent-required",
+   "id": "S2-WE-011",
+   "accept_under": [
+    "rule-1-served-scope"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-001",
+   "accept_under": [
+    "unknown-retain"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-002",
+   "accept_under": [
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-003",
+   "accept_under": [
+    "unknown-retain"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-004",
+   "accept_under": [
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-005",
+   "accept_under": [
+    "unknown-retain"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-006",
+   "accept_under": [
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-007",
+   "accept_under": [
+    "unknown-retain"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-008",
+   "accept_under": [
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-009",
+   "accept_under": [
+    "unknown-retain"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-010",
+   "accept_under": [
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-D-012",
+   "accept_under": [
+    "unknown-retain",
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-D-013",
+   "accept_under": [
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s3-unknown-fields",
+   "id": "S3-T-011",
+   "accept_under": [
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s3-unknown-isolated",
+   "id": "S3-G-014",
+   "accept_under": [
+    "unknown-retain"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s3-unknown-isolated",
+   "id": "S3-G-014E",
+   "accept_under": [
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s3-unknown-isolated",
+   "id": "S3-G-016",
+   "accept_under": [
+    "unknown-retain"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s3-unknown-isolated",
+   "id": "S3-G-016E",
+   "accept_under": [
+    "unknown-exclude"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-001",
+   "accept_under": [
+    "rule-1-as-written",
+    "rule-1-served-scope",
+    "rule-1-descriptor-scope",
+    "rule-1-element-collapse",
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-002",
+   "accept_under": [
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-003",
+   "accept_under": [
+    "rule-1-as-written",
+    "rule-1-served-scope",
+    "rule-1-descriptor-scope",
+    "rule-1-element-collapse",
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-004",
+   "accept_under": [
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-005",
+   "accept_under": [
+    "rule-1-as-written",
+    "rule-1-served-scope",
+    "rule-1-descriptor-scope",
+    "rule-1-element-collapse",
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-006",
+   "accept_under": [
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-007",
+   "accept_under": [
+    "rule-1-as-written",
+    "rule-1-served-scope",
+    "rule-1-descriptor-scope",
+    "rule-1-element-collapse"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-008",
+   "accept_under": [
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-009",
+   "accept_under": [
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-010",
+   "accept_under": [
+    "rule-1-as-written",
+    "rule-1-served-scope",
+    "rule-1-element-collapse",
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-011",
+   "accept_under": [
+    "rule-1-descriptor-scope"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-012",
+   "accept_under": [
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-013",
+   "accept_under": [
+    "rule-1-as-written",
+    "rule-1-served-scope",
+    "rule-1-descriptor-scope",
+    "rule-1-element-collapse"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-014",
+   "accept_under": [
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-015",
+   "accept_under": [
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-016",
+   "accept_under": [
+    "rule-1-as-written",
+    "rule-1-served-scope",
+    "rule-1-element-collapse",
+    "prune-empty"
+   ],
+   "answers": {
+    "python": "admitted",
+    "js": "admitted",
+    "go": "refused",
+    "dotnet": "admitted"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-017",
+   "accept_under": [
+    "rule-1-descriptor-scope"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-018",
+   "accept_under": [
+    "served-as-is"
+   ],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "admitted",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-REJECT-019",
+   "accept_under": [],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  },
+  {
+   "group": "s5-rule1-seven-inputs",
+   "id": "S5-REJECT-020",
+   "accept_under": [],
+   "answers": {
+    "python": "refused",
+    "js": "refused",
+    "go": "refused",
+    "dotnet": "refused"
+   }
+  }
+ ]
+}

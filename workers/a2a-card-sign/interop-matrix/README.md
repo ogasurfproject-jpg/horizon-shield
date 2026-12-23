@@ -88,6 +88,8 @@ deterministic, so a fresh run reproduces them byte for byte. Run after `matrix.p
 `vectors_s2.py` (a REQUIRED field absent), `vectors_s3.py` (fields outside the schema) and `vectors_s3_transition.py` (one card signed over both s3 forms) add groups s2 and s3 on top,
 leaving earlier files untouched; `PY1287` names a virtualenv with a2a-python at #1287 installed.
 
+`three_functions.py` holds three short functions, one for each way of reading rule 1 and undefined fields that we have seen in an SDK, and it imports no SDK. With the published test key it gives, for all 63 signed cards of six groups, the answers that the four official SDKs gave on 23 December 2026 (`verdicts_20261223/four_sdks.json`, with the commits and the run). The s4 group is not part of it.
+
 ## Watch (`watch.py`, `.github/workflows/interop-matrix-watch.yml`)
 
 Every morning the workflow looks up the newest a2a-sdk on PyPI, @a2a-js/sdk on npm and a2a-go `main`. When any of
