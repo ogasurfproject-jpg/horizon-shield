@@ -6,7 +6,8 @@ name: core tests
 # the ledger token rotation, the receipt anchor, and the price bands hs-hearing copies from souba-db. Since 2026-10-20 also
 # MUSUBI's immune rules and the admission records with their JavaScript twin and the ledger intake. Since 2026-12-02 also the
 # check of a peer ledger's signed head (tools/peer_head), and since 2026-12-03 the bytes of the listings kept in tools/peer_head/captures. Since 2026-12-22 also
-# the nightly OTS check (its explorers, made up), hs-cron-dispatch and bot-watch. All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
+# the nightly OTS check (its explorers, made up), hs-cron-dispatch and bot-watch. Since 2026-12-23 also hs-gateway, whose suites
+# ran only before a deploy until then. All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
 # Not here: the agreement suite (agreement-v0/run_all.mjs, longer than ten minutes) and hs-mcp (its source is not in
 # this repository).
 
@@ -27,6 +28,7 @@ on:
       - "tools/peer_head/**"
       - "workers/hs-cron-dispatch/**"
       - "tools/status/bot_watch*.mjs"
+      - "workers/hs-gateway/**"
       - ".github/workflows/core-tests.yml"
   pull_request:
     paths:
@@ -43,6 +45,7 @@ on:
       - "tools/peer_head/**"
       - "workers/hs-cron-dispatch/**"
       - "tools/status/bot_watch*.mjs"
+      - "workers/hs-gateway/**"
       - ".github/workflows/core-tests.yml"
   schedule:
     - cron: "41 4 * * 2"     # Tuesdays 04:41 UTC, so a suite that rots without a change is still seen
@@ -96,6 +99,9 @@ jobs:
         run: node test/run_all.mjs
       - name: bot-watch, offline (canned GitHub answers and Worker logs)
         run: node tools/status/bot_watch_test.mjs
+      - name: hs-gateway (test/run_all.mjs; the coverage log over node:sqlite, no network)
+        working-directory: workers/hs-gateway
+        run: node test/run_all.mjs
 
   python:
     runs-on: ubuntu-24.04
