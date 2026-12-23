@@ -4,7 +4,8 @@ Once a day at 03:47 UTC the door sends its fixed check request: the content chec
 
 | day (UTC) | admission record | execution | settlement |
 |---|---|---|---|
-| 2026-12-22 | c16a50cc | 57758f32 | waiting for Bitcoin |
+| 2026-12-23 | 519396ef | d41892b1 | waiting for Bitcoin |
+| 2026-12-22 | c16a50cc | 57758f32 | within_grant, final (settle v1.19) |
 | 2026-12-21 | 84bfbab1 | 1c1a3557 | within_grant, final (settle v1.19) |
 | 2026-12-20 | a568451d | f13197fe | within_grant, final (settle v1.19) |
 | 2026-12-19 | a9183358 | 489328a2 | deviation, final (settle v1.19) |
