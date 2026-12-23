@@ -820,6 +820,45 @@ try:
     rc, L = verdict_of("share5", rp("rebuilt", 0, 400), rp("rebuilt", 0, 437), half)
     ok("none confirmed today after a day with more than half unconfirmed: red, and it says none", rc == 1
        and any("two drills running, no entry could be confirmed" in x for x in L), L)
+
+    print("26. the request to archive the repository: once a day, under our own name, and what it was answered is kept (2026-12-23, 0.2.5)")
+    SV = os.path.join(tmp, "swh-save.json")
+    ACC = json.dumps({"id": 2763518, "save_request_status": "accepted", "save_task_status": "pending"}).encode()
+    NO = b"<!DOCTYPE html><title>403 Forbidden access, please respect https://www.softwareheritage.org/legal/users-ethical-charter/</title>"
+    class FakeSave:
+        def __init__(self, *answers): self.answers, self.calls = list(answers), []
+        def __call__(self, url, timeout=60, data=None, method=None):
+            S.guard(url); self.calls.append((method, url, data)); a = self.answers.pop(0)
+            if isinstance(a, Exception): raise a
+            if a[0] >= 400: raise urllib.error.HTTPError(url, a[0], "x", {}, io.BytesIO(a[1]))
+            return a
+    T0 = 1798000000.0; DAY = 86400.0; HOUR = 3600.0
+    g = FakeSave((200, ACC)); rec, skipped = S.save_request(SV, get=g, now=T0)
+    ok("one POST for this repository, accepted, and the answer is on record", skipped is None and g.calls == [("POST", S.SWH_API + "/origin/save/git/url/" + S.REPO_ORIGIN + "/", b"")]
+       and rec["outcome"] == "accepted" and rec["save_request_id"] == 2763518 and rec["answer"]["http_status"] == 200 and json.load(open(SV)) == rec, rec)
+    g = FakeSave(); r2, skipped = S.save_request(SV, get=g, now=T0 + 6 * HOUR)
+    ok("a second run of the same day asks nothing", g.calls == [] and "already asked" in skipped and r2 == rec, skipped)
+    g = FakeSave((403, NO)); rec, skipped = S.save_request(SV, get=g, now=T0 + DAY)
+    ok("the next day it asks again; a 403 is refused, with the page's words, and the last accepted day stays", skipped is None and rec["outcome"] == "refused"
+       and rec["answer"]["http_status"] == 403 and "ethical-charter" in rec["answer"]["body"] and rec["last_accepted_at"] == S.time.strftime("%Y-%m-%dT%H:%M:%SZ", S.time.gmtime(T0)), rec)
+    g = FakeSave(); _, s1 = S.save_request(SV, get=g, now=T0 + 2 * DAY); _, s2 = S.save_request(SV, get=g, now=T0 + 7 * DAY)
+    ok("a refusal is not repeated for a week", g.calls == [] and "refused with HTTP 403" in s1 and s2, (s1, s2))
+    g = FakeSave((200, ACC)); rec, skipped = S.save_request(SV, get=g, now=T0 + 8 * DAY + 1)
+    ok("after a week it asks once more", len(g.calls) == 1 and rec["outcome"] == "accepted", rec)
+    for what, a, want in (("a request answered 200 but rejected is refused", (200, json.dumps({"id": 1, "save_request_status": "rejected"}).encode()), "refused"),
+                          ("a 429 is no refusal: the next run asks", (429, b"slow"), "no_answer"), ("a 503 is no answer", (503, b""), "no_answer"),
+                          ("a network error is no answer, on record", urllib.error.URLError("unreachable"), "no_answer")):
+        os.remove(SV); g = FakeSave(a, (200, ACC)); rec, _ = S.save_request(SV, get=g, now=T0); again, sk = S.save_request(SV, get=g, now=T0 + HOUR)
+        ok(what, rec["outcome"] == want and ((sk is None and again["outcome"] == "accepted") if want == "no_answer" else sk is not None), (rec, sk))
+    for junk in ("not json", "[]", '{"asked_at": "yesterday", "outcome": "refused"}'):
+        open(SV, "w").write(junk); g = FakeSave((200, ACC)); rec, sk = S.save_request(SV, get=g, now=T0)
+        ok("a record that cannot be read does not stop the request (%s)" % junk[:9], sk is None and len(g.calls) == 1 and rec["outcome"] == "accepted", rec)
+    ok("the request says who asks", S.UA.startswith("nenrin-survive-v0/") and S.REPO_ORIGIN in S.UA, S.UA)
+    wf = lambda n: open(os.path.join(HERE, "..", "..", "..", "..", ".github", "workflows", n), encoding="utf-8").read()
+    if os.path.isdir(os.path.join(HERE, "..", "..", "..", "..", ".github", "workflows")):
+        ok("one workflow asks, through this file, and no workflow posts to the save API by itself",
+           wf("survive-drill.yml").count("survive.py\" save --out") == 1 and "survive.py" not in wf("evidence-mirror.yml")
+           and not any("origin/save" in wf(n) for n in os.listdir(os.path.join(HERE, "..", "..", "..", "..", ".github", "workflows")) if n.endswith((".yml", ".yaml"))))
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

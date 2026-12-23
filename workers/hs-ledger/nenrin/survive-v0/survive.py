@@ -14,6 +14,7 @@ are also sinkholed in /etc/hosts and a canary connection must fail.
     python3 survive.py drill --source dir:/path/to/mirror --out report.json   # your own copy (mirror-v0 layout)
     python3 survive.py precook --out drills/swh-cook-ahead.json   # ask the vault now for the next drill's copy
     python3 survive.py drill --source swh --ahead drills/swh-cook-ahead.json --out report.json
+    python3 survive.py save --out drills/swh-save.json   # ask Software Heritage to archive the repository, once a day at most
     python3 survive.py drill --source github --explorer-cache /tmp/answers.json --out report.json   # a second drill of
         # the same run reuses the block roots both explorers served the first one (written there by the first drill)
 
@@ -32,7 +33,7 @@ Dependencies: Python 3.8+, opentimestamps (pinned in requirements.txt). Nothing 
 import argparse, datetime, email.utils, hashlib, io, json, os, socket, sys, tarfile, time, urllib.error, urllib.parse, urllib.request
 
 SCHEMA = "nenrin-survive-drill-v0"
-VERSION = "0.2.4"
+VERSION = "0.2.5"
 # 2026-12-09: the copy this drill reads has to be the one THIS repository keeps. A fork that
 # runs the keep job into itself but reads the canonical repository's copy compares two
 # different ledgers: entry 469's proof was in the fork's kept/ and not yet in the
@@ -375,6 +376,57 @@ def precook(out, get=http_get):
     with open(out, "w", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
     return rec
+
+
+# 0.2.5 (2026-12-23). Two workflows asked Software Heritage to archive this repository every day, each with a bare curl that
+# did not say who was asking. From 2026-12-16 every one of those requests got HTTP 403 ("Forbidden access, please respect
+# https://www.softwareheritage.org/legal/users-ethical-charter/"), neither step looked at the answer, and the copy stayed at
+# 2026-12-15. In the same eight daily runs the vault request of this file (it carries UA, with the repository's address) was
+# answered 200 every time. So the request is made here now: one place, once a day at most, saying who asks, with the answer
+# kept. After a refusal it is not repeated for a week: a no is not something to knock on every day.
+SAVE_EVERY_S = 20 * 3600
+SAVE_REFUSED_WAIT_S = 7 * 86400
+
+
+def save_request(out, get=http_get, now=None):
+    """Ask Software Heritage to archive the repository as it is now, and keep what it answered in `out`. Returns (record,
+    why it was not asked or None). Not asked again within SAVE_EVERY_S of a request it accepted, nor within
+    SAVE_REFUSED_WAIT_S of one it refused (HTTP 4xx, or "rejected"). Anything else (429, 5xx, no answer) is asked again by
+    the next run."""
+    now = time.time() if now is None else now
+    try:
+        with open(out, encoding="utf-8") as f:
+            prev = json.load(f)
+        if not isinstance(prev, dict):
+            prev = {}
+    except (OSError, ValueError):
+        prev = {}
+    at = _utc(prev.get("asked_at"))
+    age = now - at if at else None
+    if age is not None and 0 <= age < SAVE_EVERY_S and prev.get("outcome") == "accepted":
+        return prev, "already asked at %s, and accepted" % prev["asked_at"]
+    if age is not None and 0 <= age < SAVE_REFUSED_WAIT_S and prev.get("outcome") == "refused":
+        return prev, "refused with HTTP %s at %s; asked again a week after that" % ((prev.get("answer") or {}).get("http_status"), prev["asked_at"])
+    url = "%s/origin/save/git/url/%s/" % (SWH_API, REPO_ORIGIN)
+    try:
+        st, b, info, ans = _vault_call(get, url, data=b"", method="POST")
+    except (urllib.error.URLError, OSError) as e:
+        st, info, ans = None, {}, {"url": url, "method": "POST", "http_status": None, "error": "%s: %s" % (type(e).__name__, str(e)[:200])}
+    said = info.get("save_request_status")
+    if st is not None and 200 <= st < 300 and said != "rejected":
+        outcome = "accepted"
+    elif said == "rejected" or (st is not None and 400 <= st < 500 and st != 429):
+        outcome = "refused"
+    else:
+        outcome = "no_answer"
+    asked = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+    ans = {k: v for k, v in ans.items() if k not in ("vault_id", "status")}
+    rec = {"schema": "nenrin-survive-save-v0", "origin": REPO_ORIGIN, "asked_at": asked, "outcome": outcome,
+           "save_request_id": info.get("id"), "save_request_status": said, "answer": ans,
+           "last_accepted_at": asked if outcome == "accepted" else prev.get("last_accepted_at")}
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    return rec, None
 
 
 # ---- checks -----------------------------------------------------------------------------------------------------
@@ -1010,6 +1062,8 @@ def main(argv=None):
                    help="a file of block roots both explorers served to an earlier drill of the same run: read, reused, written")
     q = sub.add_parser("precook")
     q.add_argument("--out", required=True)
+    s = sub.add_parser("save", help="ask Software Heritage to archive the repository, once a day at most; the answer is kept")
+    s.add_argument("--out", required=True)
     v = sub.add_parser("verdict", help="red or not, for the drill workflow: reads latest-*.json and history.jsonl, writes nothing")
     v.add_argument("--drills", required=True)
     a = ap.parse_args(argv)
@@ -1017,6 +1071,12 @@ def main(argv=None):
         rc, lines = verdict(a.drills)
         print("\n".join(lines))
         return rc
+    if a.cmd == "save":
+        rec, skipped = save_request(a.out)
+        line = "Software Heritage save: %s" % ("not asked now: " + skipped if skipped else "%s (http=%s id=%s status=%s)" % (
+            rec["outcome"], rec["answer"].get("http_status"), rec["save_request_id"], rec["save_request_status"]))
+        print(line if rec.get("outcome") == "accepted" else "::warning::" + line)
+        return 0
     if a.cmd == "precook":
         rec = precook(a.out)
         ans = rec.get("answer") or {}
