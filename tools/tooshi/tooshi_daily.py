@@ -2459,7 +2459,15 @@ def check_recovery(get, now):
         return c(cid, "not_yet", "Software Heritage answered http %s without a visit date for %s" % (s, SWH_ORIGIN))
     bad = []
     if vt < lo:
-        bad.append("Software Heritage's last visit is %s, more than 7 days before %s" % (iso(vt), iso(anchor(now))))
+        said = ""
+        try:   # 2026-12-23: what our last request to archive the repository was answered, so that the red says why
+            vs, sv = get(DRILLS + "swh-save.json")
+            if vs == 200 and isinstance(sv, dict) and sv.get("outcome") in ("accepted", "refused", "no_answer") and when(sv.get("asked_at")):
+                hc = (sv.get("answer") or {}).get("http_status") if isinstance(sv.get("answer"), dict) else None
+                said = "; our last request to archive it, %s, got %s (http %s)" % (iso(when(sv["asked_at"])), sv["outcome"], hc if _int(hc, 100) else "none")
+        except Unreachable:
+            pass
+        bad.append("Software Heritage's last visit is %s, more than 7 days before %s%s" % (iso(vt), iso(anchor(now)), said))
     try:
         hs, h = get(LEDGER + "/ledger/head")
         hn = h.get("n") if hs == 200 and isinstance(h, dict) else None
@@ -4383,6 +4391,13 @@ def selftest():
     cases.append(("15 ok: Software Heritage visited within 7 days, the drill rebuilt up to 279, 5.5 hours before the head 280", (x15["state"], x15["facts"]["rebuilt_through"], x15["facts"]["head"]), ("ok", 279, 280)))
     cases.append(("15 not_yet: Software Heritage does not answer", st(world(cc=True, **{SWH_VISIT: "down"}), S15)["state"], "not_yet"))
     cases.append(("15 red: Software Heritage's last visit is more than 7 days before 03:47 UTC", st(world(cc=True, **{SWH_VISIT: (200, {"date": "2026-10-29T03:46:00+00:00"})}), S15)["state"], "red"))
+    old_visit = {SWH_VISIT: (200, {"date": "2026-10-29T03:46:00+00:00"})}
+    why15 = lambda save: st(world(cc=True, **dict(old_visit, **({DRILLS + "swh-save.json": save} if save else {}))), S15)
+    ask15 = {"asked_at": "2026-11-05T03:27:00Z", "outcome": "refused", "answer": {"http_status": 403}}
+    cases.append(("15 red on an old visit says what our last request to archive it was answered, and says nothing when that is not on record, is not served or has another shape",
+                  [("our last request" in x["why"], x["why"].endswith("2026-11-05T03:27:00Z, got refused (http 403)"), x["state"]) for x in (
+                      why15((200, ask15)), why15(None), why15("down"), why15((404, None)), why15((200, dict(ask15, outcome="x|y"))), why15((200, dict(ask15, asked_at="z"))), why15((200, [1])))],
+                  [(True, True, "red")] + [(False, False, "red")] * 6))
     cases.append(("15 red: the drill rebuilt only up to an entry more than 48 hours before the head", st(world(cc=True, **{DRILLS + "latest-github.json": drill("github", 278), LEDGER + "/ledger/278?format=json": (200, {"n": 278, "created_at": "2026-11-03T00:30:00.000Z"})}), S15)["state"], "red"))
     cases.append(("15 red: the drill's chain is broken", st(world(cc=True, **{DRILLS + "latest-swh.json": drill("software-heritage", 270, chain={"broken_at": 133, "rebuilt_through": 132})}), S15)["state"], "red"))
     cases.append(("15 red: the drill did not rebuild (outcome failed)", st(world(cc=True, **{DRILLS + "latest-github.json": drill("github", 279, outcome="failed")}), S15)["state"], "red"))

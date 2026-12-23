@@ -1,6 +1,7 @@
 name: evidence mirror
 
-# 扉の判定バイト (GET /record/<sha>) を、扉の外 (この公開 repo) に毎日写し、Software Heritage に保存を頼む。
+# 扉の判定バイト (GET /record/<sha>) を、扉の外 (この公開 repo) に毎日写す。Software Heritage への保存の頼みは
+# survive-drill.yml が 1 日 1 回このリポ全体について出す (2026-12-23 まではここからも出していた)。
 # なぜ: 判定の hash は台帳にも履歴にも載るが、hash が指すバイトの置き場は Cloudflare KV 一か所やった (2026-09-27)。
 # 写すのは SHA-256 が名前と一致したバイトだけ。一致せんバイトは書かず、この job を赤にする。
 # 新しい判定が無い日は commit せん (MIRROR_MANIFEST.json の取得時刻だけが変わる日は捨てる)。
@@ -45,7 +46,6 @@ jobs:
             git reset -q
             git checkout -- "$D/MIRROR_MANIFEST.json" 2>/dev/null || true
             echo "新しい判定はありません。commit しません。" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "COMMITTED=0" >> "$GITHUB_ENV"
             exit 0
           fi
           echo "$NEW" | sed 's/^/  /' | tee -a "$GITHUB_STEP_SUMMARY"
@@ -57,11 +57,3 @@ jobs:
             sleep 5
           done
           [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
-          echo "COMMITTED=1" >> "$GITHUB_ENV"
-      - name: ask Software Heritage to save the repository (does not fail the job)
-        if: env.COMMITTED == '1'
-        run: |
-          set +e
-          R=$(curl -sS -m 30 -X POST "https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/${GITHUB_REPOSITORY}/")
-          echo "Software Heritage: $(echo "$R" | head -c 400)" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit 0

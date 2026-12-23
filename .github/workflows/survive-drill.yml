@@ -1,9 +1,10 @@
 name: survive drill
 
 # 運営者なしで昨日の台帳を組み立て直す試験(workers/hs-ledger/nenrin/survive-v0/)。
-# keep: 台帳を kept/ に写して commit し、Software Heritage に保存を頼む(運営者に触るのはこの job だけ)。
+# keep: 台帳を kept/ に写して commit する(運営者に触るのはこの job だけ)。
 # drill: 運営者の名前を /etc/hosts で潰した上で、Software Heritage と GitHub の写しから組み立て直し、
-#        digest・鎖・Bitcoin の錨を検算して、結果を良し悪しに関わらず commit する。
+#        digest・鎖・Bitcoin の錨を検算して、結果を良し悪しに関わらず commit する。そのあと Software Heritage に
+#        このリポの保存を頼む(1 日 1 回まで、名乗って頼む、答えは drills/swh-save.json に残す。2026-12-23)。
 # 手で回す: Actions -> survive drill -> Run workflow。
 # 2026-11-04: GitHub の schedule は何時間も遅れるので、workers/hs-cron-dispatch(Cloudflare の cron)が 03:17 UTC に
 # slot=cron でこの workflow を dispatch する。schedule の run と slot=cron の run は、今日の drill が main に記録済み
@@ -125,7 +126,6 @@ jobs:
             git reset -q
             git checkout -- "$SV/kept" 2>/dev/null || true
             echo "台帳に新しい項目はありません。commit しません。" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "COMMITTED=0" >> "$GITHUB_ENV"
             exit 0
           fi
           git commit -m "survive-v0: keep $(date -u +%Y-%m-%d) ($(echo "$NEW" | wc -l | tr -d ' ') files)"
@@ -136,13 +136,6 @@ jobs:
             sleep 5
           done
           [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
-          echo "COMMITTED=1" >> "$GITHUB_ENV"
-      - name: ask Software Heritage to archive the repository (does not fail the job)
-        if: env.COMMITTED == '1'
-        run: |
-          set +e
-          curl -sS -m 60 -X POST "https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/${GITHUB_REPOSITORY}/" | head -c 600
-          echo
 
   chain-verdict:
     needs: keep
@@ -215,6 +208,14 @@ jobs:
         timeout-minutes: 5
         continue-on-error: true
         run: python3 "$SV/survive.py" precook --out "$SV/drills/swh-cook-ahead.json" || true
+      # 2026-12-23: this was a bare curl in the keep job whose answer nobody read, and a second one ran in evidence-mirror.yml.
+      # Both got HTTP 403 from 2026-12-16 on, in green runs. Now one request a day for the whole repository, made by
+      # survive.py under its own name; the answer is committed with the drill's reports, and a refusal is a warning here
+      # (a copy older than 7 days is already red in TOOSHI, check 15).
+      - name: ask Software Heritage to archive the repository (does not fail the job)
+        timeout-minutes: 5
+        continue-on-error: true
+        run: python3 "$SV/survive.py" save --out "$SV/drills/swh-save.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: summary and history
         run: |
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"

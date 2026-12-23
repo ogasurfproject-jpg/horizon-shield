@@ -19,7 +19,7 @@ The report is `nenrin-survive-drill-v0` JSON with `outcome` one of `rebuilt`, `f
 
 ## If ledger.horizonshield.dev is down: read the kept copy
 
-`kept/` is a full copy of the ledger (every entry as served, its claim bytes and its OpenTimestamps proof), refreshed daily at 03:17 UTC by the keep job of `.github/workflows/survive-drill.yml` and archived by Software Heritage. Since 2026-10-09 it also holds the ledger's own `export.jsonl` (one jidec-chain-v1 row per entry, then the head marker) and `head.json` as they were served at that run. It is a second copy at GitHub, still published by the same operator; Software Heritage is the copy the operator does not host.
+`kept/` is a full copy of the ledger (every entry as served, its claim bytes and its OpenTimestamps proof), refreshed daily at 03:17 UTC by the keep job of `.github/workflows/survive-drill.yml` and archived by Software Heritage. The same workflow asks Software Heritage once a day to archive the repository (`survive.py save`) and keeps the answer in `drills/swh-save.json`. From 2026-12-16 to 2026-12-23 those requests were refused with HTTP 403 and nothing here noticed, so the archived copy stayed at 2026-12-15; a refusal is now a warning in the run, and it is not repeated for a week. Since 2026-10-09 it also holds the ledger's own `export.jsonl` (one jidec-chain-v1 row per entry, then the head marker) and `head.json` as they were served at that run. It is a second copy at GitHub, still published by the same operator; Software Heritage is the copy the operator does not host.
 
 Check it offline with the standard library only:
 
