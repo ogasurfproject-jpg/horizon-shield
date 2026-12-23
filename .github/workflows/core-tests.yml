@@ -7,7 +7,7 @@ name: core tests
 # MUSUBI's immune rules and the admission records with their JavaScript twin and the ledger intake. Since 2026-12-02 also the
 # check of a peer ledger's signed head (tools/peer_head), and since 2026-12-03 the bytes of the listings kept in tools/peer_head/captures. Since 2026-12-22 also
 # the nightly OTS check (its explorers, made up), hs-cron-dispatch and bot-watch. Since 2026-12-23 also hs-gateway, whose suites
-# ran only before a deploy until then. All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
+# ran only before a deploy until then, and the three functions kept with the signed card corpus (workers/a2a-card-sign/interop-matrix/three_functions.py). All of them inject their own fetch or serve on 127.0.0.1; none needs a secret.
 # Not here: the agreement suite (agreement-v0/run_all.mjs, longer than ten minutes) and hs-mcp (its source is not in
 # this repository).
 
@@ -181,3 +181,6 @@ jobs:
           python -I -B mutate_check.py | tail -n 1 | grep "^MUTANTS_ALL_CAUGHT$"
           python -I -B make_vectors.py > /dev/null
           git diff --exit-code -- vectors.json
+      - name: three functions, one per reading, against the answers the four official A2A SDKs gave on 23 December 2026 (the 63 signed cards of six groups, no SDK, offline)
+        working-directory: workers/a2a-card-sign/interop-matrix
+        run: python -I -B three_functions.py | tee /dev/stderr | tail -n 1 | grep -x "answers 252 different 0 fewest wrong with another function 17 of 63"
