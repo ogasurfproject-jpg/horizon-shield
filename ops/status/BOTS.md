@@ -1,22 +1,22 @@
 # Scheduled workflows
 
-Written by `tools/status/bot_watch.mjs` at 2026-12-23T06:18:21.188Z. 38 scheduled workflows, none needs attention.
+Written by `tools/status/bot_watch.mjs` at 2026-12-23T12:43:55.913Z. 38 scheduled workflows, none needs attention.
 
 | Workflow | Schedule (UTC) | Expected every | Last run | Last counted success | Failures in a row | Status | Last bot commit to its paths |
 |---|---|---|---|---|---|---|---|
 | `adoption-weekly.yml` | `17 0 * * 1` | 7 d | 2026-12-21T05:40:25.000Z schedule success | 2026-12-21T05:40:25.000Z | 0 | ok | 2026-12-21T05:42:02.000Z by horizon-shield-adoption-count |
-| `aps-reader-comparison.yml` | `17 4 * * 3` | 7 d | 2026-12-22T16:17:03.000Z push success | 2026-12-16T15:22:31.000Z | 0 | ok | not inferred |
+| `aps-reader-comparison.yml` | `17 4 * * 3` | 7 d | 2026-12-23T11:27:12.000Z schedule success | 2026-12-23T11:27:12.000Z | 0 | ok | not inferred |
 | `blog-post.yml` | `0 0 * * *` | 1 d | 2026-12-23T05:30:23.000Z schedule success | 2026-12-23T05:30:23.000Z | 0 | ok | 2026-08-18T01:28:27.000Z by KIRA Bot (quiet) |
-| `bot-watch.yml` | `47 5 * * *` | 1 d | 2026-12-23T06:17:54.000Z workflow_dispatch in_progress | 2026-12-22T12:59:13.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-22T13:00:58.000Z by horizon-shield-bot-watch |
+| `bot-watch.yml` | `47 5 * * *` | 1 d | 2026-12-23T12:43:33.000Z schedule in_progress | 2026-12-23T06:17:54.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T06:19:33.000Z by horizon-shield-bot-watch |
 | `conduct-witness-dogfood.yml` | `23 4 * * 1` | 7 d | 2026-12-21T11:59:30.000Z schedule success | 2026-12-21T11:59:30.000Z | 0 | ok | not inferred |
-| `core-tests.yml` | `41 4 * * 2` | 7 d | 2026-12-23T05:57:54.000Z push success | 2026-12-22T12:06:50.000Z | 0 | ok | not inferred |
+| `core-tests.yml` | `41 4 * * 2` | 7 d | 2026-12-23T11:08:05.000Z push success | 2026-12-22T12:06:50.000Z | 0 | ok | not inferred |
 | `ehn-card-pages.yml` | `40 15 * * *` | 1 d | 2026-12-22T21:00:53.000Z schedule success | 2026-12-22T21:00:53.000Z | 0 | ok | 2026-12-08T04:37:03.000Z by hs-ehn-card-pages (quiet) |
 | `evidence-mirror.yml` | `41 18 * * *` | 1 d | 2026-12-22T23:30:07.000Z schedule success | 2026-12-22T23:30:07.000Z | 0 | ok | 2026-12-22T23:31:03.000Z by hs-evidence-mirror |
 | `gate-coverage.yml` | `30 23 * * *` | 1 d | 2026-12-23T03:31:51.000Z schedule success | 2026-12-23T03:31:51.000Z | 0 | ok | not inferred |
 | `gate-register-partners.yml` | `45 3 * * 1` | 7 d | 2026-12-22T16:17:03.000Z push success | 2026-12-21T11:12:42.000Z | 0 | ok | not inferred |
 | `interop-matrix-watch.yml` | `23 21 * * *` | 1 d | 2026-12-23T01:29:15.000Z schedule success | 2026-12-23T01:29:15.000Z | 0 | ok | not inferred |
-| `issuer-keys.yml` | `23 3 * * *` | 1 d | 2026-12-23T03:23:39.000Z workflow_dispatch success | 2026-12-23T03:23:39.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T03:24:37.000Z by nenrin-issuer-keys |
-| `jidec-stamp.yml` | `17 * * * *` | 1 h | 2026-12-23T06:17:52.000Z workflow_dispatch success | 2026-12-23T06:17:52.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
+| `issuer-keys.yml` | `23 3 * * *` | 1 d | 2026-12-23T10:32:17.000Z schedule success | 2026-12-23T10:32:17.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T03:24:37.000Z by nenrin-issuer-keys |
+| `jidec-stamp.yml` | `17 * * * *` | 1 h | 2026-12-23T12:17:52.000Z workflow_dispatch success | 2026-12-23T12:17:52.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
 | `law-watch-mirror.yml` | `23 21 * * 0` | 7 d | 2026-12-21T00:28:35.000Z schedule success | 2026-12-21T00:28:35.000Z | 0 | ok | 2026-09-27T05:29:47.000Z by hs-law-watch-mirror (quiet) |
 | `line-broadcast.yml` | `0 23 * * *` | 1 d | 2026-12-23T03:06:02.000Z schedule success | 2026-12-23T03:06:02.000Z | 0 | ok | not inferred |
 | `mcp-conduct.yml` | `30 3 * * 1` | 7 d | 2026-12-21T10:58:18.000Z schedule success | 2026-12-21T10:58:18.000Z | 0 | ok | not inferred |
@@ -24,24 +24,24 @@ Written by `tools/status/bot_watch.mjs` at 2026-12-23T06:18:21.188Z. 38 schedule
 | `note-post.yml` | `0 0 * * *` | 1 d | 2026-12-23T04:23:07.000Z schedule success | 2026-12-23T04:23:07.000Z | 0 | ok | not inferred |
 | `ots-nightly.yml` | `10 13 * * *` `10 19 * * *` | 18 h | 2026-12-22T23:47:45.000Z schedule success | 2026-12-22T23:47:45.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-22T01:28:19.000Z by horizon-shield-ots-nightly |
 | `ots-upgrade.yml` | `41 6 * * *` | 1 d | 2026-12-22T14:38:10.000Z schedule success | 2026-12-22T14:38:10.000Z | 0 | ok | 2026-12-03T04:58:33.000Z by nenrin-ots-upgrade (quiet) |
-| `peer-head-anchor.yml` | `53 2 * * *` `29 11 * * *` | 15.4 h | 2026-12-23T02:53:52.000Z workflow_dispatch success | 2026-12-23T02:53:52.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T02:54:43.000Z by hs-peer-head-anchor |
-| `pending-mirror.yml` | `23 * * * *` | 1 h | 2026-12-23T05:53:52.000Z workflow_dispatch success | 2026-12-23T05:53:52.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T03:54:21.000Z by hs-pending-mirror |
-| `plugin-mirror-drift.yml` | `41 3 * * *` | 1 d | 2026-12-22T10:43:15.000Z schedule success | 2026-12-22T10:43:15.000Z | 0 | ok | not inferred |
-| `price-copies.yml` | `23 5 * * *` | 1 d | 2026-12-22T12:49:32.000Z schedule success | 2026-12-22T12:49:32.000Z | 0 | ok | not inferred |
+| `peer-head-anchor.yml` | `53 2 * * *` `29 11 * * *` | 15.4 h | 2026-12-23T09:11:59.000Z schedule success | 2026-12-23T09:11:59.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T02:54:43.000Z by hs-peer-head-anchor |
+| `pending-mirror.yml` | `23 * * * *` | 1 h | 2026-12-23T11:53:52.000Z workflow_dispatch success | 2026-12-23T11:53:52.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T11:54:31.000Z by hs-pending-mirror |
+| `plugin-mirror-drift.yml` | `41 3 * * *` | 1 d | 2026-12-23T10:49:10.000Z schedule success | 2026-12-23T10:49:10.000Z | 0 | ok | not inferred |
+| `price-copies.yml` | `23 5 * * *` | 1 d | 2026-12-23T12:28:40.000Z schedule success | 2026-12-23T12:28:40.000Z | 0 | ok | not inferred |
 | `probity-witness-reader.yml` | `41 3 * * 2` | 7 d | 2026-12-22T16:17:03.000Z push success | 2026-12-22T10:42:19.000Z | 0 | ok | not inferred |
-| `receipt-anchor.yml` | `37 1 * * *` | 1 d | 2026-12-23T01:37:51.000Z workflow_dispatch success | 2026-12-23T01:37:51.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-21T01:38:23.000Z by hs-receipt-anchor (quiet) |
-| `registry-drift.yml` | `17 3 * * *` | 1 d | 2026-12-22T10:14:55.000Z schedule success | 2026-12-22T10:14:55.000Z | 0 | ok | not inferred |
+| `receipt-anchor.yml` | `37 1 * * *` | 1 d | 2026-12-23T07:46:03.000Z schedule success | 2026-12-23T07:46:03.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-21T01:38:23.000Z by hs-receipt-anchor (quiet) |
+| `registry-drift.yml` | `17 3 * * *` | 1 d | 2026-12-23T10:01:14.000Z schedule success | 2026-12-23T10:01:14.000Z | 0 | ok | not inferred |
 | `scorecard.yml` | `41 2 * * 1` | 7 d | 2026-12-21T09:40:08.000Z schedule success | 2026-12-21T09:40:08.000Z | 0 | ok | not inferred |
 | `seki-heartbeat.yml` | `17 21 * * *` | 1 d | 2026-12-23T01:26:34.000Z schedule success | 2026-12-23T01:26:34.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
-| `status-probe.yml` | `23 * * * *` | 1 h | 2026-12-23T05:53:54.000Z workflow_dispatch success | 2026-12-23T05:53:54.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T02:36:16.000Z by horizon-shield-status |
+| `status-probe.yml` | `23 * * * *` | 1 h | 2026-12-23T11:53:54.000Z workflow_dispatch success | 2026-12-23T11:53:54.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T08:55:00.000Z by horizon-shield-status |
 | `survey-observatory.yml` | `23 3 1 * *` | 31 d | 2026-12-01T21:30:25.000Z schedule success | 2026-12-01T21:30:25.000Z | 0 | ok | 2026-12-01T21:37:22.000Z by horizon-shield-observatory |
 | `survey-walk.yml` | `41 2 1 2,5,8,11 *` | 92 d | 2026-11-01T09:42:31.000Z schedule success | 2026-11-01T09:42:31.000Z | 0 | ok | 2026-12-01T21:37:22.000Z by horizon-shield-observatory |
-| `survive-drill.yml` | `17 3 * * *` | 1 d | 2026-12-23T03:17:54.000Z workflow_dispatch success | 2026-12-23T03:17:54.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T03:27:36.000Z by hs-survive-drill |
-| `tasuki-day.yml` | `30 0 * * *` | 1 d | 2026-12-22T06:54:29.000Z schedule success | 2026-12-22T06:54:29.000Z | 0 | ok | none in the last 30 commits by nenrin-tasuki-day (quiet) |
-| `tooshi-daily.yml` | `5 4 * * *` `35 4 * * *` | 23.5 h | 2026-12-23T04:35:22.000Z workflow_dispatch success | 2026-12-23T04:35:22.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T04:38:50.000Z by horizon-shield-tooshi |
+| `survive-drill.yml` | `17 3 * * *` | 1 d | 2026-12-23T11:15:31.000Z workflow_dispatch success | 2026-12-23T11:15:31.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T11:23:51.000Z by hs-survive-drill |
+| `tasuki-day.yml` | `30 0 * * *` | 1 d | 2026-12-23T06:22:36.000Z schedule success | 2026-12-23T06:22:36.000Z | 0 | ok | none in the last 30 commits by nenrin-tasuki-day (quiet) |
+| `tooshi-daily.yml` | `5 4 * * *` `35 4 * * *` | 23.5 h | 2026-12-23T11:44:58.000Z schedule success | 2026-12-23T11:44:58.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-23T04:38:50.000Z by horizon-shield-tooshi |
 | `tsunagi-adequacy.yml` | `7 22 * * *` | 1 d | 2026-12-23T02:07:10.000Z schedule success | 2026-12-23T02:07:10.000Z | 0 | ok | not inferred |
 | `vate-adc-verification-repro.yml` | `23 20 * * *` | 1 d | 2026-12-23T00:32:20.000Z schedule success | 2026-12-23T00:32:20.000Z | 0 | ok | not inferred |
-| `yakumo-guardian.yml` | `23 */6 * * *` | 6 h | 2026-12-23T06:17:55.000Z workflow_dispatch success | 2026-12-23T06:17:55.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
+| `yakumo-guardian.yml` | `23 */6 * * *` | 6 h | 2026-12-23T12:17:54.000Z workflow_dispatch success | 2026-12-23T12:17:54.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
 
 ## Days with no successful run (workflows the Worker dispatches)
 
