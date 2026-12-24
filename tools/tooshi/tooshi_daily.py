@@ -186,7 +186,10 @@ later run of the same day reads the same window.
     13             line_delivery: line_last_fail of GET /health of hs-kira-line and hs-kira-group is null or older than 24
                    hours before 03:47 UTC; red writes the worker, the time and the place (where) only, never the message,
                    the LINE answer or the person; not_yet when a /health does not answer, has no line_last_fail, or says
-                   "unreadable".
+                   "unreadable". Also red, however old, while a /health shows messages kept undelivered (line_undelivered,
+                   hs-kira-line v32: items above 0); red writes the worker and the counts and the oldest time only;
+                   not_yet when line_undelivered says "unreadable" or is not a count. A /health without line_undelivered
+                   is read as before.
     14             not_yet_deadline: every not_yet of the other checks has a deadline (NOT_YET_HOURS; 36 hours for a wait
                    on Bitcoin; 168 hours for 10 while the gate is before 0.4.24). Its age is 24 hours for each published day
                    just before today (tooshi/days/<day>.json, from raw.githubusercontent.com) where the same check was
@@ -2482,7 +2485,7 @@ def check_line_delivery(get, now):
     time and the place of a failure are read; the message, its text and the person are never read or written."""
     cid = "13_line_delivery"
     lo = anchor(now) - LINE_WINDOW
-    fails, unread = [], []
+    fails, unread, kept = [], [], []
     for name, url in LINE_HEALTH:
         try:
             s, h = get(url)
@@ -2495,6 +2498,17 @@ def check_line_delivery(get, now):
         if "line_last_fail" not in h:
             unread.append("%s (its /health has no line_last_fail)" % name)
             continue
+        u = h.get("line_undelivered", None) if "line_undelivered" in h else False
+        if u is not False:
+            # hs-kira-line v32: messages a customer or store has not received yet are kept and counted. While any is kept,
+            # this check stays red however long ago the send failed; only the counts and the oldest time are written.
+            items = u.get("items") if isinstance(u, dict) else None
+            if not isinstance(items, int) or isinstance(items, bool) or items < 0:
+                unread.append("%s (line_undelivered is %s)" % (name, json.dumps(u) if isinstance(u, str) else type(u).__name__))
+            elif items > 0:
+                people = u.get("people") if isinstance(u.get("people"), int) and not isinstance(u.get("people"), bool) else None
+                oldest = when(u.get("oldest"))
+                kept.append({"worker": name, "items": items, "people": people, "oldest": iso(oldest) if oldest else None})
         f = h["line_last_fail"]
         if f is None:
             continue
@@ -2507,8 +2521,13 @@ def check_line_delivery(get, now):
         elif at >= lo:
             where_ = f.get("where") if isinstance(f.get("where"), str) else ""
             fails.append({"worker": name, "at": iso(at), "where": re.sub(r"[^A-Za-z0-9_:./-]", "", where_)[:40]})
-    if fails:
-        return c(cid, "red", "a LINE send failed: " + "; ".join("%s at %s in %s" % (x["worker"], x["at"], x["where"] or "(no place)") for x in fails), fails=fails)
+    if fails or kept:
+        why = []
+        if kept:
+            why.append("messages not delivered yet: " + "; ".join("%s %d to %s since %s" % (x["worker"], x["items"], "%d people" % x["people"] if x["people"] is not None else "? people", x["oldest"] or "(no time)") for x in kept))
+        if fails:
+            why.append("a LINE send failed: " + "; ".join("%s at %s in %s" % (x["worker"], x["at"], x["where"] or "(no place)") for x in fails))
+        return c(cid, "red", "; ".join(why), fails=fails, undelivered=kept)
     if unread:
         return c(cid, "not_yet", "line_last_fail could not be read: " + "; ".join(unread), unreadable=[u.split(" ")[0] for u in unread])
     return c(cid, "ok", "no failed LINE send since %s in %s" % (iso(lo), " or ".join(n for n, _ in LINE_HEALTH)))
@@ -4579,6 +4598,14 @@ def selftest():
     cases.append(("13 not_yet: hs-kira-group's /health has no line_last_fail (its version on main today)", (lambda x: (x["state"], x["facts"]["unreadable"]))(st(world(cc=True, **{LINE_HEALTH[1][1]: (200, {"status": "ok", "service": "hs-kira-group"})}), S13)), ("not_yet", ["hs-kira-group"])))
     cases.append(("13 not_yet: line_last_fail says unreadable", st(world(cc=True, **{LINE_HEALTH[0][1]: (200, {"line_last_fail": "unreadable"})}), S13)["state"], "not_yet"))
     cases.append(("13 not_yet: a /health does not answer", st(world(cc=True, **{LINE_HEALTH[0][1]: "down"}), S13)["state"], "not_yet"))
+    KEPT = {"items": 2, "people": 1, "oldest": "2026-11-01T23:01:00.000Z"}
+    x13k = st(world(cc=True, **{LINE_HEALTH[0][1]: (200, {"status": "ok", "line_last_fail": dict(FAIL, at="2026-11-01T23:01:00.000Z"), "line_undelivered": KEPT})}), S13)
+    cases.append(("13 red: messages kept undelivered keep it red after the failed send is older than 24 hours (v32)", (x13k["state"], x13k["facts"]["undelivered"], x13k["facts"]["fails"]),
+                  ("red", [{"worker": "hs-kira-line", "items": 2, "people": 1, "oldest": "2026-11-01T23:01:00Z"}], [])))
+    cases.append(("13 ok: line_undelivered with no item, and an old failed send", st(world(cc=True, **{LINE_HEALTH[0][1]: (200, {"line_last_fail": dict(FAIL, at="2026-11-01T23:01:00.000Z"), "line_undelivered": {"items": 0, "people": 0, "oldest": None}})}), S13)["state"], "ok"))
+    cases.append(("13 not_yet: line_undelivered says unreadable (not taken for none)", st(world(cc=True, **{LINE_HEALTH[0][1]: (200, {"line_last_fail": None, "line_undelivered": "unreadable"})}), S13)["state"], "not_yet"))
+    cases.append(("13 not_yet: line_undelivered that is not a count", st(world(cc=True, **{LINE_HEALTH[0][1]: (200, {"line_last_fail": None, "line_undelivered": {"items": "2"}})}), S13)["state"], "not_yet"))
+    cases.append(("13 red with kept messages: no person, no message in the result", any(w in json.dumps(run(world(cc=True, **{LINE_HEALTH[0][1]: (200, {"line_last_fail": FAIL, "line_undelivered": dict(KEPT, note="U1234567890 SECRET-BODY")})}), now)[1]) for w in ("SECRET-BODY", "U1234567890")), False))
     # 14: the published days before today, as a witness reads them
     def pub_day(d, **states):
         return (200, {"schema": "tooshi-day-v0", "day": d, "checks": [{"id": k, "state": v, "why": ""} for k, v in states.items()]})

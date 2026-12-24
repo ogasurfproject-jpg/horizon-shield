@@ -10,12 +10,15 @@
   //  - 2026-11-25 v28: 名義はサイトの銀行振込の頁と同じ「ザ ホライズンズ（カ」にした。前の値は名義に空白があり、
   //    コードが 5 つ目の語までしか読まず、お客さまへの案内に名義が「The」とだけ出ていた。
   //  - cron はダッシュボードの Triggers から実測: 0 * * * *（毎時0分）。
+  //  - 2026-12-13 v29: 5 分おきの定時(*/5 * * * *)を足した。これは見積書の返事漏れの見張り(estWatchdog)だけを動かす。
+  //    毎時の仕事(追客・日報・拾い直し・通数の見張り)は、これまでどおり毎時 0 分の定時だけで動く(src/worker.js の EST_FAST_CRON)。
+  //    この 2 つ目の定時を外しても壊れない(見張りは毎時 0 分にも動く。拾うのが最大 1 時間後になるだけ)。
   "name": "hs-kira-line",
   "preview_urls": false,
   "main": "src/worker.js",
   "compatibility_date": "2026-03-28",
   "compatibility_flags": ["nodejs_compat"],
-  "triggers": { "crons": ["0 * * * *"] },
+  "triggers": { "crons": ["0 * * * *", "*/5 * * * *"] },
   "kv_namespaces": [
     { "binding": "SEEN_STORE", "id": "a67d53a8777f4952bb81440d60287e91" }
   ],

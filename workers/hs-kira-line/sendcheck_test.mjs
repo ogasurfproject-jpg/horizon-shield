@@ -151,25 +151,29 @@ console.log("\n4) LINE が 1 対 1 の返信を断った: 送ったと書かず�
   check("次の巡回では送らない", pushTo(DMU).length === 0 && llms().length === 0);
 }
 
-console.log("\n6) 拾い直しも断られた(月の上限など): 済みにせず 3 回まで送り直し、毎回知らせる");
+console.log("\n6) 拾い直しが月の上限(429)で断られた(v32): 控えに置いて済みにし、大賀さんへの知らせは貯める。上限の月の間は毎時も送らない");
 {
   const env = await dmEnv();
   await env.SEEN_STORE.put("kira_gconv:dm:" + DMU, JSON.stringify([{ who: "member", text: MINEO, at: ago(40) }]));
   llmOut = JSON.stringify({ action: "reply", reply: "季節のお知らせ、ありがとうございます。", reason: "", lessons: [] });
   const tries = [];
-  for (let i = 1; i <= 4; i++) {
-    calls = []; line = { pushTo: { [DMU]: [429, "You have reached your monthly limit."] } };
+  for (let i = 1; i <= 3; i++) {
+    calls = []; line = { pushTo: { [DMU]: [429, "You have reached your monthly limit."], [OWNER]: [429, "You have reached your monthly limit."] } };
     await runCron(env);
-    tries.push({ toMember: pushTo(DMU).length, owner: ownerText() });
+    tries.push({ toMember: pushTo(DMU).length });
   }
+  const keys = async (p) => (await env.SEEN_STORE.list({ prefix: p })).keys.map((k) => k.name);
+  const kept = await keys("undeliv:" + DMU + ":");
+  const q = await Promise.all((await keys("ownerq:")).map((k) => env.SEEN_STORE.get(k)));
+  const qt = q.join("\n");
   check("1 回目: 送ろうとした", tries[0].toMember === 1);
-  check("1 回目: 大賀さんへ「拾い直しも届いていません」(1/3)", tries[0].owner.includes("拾い直しも届いていません") && tries[0].owner.includes("1/3"), tries[0].owner.slice(0, 80));
-  check("知らせに 429 と上限の理由を付けた", tries[0].owner.includes("429") && tries[0].owner.includes("monthly limit"));
-  check("2 回目も送り直した", tries[1].toMember === 1 && tries[1].owner.includes("2/3"));
-  check("3 回目: 手で返すよう知らせた", tries[2].toMember === 1 && tries[2].owner.includes("手で返してください"));
-  check("4 回目: もう送らない", tries[3].toMember === 0, String(tries[3].toMember));
+  check("届かなかった返事を控えに 1 通置いた(おわび付き)", kept.length === 1 && JSON.parse(await env.SEEN_STORE.get(kept[0])).messages[0].text.startsWith("お返事が遅くなり"), String(kept.length));
+  check("大賀さんへの知らせは貯めた: 控えに置いた事、429 と上限の理由", qt.includes("控えに置きました") && qt.includes("429") && qt.includes("monthly limit"), qt.slice(0, 80));
+  check("2 回目、3 回目: 拾い直しは済み、上限の月なので控えも push しない", tries[1].toMember === 0 && tries[2].toMember === 0, JSON.stringify(tries));
   const h = await (await W.fetch(new Request("https://x/health"), env, { waitUntil: () => {} })).json();
   check("/health に push 429 を残した", h.line_last_fail && h.line_last_fail.api === "push" && h.line_last_fail.status === 429, JSON.stringify(h.line_last_fail));
+  check("/health に届いていない控えの数(1 通、1 人)と一番古い時刻", h.line_undelivered && h.line_undelivered.items === 1 && h.line_undelivered.people === 1 && typeof h.line_undelivered.oldest === "string", JSON.stringify(h.line_undelivered));
+  check("/health に相手の ID と本文は出ない", !JSON.stringify(h).includes(DMU) && !JSON.stringify(h).includes("季節"));
 }
 
 console.log("\n7) 拾い直しでも 1 対 1 は黙らない(お礼だけでなければ)");
@@ -210,7 +214,7 @@ console.log("\n9) 通信が落ちても送信の関数は投げない(拾い直�
 console.log("\n10) /health の版");
 {
   const h = await (await W.fetch(new Request("https://x/health"), makeEnv(), { waitUntil: () => {} })).json();
-  check("version は v28b-owner-20261125", h.version === "v28b-owner-20261125", h.version);
+  check("version は v32-kept-20261225", h.version === "v32-kept-20261225", h.version);
   check("送れなかった記録が無ければ line_last_fail は null", h.line_last_fail === null, JSON.stringify(h.line_last_fail));
 }
 

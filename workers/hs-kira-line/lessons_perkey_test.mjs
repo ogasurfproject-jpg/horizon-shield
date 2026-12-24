@@ -235,7 +235,7 @@ console.log("\n6) version and /health marker");
 {
   const r = await W.fetch(new Request("https://x/health"), makeEnv(), { waitUntil: () => {} });
   const j = await r.json();
-  check("/health version is v28b-owner-20261125", j.version === "v28b-owner-20261125", j.version);
+  check("/health version is v32-kept-20261225", j.version === "v32-kept-20261225", j.version);
   check("/health lessons is per-key-20261013", j.lessons === "per-key-20261013", String(j.lessons));
 }
 
