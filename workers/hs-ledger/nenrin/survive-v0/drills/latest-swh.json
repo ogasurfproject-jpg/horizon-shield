@@ -8,7 +8,7 @@
       "retry_after_max_s": 0,
       "retry_waits_s": 0.0,
       "second_pass_heights": 0,
-      "seconds": 309.4,
+      "seconds": 289.3,
       "spare": {
         "answered_for": [],
         "asked_for": [],
@@ -766,18 +766,18 @@
   },
   "copy": {
     "directory": "swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5",
-    "is_todays_visit": true,
-    "kind": "latest_visit",
-    "precooked_at": null,
+    "is_todays_visit": false,
+    "kind": "cooked_ahead",
+    "precooked_at": "2026-12-23T11:23:49Z",
     "revision": "144be55d374b091d0ee2a8874b30a7319212f219",
-    "revision_age_hours": 188.9,
+    "revision_age_hours": 204.9,
     "revision_date": "2026-12-15T14:23:56+00:00",
     "visit_date": "2026-12-15T14:24:00.710000+00:00"
   },
   "copy_too_old": {
     "at": "2026-12-15T14:23:56Z",
     "basis": "copy.revision_date",
-    "hours": 189.0,
+    "hours": 205.0,
     "limit_hours": 36
   },
   "digests": {
@@ -789,9 +789,10 @@
     "that the copy is complete past its highest entry; the newest entries may not have reached the custodian yet",
     "that two explorers agreeing is Bitcoin consensus; check headers against your own node for that",
     "anything about entries whose proofs are still pending; they are listed, not counted",
-    "that the ledger as it is now survives: the copy was made 189.0 hours before the drill (copy.revision_date, 2026-12-15T14:23:56Z), over the 36 hours a copy may be old; copy_too_old"
+    "that the ledger as it is now survives: the copy was made 205.0 hours before the drill (copy.revision_date, 2026-12-15T14:23:56Z), over the 36 hours a copy may be old; copy_too_old",
+    "that the copy is today's: it is the copy asked for at 2026-12-23T11:23:49Z, of the revision committed at 2026-12-15T14:23:56+00:00 (204.9 hours before the drill); entries added after that are not in it"
   ],
-  "drill_at": "2026-12-23T11:17:23Z",
+  "drill_at": "2026-12-24T03:19:59Z",
   "entries": 518,
   "establishes": [
     "these ledger bytes were rebuilt from the named custodian without connecting to any operator host",
@@ -807,23 +808,22 @@
     1,
     518
   ],
-  "report_sha256": "c72a7868d73f8d21d5574f73c9cf43c120c54baea69600e0c5afe97076eeac2a",
+  "report_sha256": "92f67ac374d6b63d8d915ee1242c3e678d7565bcce38954d22f05a27e45f009c",
   "schema": "nenrin-survive-drill-v0",
   "source": {
     "archive_sha256": "a7b9ac7880aef94b198d71540214a4e6d8bb1e1658d873acdedc18f9318a83c2",
     "cooked_ahead": {
       "candidates": 1,
-      "directory": "swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5",
-      "requested_at": "2026-12-23T03:27:36Z",
-      "used": false
+      "requested_at": "2026-12-23T11:23:49Z",
+      "used": true
     },
     "copy": {
       "directory": "swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5",
-      "is_todays_visit": true,
-      "kind": "latest_visit",
-      "precooked_at": null,
+      "is_todays_visit": false,
+      "kind": "cooked_ahead",
+      "precooked_at": "2026-12-23T11:23:49Z",
       "revision": "144be55d374b091d0ee2a8874b30a7319212f219",
-      "revision_age_hours": 188.9,
+      "revision_age_hours": 204.9,
       "revision_date": "2026-12-15T14:23:56+00:00",
       "visit_date": "2026-12-15T14:24:00.710000+00:00"
     },
@@ -832,20 +832,37 @@
     "operator_controlled": false,
     "revision": "144be55d374b091d0ee2a8874b30a7319212f219",
     "snapshot": "410d6184c092b7085f56eee851d4f5a19acf237c",
+    "todays_visit": {
+      "directory": "swh:1:dir:f7b0fceb73b804317d6a08bf0d4f98a8a93a833d",
+      "revision": "e73bb007bade22c412225ec39ade6c29e0d3d892",
+      "revision_date": "2026-12-23T11:23:51+00:00",
+      "snapshot": "aafcfd0a410bd556df05aa7acc2d43653318ead0",
+      "visit_date": "2026-12-23T11:23:59.165000+00:00"
+    },
     "vault": {
-      "directory": "swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5",
-      "polls": 0,
+      "ahead_get": [
+        {
+          "at": "2026-12-24T03:20:38Z",
+          "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5/raw/\",\"progress_message\":null,\"id\":422967782,\"status\":\"done\",\"swhid\":\"swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5\"}",
+          "body_sha256": "da717810450f0bdb9a979690a8b1b13c34f16cc39ac21f675f0ab945a2645663",
+          "http_status": 200,
+          "method": "GET",
+          "status": "done",
+          "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5/",
+          "vault_id": 422967782
+        }
+      ],
+      "directory": "swh:1:dir:f7b0fceb73b804317d6a08bf0d4f98a8a93a833d",
       "post": {
-        "at": "2026-12-23T11:17:26Z",
-        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5/raw/\",\"progress_message\":null,\"id\":422967782,\"status\":\"done\",\"swhid\":\"swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5\"}",
-        "body_sha256": "da717810450f0bdb9a979690a8b1b13c34f16cc39ac21f675f0ab945a2645663",
+        "at": "2026-12-24T03:20:21Z",
+        "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:f7b0fceb73b804317d6a08bf0d4f98a8a93a833d/raw/\",\"progress_message\":null,\"id\":423113913,\"status\":\"new\",\"swhid\":\"swh:1:dir:f7b0fceb73b804317d6a08bf0d4f98a8a93a833d\"}",
+        "body_sha256": "70646867b9d99bdbe855a4b188d94124c518585a8f42fec02262756c58f602da",
         "http_status": 200,
         "method": "POST",
-        "status": "done",
-        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:73b3417d3e93d3362ab1284547ea361963616ce5/",
-        "vault_id": 422967782
-      },
-      "waited_s": 0
+        "status": "new",
+        "url": "https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:f7b0fceb73b804317d6a08bf0d4f98a8a93a833d/",
+        "vault_id": 423113913
+      }
     },
     "visit_date": "2026-12-15T14:24:00.710000+00:00"
   },

@@ -2,13 +2,13 @@
   "anchors": {
     "asked": {
       "earlier_answers": "209 heights that two explorers answered for an earlier drill",
-      "heights_asked": 23,
+      "heights_asked": 24,
       "heights_reused": 209,
-      "requests": 92,
+      "requests": 96,
       "retry_after_max_s": 0,
       "retry_waits_s": 0.0,
       "second_pass_heights": 0,
-      "seconds": 34.1,
+      "seconds": 33.5,
       "spare": {
         "answered_for": [],
         "asked_for": [],
@@ -17,7 +17,7 @@
       "time_budget_s": 900,
       "time_budget_spent": false
     },
-    "confirmed": 570,
+    "confirmed": 575,
     "explorers": [
       "blockstream.info",
       "mempool.space"
@@ -25,19 +25,21 @@
     "failed": [],
     "first_block": 959118,
     "fresh_from": {
-      "at": "2026-12-23T11:23:11Z",
+      "at": "2026-12-24T03:26:14Z",
       "basis": "drill_clock",
       "hours": 6
     },
-    "last_block": 981266,
+    "last_block": 981373,
     "not_yet_kept": [],
-    "pending": [],
+    "pending": [
+      576
+    ],
     "unconfirmed": []
   },
   "chain": {
     "broken_at": null,
-    "head": "16e5a44c9f25ea863a6b96924de690884f58b4b985cf85313e9f8d5456f37f5c",
-    "rebuilt_through": 570,
+    "head": "7f77c667c5f48db0e9b3ea0758387e5ad865075d9ae24088d2d70f4e14e4dca2",
+    "rebuilt_through": 576,
     "stamped_heads": [
       {
         "carried_by": 58,
@@ -833,13 +835,23 @@
         "carried_by": 567,
         "head_n": 566,
         "result": "match"
+      },
+      {
+        "carried_by": 571,
+        "head_n": 570,
+        "result": "match"
+      },
+      {
+        "carried_by": 574,
+        "head_n": 573,
+        "result": "match"
       }
     ],
-    "stamped_heads_matched": 159
+    "stamped_heads_matched": 161
   },
   "digests": {
     "failed": [],
-    "ok": 570
+    "ok": 576
   },
   "does_not_establish": [
     "that any claim in the ledger is true",
@@ -847,8 +859,8 @@
     "that two explorers agreeing is Bitcoin consensus; check headers against your own node for that",
     "anything about entries whose proofs are still pending; they are listed, not counted"
   ],
-  "drill_at": "2026-12-23T11:22:38Z",
-  "entries": 570,
+  "drill_at": "2026-12-24T03:25:34Z",
+  "entries": 576,
   "establishes": [
     "these ledger bytes were rebuilt from the named custodian without connecting to any operator host",
     "every digest, the jidec-chain-v1 head, the stamped heads and the Bitcoin anchors were recomputed from the copy and two public explorers"
@@ -861,12 +873,12 @@
   "outcome": "rebuilt",
   "range": [
     1,
-    570
+    576
   ],
-  "report_sha256": "b78efd94893b4f1e87f4dc00438564535e7c3f9b628f624f21584bd81d363f49",
+  "report_sha256": "621e244fd174e856ade9e272323c249f67884556fed3f9752ffc37d6c49c213d",
   "schema": "nenrin-survive-drill-v0",
   "source": {
-    "archive_sha256": "a7f5ed951499be7608b6d0569b370e3e960431fe473aa0ca6437a244a0ef66cb",
+    "archive_sha256": "a7e99ecc6290eae9ec7e8a62e70a8e202f71e9dd0483857966fe3d71dcec6458",
     "custodian": "github",
     "note": "the operator can delete this account; this source proves the copy's form, not its survival",
     "operator_controlled": true,
