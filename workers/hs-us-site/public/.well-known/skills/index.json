@@ -1,0 +1,18 @@
+{
+  "skills": [
+    {
+      "name": "check-before-you-deal",
+      "description": "Check an AI agent or MCP server before you connect.",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "japan-renovation-quote",
+      "description": "Check a Japanese home renovation quote for fairness.",
+      "files": [
+        "SKILL.md"
+      ]
+    }
+  ]
+}

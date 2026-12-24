@@ -46,3 +46,9 @@ Public data give a floor for materials and a reference for labor; they do not gi
 - [Quote Teardown 06: $28,400 for a bathroom in Seattle, with $4,650 in allowances. What happens when I pick more?](https://horizonshield.dev/teardowns/06/): An illustrative $28,400 Seattle bathroom quote with $4,650 in allowances for tile, fixtures and the vanity. What an allowance buys, how overages work, and what to ask.
 - [Quote Teardown 07: 20% overhead and profit on top of $65 an hour in Austin. Is it counted twice?](https://horizonshield.dev/teardowns/07/): An illustrative Austin deck quote adds 20% overhead and profit to labor already priced at $65 an hour. BLS wages with the TxDOT loading, which already includes overhead and profit, and what to ask.
 - [Quote Teardown 08: $12,400 in siding, but only if I sign tonight. What does the law say?](https://horizonshield.dev/teardowns/08/): An illustrative in-home siding quote with a sign-tonight discount. The FTC Cooling-Off Rule (16 CFR Part 429): three business days to cancel a sale of $25 or more made at your home.
+
+## Skills for AI agents
+
+- [check-before-you-deal](https://horizonshield.dev/.well-known/skills/check-before-you-deal/SKILL.md): For an agent that is about to connect to an MCP server, hand work to another agent or pay one. Looks up a public register: who publishes a card, who says who pays it, what was measured and when. Facts, not a score. Reads only, no account, no key.
+- [japan-renovation-quote](https://horizonshield.dev/.well-known/skills/japan-renovation-quote/SKILL.md): Compares a home renovation quote in Japan, in yen, with a public price table. The Japanese service, not this U.S. site, answers it. Reads only, no account, no key.
+- Index files: [skills/index.json](https://horizonshield.dev/.well-known/skills/index.json) and [agent-skills/index.json](https://horizonshield.dev/.well-known/agent-skills/index.json) (with the SHA-256 of each file).

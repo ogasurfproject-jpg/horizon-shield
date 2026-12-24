@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "check-before-you-deal",
+      "type": "skill-md",
+      "description": "Check an AI agent or MCP server before you connect.",
+      "url": "/.well-known/skills/check-before-you-deal/SKILL.md",
+      "digest": "sha256:9269bb73b5e1fe7fab5a44f8e1ba36c989e623378c7513116c7c01bbe1659a01"
+    },
+    {
+      "name": "japan-renovation-quote",
+      "type": "skill-md",
+      "description": "Check a Japanese home renovation quote for fairness.",
+      "url": "/.well-known/skills/japan-renovation-quote/SKILL.md",
+      "digest": "sha256:919545355c209e517c0f55f49dfd16bebf0c5e6bca61b770860fab72fc9b7859"
+    }
+  ]
+}
