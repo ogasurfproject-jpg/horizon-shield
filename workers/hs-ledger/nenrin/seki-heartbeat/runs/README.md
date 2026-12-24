@@ -4,7 +4,8 @@ Once a day the agent calls HORIZON SHIELD's own paid tool through the SEKI door 
 
 | day (UTC) | report (limit 20) | audit 30 | compare (prohibited) | settlement |
 |---|---|---|---|---|
-| 2026-12-23 | admit d00d61be | refuse 290bdee8 | refuse f5e341f8 | waiting for Bitcoin |
+| 2026-12-24 | admit 3189b0e3 | refuse 7583c2d8 | refuse 32438b47 | waiting for Bitcoin |
+| 2026-12-23 | admit d00d61be | refuse 290bdee8 | refuse f5e341f8 | within_grant, final |
 | 2026-12-22 | admit 2ee63a81 | refuse b4822d2d | refuse 13b67faa | within_grant, final |
 | 2026-12-21 | admit 57a49c14 | refuse 6dc9dc2a | refuse 5c3b4fa4 | within_grant, final |
 | 2026-12-20 | admit 4d0ba67f | refuse e81dbe65 | refuse 649e9fd4 | within_grant, final |
