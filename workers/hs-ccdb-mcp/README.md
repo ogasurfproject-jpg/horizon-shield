@@ -27,6 +27,10 @@ Endpoint: `https://ccdb.horizonshield.dev/mcp`
 
 Every row carries its source URL and licence. Values this service computes are marked `computed:true`. A lookup that could not be made comes back as `fetch_failed:true`, never as zero rows. Public-works unit prices, statistics and chain estimates are reference data, not renovation quotes.
 
+A successful answer is kept for six hours and given again to the same call (the same tool and the same arguments, in any order). It is byte for byte the same answer; when it was read is in the HTTP header `x-answer-read-at` (not for a batch). A failure is never kept. `GET /mcp` answers 405 with `Allow: POST`: this server has no event stream, so a client should send its requests with POST.
+
+A search word that matches more than 50,000 U.S. rows (`construction`, for example) is counted and paged from the full-text index first, and the rows come in load order rather than sorted (`order_note`); `narrow_hint` says how to narrow it (a layer, a state or another item word). With a region, a source or a period, the same rows come back in the usual order.
+
 To check whether a Japanese renovation quote is fair, use the HORIZON SHIELD server: `https://mcp.horizonshield.dev/mcp`. The two servers were one until 2026-10-02; the data tools moved here so each server does one job. The moved tools still answer on the old server for now, with a pointer here.
 
 The tool definitions are generated from what the old server served (`build/build_worker.py`, `build/data_tools.json`), so names, descriptions and schemas did not change in the move. Test, offline: `node test/ccdb.test.mjs`.

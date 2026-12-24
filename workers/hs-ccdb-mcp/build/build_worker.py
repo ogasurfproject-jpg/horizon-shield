@@ -24,6 +24,11 @@ js = r'''// hs-ccdb-mcp: HORIZON SHIELD Construction Cost Data (JCCDB + USCCDB),
 // this server: construction cost data, 15 tools). Names, descriptions and schemas are the ones hs-mcp served, byte for byte
 // (built by build_worker.py from data_tools.json). Every call is forwarded to hs-jccdb-obs over a service binding.
 // "Could not fetch" and "fetched zero rows" are never the same value (fetch_failed:true vs count:0).
+// 2026-12-25: a successful answer is kept in caches.default for 6 hours, keyed by this server's version, the tool and the
+// sha256 of its arguments with members sorted. A reused answer is byte for byte the answer first given (the gate's
+// determinism check calls twice and compares); when it was read goes in the HTTP header x-answer-read-at (not for a batch).
+// A failure is never kept, and when the cache cannot be used the call reads as before. GET /mcp answers 405 with
+// Allow: POST (no SSE stream here).
 // Generated file. Edit build_worker.py, not this file.
 
 const SERVER = { name: "horizon-shield-construction-cost-data", title: "HORIZON SHIELD Construction Cost Data (JCCDB + USCCDB)", version: "1.0.0" };
@@ -32,11 +37,13 @@ const INSTRUCTIONS = __INSTR__;
 const TOOLS = __TOOLS__;
 const OBS_NAME = __MAP__;
 const HS_MCP = "https://mcp.horizonshield.dev/mcp";
+const CACHE_VER = "c1";             // change it to drop every kept answer
+const CACHE_SECONDS = 21600;        // 6 hours
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, MCP-Protocol-Version, Mcp-Session-Id",
-  "Access-Control-Expose-Headers": "Mcp-Session-Id"
+  "Access-Control-Expose-Headers": "Mcp-Session-Id, X-Answer-Read-At"
 };
 
 function json(body, status = 200, extra = {}) {
@@ -50,7 +57,20 @@ function toolText(obj, isError) {
   return out;
 }
 
-async function callTool(name, args, env) {
+// The arguments as one string whatever order their members came in: objects with sorted names, arrays in order.
+function canon(v) {
+  if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}";
+  return JSON.stringify(v === undefined ? null : v);
+}
+async function cacheKey(host, name, args) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canon(args || {}))));
+  const hex = [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return new Request("https://" + host + "/__cache/" + CACHE_VER + "/" + SERVER.version + "/" + encodeURIComponent(name) + "/" + hex);
+}
+const theCache = () => (typeof caches !== "undefined" && caches && caches.default) || null;
+
+async function callTool(name, args, env, ctx, host, meta) {
   if (!Object.prototype.hasOwnProperty.call(OBS_NAME, name)) {
     return toolText({ error: "unknown_tool", message: "Unknown tool: " + name + ". This server has: " + TOOLS.map((t) => t.name).join(", ") + ". Fair-price checks for Japanese renovation quotes are at " + HS_MCP }, true);
   }
@@ -58,6 +78,21 @@ async function callTool(name, args, env) {
     if (typeof args[k] === "string" && args[k].length > 16000) return toolText({ error: "input_too_long", invalid_argument: true, fetch_failed: false, message: "Argument " + k + " is too long. Keep it under 16000 characters." }, true);
   }
   if (!env || !env.JCCDB_SVC) return toolText({ error: "jccdb_obs_not_bound", fetch_failed: true, source_read: false, message: "The observation service is not bound. This is a failure to fetch, not an empty result." }, true);
+  let key = null;
+  try {
+    const c = theCache();
+    if (c && host) {
+      key = await cacheKey(host, name, args);
+      const hit = await c.match(key);
+      if (hit) {
+        const kept = await hit.json();
+        if (kept && kept.sc && typeof kept.read_at === "string") {
+          if (meta) meta.readAt = kept.read_at;
+          return toolText(kept.sc);
+        }
+      }
+    }
+  } catch (e) { /* the cache could not be used: read as before */ }
   let r = null, j = null;
   try {
     r = await env.JCCDB_SVC.fetch("https://jccdb-obs.internal/mcp", { method: "POST", headers: { "content-type": "application/json" },
@@ -72,10 +107,19 @@ async function callTool(name, args, env) {
   if (res.isError || sc.error) {
     return toolText({ ...sc, error: sc.code || "jccdb_obs_error", message: String(sc.error || ""), fetch_failed: sc.fetch_failed === true, invalid_argument: sc.invalid_argument === true, source_read: false }, true);
   }
-  return toolText({ ...sc, fetch_failed: false, fair_price_checks: HS_MCP });
+  const done = { ...sc, fetch_failed: false, fair_price_checks: HS_MCP };
+  if (key) {
+    try {
+      const c = theCache();
+      const put = c.put(key, new Response(JSON.stringify({ read_at: new Date().toISOString(), sc: done }),
+        { headers: { "content-type": "application/json", "cache-control": "max-age=" + CACHE_SECONDS } })).catch(() => {});
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(put); else await put;
+    } catch (e) { /* not kept; the answer is still given */ }
+  }
+  return toolText(done);
 }
 
-async function handle(msg, env) {
+async function handle(msg, env, ctx, host, meta) {
   if (!msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return rpcErr(msg && msg.id, -32600, "Invalid Request");
   const { id, method, params } = msg;
   const isNote = id === undefined || id === null;
@@ -86,7 +130,7 @@ async function handle(msg, env) {
   }
   if (method === "ping") return rpc(id, {});
   if (method === "tools/list") return rpc(id, { tools: TOOLS });
-  if (method === "tools/call") return rpc(id, await callTool(params && params.name, (params && params.arguments) || {}, env));
+  if (method === "tools/call") return rpc(id, await callTool(params && params.name, (params && params.arguments) || {}, env, ctx, host, meta));
   if (method === "resources/list") return rpc(id, { resources: [] });
   if (method === "prompts/list") return rpc(id, { prompts: [] });
   if (isNote) return null;
@@ -94,25 +138,29 @@ async function handle(msg, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/mcp")) {
+      // GET /mcp would be the SSE stream of Streamable HTTP, which this server does not offer: 405 with Allow, as hs-mcp
+      // answers, so a client stops reconnecting. The body is the same description GET / gives with 200.
       return json({ name: SERVER.title, version: SERVER.version, mcp: { endpoint: "/mcp", transport: "streamable-http", stateless: true },
         tools: TOOLS.map((t) => t.name), fair_price_checks: HS_MCP,
         source: "https://github.com/ogasurfproject-jpg/horizon-shield/tree/main/workers/hs-ccdb-mcp",
-        datasets: { jccdb: "https://doi.org/10.5281/zenodo.23133068", usccdb: "https://doi.org/10.5281/zenodo.22979157" } });
+        datasets: { jccdb: "https://doi.org/10.5281/zenodo.23133068", usccdb: "https://doi.org/10.5281/zenodo.22979157" } },
+        url.pathname === "/mcp" ? 405 : 200, url.pathname === "/mcp" ? { Allow: "POST" } : {});
     }
     if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, version: SERVER.version, tools: TOOLS.length, bound: !!(env && env.JCCDB_SVC) });
     if (request.method !== "POST" || !(url.pathname === "/" || url.pathname === "/mcp")) return json({ error: "not_found" }, 404);
     let body;
     try { body = await request.json(); } catch (e) { return json(rpcErr(null, -32700, "Parse error"), 400); }
     if (Array.isArray(body)) {
-      const outs = (await Promise.all(body.map((m) => handle(m, env)))).filter(Boolean);
+      const outs = (await Promise.all(body.map((m) => handle(m, env, ctx, url.host)))).filter(Boolean);
       return outs.length ? json(outs) : new Response(null, { status: 202, headers: CORS });
     }
-    const out = await handle(body, env);
-    return out ? json(out) : new Response(null, { status: 202, headers: CORS });
+    const meta = {};
+    const out = await handle(body, env, ctx, url.host, meta);
+    return out ? json(out, 200, meta.readAt ? { "x-answer-read-at": meta.readAt } : {}) : new Response(null, { status: 202, headers: CORS });
   }
 };
 '''

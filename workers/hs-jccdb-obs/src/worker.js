@@ -498,7 +498,7 @@ async function fetchByRids(db, rids, slim) {
 // 並べてから rid だけを取り、そのページの行だけを全部の列で読む(並べ替えで結合を全行に回さない)。
 async function pageRows(db, w, order, lim, off, slim) {
   const where = w.sql.length ? " WHERE " + w.sql.join(" AND ") : "";
-  const ids = (await db.prepare(`SELECT o.rid FROM obs2 o${where} ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...w.binds, lim, off).all()).results.map((r) => r.rid);
+  const ids = (await db.prepare(`SELECT o.rid FROM ${w.from || "obs2 o"}${where} ORDER BY ${w.order || order} LIMIT ? OFFSET ?`).bind(...w.binds, lim, off).all()).results.map((r) => r.rid);
   return fetchByRids(db, ids, slim);
 }
 
@@ -526,9 +526,45 @@ function textCond(p, t) {
   const toks = [], likeTerms = [];
   for (const x of t) { const k = ftsTokens(x); if (k.length) toks.push(...k); else likeTerms.push(x); }
   const sql = [], binds = [];
-  if (toks.length) { sql.push("o.rid IN (SELECT rowid FROM obs2_fts WHERE obs2_fts MATCH ?)"); binds.push(ftsQuery([...new Set(toks)].slice(0, 12))); }
+  const ft = [...new Set(toks)].slice(0, 12);
+  if (ft.length) { sql.push("o.rid IN (SELECT rowid FROM obs2_fts WHERE obs2_fts MATCH ?)"); binds.push(ftsQuery(ft)); }
   for (const x of likeTerms) { sql.push(hay + " LIKE ? ESCAPE '\\'"); binds.push(likeArg(x)); }
-  return { sql, binds, mode: "fts5" };
+  // fts: the MATCH text when the first piece of sql is the FTS5 one (widthOf / crossOf / scanOf below use it)
+  return { sql, binds, mode: "fts5", fts: ft.length ? binds[0] : null, toks: ft };
+}
+
+// ---- A word that matches very many rows (2026-12-25). "construction" matches 2.2 million US rows: counting them through
+// rid IN (SELECT rowid FROM obs2_fts ...) read 8.8 million rows of D1 a call. When the FTS5 part is wide, the count and the
+// page are read with the FTS5 table first (CROSS JOIN, the page in rid order), or, when a region, source or period narrows
+// the query, from those indexes with the same word-prefix test on the same text. A narrow word is read as before.
+const WIDE_ROWS = 50000;
+const HAY = "lower(o.item_name || ' ' || COALESCE(o.spec, '') || ' ' || COALESCE(o.category, ''))";
+// Whether the FTS5 part of w matches more than WIDE_ROWS rows (reads at most WIDE_ROWS + 1 rowids).
+async function widthOf(db, w) {
+  if (!w.fts) return false;
+  const r = await db.prepare("SELECT COUNT(*) AS n FROM (SELECT rowid FROM obs2_fts WHERE obs2_fts MATCH ? LIMIT " + (WIDE_ROWS + 1) + ")").bind(w.fts).first();
+  return !!(r && r.n > WIDE_ROWS);
+}
+// w read with the FTS5 table first: the same rows, a count that walks the FTS5 matches once, a page in rid order.
+function crossOf(w) {
+  return { ...w, from: "obs2_fts f CROSS JOIN obs2 o ON o.rid = f.rowid", sql: ["f.obs2_fts MATCH ?", ...w.sql.slice(1).map((x) => x.replace(/^o\.layer\b/, "+o.layer"))],
+    binds: [w.fts, ...w.binds.slice(1)], order: "f.rowid", wide: "cross" };
+}
+// w without FTS5: each token tested as FTS5 tests it (a word that starts with it; one letter or digit: the whole word) on the
+// text FTS5 indexes, so a region, source or period index is read and the same rows match (ASCII text; FTS5 also folds
+// accents, which lower() does not).
+function scanOf(w) {
+  const sql = [], binds = [];
+  for (const t of w.toks) {
+    if (t.length >= 2) { sql.push("(" + HAY + " GLOB ? OR " + HAY + " GLOB ?)"); binds.push(t + "*", "*[^a-z0-9]" + t + "*"); }
+    else { sql.push("(" + HAY + " = ? OR " + HAY + " GLOB ? OR " + HAY + " GLOB ? OR " + HAY + " GLOB ?)"); binds.push(t, t + "[^a-z0-9]*", "*[^a-z0-9]" + t + "[^a-z0-9]*", "*[^a-z0-9]" + t); }
+  }
+  return { ...w, sql: [...sql, ...w.sql.slice(1)], binds: [...binds, ...w.binds.slice(1)], fts: null, mode: "word_scan", wide: "scan" };
+}
+// The one sentence a wide word adds to the answer.
+function narrowHint(t) {
+  return "「" + t.join(" ") + "」に当たる行が " + WIDE_ROWS.toLocaleString("en-US") + " を超える。layer(例 layer:\"material\")、state(例 state:\"TX\")か、品目の語を足すと狭くなり、並びも値のある行が先になる。/ More than " +
+    WIDE_ROWS.toLocaleString("en-US") + " rows match " + JSON.stringify(t.join(" ")) + ": add a layer (layer:\"material\"), a state (state:\"TX\") or another item word to narrow it.";
 }
 
 const SEARCH_NOTE = "search: JP は品目名+規格の部分一致(LIKE)。US は FTS5 で item_name・spec・category を英語の単語で引く(各語の頭で一致、語はすべて含む)。like_fallback は FTS5 が使えない D1 で LIKE に落ちたことを示す。/ JP: substring match; US: FTS5 word-prefix match on item_name, spec and category (like_fallback when FTS5 is unavailable).";
@@ -712,7 +748,7 @@ async function buildFilter(ctx, a, opts) {
     if (a.status) { sql.push("o.price_status = ?"); binds.push(String(a.status)); }
     if (a.source_id) { sql.push("o.source_id = ?"); binds.push(String(a.source_id)); }
     if (period) { sql.push(nx + "o.period_key >= ? AND " + nx + "o.period_key < ?"); binds.push(periodStart(period, p.country), periodEnd(period, p.country)); }
-    return { sql, binds, mode: tc.mode };
+    return { sql, binds, mode: tc.mode, fts: tc.fts || null, toks: tc.toks || [] };
   };
   // 件数を coverage(組み立て時の集計、正確)から出せる条件か(語・地域・時点が無い)
   const covOk = !t.length && !g && !period;
@@ -827,9 +863,11 @@ async function searchItems(ctx, a) {
     rows = (await jdb.prepare(sql + " ORDER BY tier DESC, category, item_name LIMIT ?").bind(...binds, lim).all()).results;
   } catch (e) { return readFail(e, "JP"); }
   const R = await across(ctx, ["JP", "US"], async (p) => {
-    const tc = textCond(p, t);
-    const ob = (await p.db.prepare("SELECT o.layer AS layer, COUNT(*) AS n FROM obs2 o WHERE " + tc.sql.join(" AND ") + " GROUP BY o.layer").bind(...tc.binds).all()).results;
-    return { ob, mode: tc.mode };
+    let tc = textCond(p, t);
+    const wide = await widthOf(p.db, tc);
+    if (wide) tc = crossOf(tc);
+    const ob = (await p.db.prepare("SELECT o.layer AS layer, COUNT(*) AS n FROM " + (tc.from || "obs2 o") + " WHERE " + tc.sql.join(" AND ") + " GROUP BY o.layer").bind(...tc.binds).all()).results;
+    return { ob, mode: tc.mode, wide };
   });
   const byLayer = {};
   let obsN = 0;
@@ -839,6 +877,7 @@ async function searchItems(ctx, a) {
     observations_available: obsN,
     observations_by_layer: byLayer,
     search: Object.fromEntries(R.ok.map((c) => [c, R.res[c].mode])),
+    narrow_hint: R.ok.some((c) => R.res[c].wide) ? narrowHint(t) : undefined,
     next: obsN ? "地域・時点・価格(または非公開の理由)は jccdb_observations、地域の並びは jccdb_compare_regions で引ける。/ Use jccdb_observations or jccdb_compare_regions for region, date and price status." : "この語の観測(地域・価格)はまだ無い。何があるかは jccdb_coverage。/ No observations yet for this term; see jccdb_coverage.",
     note: "items は『品目が公的資料に実在する』の記録で、地域も価格も持たない。verified は evidence_url の原本で実在を確かめた層。/ items record that the line item exists in a public document; no region or price.",
   };
@@ -855,13 +894,18 @@ async function observations(ctx, a) {
   const off = clamp(a.offset, 0, 1000000, 0);
   // 1. 国ごとの件数
   const R = await across(ctx, f.targets, async (p) => {
-    const w = f.whereFor(p);
+    let w = f.whereFor(p);
+    let wide = false;
+    if (w.fts && (await widthOf(p.db, w))) {
+      wide = true;
+      w = (f.g && f.g.country === p.country) || a.source_id || f.period ? scanOf(w) : crossOf(w);
+    }
     let groups;
     if (f.covOk) groups = await covCounts(p, a);
-    else groups = (await p.db.prepare("SELECT o.country AS country, o.layer AS layer, o.price_status AS price_status, COUNT(*) AS n FROM obs2 o WHERE " + w.sql.join(" AND ") + " GROUP BY o.layer, o.price_status").bind(...w.binds).all()).results;
+    else groups = (await p.db.prepare("SELECT o.country AS country, o.layer AS layer, o.price_status AS price_status, COUNT(*) AS n FROM " + (w.from || "obs2 o") + " WHERE " + w.sql.join(" AND ") + " GROUP BY o.layer, o.price_status").bind(...w.binds).all()).results;
     const total = groups.reduce((s, r) => s + r.n, 0);
     const priced = groups.filter((r) => OPEN_STATUSES.has(r.price_status)).reduce((s, r) => s + r.n, 0);
-    return { p, w, groups: groups.map((r) => ({ ...r, country: p.country })), total, priced, broad: f.covOk && total > BROAD_ROWS };
+    return { p, w, wide, groups: groups.map((r) => ({ ...r, country: p.country })), total, priced, broad: (f.covOk && total > BROAD_ROWS) || w.wide === "cross" };
   });
   if (!R.ok.length) return allFailed(R.fails, f.targets);
   // 2. 束ねた並び: v0.2 の ORDER BY (price IS NULL), country, ... と同じく [JP 値あり][US 値あり][JP 値なし][US 値なし]。
@@ -895,6 +939,7 @@ async function observations(ctx, a) {
     rows: rows.map(shapeRow),
     search: f.t.length ? Object.fromEntries(R.ok.map((c) => [c, R.res[c].w.mode])) : undefined,
     order_note: R.ok.some((c) => R.res[c].broad) ? BROAD_NOTE : undefined,
+    narrow_hint: R.ok.some((c) => R.res[c].wide) ? narrowHint(f.t) : undefined,
     status_legend: STATUS_LEGEND, basis: basisFor(countries.length ? countries : [f.country || R.ok[0]]), basis_by_country: BASIS_NOTE, license_note: LICENSE_NOTE,
     honest_reading: total === 0
       ? "この条件の観測はまだ無い。無いことは『存在しない』ではなく『まだ取り込んでいない』である。/ Not yet ingested; absence here is not absence in the world. " + (await absence(ctx, R.ok, a.layer))
@@ -1289,16 +1334,18 @@ async function usPrices(ctx, a) {
   const lim = clamp(a.limit, 1, 100, 30);
   const off = clamp(a.offset, 0, 1000000, 0);
   const narrow = f.t.length || g || f.period || a.source_id;
-  let groups, rows, mode = null, broad = false;
+  let groups, rows, mode = null, broad = false, wideWord = false;
   const run = async () => {
     if (g && includeNational && g.level !== "national") ep = await epRegionsOf(p, g.level === "state" ? g.code : (g.state || String(g.code).slice(0, 2)));
-    const w = f.whereFor(p, { layers, geoGiven: !!g });
+    let w = f.whereFor(p, { layers, geoGiven: !!g });
     if (g) { const gc = geoCond(g); const wide = includeNational && g.level !== "national"; w.sql.push(wide ? "(" + gc.sql + " OR (o.geo_code = 'US' AND o.geo_level = 'national')" + (ep.length ? " OR o.geo_code IN (" + ep.map(() => "?").join(",") + ")" : "") + ")" : gc.sql); w.binds.push(...gc.binds, ...(wide ? ep : [])); }
+    wideWord = false;
+    if (w.fts && (await widthOf(p.db, w))) { wideWord = true; w = g || f.period || a.source_id ? scanOf(w) : crossOf(w); }
     mode = w.mode;
     if (!narrow) groups = await covCounts(p, {}, layers).then((rs) => a.status ? rs.filter((r) => r.price_status === a.status) : rs);
-    else groups = (await p.db.prepare("SELECT o.layer AS layer, o.price_status AS price_status, COUNT(*) AS n FROM obs2 o WHERE " + w.sql.join(" AND ") + " GROUP BY o.layer, o.price_status").bind(...w.binds).all()).results;
+    else groups = (await p.db.prepare("SELECT o.layer AS layer, o.price_status AS price_status, COUNT(*) AS n FROM " + (w.from || "obs2 o") + " WHERE " + w.sql.join(" AND ") + " GROUP BY o.layer, o.price_status").bind(...w.binds).all()).results;
     const total0 = groups.reduce((s, r) => s + r.n, 0);
-    broad = !narrow && total0 > BROAD_ROWS;
+    broad = (!narrow && total0 > BROAD_ROWS) || w.wide === "cross";
     rows = await pageRows(p.db, w, broad ? BROAD_ORDER : US_ORDER, lim, off);
   };
   try {
@@ -1318,6 +1365,7 @@ async function usPrices(ctx, a) {
     matched: total, count: total, by_layer: sum("layer"), by_status: sum("price_status"),
     returned: shaped.length, offset: off, next_offset: off + shaped.length < total ? off + shaped.length : null, rows: shaped,
     search: f.t.length ? { US: mode } : undefined, order_note: broad ? BROAD_NOTE : undefined,
+    narrow_hint: wideWord ? narrowHint(f.t) : undefined,
     reading: "州を指定したときは、その州(と郡・管区)の行に加えて全国一律の行(FEMA の損料など)と、その州を含む USACE の機械損料の地域の行も返す(geo_match が national / region。include_national:false で外せる)。郡・都市圏・市のときは、include_national:true のときだけ添える。都市圏(metro)の行は州で絞れないので、州を指定すると出ない(cbsa:31080 の形で渡す)。/ With a state, national rows and USACE equipment-region rows covering the state are included (geo_match national / region); metro rows need cbsa:<code>.",
     status_legend: STATUS_LEGEND, basis: BASIS_NOTE.US, license_note: LICENSE_NOTE, computed_note: COMPUTED_NOTE,
     honest_reading: total ? null : await absence(ctx, ["US"], a.layer || null),
