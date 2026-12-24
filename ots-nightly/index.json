@@ -1,6 +1,24 @@
 {
  "nights": [
   {
+   "answers_sha256": "07751b45e1cfd89fbb35efb47fa6d9a2808e43e492398a55d7385225c56bf6e0",
+   "counts": {
+    "confirmed": 576,
+    "entries": 576,
+    "not_checked": 0,
+    "ok": 576,
+    "other": 0,
+    "pending": 0,
+    "red": 0,
+    "too_recent": 0,
+    "unstamped": 0
+   },
+   "night": "2026-12-24",
+   "path": "nights/2026-12-24.json",
+   "result_sha256": "b9f0b7788baf0418783edf9801a4853d73784736633a2e47061a7ef91eb0f983",
+   "verdict": "green"
+  },
+  {
    "answers_sha256": "430ef45a5cec3e6ef9673c37494392098d5e6cc49b8391de2b3431f7abe36d99",
    "counts": {
     "confirmed": 570,
