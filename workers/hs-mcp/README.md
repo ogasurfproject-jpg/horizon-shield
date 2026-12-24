@@ -96,6 +96,19 @@ curl -X POST https://mcp.horizonshield.dev \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
+## Ask over A2A
+The same address also answers other agents over A2A (1.0 and 0.3). Send one sentence with the kind of work and the amount in yen:
+
+```bash
+curl -X POST https://mcp.horizonshield.dev \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"m1","role":"ROLE_USER","parts":[{"text":"外壁塗装 30坪 180万円 は高い?"}]}}}'
+```
+
+The task that comes back has two artifacts: the wording check, whose claim can be recomputed, and `price-check`, which is what
+`audit_estimate` answers for that work and amount. When the message holds several amounts, several kinds of work, or a size the
+table does not have, `price-check` says so and gives no verdict. A data part `{"work": ..., "quoted_price": ..., "region": ...}` works too.
+
 ## Add it to your AI
 - **Claude / ChatGPT / Gemini:** Settings -> Connectors / Custom apps -> add the remote URL above.
 - **Programmatic:** any MCP client that speaks streamable HTTP JSON-RPC (stateless).
