@@ -1,5 +1,6 @@
 // hs-ccdb-mcp offline test: a fake hs-jccdb-obs service binding, no network.
-import worker from "../src/worker.js";
+// WORKER=<path> runs the same checks on another build (test/mutants.mjs uses it).
+const worker = (await import(process.env.WORKER ? new URL("file://" + process.env.WORKER) : new URL("../src/worker.js", import.meta.url))).default;
 import { readFileSync } from "node:fs";
 let fail = 0;
 const chk = (n, c, x = "") => { console.log((c ? "PASS  " : "FAIL  ") + n + (c ? "" : "  <<< " + String(x).slice(0, 200))); if (!c) fail++; };
@@ -51,5 +52,53 @@ chk("GET / lists the tools and the datasets", info.tools.length === 15 && info.d
 const h = await (await worker.fetch(new Request("https://ccdb.horizonshield.dev/health"), env)).json();
 chk("GET /health", h.ok === true && h.tools === 15 && h.bound === true);
 chk("CORS on POST", (await post({ jsonrpc: "2.0", id: 1, method: "ping" })).headers.get("access-control-allow-origin") === "*");
+
+// ---- 2026-12-25: GET /mcp is 405, and a successful answer is kept for 6 hours (caches.default, here a stand-in)
+const gm = await worker.fetch(new Request("https://ccdb.horizonshield.dev/mcp"), env);
+const gmBody = await gm.json();
+chk("GET /mcp is 405 with Allow: POST", gm.status === 405 && gm.headers.get("allow") === "POST");
+chk("GET /mcp still describes the server (the same JSON as GET /)", gmBody.tools.length === 15 && JSON.stringify(gmBody) === JSON.stringify(info));
+chk("GET / stays 200", (await worker.fetch(new Request("https://ccdb.horizonshield.dev/"), env)).status === 200);
+const store = new Map();
+let breakCache = false;
+globalThis.caches = { default: {
+  match: async (req) => { if (breakCache) throw new Error("cache down"); const v = store.get(req.url); return v ? new Response(v.body, { headers: v.headers }) : undefined; },
+  put: async (req, res) => { if (breakCache) throw new Error("cache down"); store.set(req.url, { body: await res.text(), headers: Object.fromEntries(res.headers) }); },
+} };
+let calls = 0;
+const counted = { JCCDB_SVC: { fetch: async (u, i) => { calls++; return env.JCCDB_SVC.fetch(u, i); } } };
+const call = async (name, args) => (await rpc("tools/call", { name, arguments: args }, counted)).result;
+const raw = async (name, args) => { const r = await post({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }, counted); return { body: await r.text(), at: r.headers.get("x-answer-read-at") }; };
+const r1 = await raw("get_jccdb_labor_rate", { pref: "奈良県", job: "大工" });
+const r2 = await raw("get_jccdb_labor_rate", { pref: "奈良県", job: "大工" });
+const c1 = JSON.parse(r1.body).result;
+chk("the same call twice reads the service once", calls === 1, calls);
+chk("a kept answer is byte for byte the answer first given (the gate's determinism check)", r1.body === r2.body && !c1.isError, r2.body.slice(0, 160));
+chk("no read_at inside the answer", !/read_at/.test(r1.body + r2.body));
+chk("a fresh answer has no x-answer-read-at; a kept one has it, a time", r1.at === null && typeof r2.at === "string" && !Number.isNaN(Date.parse(r2.at)), r1.at + " / " + r2.at);
+const bat = await post([{ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_jccdb_labor_rate", arguments: { pref: "奈良県", job: "大工" } } }], counted);
+chk("a batch gets no x-answer-read-at", bat.headers.get("x-answer-read-at") === null && (await bat.json())[0].result.structuredContent.count === 1);
+const kept = [...store.values()][0];
+chk("it is kept for 6 hours", /max-age=21600/.test(kept && kept.headers["cache-control"]), kept && JSON.stringify(kept.headers));
+await call("get_jccdb_labor_rate", { job: "大工", pref: "奈良県" });
+chk("the same arguments in another order are the same key", calls === 1, calls);
+await call("get_jccdb_labor_rate", { pref: "奈良県", job: "左官" });
+chk("other arguments are another key", calls === 2, calls);
+const keys = [...store.keys()];
+chk("the key is on this host, with the version and the tool's name", keys.every((k) => k.startsWith("https://ccdb.horizonshield.dev/__cache/c1/1.0.0/get_jccdb_labor_rate/")), keys[0]);
+calls = 0;
+const e1 = await call("get_us_construction_prices", { state: "Atlantis" });
+const e2 = await call("get_us_construction_prices", { state: "Atlantis" });
+chk("an error answer is never kept", calls === 2 && e1.isError && e2.isError, calls);
+calls = 0;
+await call("get_us_permits", {});
+await call("get_us_permits", {});
+chk("an unreadable answer is never kept", calls === 2, calls);
+breakCache = true;
+calls = 0;
+const b1 = await call("get_jccdb_labor_rate", { pref: "奈良県", job: "大工" });
+chk("when the cache cannot be used, the call reads the service as before", calls === 1 && !b1.isError && b1.structuredContent.count === 1);
+breakCache = false;
+delete globalThis.caches;
 console.log(fail ? fail + " FAIL" : "hs-ccdb-mcp: ALL PASS");
 process.exit(fail ? 1 : 0);
