@@ -53,7 +53,9 @@ FOUND = ("merged", "changed", "named by a commit")
 
 
 def git(repo, *args, data=None, text=True):
-    r = subprocess.run(["git", "-C", repo] + list(args), input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    # A partial clone fetches what it lacks, a pack at a time. When the packs pile up, such a fetch can start git's own
+    # clean-up in the background, which repacks under the next command and stops it (seen with git 2.50.1). None here.
+    r = subprocess.run(["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-C", repo] + list(args), input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if r.returncode:
         raise SystemExit("git %s: %s" % (args[0], r.stderr.decode("utf-8", "replace").strip()[:300]))
     return r.stdout.decode("utf-8", "replace") if text else r.stdout
@@ -580,6 +582,7 @@ def selftest():
         check("without the record, elsewhere", {r["thread"]: len(r["commits"]) for r in bare["rows"] if r["verdict"] == "elsewhere" and r["commits"]},
               {"other/lib#5": 1, "other/lib#6": 1, "other/tool#5": 1, "third/x#8": 1})
         day5 = g("rev-list", "-1", "--before=" + at(5.5), "main")
+        check("no clean-up while it reads", [git(root, "config", k).strip() for k in ("gc.auto", "maintenance.auto")], ["0", "false"])
         check("only what was there at the commit", of(run(root, own, day5, record)),
               {1: "nobody outside wrote", 2: "merged", 3: "merged", 4: "no commit names it"})
     text = ("# I\n\n## 4 Rows\n\nhttps://github.com/acme/box/pull/2 and https://github.com/acme/box/issues/5#issuecomment-1\n\n### 4.5 Read and left out\n\n"
