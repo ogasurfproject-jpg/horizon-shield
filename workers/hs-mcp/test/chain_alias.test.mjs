@@ -92,7 +92,11 @@ const DASH = new RegExp("[" + String.fromCharCode(0x2012, 0x2013, 0x2014, 0x2015
   const nc = p.next_calls || [];
   chk("get_price_range に next_calls 3 本", nc.length === 3, JSON.stringify(nc).slice(0, 200));
   const a = nc.find(x => x.tool === "audit_estimate");
-  chk("  audit_estimate: work は先頭の一致、region は要求どおり、quoted_price は fill", a && a.arguments.work === p.prices[0].work && a.arguments.region === "平塚市" && a.fill && /JPY/.test(a.fill.quoted_price));
+  // 2026-12-25: 行が 2 つ以上ある時は、先頭の行を黙って埋めない(「外壁塗装 一式」で 20坪が埋まっていた)。どの行かは本人に聞く。
+  chk("  audit_estimate: 行が複数なら work を埋めず fill で聞かせる。region は要求どおり、quoted_price は fill", a && p.count > 1 && !("work" in a.arguments) && /ask the user/.test(a.fill.work) && a.arguments.region === "平塚市" && /JPY/.test(a.fill.quoted_price));
+  chk("  複数の行には ask_user(本人への問い)が付く", Array.isArray(p.ask_user) && p.ask_user.some(x => x.about === "size" && /16号/.test(x.ja)) && p.ask_user.some(x => x.about === "price") && !p.ask_user.some(x => x.about === "region"), JSON.stringify(p.ask_user));
+  const one = await call("get_price_range", { query: "屋根塗装 30坪" }), a1 = (one.next_calls || []).find(x => x.tool === "audit_estimate");
+  chk("  行が 1 つなら、その行の work を埋める", one.count === 1 && a1.arguments.work === one.prices[0].work && !("work" in a1.fill), JSON.stringify(a1));
   const f = nc.find(x => x.tool === "find_verified_contractor");
   chk("  find_verified_contractor: work と area が埋まっとる", f && f.arguments.work === "給湯器" && f.arguments.area === "平塚市");
   const c = nc.find(x => x.tool === "check_red_flags");
