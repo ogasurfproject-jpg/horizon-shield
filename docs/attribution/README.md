@@ -18,6 +18,34 @@ Takao Sato ([Poke-nushi](https://github.com/Poke-nushi)) found that a report of 
 A declared version is not edited, so an error found later is written here, and the next version corrects it.
 
 - Section 4.6 says that the changes issue 25 led to are named only in code and in commit messages. That is wrong. [The README of musubi-v0](../../workers/hs-ledger/nenrin/musubi-v0/README.md) names the issue and describes the changes, under settle v1.6, settle v1.7 and the grant type door. Found by this project on 2026-12-25.
+- Section 4.5 leaves [issue 34](https://github.com/ogasurfproject-jpg/horizon-shield/issues/34) out and says that what it changed is listed under the pull requests. One change is not: commit [ddc9c3ff](https://github.com/ogasurfproject-jpg/horizon-shield/commit/ddc9c3ff0f8a816049de609d665eb9e1a8a25ab5) gave the conformance board a referee for approval checkers that take a whole batch at once, after an outside author brought one in that thread. Found by `find_contributions.py` (below) on 2026-12-25.
+
+## Find what a list left out
+
+[`tools/attribution/find_contributions.py`](../../tools/attribution/find_contributions.py) reads a git clone and an inventory, and prints what came from outside and is not in the inventory. Nobody tells it a number. For each thread it groups the mentions, names the heading under which the change is told, and gives the commit.
+
+```
+git clone -q --filter=blob:none --no-checkout https://github.com/ogasurfproject-jpg/horizon-shield && cd horizon-shield
+git sparse-checkout set --no-cone '/*' '!/data/' && git checkout -q main
+git fetch -q origin 'refs/pull/*/head:refs/pull/*/head'                      # plain git: no account, no API
+
+cd tools/attribution
+python3 -I find_contributions.py --selftest
+python3 -I find_contributions.py --fetch-record ogasurfproject-jpg/horizon-shield /tmp/record.json      # who wrote where, and when
+python3 -I find_contributions.py ../.. --own own.json --skip data/ --record /tmp/record.json \
+    --commit 38a38863fe87a5c6002fa39fa871b98eb3bccfd4 --inventory ../../docs/attribution/HS-ATTRIBUTION-INVENTORY-v1.md
+```
+
+The last command takes about five minutes on such a clone. The rules are at the head of the file. Two of them find a contribution: the bytes of a pull request by somebody else are at the commit; or somebody outside wrote in a thread, and a later commit names that thread and changes a file.
+
+What it found here:
+
+- Version 1 is silent on 21 threads. Issue 26 is one of them, with its seven mentions, the heading in the SDK's notes and the commit. Nine merged pull requests among them are named in no file at all; their authors and their bytes are in `refs/pull`.
+- Version 2 is silent on one, pull request 174, which carries the same eleven files as pull request 172, and version 2 lists that one. Issue 34 is the error above.
+- The rules were written on the history up to that commit. The ten days after it were new to them, and there they found three more: issues [75](https://github.com/ogasurfproject-jpg/horizon-shield/issues/75), [243](https://github.com/ogasurfproject-jpg/horizon-shield/issues/243) and [269](https://github.com/ogasurfproject-jpg/horizon-shield/issues/269). Each thread was then read, and each had led to a change. They go into the next version.
+- 25 different numbers stand somewhere in the files as "issue #52" does, without their repository beside them. It gives 21 of them an owner, and all 21 are right as far as we can check by reading. For the other four it says that it cannot tell.
+
+What it does not say: that a commit which names a thread was caused by it (the order and the name are what it checks), or that nothing else came from outside. A report that reached the project by mail and was never written down is in no source it reads. Without `--record` it knows only what git knows, prints more candidates, and leaves the choice to a reader.
 
 ## Check it
 

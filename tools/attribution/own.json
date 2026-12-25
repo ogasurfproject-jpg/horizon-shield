@@ -1,0 +1,20 @@
+{
+ "what": "The accounts and addresses that are this project's own, for find_contributions.py: whatever else wrote or committed came from outside. An address is given as the sha256 of its lower-case form.",
+ "repository": "ogasurfproject-jpg/horizon-shield",
+ "accounts": [
+  "ogasurfproject-jpg",
+  "yakumo-bot"
+ ],
+ "email_domains": [
+  "the-horizons-innovation.com",
+  "horizonshield.dev"
+ ],
+ "emails_sha256": [
+  "25d305b5034d91d0e0ab2197f6acf4e67089bdd012379cc8fd6f0f4e2bbf6c30",
+  "2d9737c0e2bf7713d09c5c40ca4a76807e8ae1467595da68bf36b69ff715e4cb",
+  "56277054e0b3ba89fab25531083083ee9011a92fa65ab827310b0da5260b3d8b",
+  "af239ab3fe7749df03bbbf54217c072d033bc33464a19e1a0b4107b1717eb524",
+  "b5a496076c78c4fef2ea599f1c394ff1bd5f6572616f8f0e9824e2501b6c4acb",
+  "cd29c5ac348a026a3ec5286890908fffb5bf6ab77f20672171be323a70c95026"
+ ]
+}
