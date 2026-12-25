@@ -495,6 +495,16 @@
       "admission_sha256": "f3791a0fb70b33f3030fda65bfbfcbe172ea3945979909134b1ec62d55583c2b",
       "execution_sha256": "a7c99d5b149fdabc478f3b6fda8bc17955feb115b44d61a0feab25cd4b93866e",
       "record_sha256": "0ee6b817b21a595dd4f24cb8c47c7d668ba70ab6e18db2b9cdb0fa3bccfe2396",
+      "settle": "v1.19",
+      "settled": true,
+      "settlement_sha256": "d3ad68b515d38c600c85a66e0b5cae8aa5c8b9277fb79857c46783f2a9a8e994",
+      "status": "final",
+      "verdict": "within_grant"
+    },
+    "2026-12-25": {
+      "admission_sha256": "d9eb02129493f6a718d95c83ab4a49d21e606f1e8fb4cdd7cb86aba1b3aba423",
+      "execution_sha256": "32aa73e6e205e8ab27d71e42d07c1f5812956d230365fb54af59a11496f23c8a",
+      "record_sha256": "aeebd7e2565bce060e45df70ffb3714dece25118d11868dd7bfc15cf225d6f8a",
       "settle": null,
       "settled": false,
       "settlement_sha256": null,
