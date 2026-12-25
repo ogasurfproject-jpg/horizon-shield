@@ -1,0 +1,32 @@
+{
+  "corrections": "this declaration is never edited; a later version is a new declaration whose supersedes field carries the sha256 of this one, and both stay readable",
+  "does_not_establish": [
+    "that the inventory is complete",
+    "that any line of the inventory is true",
+    "who first made any item the inventory lists",
+    "whether any item was taken from elsewhere",
+    "that the time in the when field is the time of the anchor; the anchor gives an upper bound only"
+  ],
+  "establishes": [
+    "the inventory bytes with the sha256 above existed no later than the Bitcoin block this declaration is anchored in",
+    "this declaration's own bytes existed no later than that block"
+  ],
+  "inventory": {
+    "bytes": 77497,
+    "commit": "3ca7492f9533abe1c77c9ab58dcd7085fd993421",
+    "path": "docs/attribution/HS-ATTRIBUTION-INVENTORY-v2.md",
+    "raw_url": "https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/3ca7492f9533abe1c77c9ab58dcd7085fd993421/docs/attribution/HS-ATTRIBUTION-INVENTORY-v2.md",
+    "sha256": "36e7df847b975a8a5821aead3519efcfa70f3719b8bce5b06b640c39a2a85c03",
+    "url": "https://github.com/ogasurfproject-jpg/horizon-shield/blob/3ca7492f9533abe1c77c9ab58dcd7085fd993421/docs/attribution/HS-ATTRIBUTION-INVENTORY-v2.md",
+    "version": "v2"
+  },
+  "normalization": "UTF-8, ASCII only, JSON object with keys sorted, two-space indent, LF line ends, one trailing LF (Python: json.dumps(obj, sort_keys=True, indent=2, ensure_ascii=True, separators=(',', ': ')) + newline). Check it by hashing the bytes exactly as served; do not parse and re-serialize before hashing.",
+  "schema": "hs-attribution-declaration-v1",
+  "supersedes": "a0f79d1cce6c8106810eb687d053538b2be00c060eb3f37c25945807b9fecaeb",
+  "what": "Attribution inventory of the public repository horizon-shield, version v2",
+  "when": "2026-12-25T11:32:38Z",
+  "who": {
+    "organization": "The HORIZONs Co., Ltd.",
+    "repository": "https://github.com/ogasurfproject-jpg/horizon-shield"
+  }
+}
