@@ -96,6 +96,17 @@ curl -X POST https://mcp.horizonshield.dev \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
+## How wording is read
+People do not write a work name the way a price table does. `get_price_range` and `audit_estimate` read everyday wording in three steps, and say which one it was:
+
+- **The same work, written another way** (`30坪の外壁塗装`, `壁紙張り替え 6畳`): the row is found and `read_as` says how the wording was read. A size in the row that the question did not state comes back in `assumes`.
+- **Something near it** (another size, other work on the same thing, a word the table does not have): `near_match`, the nearest rows, and no verdict. `ask_user` holds the questions to put to the person.
+- **Not in the table**: it says so.
+
+A row priced per ㎡, 坪 or m, and a total with that size (`木造住宅の解体 30坪`), come back as `per_unit`: the division and the row's range, without a verdict, because the quote may include work the row does not.
+
+The rule behind it: a 60坪 house is not judged by the row for 30坪, a repair is not judged by the row for a replacement, and a demolition is not judged by the price of a new house. `test/work_words.test.mjs` holds the wordings.
+
 ## Ask over A2A
 The same address also answers other agents over A2A (1.0 and 0.3). Send one sentence with the kind of work and the amount in yen:
 
@@ -106,8 +117,8 @@ curl -X POST https://mcp.horizonshield.dev \
 ```
 
 The task that comes back has two artifacts: the wording check, whose claim can be recomputed, and `price-check`, which is what
-`audit_estimate` answers for that work and amount. When the message holds several amounts, several kinds of work, or a size the
-table does not have, `price-check` says so and gives no verdict. A data part `{"work": ..., "quoted_price": ..., "region": ...}` works too.
+`audit_estimate` answers for that work and amount. Everyday wording is read there too. When the message holds several amounts, several
+kinds of work, a size the table does not have, or work that no row is about, `price-check` says so and gives no verdict. A data part `{"work": ..., "quoted_price": ..., "region": ...}` works too.
 
 ## Add it to your AI
 - **Claude / ChatGPT / Gemini:** Settings -> Connectors / Custom apps -> add the remote URL above.

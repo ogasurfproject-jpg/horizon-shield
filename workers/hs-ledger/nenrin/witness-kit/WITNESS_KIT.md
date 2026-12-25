@@ -36,6 +36,12 @@ It runs in your own public GitHub repository, on GitHub Actions, twice a day.
 - The block header comes from two public explorers, not from a copy of the Bitcoin chain you keep.
 - The header's proof of work is checked against the target of its own bits, not against the chain's difficulty at that height.
 
+## A witness who shows every check
+
+- [VATE's page of FURUI checks](https://vate.rognalia.com/evidence/furui/) is run by an outside witness, Poke-nushi, with a program of its own instead of this kit.
+- It keeps an archive by day and runner, shows the hashes it compared, and says which answers are signed and what a check does not cover.
+- VATE and this project have reproduced each other's results before ([#51](https://github.com/ogasurfproject-jpg/horizon-shield/issues/51), [#243](https://github.com/ogasurfproject-jpg/horizon-shield/issues/243)), and VATE has a row on the TSUNAGI board, which this project operates. The page is linked with the witness's consent ([#269](https://github.com/ogasurfproject-jpg/horizon-shield/issues/269#issuecomment-8063232673)).
+
 ## What it reads and writes
 
 - It reads only these public URLs: `furui.horizonshield.dev`, `ledger.horizonshield.dev`, `mempool.space/api`, `blockstream.info/api`, and your own key URL.
