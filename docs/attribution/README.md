@@ -4,14 +4,20 @@ What this repository uses from others, what came to it from outside, and what co
 
 | Version | Inventory | Declaration | State |
 |---|---|---|---|
-| v2 | [HS-ATTRIBUTION-INVENTORY-v2.md](HS-ATTRIBUTION-INVENTORY-v2.md) | [HS-ATTRIBUTION-DECLARATION-v2.json](HS-ATTRIBUTION-DECLARATION-v2.json) | current; it supersedes v1. In the ledger under the sha256 of the declaration |
+| v2 | [HS-ATTRIBUTION-INVENTORY-v2.md](HS-ATTRIBUTION-INVENTORY-v2.md) | [HS-ATTRIBUTION-DECLARATION-v2.json](HS-ATTRIBUTION-DECLARATION-v2.json), [ledger entry 583](https://ledger.horizonshield.dev/ledger/583) | current; it supersedes v1. Known errors are listed below |
 | v1 | [HS-ATTRIBUTION-INVENTORY-v1.md](HS-ATTRIBUTION-INVENTORY-v1.md) | [HS-ATTRIBUTION-DECLARATION-v1.json](HS-ATTRIBUTION-DECLARATION-v1.json), [ledger entry 529](https://ledger.horizonshield.dev/ledger/529) | superseded by v2: its section 4 left out most of what came from outside |
 
 Both versions cover the same commit, `38a38863fe87a5c6002fa39fa871b98eb3bccfd4`. The declarations are in the JIDEC ledger, which is stamped to Bitcoin. A stamp shows that the bytes existed by then; it does not show that a list is complete or right.
 
 ## What changed in v2
 
-A reader outside the project found that a report of their own, which had led to a fix, was missing from section 4 of v1, and why: v1 had collected full links only. Section 4 of v2 is written again from three sources (every form of reference in the tree, GitHub's own list of what outside accounts opened and wrote, and the messages of the commits). It goes from 17 links to 71 rows, and what was read and left out is listed with the reason. Section 4.6 says what v1 missed.
+Takao Sato ([Poke-nushi](https://github.com/Poke-nushi)) found that a report of their own ([#26](https://github.com/ogasurfproject-jpg/horizon-shield/issues/26)), which had led to a fix, was missing from section 4 of v1, and why: v1 had collected full links only. Section 4 of v2 is written again from three sources (every form of reference in the tree, GitHub's own list of what outside accounts opened and wrote, and the messages of the commits). It goes from 17 links to 71 rows, and what was read and left out is listed with the reason. Section 4.6 says what v1 missed.
+
+## Known errors in v2
+
+A declared version is not edited, so an error found later is written here, and the next version corrects it.
+
+- Section 4.6 says that the changes issue 25 led to are named only in code and in commit messages. That is wrong. [The README of musubi-v0](../../workers/hs-ledger/nenrin/musubi-v0/README.md) names the issue and describes the changes, under settle v1.6, settle v1.7 and the grant type door. Found by this project on 2026-12-25.
 
 ## Check it
 
