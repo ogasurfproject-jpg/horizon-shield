@@ -36,7 +36,7 @@ python3 -I find_contributions.py ../.. --own own.json --skip data/ --record /tmp
     --commit 38a38863fe87a5c6002fa39fa871b98eb3bccfd4 --inventory ../../docs/attribution/HS-ATTRIBUTION-INVENTORY-v1.md
 ```
 
-The last command takes about five minutes on such a clone. The rules are at the head of the file. Two of them find a contribution: the bytes of a pull request by somebody else are at the commit; or somebody outside wrote in a thread, and a later commit names that thread and changes a file.
+The last command takes about five minutes on such a clone. The rules are at the head of the file. Two of them find a contribution: what a pull request changed is at the commit, and somebody outside opened it or wrote a commit of it; or somebody outside wrote in a thread, and a later commit names that thread and changes a file.
 
 What it found here:
 
@@ -46,6 +46,27 @@ What it found here:
 - 25 different numbers stand somewhere in the files as "issue #52" does, without their repository beside them. It gives 21 of them an owner, and all 21 are right as far as we can check by reading. For the other four it says that it cannot tell.
 
 What it does not say: that a commit which names a thread was caused by it (the order and the name are what it checks), or that nothing else came from outside. A report that reached the project by mail and was never written down is in no source it reads. Without `--record` it knows only what git knows, prints more candidates, and leaves the choice to a reader.
+
+### On another repository
+
+```
+cd /path/to/clone                                                 # with its full history
+git fetch -q origin 'refs/pull/*/head:refs/pull/*/head'
+
+mkdir -p /tmp/find && cd /tmp/find
+curl -sO https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/tools/attribution/find_contributions.py
+curl -sO https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/tools/attribution/github_refs.py
+echo '{"repository": "OWNER/REPO", "accounts": ["your-login"]}' > own.json
+python3 -I find_contributions.py --fetch-record OWNER/REPO record.json
+python3 -I find_contributions.py /path/to/clone --own own.json --record record.json --authors
+python3 -I find_contributions.py /path/to/clone --own own.json --record record.json
+```
+
+`--authors` lists every address that wrote a commit, by its sha256, and says whether it counts as yours. If one of yours stands there as outside, add it to `own.json` as `"emails_sha256": ["..."]`; otherwise your own pull requests from that address are printed as if they came from outside.
+
+`--skip FOLDER/` leaves out a folder of files that were copied from elsewhere: a bare "#25" in them belongs to the repository they came from, and the tool cannot know that. `--inventory FILE` prints only the threads that the file does not link. Without a token GitHub allows 60 requests an hour, each for up to 100 threads or comments; for more, put a token into `GITHUB_TOKEN`.
+
+The rules were written on this repository. On 2026-12-25 we ran all of it on one that is not ours. That one has 195 threads, and eight of them are pull requests that other people opened and that were merged. The tool found seven. In the eighth, the maintainer had taken main into the branch just before the merge, so the last commit was the maintainer's, and the last commit was all the tool read. It reads every commit now and finds the eight. What it prints here has not changed.
 
 ## Check it
 

@@ -2,6 +2,7 @@
 """Find what came to a repository from outside, and what an inventory of it left out.
 
   python3 -I find_contributions.py REPO --own own.json [--commit C] [--record record.json] [--inventory FILE] [--json]
+  python3 -I find_contributions.py REPO --own own.json --authors [--record record.json]     who counts as ours, who does not
   python3 -I find_contributions.py --fetch-record OWNER/REPO record.json      the only part that uses the network
   python3 -I find_contributions.py --selftest
 
@@ -15,7 +16,7 @@ Four sources, each of which sees what the others cannot:
   record   who wrote in which thread and when (made by --fetch-record; without it, who wrote first is not known)
 
 The rules, all of them mechanical:
-  merged    the author of the pull request is not one of ours, and what it changed is at the commit
+  merged    somebody outside wrote a commit of the pull request, or opened it, and what it changed is at the commit
   changed   somebody outside wrote in the thread, and a later commit of ours names the thread and changes a file
   A number without a repository ("#52", "issue #52") is given to a repository by these steps, and the step is printed:
     said here       the same message or paragraph names OWNER/REPO#52, REPO#52 or "REPO issue #52"
@@ -31,7 +32,7 @@ The rules, all of them mechanical:
 With --inventory: every thread that a rule finds and the inventory does not list is printed, and the exit status is 1
 if there is one. Standard library and git only.
 """
-import argparse, bisect, collections, datetime, hashlib, json, os, re, subprocess, sys, urllib.request
+import argparse, bisect, collections, datetime, hashlib, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -78,6 +79,8 @@ class Own:
     """Which accounts, names and addresses are the project's own. Addresses are given as sha256, so that the file
     lists none."""
     def __init__(self, d):
+        if "/" not in d.get("repository", "") or not d.get("accounts"):
+            raise SystemExit("the file for --own needs a repository (OWNER/REPO) and accounts (a list of logins)")
         self.repo = d["repository"].lower()
         self.name = self.repo.split("/")[1]
         self.accounts = {a.lower() for a in d["accounts"]}
@@ -105,25 +108,55 @@ def commits_of(repo, commit):
     return out
 
 
-def pulls_of(repo, commit, own, commits):
-    """The pull requests whose author is not ours: {number: {...}}. Read from refs/pull/N/head alone."""
-    inside = {c["sha"] for c in commits}
-    lines = git(repo, "for-each-ref", "--format=%(refname) %(objectname) %(authorname)%00%(authoremail:trim)%00%(authordate:unix)",
-                "refs/pull").splitlines()
-    heads = []
-    for line in lines:
-        m = re.match(r"refs/pull/(\d+)/head ([0-9a-f]{40}) (.*?)\0(.*?)\0(\d+)$", line)
-        if m:
-            heads.append((int(m[1]), m[2], m[3], m[4], int(m[5])))
-    outside = [h for h in heads if not own.mail(h[3])]
-    wanted, state = {}, {n: {"ours": True, "merged": None} for n, _, _, mail, _ in heads if own.mail(mail)}
-    for n, head, name, mail, t in outside:
-        p = {"ours": False, "head": head, "author": name, "time": t, "merged": None, "how": None}
+def heads_of(repo):
+    """(number, sha, author, address, time) of the last commit of every pull request, from refs/pull/N/head alone."""
+    rows = [re.match(r"refs/pull/(\d+)/head ([0-9a-f]{40}) (.*?)\0(.*?)\0(\d+)$", line) for line in
+            git(repo, "for-each-ref", "--format=%(refname) %(objectname) %(authorname)%00%(authoremail:trim)%00%(authordate:unix)", "refs/pull").splitlines()]
+    return [(int(m[1]), m[2], m[3], m[4], int(m[5])) for m in rows if m]
+
+
+def authors(repo, own, commit="HEAD", record=None):
+    """Everybody who wrote a commit or a pull request, one row for each address: (ours or outside, the name, commits,
+    pull requests, who opened those, the sha256 of the address). For writing own.json."""
+    names, commits, pulls, opened = (collections.defaultdict(collections.Counter) for _ in range(4))
+    for row in git(repo, "log", commit, "--format=%an%x00%ae").splitlines():
+        name, mail = row.split("\0")
+        names[mail][name] += 1
+        commits[mail][1] += 1
+    for n, _, name, mail, _ in heads_of(repo):
+        names[mail][name] += 1
+        pulls[mail][1] += 1
+        r = (record or {"threads": {}})["threads"].get(str(n))
+        opened[mail].update([r["wrote"][0]["by"]] if r else [])
+    rows = [("ours" if own.mail(m) else "outside", names[m].most_common(1)[0][0], commits[m][1], pulls[m][1], sorted(opened[m]),
+             hashlib.sha256(m.lower().encode()).hexdigest()) for m in names]
+    return sorted(rows, key=lambda r: (r[0] == "ours", -r[2] - r[3], r[1], r[5]))
+
+
+def pulls_of(repo, commit, own, commits, record=None):
+    """The pull requests in which somebody outside wrote a commit, or that somebody outside opened (known from the
+    record): {number: {...}}. Read from refs/pull/N/head. The last commit alone does not tell: it is often ours, when
+    we took main into the branch or added a word before the merge."""
+    inside, heads, brought = {c["sha"] for c in commits}, heads_of(repo), {}
+    for c in commits:
+        for parent in c["parents"][1:]:
+            brought.setdefault(parent, c)                # the merge that brought a head in
+    wanted, state = {}, {}
+    for n, head, name, mail, t in heads:
+        rows = [(name, mail)]
+        if head in brought or head not in inside:        # all that the pull request holds and main did not
+            rows = [row.split("\0") for row in
+                    git(repo, "log", "--format=%an%x00%ae", head, "^" + (brought[head]["parents"][0] if head in brought else commit)).splitlines()]
+        wrote = collections.Counter(name for name, mail in rows if not own.mail(mail))
+        r = (record or {"threads": {}})["threads"].get(str(n))
+        opener = r["wrote"][0] if r and not own.account(r["wrote"][0]["by"]) and not r["wrote"][0].get("bot") else None
+        if not wrote and not opener:
+            state[n] = {"ours": True, "merged": None}
+            continue
+        p = {"ours": False, "head": head, "author": wrote.most_common(1)[0][0] if wrote else opener["by"], "time": t, "merged": None, "how": None}
         state[n] = p
         if head in inside:
-            p["merged"], p["how"] = "yes", "its commits are in the history"
-            by = [c for c in commits if len(c["parents"]) > 1 and head in c["parents"][1:]]
-            p["commit"] = by[0]["sha"] if by else head
+            p["merged"], p["how"], p["commit"] = "yes", "its commits are in the history", brought.get(head, {"sha": head})["sha"]
             continue
         base = git(repo, "merge-base", head, commit).strip()
         blobs = set()
@@ -394,7 +427,7 @@ def entry(th):
 def run(repo, own, commit="HEAD", record=None, skip=()):
     commit = git(repo, "rev-parse", commit + "^{commit}").strip()
     commits = commits_of(repo, commit)
-    pulls, numbers = pulls_of(repo, commit, own, commits)
+    pulls, numbers = pulls_of(repo, commit, own, commits, record)
     until = commits[-1]["time"]
     f = Finder(own, commits, numbers, record)
     files = [(p, t) for p, t in read_tree(repo, commit, skip) if "#" in t or "github.com" in t]
@@ -462,7 +495,12 @@ def fetch_record(full, path):
     def pages(what):
         url = "%s/repos/%s/%s%sper_page=100" % (api, full, what, "&" if "?" in what else "?")
         while url:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=60) as r:
+            try:
+                r = urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=60)
+            except urllib.error.HTTPError as e:
+                raise SystemExit("GitHub answered %d for %s. %s" % (e.code, url, e.reason if "authorization" in head else
+                                 "Without a token in GITHUB_TOKEN it allows 60 requests an hour"))
+            with r:
                 yield from json.load(r)
                 url = next((m[1] for m in re.finditer(r'<([^>]+)>; rel="(\w+)"', r.headers.get("link") or "") if m[2] == "next"), None)
     who = lambda x: {"by": x["user"]["login"] if x["user"] else "ghost", "at": x["created_at"], **({"bot": True} if x["user"] and x["user"]["type"] == "Bot" else {})}
@@ -485,7 +523,7 @@ def save_record(full, threads, path):
 
 def selftest():
     """A small repository is made with plain git, and every rule has to give the answer that was put there."""
-    import tempfile
+    import contextlib, io, tempfile
     own = Own({"repository": "acme/box", "accounts": ["acme", "Acme-Bot"], "email_domains": ["acme.example"]})
     d0 = 1767225600                                      # 2026-01-01
     at = lambda n: datetime.datetime.fromtimestamp(d0 + n * 86400, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -548,18 +586,35 @@ def selftest():
                                 "The same was said at other/tool, in issue #5 there.\n\nSee issue #900.\n\nother/lib stands here alone.\n\n"
                                 "other/lib or other/tool, issue #901.\n\nacme/kit, issue #902.\n\nAs they say in their issue #5.\n\nother/tool#5 is another one.\n\nother/lib#903 is far away.\n\nMore on issue #903.\n"}, "notes")
         commit(14, {"LOG.md": "See issue #5.\n\nMore of issue #5.\n"}, "log")   # the first line is older than our thread 5
+        for n, hers in ((14, True), (15, False), (16, True), (17, True), (18, False)):   # the last commit is ours: main was taken in before the merge
+            g("checkout", "-q", "-b", "p%d" % n, "main")
+            commit(15, {"q%d.txt" % n: "q\n"}, "work", us=not hers)
+            commit(15.1, {"q%d.txt" % n: "q, and a word\n"}, "a word more")
+            g("update-ref", "refs/pull/%d/head" % n, "HEAD")
+            g("checkout", "-q", "main")
+            if n in (14, 15, 18):
+                g("merge", "-q", "--no-ff", "-m", "Merge pull request #%d from zed/p%d" % (n, n), "p%d" % n, n=15.2)
+        commit(15.3, {"q16.txt": "q, and a word\n"}, "take the reader")        # 16 as one commit that names nothing; 17 is never taken
+        commit(15.4, {"q19.txt": "q\n"}, "straight onto main", us=False)       # no merge commit
+        g("update-ref", "refs/pull/19/head", "HEAD")
+        g("commit", "-q", "--allow-empty", "-m", "a patch that came by mail", "--author", "Yan <yan@elsewhere.example>", n=15.5)
         commit(40, {"eight.txt": "8, and two words\n"}, "eight (#8)")          # taken a month later, with a change
         commit(60, {"c.txt": "c\n"}, "as other/tool asks, after misc/kit (#5)")   # our thread 5 is quiet for 50 days
         wrote = lambda *w: [{"by": b, "at": at(n)} for b, n in w]
         record = {"threads": {str(n): {"at": w[0]["at"], "wrote": w} for n, w in {
             1: wrote(("acme", 1), ("zed", 30)), 2: wrote(("zed", 2)), 3: wrote(("zed", 3)), 4: wrote(("zed", 4)), 5: wrote(("acme", 5), ("zed", 6)),
             6: wrote(("zed", 6)), 7: wrote(("acme", 6), ("zed", 20)), 8: wrote(("zed", 8)), 9: wrote(("zed", 9)), 10: wrote(("zed", 10)), 13: wrote(("zed", 14)),
+            14: wrote(("zed", 15)), 15: wrote(("zed", 15)), 16: wrote(("acme", 15)), 17: wrote(("zed", 15)),
+            18: [{"by": "helper", "at": at(15), "bot": True}], 19: wrote(("zed", 15.4)),
             11: wrote(("dep[bot]", 11)), 12: [{"by": "helper", "at": at(11), "bot": True}]}.items()}}
         of = lambda out: {r["number"]: r["verdict"] for r in sorted(out["rows"], key=lambda r: r["number"]) if r["repository"] == own.repo}
         out = run(root, own, "main", record)
         ours = {r["number"]: r for r in out["rows"] if r["repository"] == own.repo}
         check("verdicts", of(out), {1: "no commit names it", 2: "merged", 3: "merged", 4: "no commit names it", 5: "changed", 6: "no commit names it",
-                                    7: "no commit names it", 8: "merged", 9: "no commit names it", 10: "no commit names it", 13: "no commit names it"})
+                                    7: "no commit names it", 8: "merged", 9: "no commit names it", 10: "no commit names it", 13: "no commit names it",
+                                    14: "merged", 15: "merged", 16: "merged", 17: "no commit names it", 18: "nobody outside wrote", 19: "merged"})
+        check("whose, when the last commit is ours", [ours[n]["pull"]["author"] for n in (14, 15, 16, 17)], ["Zed", "zed", "Zed", "Zed"])
+        check("the commit that brought it", [ours[n]["commits"][0]["subject"] for n in (14, 19)], ["Merge pull request #14 from zed/p14", "straight onto main"])
         check("how", [ours[n]["pull"]["how"] for n in (2, 3, 8)],
               ["its commits are in the history", "the same bytes at the same paths in one commit", "a commit that carries its number"])
         check("a pull request that nothing names", (ours[3]["mentions"], ours[3]["commits"][0]["subject"]), ([], "take a fix"))
@@ -577,11 +632,38 @@ def selftest():
               [("LOG.md:1", 5), ("NOTES.md:13", 901), ("NOTES.md:15", 902), ("NOTES.md:17", 5), ("NOTES.md:9", 900), ("OLD.md:1", 4)])
         bare = run(root, own, "main")
         check("without the record", of(bare), {
-            1: "ours", 2: "merged", 3: "merged", 4: "no commit names it", 5: "named by a commit", 7: "named by a commit", 8: "merged"})
+            1: "ours", 2: "merged", 3: "merged", 4: "no commit names it", 5: "named by a commit", 7: "named by a commit", 8: "merged",
+            14: "merged", 15: "ours", 16: "merged", 18: "ours", 19: "merged"})
         check("without the record, not guessed", [x for x in lost(bare) if x[0] == "a commit"], [("a commit", 10)])
         check("without the record, elsewhere", {r["thread"]: len(r["commits"]) for r in bare["rows"] if r["verdict"] == "elsewhere" and r["commits"]},
               {"other/lib#5": 1, "other/lib#6": 1, "other/tool#5": 1, "third/x#8": 1})
         day5 = g("rev-list", "-1", "--before=" + at(5.5), "main")
+        sha = lambda mail: hashlib.sha256(mail.encode()).hexdigest()
+        check("authors", authors(root, own, "main", record), [("outside", "Zed", 3, 8, ["zed"], sha("zed@elsewhere.example")), ("outside", "Yan", 1, 0, [], sha("yan@elsewhere.example")),
+              ("ours", "Us", len(g("rev-list", "--author=us@", "main").split()), 6, ["acme", "helper", "zed"], sha("us@acme.example"))])
+
+        def told(*args, own={"repository": "acme/box", "accounts": ["acme", "Zed"]}, record=None):
+            """What main() says on the way, and how it ends."""
+            for name, d in (("own", own), ("record", record or {"repository": "acme/box", "threads": record_threads})):
+                with open(os.path.join(root, ".git", name), "w", encoding="utf-8") as f:
+                    json.dump(d, f)
+            put = lambda a: os.path.join(root, ".git", a[1:]) if a[:1] == "@" else a
+            with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()) as out:
+                try:
+                    end = main([put(a) for a in args] + ["--own", put("@own")])
+                except SystemExit as e:
+                    end = str(e)
+            return end, err.getvalue().split(" ")[:4], len(out.getvalue().splitlines())
+        record_threads = record["threads"]
+        g("clone", "-q", "--depth", "1", "file://" + root, os.path.join(root, ".git", "shallow"))
+        g("clone", "-q", "file://" + root, os.path.join(root, ".git", "bare"))
+        check("a name of ours at an address we did not give", told(root, "--record", "@record")[:2], (0, ["note:", "Zed", "is", "one"]))
+        check("the list of authors", told(root, "--authors"), (0, [""], 4))
+        check("no pull requests in the clone", told("@bare")[:2], (0, ["note:", "this", "clone", "holds"]))
+        check("stops", [told(root, *a, **k)[0].split(" ")[:3] for a, k in (
+            ((), {"own": {"repository": "acme/box"}}), ((), {"own": {"repository": "box", "accounts": ["acme"]}}),
+            (("--record", "@record"), {"record": {"repository": "other/lib", "threads": {}}}))] + [told("@shallow")[0].split(" ")[:5]],
+              [["the", "file", "for"]] * 2 + [[os.path.join(root, ".git", "record"), "is", "the"], ["this", "clone", "holds", "only", "the"]])
         check("no clean-up while it reads", [git(root, "config", k).strip() for k in ("gc.auto", "maintenance.auto")], ["0", "false"])
         check("only what was there at the commit", of(run(root, own, day5, record)),
               {1: "nobody outside wrote", 2: "merged", 3: "merged", 4: "no commit names it"})
@@ -608,11 +690,28 @@ def main(argv):
     a.add_argument("--inventory")
     a.add_argument("--skip", action="append", default=[], help="a path prefix that is not read")
     a.add_argument("--json", action="store_true")
+    a.add_argument("--authors", action="store_true", help="who counts as ours and who does not, by address")
     a = a.parse_args(argv)
     load = lambda p: json.load(open(p, encoding="utf-8"))
-    own = Own(load(a.own))
-    out = run(a.repo, own, a.commit, load(a.record) if a.record else None, a.skip)
+    own, record = Own(load(a.own)), load(a.record) if a.record else None
+    if record and record["repository"] != own.repo:
+        raise SystemExit("%s is the record of %s, and %s is about %s" % (a.record, record["repository"], a.own, own.repo))
+    if git(a.repo, "rev-parse", "--is-shallow-repository").strip() == "true":
+        raise SystemExit("this clone holds only the newest history. First: git fetch --unshallow")
+    if not heads_of(a.repo):
+        print("note: this clone holds no pull requests, so one that nothing names is not found. git fetch origin 'refs/pull/*/head:refs/pull/*/head' brings them",
+              file=sys.stderr)
+    if a.authors:
+        for side, name, commits, pulls, opened, sha in authors(a.repo, own, a.commit, record):
+            print("%-7s  %s  %4d commits, %4d pull requests%s  %s" % (side, sha, commits, pulls, " opened by " + ", ".join(opened) if opened else "", name))
+        print("An address of yours that stands as outside: put its sha256 into \"emails_sha256\" of %s" % a.own)
+        return 0
+    out = run(a.repo, own, a.commit, record, a.skip)
     rows = out["rows"]
+    alike = sorted({r["pull"]["author"] for r in rows if r["pull"] and own.account(r["pull"]["author"])})
+    if alike:
+        print("note: %s is one of your accounts, and an address used with that name is not in %s, so its pull requests count as outside. --authors lists the addresses"
+              % (", ".join(alike), a.own), file=sys.stderr)
     if a.inventory:
         have, left = listed(open(a.inventory, encoding="utf-8").read(), own)
         for r in rows:
