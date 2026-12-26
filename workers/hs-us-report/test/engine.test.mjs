@@ -25,4 +25,9 @@ assert.equal(de.quote_total, undefined);
 const ul = computeReport({ ...input, sample: false, lines: [{ item: "Labor", quoted: 5000, kind: "labor", labor: { hours: 40, wage_mean_usd_h: 25, wage_p90_usd_h: 35 } }] });
 assert.equal(ul.lines[0].reference_kind, "unloaded_wage");
 assert.deepEqual(ul.lines[0].reference_usd, [1000, 1400]);
+// the running cost question follows from the job and comes last; without questions it is not added
+const rq = computeReport({ ...input, with_questions: true, running_question: "What will it cost each year?" });
+assert.equal(rq.questions.length, qs.length + 1);
+assert.deepEqual(rq.questions.at(-1), { item: "running cost", text: "What will it cost each year?" });
+assert.equal(computeReport({ ...input, running_question: "x" }).questions, undefined);
 console.log("engine ok", h.slice(0, 16));

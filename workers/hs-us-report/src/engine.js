@@ -189,7 +189,11 @@ export function computeReport(input) {
   // with its public source. Copied, not computed, so the receipt covers them too.
   if (input.hearing) report.hearing = input.hearing;
   if (Array.isArray(input.flags) && input.flags.length) report.flags = input.flags;
-  if (input.with_questions) report.questions = buildQuestions(report);
+  if (input.with_questions) {
+    report.questions = buildQuestions(report);
+    // What the job costs to keep running (trades.js). It follows from the job, not from a line of the quote.
+    if (input.running_question) report.questions.push({ item: "running cost", text: input.running_question });
+  }
   return report;
 }
 
