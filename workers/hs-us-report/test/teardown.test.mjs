@@ -35,6 +35,17 @@ assert.ok(codes.includes("vague"), "vague line flagged");
 assert.ok(codes.includes("overhead"), "overhead flagged");
 assert.ok(codes.includes("labor_above"), "labor above flagged");
 assert.ok(!codes.includes("big_lump"), "a labor line with crew size and days is not a quantity-less lump");
+// A water filter quote: the question nobody can answer from the page is what it costs to keep running.
+const filter = buildTeardown({ doc: { total: 6200, trade: "whole house water filter" }, lines: [{ item: "Brand X whole house system, installed", amount: 6200, qty: null, unit: null, kind: "other" }] }, { tk: "water_treatment" });
+assert.equal(filter.trade, "water filter or softener");
+assert.ok(filter.questions.some((q) => /replacement filters, cartridges or salt/.test(q)), "asks for the running cost");
+assert.match(filter.checklist[2], /Replacement filters/);
+// It keeps its place among the six even when everything else is wrong too, and it is a question, not a flag.
+const crowded = buildTeardown({ doc: { total: 20000 }, lines: [{ item: "HVAC system lump sum", amount: 9000, qty: null, unit: null, kind: "other" }, { item: "Labor", amount: 5000, kind: "labor" }, { item: "Overhead and profit", amount: 4000, kind: "overhead" }] }, { tk: "hvac" });
+assert.equal(crowded.questions.length, 6);
+assert.ok(crowded.questions.some((q) => /energy use at this efficiency rating/.test(q)));
+assert.ok(!crowded.flags.some((f) => /each year/.test(f.text)));
+assert.ok(!buildTeardown({ doc: { total: 100 }, lines: [{ item: "Paint", amount: 100, qty: 1, unit: "job", kind: "material" }] }, { tk: "interior_paint" }).questions.some((q) => /each year/.test(q)));
 const lumpOnly = buildTeardown({ doc: { total: 10000 }, lines: [{ item: "Complete job", amount: 9000, qty: null, unit: null, kind: "other" }, { item: "Permit", amount: 1000, kind: "permit" }] }, { tk: "other" });
 assert.ok(lumpOnly.flags.some((f) => f.code === "big_lump"), "a big line with no quantity is flagged");
 assert.deepEqual(t0.reference.loaded_usd_h, [43.34, 59.83]);

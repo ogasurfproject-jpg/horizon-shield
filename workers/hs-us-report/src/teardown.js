@@ -14,7 +14,7 @@
 import { resolveZip } from "./geo.js";
 import { stripMetadata } from "./exif.js";
 import { extract } from "./extract.js";
-import { TRADES, tradeKey } from "./trades.js";
+import { TRADES, tradeKey, runningQuestion } from "./trades.js";
 import { wagesFor, LOADING_BY_STATE } from "./refs.js";
 import { sourceTitles, sourceUrls } from "./sources.js";
 import { lineToshi } from "./notify.js";
@@ -133,6 +133,9 @@ export function buildTeardown(ex, { tk, geo, wage, loading } = {}) {
   if (tk === "roof" && !lines.some((l) => l.material && typeof l.material.squares === "number")) add("no_squares", "The roof area in squares is not stated.", "How many squares is the roof, and what waste percentage is included?");
   // 6. Permit.
   if (!lines.some((l) => l.kind === "permit")) questions.push("Does this job need a permit, who pulls it, and is the fee included?");
+  // What it costs to keep running, where that applies. It is a question, not a flag: few quotes say it.
+  const running = runningQuestion(tk, lines);
+  if (running) questions.push(running);
   // 7. Lines that do not add up.
   if (ex.doc && typeof ex.doc.total === "number" && priced.length) {
     const tol = Math.max(5, Math.abs(ex.doc.total) * 0.01);
@@ -157,13 +160,17 @@ export function buildTeardown(ex, { tk, geo, wage, loading } = {}) {
     }
   }
 
+  // Six questions at most. The running cost is the one nobody can read off the page, so it keeps its place.
+  const shown = [...new Set(questions)].slice(0, 6);
+  if (running && !shown.includes(running)) shown[5] = running;
+
   const checklist = trade.checklist.slice(0, 4);
   return {
     trade: trade.label, trade_key: tk, total, total_from: ex.doc && typeof ex.doc.total === "number" ? "quote" : "sum of lines",
     line_count: lines.length, priced_count: priced.length,
     kinds: Object.entries(kinds).map(([k, v]) => ({ kind: k, usd: Math.round(v), share: pct(v, total) })).sort((a, b) => b.usd - a.usd),
     lines: lines.slice(0, 60).map((l) => ({ item: String(l.item).slice(0, 140), kind: l.kind, amount: typeof l.amount === "number" ? l.amount : null, qty: l.qty ?? null, unit: l.unit ?? null, vague: VAGUE_RE.test(l.item) })),
-    flags, questions: [...new Set(questions)].slice(0, 6), checklist, reference,
+    flags, questions: shown, checklist, reference,
     place: geo && geo.ok ? { state: geo.state || null, metro: geo.metro_name_delineation || null } : null,
     note: "A teardown reads the lines and asks what is missing. It is not a fairness verdict, an inspection or a bid.",
   };

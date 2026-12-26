@@ -3,7 +3,7 @@
 
 import { computeReport, ENGINE_VERSION } from "./engine.js";
 import { canon, sha256Hex } from "./canon.js";
-import { TRADES, tradeKey } from "./trades.js";
+import { TRADES, tradeKey, runningQuestion } from "./trades.js";
 import { wagesFor, chainFor, LOADING_BY_STATE, permitRuleFor } from "./refs.js";
 import { PERMIT_RULES } from "./engine.js";
 import { GEO_SOURCES, placeLabel } from "./geo.js";
@@ -115,6 +115,8 @@ export async function buildInput(env, order, extracted, geo) {
     if (usedSquares) notes.push("roof area taken from the homeowner's answers");
     if (usedCrew) notes.push("crew size and days taken from the homeowner's answers");
   }
+  const running = runningQuestion(tk, lines);
+  if (running) input.running_question = running;
   return { input, notes, trade_key: tk };
 }
 

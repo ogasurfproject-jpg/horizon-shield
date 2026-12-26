@@ -44,12 +44,21 @@ export const TRADES = {
     occupations: [{ soc: "49-9021", query: "Heating, Air Conditioning, and Refrigeration Mechanics and Installers", label: "HVAC mechanics and installers" }],
     materials: [],
     checklist: ["Equipment: brand, model numbers, capacity and efficiency ratings", "Load calculation (Manual J) for sizing", "Removal and disposal of old equipment and refrigerant recovery", "Line set, pad, thermostat and ductwork changes", "Electrical work and disconnect", "Permit and inspection", "Manufacturer and labor warranty, in years", "Rebates or tax credits the equipment qualifies for"],
+    running: "Could you tell me what it will cost to run and look after each year: the expected energy use at this efficiency rating, the filter size and price, and any service the warranty asks for? I would like to compare quotes over five years, not only on the day.",
   },
   water_heater: {
     label: "water heater replacement",
     occupations: [{ soc: "47-2152", query: "Plumbers, Pipefitters, and Steamfitters", label: "Plumbers" }],
     materials: [],
     checklist: ["Unit: brand, model, capacity and fuel type", "Removal and disposal of the old unit", "Expansion tank, pan, venting and connectors", "Permit and inspection", "Warranty on tank and labor"],
+    running: "Could you tell me what it will cost to run each year in gas or electricity, and what upkeep the warranty asks for, such as flushing the tank or a new anode rod? I would like to compare quotes over five years, not only on the day.",
+  },
+  water_treatment: {
+    label: "water filter or softener",
+    occupations: [{ soc: "47-2152", query: "Plumbers, Pipefitters, and Steamfitters", label: "Plumbers" }],
+    materials: [],
+    checklist: ["Water test the recommendation rests on, with a copy for you", "Unit: brand, model, capacity and NSF/ANSI certification (42, 44, 53 or 58)", "Replacement filters, cartridges or salt: part number, price and how often", "Drain, bypass valve, shutoffs and any electrical connection", "Permit, and who pulls it", "Removal and disposal of the old unit", "Warranty on the unit and the labor"],
+    running: "Could you tell me what it will cost to keep running each year: which replacement filters, cartridges or salt it takes, how often, at what price, and whether I can buy them from anyone? I would like to compare quotes over five years, not only on the day.",
   },
   windows: {
     label: "window replacement",
@@ -65,8 +74,21 @@ export const TRADES = {
   },
 };
 
+// What a job costs after the day it is done. A cheaper unit can be the dearer one after a few years of
+// filters, energy and service, so the quote should say. Asked for the trades above that carry a
+// `running` text, and for any job with a line for a machine that has to be fed or serviced.
+export const RUNNING_ANY = "Could you tell me what this will cost to run and look after each year: energy, replacement parts and service visits, and who can supply them? I would like to compare quotes over five years, not only on the day.";
+const MACHINE_RE = /\b(softeners?|water purifiers?|reverse osmosis|water filters?|water filtration|generators?|sump pumps?|well pumps?|pool (pump|heater|equipment)|hot tubs?|saunas?|solar (panels?|array|system|pv)|battery (storage|backup)|boilers?|radon (fan|system|mitigation)|septic (pump|aerator)|(de)?humidifiers?|energy recovery ventilators?|mini[- ]?splits?|heat pumps?|furnaces?|air condition(er|ers|ing)|tankless|water heaters?)\b/i;
+
+export function runningQuestion(tk, lines) {
+  const trade = Object.prototype.hasOwnProperty.call(TRADES, tk) ? TRADES[tk] : TRADES.other;
+  if (trade.running) return trade.running;
+  return (lines || []).some((l) => l && typeof l.item === "string" && MACHINE_RE.test(l.item)) ? RUNNING_ANY : null;
+}
+
 export function tradeKey(s) {
   const t = String(s || "").toLowerCase();
+  if (/\b(water (filter\w*|filtration|soften\w*|treatment|purif\w+|conditioner)|whole[- ](house|home) (water )?filter\w*|reverse osmosis)\b/.test(t) && !/\bremodel/.test(t)) return "water_treatment";
   if (/\b(roof|roofing|shingles?|re-roof)\b/.test(t)) return "roof";
   if (/\bexterior\b.*\bpaint|\bpaint\w*\b.*\bexterior\b|\bsiding\b.*\bpaint/.test(t)) return "exterior_paint";
   if (/\bpaint(ing)?\b/.test(t)) return "interior_paint";

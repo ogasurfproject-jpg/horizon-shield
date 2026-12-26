@@ -5,7 +5,7 @@ import { signPath, verifyPath, ctEqual } from "../src/sign.js";
 import { priceFor, checkIpnAgainstOrder, checkoutUrl } from "../src/paypal.js";
 import { gates, parseExtraction } from "../src/extract.js";
 import { resolveZip } from "../src/geo.js";
-import { tradeKey } from "../src/trades.js";
+import { TRADES, tradeKey, runningQuestion, RUNNING_ANY } from "../src/trades.js";
 import { esc } from "../src/templates.js";
 import { normalizeHearing, roofSquaresFrom, crewHoursFrom, flagsFor, followUpQuestions, hearingSummary, questionsFor, pageDefinition, PITCH_FACTOR } from "../src/hearing.js";
 import { SOURCES } from "../src/sources.js";
@@ -70,6 +70,18 @@ assert.equal(gates({ lines: [{ item: "a", amount: "400", kind: "labor" }] }, "qu
 // geo and trades
 assert.equal(resolveZip("78745").cbsa, "12420");
 assert.equal(resolveZip("00000").ok, false);
+assert.equal(tradeKey("Whole-house water filter"), "water_treatment"); assert.equal(tradeKey("water softener installation"), "water_treatment"); assert.equal(tradeKey("Reverse osmosis system"), "water_treatment");
+assert.equal(tradeKey("Water heater replacement"), "water_heater"); assert.equal(tradeKey("Kitchen remodel with a water filter"), "kitchen");
+// What a job costs to keep running: a trade's own words where it has them, general words when a line names a machine, nothing for a roof.
+assert.match(runningQuestion("water_treatment", []), /replacement filters, cartridges or salt/);
+assert.match(runningQuestion("hvac", []), /energy use at this efficiency rating/);
+assert.match(runningQuestion("water_heater", []), /anode rod/);
+assert.equal(runningQuestion("kitchen", [{ item: "Under-sink water filter, installed" }]), RUNNING_ANY);
+assert.equal(runningQuestion("other", [{ item: "Standby generator 22 kW" }]), RUNNING_ANY);
+assert.equal(runningQuestion("roof", [{ item: "Tear-off, 2 layers" }]), null);
+assert.equal(runningQuestion("other", [{ item: "Filter fabric and gravel for French drain" }, { item: "Concrete pump truck" }]), null);
+assert.equal(runningQuestion("constructor", []), null); assert.equal(runningQuestion("other", null), null);
+for (const [k, t] of Object.entries(TRADES)) { assert.ok(t.label && t.occupations.length && t.checklist.length >= 4, k); if (t.running) assert.match(t.running, /each year.*five years/, k); }
 assert.equal(tradeKey("Roof replacement"), "roof"); assert.equal(tradeKey("Kitchen remodel"), "kitchen"); assert.equal(tradeKey("gutter cleaning"), "other");
 
 // escaping
