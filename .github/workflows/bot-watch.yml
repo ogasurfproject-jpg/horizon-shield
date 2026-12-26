@@ -32,6 +32,8 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # the main of this moment: a run that waited in its concurrency group reads what the run before it wrote
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -52,19 +54,7 @@ jobs:
         run: |
           git config user.name "horizon-shield-bot-watch"
           git config user.email "contact@the-horizons-innovation.com"
-          git add ops/status/BOTS.md 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "nothing changed" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git commit -m "status: bot watch $(date -u +%Y-%m-%d)"
-          for i in 1 2 3; do
-            if git pull --rebase origin main && git push; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
-            sleep 5
-          done
-          echo "push failed 3 times"
-          exit 1
+          python3 tools/ci/keep_on_main.py --message "status: bot watch $(date -u +%Y-%m-%d)" -- ops/status/BOTS.md
       - name: One issue per workflow and day with no successful run (a second failure that day comments)
         env:
           GITHUB_TOKEN: ${{ github.token }}

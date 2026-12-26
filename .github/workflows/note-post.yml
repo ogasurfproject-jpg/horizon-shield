@@ -21,6 +21,10 @@ on:
         description: '投稿モード(空=既定の連載, partner=加盟店記事)'
         type: string
         default: ''
+# One run at a time: a run that waited reads the record of the one before it (ref: main) and does not post the same day again.
+concurrency:
+  group: note-post
+  cancel-in-progress: false
 jobs:
   post-to-note:
     runs-on: ubuntu-24.04
@@ -29,6 +33,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # the main of this moment, not the commit the run was started at
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           package-manager-cache: false

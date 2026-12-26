@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # the main of this moment: a run that waited in its concurrency group reads what the run before it wrote
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           package-manager-cache: false
@@ -40,20 +42,11 @@ jobs:
           git config user.name "hs-evidence-mirror"
           git config user.email "contact@the-horizons-innovation.com"
           D=workers/hs-ledger/nenrin/evidence-v0/records
-          git add "$D"
-          NEW=$(git diff --cached --name-only -- "$D" | grep -v 'MIRROR_MANIFEST.json$' || true)
+          NEW=$(git status --porcelain --untracked-files=all -- "$D" | cut -c4- | grep -v 'MIRROR_MANIFEST.json$' || true)
           if [ -z "$NEW" ]; then
-            git reset -q
             git checkout -- "$D/MIRROR_MANIFEST.json" 2>/dev/null || true
             echo "新しい判定はありません。commit しません。" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "$NEW" | sed 's/^/  /' | tee -a "$GITHUB_STEP_SUMMARY"
-          git commit -m "evidence-v0: mirror $(date -u +%Y-%m-%d) ($(echo "$NEW" | wc -l | tr -d ' ') new verdict records, hash-checked)"
-          ok=0
-          for i in 1 2 3; do
-            if git pull --rebase origin main && git push; then ok=1; break; fi
-            git rebase --abort 2>/dev/null || true
-            sleep 5
-          done
-          [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
+          python3 tools/ci/keep_on_main.py --message "evidence-v0: mirror $(date -u +%Y-%m-%d) ($(echo "$NEW" | wc -l | tr -d ' ') new verdict records, hash-checked)" -- "$D"

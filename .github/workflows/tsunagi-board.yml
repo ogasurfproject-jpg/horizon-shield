@@ -61,6 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main   # the board on main now, not at the run's start: a run that waited reads the board the run before it kept
           persist-credentials: false
           sparse-checkout: |
             /ops/tsunagi/board.json
@@ -317,6 +318,11 @@ jobs:
     # checks it exactly as it would keep it, and commits nothing.
     if: ${{ !cancelled() && needs.score.result == 'success' }}
     runs-on: ubuntu-24.04
+    env:
+      # Read by tools/ci/main_checkout_gate.py: this job checks out the commit the run started at on purpose.
+      # keep_board.py refuses a board unless the checkout is the commit it was made at; keep_on_main.py then puts the
+      # kept files onto the main of this moment.
+      CHECKOUT_IS_THE_RUNS_COMMIT: "keep_board.py checks the board against the commit it was made at"
     permissions:
       contents: write
     steps:
@@ -355,6 +361,11 @@ jobs:
             cp "$found" board-out/board.json
             echo "the board: from the score job's artifact (it was not in the score job's outputs)" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+          # The kept files of the main of this moment, before the board is added to them: the history and the streaks go on
+          # from the last board kept, not from the one at this run's start. The tools stay those of the run's commit.
+          for i in 1 2 3; do git fetch --no-tags origin main && break; [ "$i" = 3 ] && exit 1; sleep $((i * 10)); done
+          BASE=$(git rev-parse FETCH_HEAD)
+          git checkout --no-overlay "$BASE" -- ops/tsunagi
           # board-out/ is handed over as an artifact, so it is data, never pages to copy. keep_board.py reads board.json
           # alone, refuses it unless it is the board the score job reported (its job output, BOARD_SHA256) and one this
           # checkout's registry could have made (same commit, registered rows, counts in range, outside text plain), and
@@ -383,30 +394,11 @@ jobs:
           fi
           git config user.name "horizon-shield-tsunagi"
           git config user.email "contact@the-horizons-innovation.com"
-          git add ops/tsunagi/
-          if git diff --cached --quiet; then
-            echo "nothing changed" | tee -a "$GITHUB_STEP_SUMMARY"
-            if [ "$report_ok" != 1 ]; then
-              echo "the implementation report failed (above)." | tee -a "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
-            exit 0
-          fi
-          git commit -m "tsunagi: nightly board $(date -u +%Y-%m-%d)"
-          # A bare git push fails when another commit lands on main at the same moment
-          # (the 2026-11-01 survey-observatory run lost its record that way). Pull with
-          # rebase before each push, retry up to three times, and fail red if all three fail.
-          ok=0
-          for i in 1 2 3; do
-            if git pull --rebase origin main && git push; then ok=1; break; fi
-            echo "push failed (attempt ${i}); waiting and retrying."
-            git rebase --abort 2>/dev/null || true
-            sleep $((i * 10))
-          done
-          if [ "$ok" != 1 ]; then
-            echo "push failed three times; the record was not kept." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+          # Onto the main of this moment (tools/ci/keep_on_main.py): this run's files under ops/tsunagi/ are written on top
+          # of whatever landed meanwhile. A board on main measured at or after this one means a later run already kept its
+          # board, and this run writes nothing (--newer). Nothing to write is green; three failed pushes are red.
+          python3 tools/ci/keep_on_main.py --message "tsunagi: nightly board $(date -u +%Y-%m-%d)" --base "$BASE" \
+            --github-output "$RUNNER_TEMP/kept" --newer ops/tsunagi/board.json measured_at -- ops/tsunagi || exit 1
           if [ "$report_ok" != 1 ]; then
             echo "the board was kept, but the implementation report failed (above); IMPLEMENTATIONS.md still describes an earlier board." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1

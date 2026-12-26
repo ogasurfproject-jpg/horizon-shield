@@ -41,6 +41,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # the main of this moment: a run that waited in its concurrency group reads what the run before it wrote
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
@@ -110,24 +112,9 @@ jobs:
         run: |
           git config user.name "horizon-shield-observatory"
           git config user.email "contact@the-horizons-innovation.com"
-          git add verify-directory/survey/data/ || true
-          if git diff --cached --quiet; then
-            echo "変わったものはありません。" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git commit -m "observatory: $(date -u +%Y-%m-%d) の数え"
-          # 2026-11-01 10:42Z、同じ時刻に別の commit が main に入り、素の git push が
-          # rejected (fetch first) で落ちた。数えは済んでいたのに記録が残らなかった。
-          # だから push の前に毎回 pull --rebase をして、押し合いなら 3 回までやり直す。
-          # 3 回とも落ちたら赤にする(記録が残っていない事を、次に見た人が気づけるように)。
-          for i in 1 2 3; do
-            git pull --rebase origin main && git push && exit 0
-            echo "push できませんでした(${i} 回目)。少し待ってやり直します。"
-            git rebase --abort 2>/dev/null || true
-            sleep $((i * 10))
-          done
-          echo "3 回やり直しても push できませんでした。数えの記録は残っていません。" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit 1
+          # 2026-11-01 10:42Z、同じ時刻に別の commit が main に入り、素の git push が落ちて記録が残らなかった。
+          # その時の main の上に、この run が変えた物だけを置き直して押す(tools/ci/keep_on_main.py)。3 回とも押せなければ赤。
+          python3 tools/ci/keep_on_main.py --message "observatory: $(date -u +%Y-%m-%d) の数え" -- verify-directory/survey/data
 
       # 月に 1 回の回なので、全件でない数えは 1 回目で赤にする(次の回は 1 か月後。手で回し直せば取り戻せる)。
       # 試みの記録は上で積んである。

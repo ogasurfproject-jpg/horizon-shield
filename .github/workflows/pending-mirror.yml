@@ -32,6 +32,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # the main of this moment: a run that waited in its concurrency group reads what the run before it wrote
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -64,20 +66,9 @@ jobs:
           git config user.name "hs-pending-mirror"
           git config user.email "contact@the-horizons-innovation.com"
           D=workers/hs-ledger/nenrin/pending-v0
-          git add "$D/snapshots" "$D/log.jsonl" 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "新しい記録はありません。commit しません。" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          N=$(git diff --cached --name-only | wc -l | tr -d ' ')
-          git commit -m "pending-v0: $(date -u +%Y-%m-%dT%H:%MZ) ($N files, as served)"
-          ok=0
-          for i in 1 2 3; do
-            if git pull --rebase origin main && git push; then ok=1; break; fi
-            git rebase --abort 2>/dev/null || true
-            sleep 5
-          done
-          [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
+          N=$(git status --porcelain --untracked-files=all -- "$D/snapshots" "$D/log.jsonl" | wc -l | tr -d ' ')
+          # log.jsonl is append-only: main's lines are kept and this run's new lines added (--union)
+          python3 tools/ci/keep_on_main.py --message "pending-v0: $(date -u +%Y-%m-%dT%H:%MZ) ($N files, as served)" --union "$D/log.jsonl" -- "$D/snapshots" "$D/log.jsonl"
       - name: a run that could not read is a warning; red at 6 runs running, then once every 24
         id: streak
         if: always()

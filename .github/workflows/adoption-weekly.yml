@@ -29,6 +29,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # the main of this moment: a run that waited in its concurrency group reads what the run before it wrote
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
@@ -53,26 +55,10 @@ jobs:
         run: |
           git config user.name "horizon-shield-adoption-count"
           git config user.email "contact@the-horizons-innovation.com"
-          git add ops/adoption/ README.md
-          if git diff --cached --quiet; then
-            echo "nothing changed" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git commit -m "adoption: weekly count $(date -u +%Y-%m-%d)"
-          # A bare git push fails when another commit lands on main at the same moment
-          # (the 2026-11-01 survey-observatory run lost its record that way). Pull with
-          # rebase before each push, retry up to three times, and fail red if all three fail.
-          ok=0
-          for i in 1 2 3; do
-            if git pull --rebase origin main && git push; then ok=1; break; fi
-            echo "push failed (attempt ${i}); waiting and retrying."
-            git rebase --abort 2>/dev/null || true
-            sleep $((i * 10))
-          done
-          if [ "$ok" != 1 ]; then
-            echo "push failed three times; the record was not kept." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+          # Onto the main of this moment (tools/ci/keep_on_main.py): what this run changed is written on top of whatever
+          # landed meanwhile; nothing to write is green; three failed pushes are red. README.md is edited by people too: when
+          # main's copy changed since the checkout, the two are merged three ways, and the same lines changed on both is red.
+          python3 tools/ci/keep_on_main.py --message "adoption: weekly count $(date -u +%Y-%m-%d)" --merge README.md -- ops/adoption README.md
 
       - name: Red when a number was not measured two weeks in a row
         run: |

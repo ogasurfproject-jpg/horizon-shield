@@ -1,0 +1,28 @@
+# A job that pushes to main must check out main (tools/ci/main_checkout_gate.py), and tools/ci/keep_on_main.py keeps a
+# run's files on the main of the moment it pushes (tools/ci/keep_on_main_test.py, local bare repositories, no network).
+# 2026-12-25: a status-probe run that had waited in its concurrency group checked out the commit it was started at, read
+# a status.json the run before it had already replaced, and its pull --rebase hit the same conflict three times.
+name: main-checkout-gate
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - "tools/ci/**"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every job that pushes to main checks out main
+        run: python3 tools/ci/main_checkout_gate.py --list
+      - name: keep_on_main.py, offline (two runs from the same old main, and the old pull --rebase form)
+        run: python3 tools/ci/keep_on_main_test.py
