@@ -1,46 +1,46 @@
 # Scheduled workflows
 
-Written by `tools/status/bot_watch.mjs` at 2026-12-26T06:18:19.865Z. 41 scheduled workflows, 1 need attention: mould-record.yml (OVERDUE).
+Written by `tools/status/bot_watch.mjs` at 2026-12-26T08:55:18.958Z. 41 scheduled workflows, none needs attention.
 
 | Workflow | Schedule (UTC) | Expected every | Last run | Last counted success | Failures in a row | Status | Last bot commit to its paths |
 |---|---|---|---|---|---|---|---|
 | `adoption-weekly.yml` | `17 0 * * 1` | 7 d | 2026-12-21T05:40:25.000Z schedule success | 2026-12-21T05:40:25.000Z | 0 | ok | not inferred |
 | `aps-reader-comparison.yml` | `17 4 * * 3` | 7 d | 2026-12-23T11:27:12.000Z schedule success | 2026-12-23T11:27:12.000Z | 0 | ok | not inferred |
-| `attribution-weekly.yml` | `29 1 * * 2` | 7 d | 2026-12-26T02:29:30.000Z pull_request success | none in the last 20 | 0 | ok | not inferred |
+| `attribution-weekly.yml` | `29 1 * * 2` | 7 d | 2026-12-26T08:09:09.000Z pull_request success | none in the last 20 | 0 | ok | not inferred |
 | `blog-post.yml` | `0 0 * * *` | 1 d | 2026-12-26T05:18:25.000Z schedule success | 2026-12-26T05:18:25.000Z | 0 | ok | 2026-08-18T01:28:27.000Z by KIRA Bot (quiet) |
-| `bot-watch.yml` | `47 5 * * *` | 1 d | 2026-12-26T06:17:54.000Z workflow_dispatch in_progress | 2026-12-25T12:40:12.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
+| `bot-watch.yml` | `47 5 * * *` | 1 d | 2026-12-26T08:54:51.000Z workflow_dispatch in_progress | 2026-12-25T12:40:12.000Z (schedule or Worker dispatch) | 1 | ok | not inferred |
 | `conduct-witness-dogfood.yml` | `23 4 * * 1` | 7 d | 2026-12-21T11:59:30.000Z schedule success | 2026-12-21T11:59:30.000Z | 0 | ok | not inferred |
-| `core-tests.yml` | `41 4 * * 2` | 7 d | 2026-12-26T05:41:11.000Z push success | 2026-12-22T12:06:50.000Z | 0 | ok | not inferred |
+| `core-tests.yml` | `41 4 * * 2` | 7 d | 2026-12-26T08:47:36.000Z push success | 2026-12-22T12:06:50.000Z | 0 | ok | not inferred |
 | `ehn-card-pages.yml` | `40 15 * * *` | 1 d | 2026-12-25T20:50:35.000Z schedule success | 2026-12-25T20:50:35.000Z | 0 | ok | not inferred |
-| `every-test.yml` | `27 21 * * 0` | 7 d | 2026-12-26T05:24:24.000Z pull_request success | none in the last 20 | 0 | ok | not inferred |
+| `every-test.yml` | `27 21 * * 0` | 7 d | 2026-12-26T08:32:16.000Z pull_request success | none in the last 20 | 0 | ok | not inferred |
 | `evidence-mirror.yml` | `41 18 * * *` | 1 d | 2026-12-25T23:10:13.000Z schedule success | 2026-12-25T23:10:13.000Z | 0 | ok | not inferred |
 | `gate-coverage.yml` | `30 23 * * *` | 1 d | 2026-12-26T03:16:04.000Z schedule success | 2026-12-26T03:16:04.000Z | 0 | ok | not inferred |
 | `gate-register-partners.yml` | `45 3 * * 1` | 7 d | 2026-12-22T16:17:03.000Z push success | 2026-12-21T11:12:42.000Z | 0 | ok | not inferred |
 | `interop-matrix-watch.yml` | `23 21 * * *` | 1 d | 2026-12-26T01:23:57.000Z schedule success | 2026-12-26T01:23:57.000Z | 0 | ok | not inferred |
 | `issuer-keys.yml` | `23 3 * * *` | 1 d | 2026-12-26T03:23:39.000Z workflow_dispatch success | 2026-12-26T03:23:39.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-26T03:26:31.000Z by nenrin-issuer-keys |
-| `jidec-stamp.yml` | `17 * * * *` | 1 h | 2026-12-26T06:17:52.000Z workflow_dispatch success | 2026-12-26T06:17:52.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
+| `jidec-stamp.yml` | `17 * * * *` | 1 h | 2026-12-26T08:17:52.000Z workflow_dispatch success | 2026-12-26T08:17:52.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
 | `law-watch-mirror.yml` | `23 21 * * 0` | 7 d | 2026-12-21T00:28:35.000Z schedule success | 2026-12-21T00:28:35.000Z | 0 | ok | not inferred |
 | `line-broadcast.yml` | `0 23 * * *` | 1 d | 2026-12-26T02:45:49.000Z schedule success | 2026-12-26T02:45:49.000Z | 0 | ok | not inferred |
 | `mcp-conduct.yml` | `30 3 * * 1` | 7 d | 2026-12-21T10:58:18.000Z schedule success | 2026-12-21T10:58:18.000Z | 0 | ok | not inferred |
-| `mould-record.yml` | `41 2 * * 3` | 7 d | 2026-12-26T02:29:30.000Z pull_request success | none in the last 20 | 0 | OVERDUE | not inferred |
+| `mould-record.yml` | `41 2 * * 3` | 7 d | 2026-12-26T02:29:30.000Z pull_request success | none in the last 20 | 0 | ok (these cron lines since 2026-12-26T02:42:15.000Z) | not inferred |
 | `note-eigo.yml` | `0 21 * * 6` | 7 d | 2026-12-19T23:40:01.000Z schedule success | 2026-12-19T23:40:01.000Z | 0 | ok | not inferred |
 | `note-post.yml` | `0 0 * * *` | 1 d | 2026-12-26T04:07:28.000Z schedule success | 2026-12-26T04:07:28.000Z | 0 | ok | not inferred |
 | `ots-nightly.yml` | `10 13 * * *` `10 19 * * *` | 18 h | 2026-12-25T23:25:08.000Z schedule success | 2026-12-25T23:25:08.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-25T19:16:14.000Z by horizon-shield-ots-nightly |
 | `ots-upgrade.yml` | `41 6 * * *` | 1 d | 2026-12-25T14:18:49.000Z schedule success | 2026-12-25T14:18:49.000Z | 0 | ok | 2026-12-03T04:58:33.000Z by nenrin-ots-upgrade (quiet) |
 | `peer-head-anchor.yml` | `53 2 * * *` `29 11 * * *` | 15.4 h | 2026-12-26T02:53:52.000Z workflow_dispatch success | 2026-12-26T02:53:52.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-26T02:54:41.000Z by hs-peer-head-anchor |
-| `pending-mirror.yml` | `23 * * * *` | 1 h | 2026-12-26T05:53:52.000Z workflow_dispatch success | 2026-12-26T05:53:52.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
+| `pending-mirror.yml` | `23 * * * *` | 1 h | 2026-12-26T08:53:52.000Z workflow_dispatch success | 2026-12-26T08:53:52.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
 | `plugin-mirror-drift.yml` | `41 3 * * *` | 1 d | 2026-12-25T11:01:05.000Z schedule success | 2026-12-25T11:01:05.000Z | 0 | ok | not inferred |
 | `price-copies.yml` | `23 5 * * *` | 1 d | 2026-12-25T12:23:27.000Z schedule success | 2026-12-25T12:23:27.000Z | 0 | ok | not inferred |
 | `probity-witness-reader.yml` | `41 3 * * 2` | 7 d | 2026-12-22T16:17:03.000Z push success | 2026-12-22T10:42:19.000Z | 0 | ok | not inferred |
-| `receipt-anchor.yml` | `37 1 * * *` | 1 d | 2026-12-26T01:37:51.000Z workflow_dispatch success | 2026-12-26T01:37:51.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-21T01:38:23.000Z by hs-receipt-anchor (quiet) |
+| `receipt-anchor.yml` | `37 1 * * *` | 1 d | 2026-12-26T07:45:04.000Z schedule success | 2026-12-26T07:45:04.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-21T01:38:23.000Z by hs-receipt-anchor (quiet) |
 | `registry-drift.yml` | `17 3 * * *` | 1 d | 2026-12-25T10:34:41.000Z schedule success | 2026-12-25T10:34:41.000Z | 0 | ok | not inferred |
 | `scorecard.yml` | `41 2 * * 1` | 7 d | 2026-12-21T09:40:08.000Z schedule success | 2026-12-21T09:40:08.000Z | 0 | ok | not inferred |
 | `seki-heartbeat.yml` | `17 21 * * *` | 1 d | 2026-12-26T01:14:42.000Z schedule success | 2026-12-26T01:14:42.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
-| `status-probe.yml` | `23 * * * *` | 1 h | 2026-12-26T05:53:54.000Z workflow_dispatch success | 2026-12-26T05:53:54.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
+| `status-probe.yml` | `23 * * * *` | 1 h | 2026-12-26T08:53:54.000Z workflow_dispatch success | 2026-12-26T08:53:54.000Z (schedule or Worker dispatch) | 0 | ok | not inferred |
 | `survey-observatory.yml` | `23 3 1 * *` | 31 d | 2026-12-01T21:30:25.000Z schedule success | 2026-12-01T21:30:25.000Z | 0 | ok | not inferred |
 | `survey-walk.yml` | `41 2 1 2,5,8,11 *` | 92 d | 2026-11-01T09:42:31.000Z schedule success | 2026-11-01T09:42:31.000Z | 0 | ok | not inferred |
 | `survive-drill.yml` | `17 3 * * *` | 1 d | 2026-12-26T03:17:54.000Z workflow_dispatch success | 2026-12-26T03:17:54.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-26T03:40:44.000Z by hs-survive-drill |
-| `tasuki-day.yml` | `30 0 * * *` | 1 d | 2026-12-25T06:41:32.000Z schedule success | 2026-12-25T06:41:32.000Z | 0 | ok | none in the last 30 commits by nenrin-tasuki-day (quiet) |
+| `tasuki-day.yml` | `30 0 * * *` | 1 d | 2026-12-26T06:24:42.000Z schedule success | 2026-12-26T06:24:42.000Z | 0 | ok | none in the last 30 commits by nenrin-tasuki-day (quiet) |
 | `tooshi-daily.yml` | `5 4 * * *` `35 4 * * *` | 23.5 h | 2026-12-26T04:35:20.000Z workflow_dispatch success | 2026-12-26T04:35:20.000Z (schedule or Worker dispatch) | 0 | ok | 2026-12-26T04:38:33.000Z by horizon-shield-tooshi |
 | `tsunagi-adequacy.yml` | `7 22 * * *` | 1 d | 2026-12-26T02:12:12.000Z schedule success | 2026-12-26T02:12:12.000Z | 0 | ok | not inferred |
 | `vate-adc-verification-repro.yml` | `23 20 * * *` | 1 d | 2026-12-26T00:10:05.000Z schedule success | 2026-12-26T00:10:05.000Z | 0 | ok | not inferred |
@@ -55,7 +55,7 @@ None.
 ## Rules
 
 - Expected every: the longest gap between two times the cron lines name, over the last 400 days.
-- OVERDUE: the last successful scheduled run is older than 2 expected intervals plus 3 h, and never less than 12 h, because GitHub runs hourly schedules hours late (for a workflow with no successful scheduled run in the last 20, counted from when GitHub first saw the file).
+- OVERDUE: the last successful scheduled run is older than 2 expected intervals plus 3 h, and never less than 12 h, because GitHub runs hourly schedules hours late (for a workflow with no successful scheduled run in the last 20, counted from when GitHub first saw the file). When the cron lines are newer than that, it is counted from the day they came to main, read from the last 60 commits of the file.
 - FAILING: the last 2 scheduled runs that finished both failed (failure, timed out, startup failure or waiting for approval). Cancelled and skipped runs are not counted either way.
 - For a workflow that workers/hs-cron-dispatch starts (bot-watch.yml, issuer-keys.yml, jidec-stamp.yml, ots-nightly.yml, peer-head-anchor.yml, pending-mirror.yml, receipt-anchor.yml, seki-heartbeat.yml, status-probe.yml, survive-drill.yml, tooshi-daily.yml, tsunagi-board.yml, yakumo-guardian.yml), its workflow_dispatch runs count with the scheduled runs for OVERDUE and FAILING; a run by hand is a workflow_dispatch run too.
 - A day (UTC, yesterday and today) of such a workflow opens one issue (label bot-watch) when its last finished dispatch run and its last finished scheduled run both failed and so did its last run of the day, or when the Worker's last dispatch of its job that day failed (in the Worker's public /log) and no run of the workflow succeeded that day. A later failure of the same day not named in the issue adds a comment.
