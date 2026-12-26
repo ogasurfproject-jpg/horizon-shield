@@ -23,6 +23,11 @@ code 0 inside its time limit and prints something: one that prints nothing has s
 run at the same time, because some of them change a file there and put it back. One that fails is run once more alone, and
 a pass at the second try is reported as unsteady. The working tree has to be the same after the run as before it.
 
+Each result is printed when that test ends, and once a minute what is still running, so a log that breaks off says where.
+A test is stopped with every process it started, and is a failure, when it does not end in time, leaves a process behind
+that keeps its output open, prints more than 64 MB, or is the largest when the memory of the machine runs out (Linux only:
+on 2026-12-26 one test took about 1 GB a second, and three runners in a row were gone without a word).
+
 run_every.json:
   npm_ci     folders with a package-lock.json that some tests need installed
   args       {path: {"args": [...], "why": ...}}: the arguments to run it with ({tmp} is a new empty folder)
@@ -38,7 +43,7 @@ run_every.json:
              no longer names that host.
   helper     {path: why}: named like a test, or holds the word, and does nothing alone
 """
-import argparse, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, threading, time
+import argparse, importlib.util, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -48,6 +53,9 @@ SELF = [re.compile(r"""["'](%s)["']""" % w) for w in ("--selftest", "--self-test
 RUNNER = {".mjs": ["node"], ".cjs": ["node"], ".js": ["node"], ".sh": ["bash"], ".py": [sys.executable, "-B"]}
 PYTEST = re.compile(r"^(?:async )?def test_|^class Test\w*[:(]|^import pytest|^from pytest", re.M)
 MAIN = re.compile(r"__name__\s*==\s*['\"]__main__['\"]")
+PRINTED = 64 * 1024 * 1024      # bytes: a test that prints more than this is stopped
+AFTER = 10                      # seconds: how long the output of a test may stay open after the test ended
+RUNNING, GUARD = {}, threading.Lock()   # {the process: [its test, when it began, why it was stopped]}
 KINDS = ("npm_ci", "args", "not_here", "package", "elsewhere", "covered", "live", "helper")
 
 
@@ -163,6 +171,86 @@ def command(root, t, args):
     return cmd + [name] + args, path
 
 
+def say(line):
+    """One line at once, so that two threads never share one."""
+    sys.stdout.write(line + "\n")
+    sys.stdout.flush()
+
+
+def family(pid):
+    """{process: the bytes of memory it holds} for all that the test pid started and that still runs: its session, and the
+    children of its children. Read from /proc; empty where there is none (macOS)."""
+    up, session, held = {}, {}, {}
+    for p in os.listdir("/proc") if os.path.isdir("/proc") else []:
+        if p.isdigit():
+            try:
+                with open("/proc/%s/stat" % p) as f:
+                    x = f.read().rsplit(")", 1)[1].split()
+                with open("/proc/%s/statm" % p) as f:
+                    m = int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+            except (OSError, IndexError, ValueError):       # it ended while it was read
+                continue
+            if x[0] != "Z":
+                up[int(p)], session[int(p)], held[int(p)] = int(x[1]), int(x[3]), m
+    out = {p for p in session if p == pid or session[p] == pid}
+    while True:
+        more = {p for p in up if up[p] in out} - out
+        if not more:
+            return {p: held[p] for p in out}
+        out |= more
+
+
+def stop(pid):
+    for p in family(pid):
+        try:
+            os.kill(p, signal.SIGKILL)
+        except OSError:
+            pass
+    try:
+        os.killpg(pid, signal.SIGKILL)                       # its session began with it, so its group has its number
+    except OSError:
+        pass
+
+
+def memory():
+    """(bytes that are free for new work, bytes in all) of this machine, or None where /proc does not say."""
+    try:
+        with open(os.environ.get("RUN_EVERY_MEMINFO", "/proc/meminfo")) as f:
+            m = dict(re.findall(r"^(\w+):\s+(\d+) kB", f.read(), re.M))
+        return int(m["MemAvailable"]) * 1024, int(m["MemTotal"]) * 1024
+    except (OSError, KeyError):
+        return None
+
+
+def watch(over, floor, every):
+    """Until over is set: stop the largest test when less than floor bytes of memory are left (an eighth of a small
+    machine), and say once in every `every` seconds what is still running."""
+    began = told = time.time()
+    going = None                                             # one that was stopped: its memory comes back in a moment
+    while not over.wait(0.25):
+        m, now = memory(), time.time()
+        if going and family(going):
+            continue
+        low = m is not None and m[0] < min(floor, m[1] // 8) and not going
+        going = None
+        if not low and now - told < every:
+            continue
+        with GUARD:
+            rows = [(sum(family(pid).values()), pid, e) for pid, e in RUNNING.items()]
+            if low:
+                rows = sorted((r for r in rows if not r[2][2]), key=lambda r: r[0], reverse=True)[:1]
+                for size, pid, e in rows:
+                    e[2] = "stopped: it held %d MB, and this machine had %d MB left of %d" % (size >> 20, m[0] >> 20, m[1] >> 20)
+                    stop(pid)
+                    going = pid
+                continue
+        told = now
+        if rows:
+            say("      at %d s still running: %s%s" % (
+                now - began, ", ".join("%s (%d s%s)" % (e[0], now - e[1], ", %d MB" % (size >> 20) if size else "") for size, _, e in rows),
+                "; %d of %d MB free" % (m[0] >> 20, m[1] >> 20) if m else ""))
+
+
 def run_one(root, t, args, limit, home):
     tmp = tempfile.mkdtemp(prefix="run_every_")
     try:
@@ -170,13 +258,41 @@ def run_one(root, t, args, limit, home):
         cmd, path = command(root, t, [a.replace("{tmp}", tmp) for a in args])
         if path:
             env["PYTHONPATH"] = os.pathsep.join([path] + [p for p in (os.environ.get("PYTHONPATH"),) if p])
-        t0 = time.time()
+        t0, said, seen = time.time(), [], [0]
+        p = subprocess.Popen(cmd, cwd=os.path.dirname(os.path.join(root, t)), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, env=env, start_new_session=True)
+        entry = [t, t0, None]
+        with GUARD:
+            RUNNING[p.pid] = entry
+
+        def listen():
+            while True:
+                b = p.stdout.read1(1 << 16)
+                if not b:
+                    return
+                seen[0] += len(b)
+                if seen[0] <= PRINTED:
+                    said.append(b)
+                elif not entry[2]:
+                    entry[2] = "stopped: it printed more than %d MB" % (PRINTED >> 20)
+                    stop(p.pid)
+        ear = threading.Thread(target=listen, daemon=True)
+        ear.start()
         try:
-            r = subprocess.run(cmd, cwd=os.path.dirname(os.path.join(root, t)),
-                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit, env=env)
-            out, code = r.stdout.decode("utf-8", "replace"), r.returncode
-        except subprocess.TimeoutExpired as e:
-            out, code = (e.stdout or b"").decode("utf-8", "replace"), "no end after %d s" % limit
+            code = p.wait(timeout=limit)
+            ear.join(AFTER)
+            if ear.is_alive() and not entry[2]:              # the test ended, and something it started holds its output open
+                entry[2] = "it ended (exit %d) and left a process running" % code
+        except subprocess.TimeoutExpired:
+            entry[2] = entry[2] or "no end after %d s" % limit
+        finally:
+            if entry[2] or p.poll() is None:
+                stop(p.pid)
+            p.wait()
+            ear.join(10)
+            with GUARD:
+                del RUNNING[p.pid]
+        out, code = b"".join(said).decode("utf-8", "replace"), entry[2] or code
         if code == 0 and not out.strip():
             code = "exit 0, but it printed nothing"
         return code, out, time.time() - t0
@@ -184,8 +300,9 @@ def run_one(root, t, args, limit, home):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def side_by_side(todo, go, jobs):
-    """go(t) for every t, at most jobs at a time and never two of one folder; the answers in the order of todo."""
+def side_by_side(todo, go, jobs, tell=lambda r: None):
+    """go(t) for every t, at most jobs at a time and never two of one folder; the answers in the order of todo. tell(r) is
+    called with each answer when it is there."""
     res, waiting, busy, turn = {}, list(todo), set(), threading.Condition()
 
     def worker():
@@ -206,13 +323,19 @@ def side_by_side(todo, go, jobs):
                 r = (t, "could not be run", "%s: %s" % (type(e).__name__, e), 0.0)
             with turn:
                 res[t] = r
+                tell(r)
                 busy.discard(os.path.dirname(t))
                 turn.notify_all()
-    hands = [threading.Thread(target=worker) for _ in range(max(1, jobs))]
+    hands = [threading.Thread(target=worker, daemon=True) for _ in range(max(1, jobs))]
     for h in hands:
         h.start()
-    for h in hands:
-        h.join()
+    try:
+        for h in hands:
+            h.join()
+    except BaseException:                                            # stopped from outside: begin no other test
+        with turn:
+            waiting.clear()
+        raise
     return [res[t] for t in todo]
 
 
@@ -225,6 +348,8 @@ def main(argv=None, root=ROOT, listfile=None):
     ap.add_argument("--shard", default="1/1", metavar="I/N")
     ap.add_argument("--jobs", type=int, default=max(2, os.cpu_count() or 2))
     ap.add_argument("--limit", type=int, default=1800, help="seconds for one test (the longest takes about 13 minutes on a GitHub runner)")
+    ap.add_argument("--floor", type=int, default=700, help="MB of memory that have to stay free; below it the largest test is stopped (Linux)")
+    ap.add_argument("--tell", type=int, default=60, help="say once in so many seconds what is still running")
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()
@@ -266,21 +391,34 @@ def main(argv=None, root=ROOT, listfile=None):
 
     def go(t):
         return (t,) + run_one(root, t, found[t], a.limit, home)
+
+    def why(code):
+        return code if isinstance(code, str) else "exit %d" % code
+
+    def tell(r):
+        t, code, _out, sec = r
+        say("%s  %s  (%.1f s%s)" % ("ok  " if code == 0 else "again", " ".join([t] + found[t]), sec, "" if code == 0 else ", " + why(code)))
+    over = threading.Event()
+    eye = threading.Thread(target=watch, args=(over, a.floor << 20, a.tell), daemon=True)
+    eye.start()
     try:
-        for t, code, out, sec in side_by_side(todo, go, a.jobs):
+        for t, code, out, sec in side_by_side(todo, go, a.jobs, tell):
+            if code == 0:
+                continue
             name = " ".join([t] + found[t])
-            if code != 0:
-                _t, code2, out2, sec2 = go(t)                      # once more, alone
-                if code2 == 0:
-                    unsteady.append(t)
-                    print("ok, at the second try  %s  (first: %s)" % (name, code))
-                    continue
-                bad.append(t)
-                print("FAIL  %s  (%s)" % (name, code2 if isinstance(code2, str) else "exit %d" % code2))
-                print("\n".join("      | " + l[:400] for l in out2.strip().split("\n")[-25:]))
-            else:
-                print("ok    %s  (%.1f s)" % (name, sec))
+            _t, code2, out2, sec2 = go(t)                          # once more, alone
+            if code2 == 0:
+                unsteady.append(t)
+                say("ok, at the second try  %s  (first: %s)" % (name, why(code)))
+                continue
+            bad.append(t)
+            say("\n".join(["FAIL  %s  (%s)" % (name, why(code2))] + ["      | " + l[:400] for l in out2.strip().split("\n")[-25:]]))
     finally:
+        over.set()
+        eye.join()
+        with GUARD:
+            for pid in list(RUNNING):                              # this run is being stopped: take its tests along
+                stop(pid)
         shutil.rmtree(home, ignore_errors=True)
     after = git(root, "status", "--porcelain")
     if after != before:
@@ -480,6 +618,40 @@ def selftest():
         ok("tests of two folders do", c == 0 and "2 run, 0 failed, 0 unsteady" in o, o)
         for x in ("e/first_test.py", "e/second_test.py", "e/third_test.py", "f/meet_test.py", "g/meet_test.py"):
             drop(x)
+        # what a log says when the machine is taken away, and what takes a machine away
+        put("m/live_slow_test.py", "import time\ntime.sleep(3)\nprint('fine')\n"); put("n/live_quick_test.py", "print('fine')\n")
+        c, o = run({}, "--only", "live_", "--jobs", "2", "--tell", "1")
+        ok("a result is printed when its test ends, the quick one first though its name comes later",
+           c == 0 and -1 < o.find("ok    n/live_quick_test.py") < o.find("ok    m/live_slow_test.py"), o)
+        ok("what is still running is said", re.search(r"at \d+ s still running: m/live_slow_test\.py \(\d+ s", o), o)
+        drop("m/live_slow_test.py"); drop("n/live_quick_test.py")
+        child = "import subprocess, sys, time\nsubprocess.Popen([sys.executable, '-c', %r])\nprint('fine', flush=True)\n%s\n"
+        late = "import os, time; time.sleep(4); open(os.environ['LATE'], 'w').close()"
+        keep = globals()["PRINTED"], globals()["AFTER"]
+        try:
+            globals()["AFTER"] = 1
+            os.environ["LATE"] = os.path.join(top, "late")
+            put("m/leaves_test.py", child % (late, ""))
+            c, o = run({}, "--only", "leaves_test")
+            ok("a test that ends and leaves a process behind with its output open is a failure", c == 1 and "FAIL  m/leaves_test.py  (it ended (exit 0) and left a process running)" in o, o)
+            put("m/leaves_test.py", child % (late, "time.sleep(60)"))
+            c, o = run({}, "--only", "leaves_test", "--limit", "1")
+            time.sleep(4)
+            ok("a test is stopped with what it started: nothing of it is there afterwards", c == 1 and "no end after 1 s" in o and not os.path.exists(os.environ["LATE"]), o)
+            globals()["PRINTED"] = 1 << 20
+            put("m/leaves_test.py", "while True:\n    print('x' * 1000)\n")
+            c, o = run({}, "--only", "leaves_test")
+            ok("a test that prints without end is stopped", c == 1 and "(stopped: it printed more than 1 MB)" in o, o)
+            put("m/leaves_test.py", "import time\nprint('fine', flush=True)\ntime.sleep(60)\n")
+            with open(os.path.join(top, "meminfo"), "w", encoding="utf-8") as f:
+                f.write("MemTotal:       16000000 kB\nMemFree:          100000 kB\nMemAvailable:     300000 kB\n")
+            os.environ["RUN_EVERY_MEMINFO"] = os.path.join(top, "meminfo")
+            c, o = run({}, "--only", "leaves_test")
+            ok("when the memory runs out the test is stopped and named, not the machine", c == 1 and re.search(r"FAIL  m/leaves_test\.py  \(stopped: it held \d+ MB, and this machine had 292 MB left of 15625\)", o), o)
+        finally:
+            globals()["PRINTED"], globals()["AFTER"] = keep
+            os.environ.pop("LATE", None); os.environ.pop("RUN_EVERY_MEMINFO", None)
+        drop("m/leaves_test.py")
         put("d/untracked_test.py", "raise SystemExit(1)\n")
         c, o = run(with_args, add=False)
         ok("a file git does not track is not run", c == 0 and "untracked_test" not in o, o)

@@ -18,6 +18,10 @@ A test passes when it ends with exit code 0 and says something. One that ends wi
 shown nothing. One that fails is run once more alone, and a pass at the second try is reported. A test that leaves the
 working tree changed fails too.
 
+A test is stopped, together with everything it started, and fails, when it takes longer than 30 minutes, prints more than
+64 MB, ends but leaves a process behind that holds its output open, or is the largest when the memory of the machine runs
+out. The log says which one: each result is printed when it is there, and once a minute what is still running.
+
 [run_every.json](run_every.json) is the only list, and it is a list of exceptions. Each has a reason that the tool checks
 again on every run: a missing source that is here now, a package that can be imported now, a workflow that no longer names
 the test, all make the run fail until the entry is taken out.

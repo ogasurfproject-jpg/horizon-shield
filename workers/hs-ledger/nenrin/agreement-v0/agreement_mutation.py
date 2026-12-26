@@ -54,6 +54,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TARGET = os.path.join(HERE, "agreement_verify.py")
@@ -64,6 +65,11 @@ OLD_BACKUP = os.path.join(HERE, ".agreement_verify.py.mutation_backup")
 # 変異の 5 つ目に file 名を書いたらそっちを壊す。書かんかったら agreement_verify.py や。
 SUCCESSION = os.path.join(HERE, "key_succession.py")
 TARGETS = {os.path.basename(TARGET): TARGET, os.path.basename(SUCCESSION): SUCCESSION}
+# 2026-12-26. 深さの制限を外した変異は、輪になった入力を終わりなく歩き、1 秒に 1 GB ほど memory を食い続ける。放っておくと機械の
+# memory が尽きる (GitHub の 16 GB の機械が、試験の途中で 3 回とも丸ごと止まった)。壊していない敵は 60 MB と数秒で済むので、
+# 1 GB か 300 秒を超えた敵は止めて、捕まえた、に数える。
+MEMORY_LIMIT = 1 << 30
+TIME_LIMIT = 300
 
 
 def refuse_if_old_backup():
@@ -286,6 +292,43 @@ def build_workspace():
     return work, here2
 
 
+def held(pid):
+    """その process が今持っている memory (byte)。/proc が無い機械 (macOS) では ps に聞く。読めなければ 0。"""
+    try:
+        with open("/proc/%d/statm" % pid) as f:
+            return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+    except (OSError, ValueError, IndexError):
+        pass
+    try:
+        p = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True)
+        return int(p.stdout.strip() or 0) * 1024
+    except (OSError, ValueError):
+        return 0
+
+
+def bounded(cmd, cwd, env, memory=None, seconds=None):
+    """(終わりの番号, stdout, stderr, 止めた訳か None)。memory か時間が上限を超えたら、そこで止める。"""
+    memory, seconds = memory or MEMORY_LIMIT, seconds or TIME_LIMIT
+    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as out, \
+            tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as err:
+        p = subprocess.Popen(cmd, cwd=cwd, stdout=out, stderr=err, env=env)
+        t0, why = time.monotonic(), None
+        while p.poll() is None:
+            try:
+                p.wait(0.25)
+            except subprocess.TimeoutExpired:
+                if held(p.pid) > memory:
+                    why = "memory が %d MB を超えたので止めた" % (memory >> 20)
+                elif time.monotonic() - t0 > seconds:
+                    why = "%d 秒で終わらないので止めた" % seconds
+                if why:
+                    p.kill()
+                    p.wait()
+        out.seek(0)
+        err.seek(0)
+        return p.returncode, out.read(), err.read(), why
+
+
 def main():
     refuse_if_old_backup()
     origs = {}
@@ -314,19 +357,18 @@ def main():
     def run_suite(here2):
         env = dict(os.environ, AGREEMENT_MUTATION_RUN="1")
         clear_pycache(os.path.join(here2, "__pycache__"))
-        p = subprocess.run([sys.executable, os.path.join(here2, os.path.basename(SUITE))], cwd=here2,
-                           capture_output=True, text=True, env=env)
-        ng = len([l for l in p.stdout.splitlines() if l.strip().startswith("NG")])
-        return p.returncode != 0, ng, p
+        code, out, err, why = bounded([sys.executable, os.path.join(here2, os.path.basename(SUITE))], here2, env)
+        ng = len([l for l in out.splitlines() if l.strip().startswith("NG")])
+        return code != 0, ng, out, err, why
 
     # 変異を入れる前に、写した敵が緑で走ることを見る。ここが赤かったら、
     # この先の "caught" は全部、変異のせいやのうて写し損ないのせいかもしれん。
     put_all(places[0][1])
-    base_caught, _base_ng, base_p = run_suite(places[0][1])
+    base_caught, _base_ng, base_out, base_err, base_why = run_suite(places[0][1])
     if base_caught:
-        print("★ 拒否: 変異を入れる前から敵が赤い。ここから先は何も測れん。")
-        print(base_p.stdout[-1500:])
-        print(base_p.stderr[-800:])
+        print("★ 拒否: 変異を入れる前から敵が赤い。ここから先は何も測れん。" + (" (%s)" % base_why if base_why else ""))
+        print(base_out[-1500:])
+        print(base_err[-800:])
         return 2
     print("  %-56s %-8s %s" % ("(変異なし)", "green", "ここが緑やから、以下の caught に意味がある"))
 
@@ -335,32 +377,32 @@ def main():
         free.put(here2)
 
     def one(m):
-        """(当たった数, 気付いたか, NG の数)。空いとる作業場を 1 つ借りて、元に戻してから 1 つだけ壊す。"""
+        """(当たった数, 気付いたか, NG の数, 止めた訳)。空いとる作業場を 1 つ借りて、元に戻してから 1 つだけ壊す。"""
         name, old, new, expect = m[:4]
         tgt = m[4] if len(m) > 4 else os.path.basename(TARGET)
         src = origs[tgt]
         if src.count(old) != 1:
-            return src.count(old), None, 0
+            return src.count(old), None, 0, None
         here2 = free.get()
         try:
             put_all(here2)
             with open(os.path.join(here2, tgt), "w", encoding="utf-8") as f:
                 f.write(src.replace(old, new))
-            caught, ng, _p = run_suite(here2)
+            caught, ng, _out, _err, why = run_suite(here2)
         finally:
             free.put(here2)
-        return 1, caught, ng
+        return 1, caught, ng, why
 
     wrong = []
     with concurrent.futures.ThreadPoolExecutor(len(places)) as ex:
-        for m, (hits, caught, ng) in zip(MUTANTS, ex.map(one, MUTANTS)):
+        for m, (hits, caught, ng, why) in zip(MUTANTS, ex.map(one, MUTANTS)):
             name, expect = m[0], m[3]
             if hits != 1:
                 print("  %-56s ANCHOR MATCHES %d TIMES" % (name[:56], hits))
                 wrong.append(name + " (anchor)")
                 continue
             mark = "ok" if caught == expect else "MISS"
-            print("  %-56s %-8s NG=%-2d %s" % (name[:56], "caught" if caught else "survived", ng, mark), flush=True)
+            print("  %-56s %-8s NG=%-2d %s%s" % (name[:56], "caught" if caught else "survived", ng, mark, "  (%s)" % why if why else ""), flush=True)
             if caught != expect:
                 wrong.append(name)
 
