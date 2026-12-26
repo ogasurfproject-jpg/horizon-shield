@@ -224,7 +224,7 @@ def main(argv=None, root=ROOT, listfile=None):
     ap.add_argument("--only", default="")
     ap.add_argument("--shard", default="1/1", metavar="I/N")
     ap.add_argument("--jobs", type=int, default=max(2, os.cpu_count() or 2))
-    ap.add_argument("--limit", type=int, default=900, help="seconds for one test")
+    ap.add_argument("--limit", type=int, default=1800, help="seconds for one test (the longest takes about 13 minutes on a GitHub runner)")
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()

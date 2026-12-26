@@ -21,7 +21,7 @@ jobs:
   tests:
     name: part ${{ matrix.part }} of 4
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     continue-on-error: true   # the first commit only: a part that fails leaves the run green; the second commit takes this line out
     strategy:
       fail-fast: false
