@@ -67,6 +67,9 @@ function step(name, file, args, { cwd = ROOT, env = {}, expectFail = false } = {
 }
 
 console.log("azurite 127.0.0.1 blob " + bp + " table " + tp + " (in memory, telemetry off)");
+// The bundle the Functions host loads (dist/main.cjs, not kept in the repository) is made from the source of this checkout,
+// so step 4 checks what would be deployed now and not a bundle left from an earlier build.
+step("0 build dist/main.cjs", "0_build.txt", ["build.mjs"]);
 step("1 adapter on Azurite", "1_adapter.txt", ["test/adapter.test.mjs"]);
 step("2 parity cf fakes vs Azurite", "2_parity_azurite.txt", ["test/parity/parity.test.mjs", GATE], { env: { PARITY_STORE: "azurite" } });
 step("3 parity Table fake vs Azurite", "3_parity_fake_vs_azurite.txt", ["test/parity/fake_vs_azurite.mjs", GATE]);

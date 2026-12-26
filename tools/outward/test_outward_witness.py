@@ -46,9 +46,11 @@ WELL_KNOWN1 = {"public_key_ed25519_b64": DOC1["public_key_ed25519_b64"], "key_id
 TOOL = hashlib.sha256(b"tool").hexdigest()
 H = lambda s: hashlib.sha256(s.encode()).hexdigest()
 
-# the files of witness-answer-v0 that must stay as they are (other people pin them)
-V0_PINNED = {"witness_answer_v0.py": "501fd68f18a611e62d11cc63cd4b421ab91eac301780383f2bffaf0517f334b0",
-             "vectors.json": "5bbdaec158c0ed58d0897287dc217f33695c74891ade725b4139819d07ecab15"}
+# the six cases witness-answer-v0 was published with (2026-11-04), which must stay as they are: their names in order, and
+# the sha256 of the list as sorted, compact JSON. The files around them may grow (v0.2 was added to both on 2026-11-22).
+V0_CASES = ("furui_day_ok", "tooshi_day_ok", "furui_day_changed_after_signing",
+            "furui_day_key_url_serves_another_key", "tooshi_day_extra_field", "enroll_ok")
+V0_CASES_SHA256 = "4870c29547bd67e18ec9ab91b6c9cfe163539292d185c095e273a4638c619bfe"
 
 
 def jload(*p):
@@ -396,11 +398,12 @@ class Answer(unittest.TestCase):
 
 
 class V0Unchanged(unittest.TestCase):
-    def test_v0_files_and_vectors_are_as_pinned(self):
-        for name, want in V0_PINNED.items():
-            with open(os.path.join(NENRIN, "witness-answer-v0", name), "rb") as f:
-                self.assertEqual(hashlib.sha256(f.read()).hexdigest(), want, name)
-        for c in jload(NENRIN, "witness-answer-v0", "vectors.json")["cases"]:
+    def test_v0_cases_are_as_pinned_and_hold(self):
+        cases = jload(NENRIN, "witness-answer-v0", "vectors.json")["cases"]
+        kept = [c for n in V0_CASES for c in cases if c["name"] == n]
+        self.assertEqual([c["name"] for c in kept], list(V0_CASES))
+        self.assertEqual(hashlib.sha256(json.dumps(kept, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest(), V0_CASES_SHA256)
+        for c in cases:
             r = V0.verify(c["object"], c["key_doc"], c["schema"])
             self.assertEqual("ok" if len(r) == 4 and all(ok for _, ok, _ in r) else "fail:" + next(n for n, ok, _ in r if not ok), c["expect"], c["name"])
             if c["schema"] == V0.SCHEMA:

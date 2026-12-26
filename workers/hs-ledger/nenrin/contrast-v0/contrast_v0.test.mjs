@@ -8,7 +8,7 @@ import { jcs, Refusal } from "../trace-pin-v0/trace_pin_v0.mjs";
 import { buildContrast, verifyContrast, contrastSha, keysIn, subjectHost, VERDICTS } from "./contrast_v0.mjs";
 
 const FX = JSON.parse(readFileSync(new URL("../trace-pin-v0/fixtures/trace_fixtures.json", import.meta.url), "utf8"));
-const REAL_WALK = JSON.parse(readFileSync(new URL("../a2a-conduct-walk/walk_federico_1p0.json", import.meta.url), "utf8"));
+const REAL_WALK = JSON.parse(readFileSync(new URL("../a2a-conduct-walk/walk_97b7e4883e8b.json", import.meta.url), "utf8"));
 const R = [];
 const t = (kind, name, ok, detail = "") => R.push({ kind, name, ok: !!ok, detail: String(detail) });
 const sha = (b) => createHash("sha256").update(typeof b === "string" ? Buffer.from(b, "utf8") : b).digest("hex");
@@ -129,12 +129,12 @@ t("control", "did:web with an encoded port names host:port", subjectHost("did:we
 // ---- the real walk ------------------------------------------------------------------------------------
 {
   const c = await buildContrast({ trace: clone(V), walk: clone(REAL_WALK) });
-  t("control", "real walk (api.babyblueviper.com, 2026-09-22): observed.record_sha256 equals a2a_conduct_walk.py canonical() sha", c.observed.record_sha256 === "5adfde2c42ca1d7cf700d5729804f44ef6a8f3e6aaab55f705bdd21294a125c0", c.observed.record_sha256);
+  t("control", "real walk (mcp.horizonshield.dev, 2026-09-06): observed.record_sha256 equals a2a_conduct_walk.py canonical() sha", c.observed.record_sha256 === "97b7e4883e8bba3d611314e0e6bee77d24cafce0626d08ff00e0ff498fc93e5d", c.observed.record_sha256);
   const reordered = {}; for (const k of Object.keys(REAL_WALK).reverse()) reordered[k] = REAL_WALK[k];
   const cr = await buildContrast({ trace: clone(V), walk: reordered });
   t("control", "real walk with its members in another order: same record_sha256 (RFC 8785, not insertion order)", cr.observed.record_sha256 === c.observed.record_sha256);
-  t("control", "real walk against the example TRACE record: subject_host not_comparable (example.org is not his host)", facet(c, "subject_host").verdict === "not_comparable");
-  t("attack", "real walk: a card that is not the one he served is refused as support_not_committed",
+  t("control", "real walk against the example TRACE record: subject_host not_comparable (example.org is not that host)", facet(c, "subject_host").verdict === "not_comparable");
+  t("attack", "real walk: a card that is not the one it served is refused as support_not_committed",
     (await refusal({ trace: clone(V), walk: clone(REAL_WALK), supporting: [cardWithKey] })) === "support_not_committed");
 }
 

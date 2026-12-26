@@ -38,4 +38,4 @@ Not compared, by name: `model`, `runtime`, `policy`, `data_class`, `build_proven
 
 ## Tests
 
-`node nenrin/contrast-v0/contrast_v0.test.mjs` (in `workers/hs-ledger`): 42 checks, 13 of them attacks. The key facet runs against the record TRACE's own library made (trace-pin-v0 fixtures); other subjects are signed in the test over the RFC 8785 body, the way TRACE signs. One real walk (api.babyblueviper.com, 2026-09-22) checks the walk hash against the Python tool. 8 deliberate mutants each fail at least one check.
+`node nenrin/contrast-v0/contrast_v0.test.mjs` (in `workers/hs-ledger`): 42 checks, 13 of them attacks. The key facet runs against the record TRACE's own library made (trace-pin-v0 fixtures); other subjects are signed in the test over the RFC 8785 body, the way TRACE signs. One real walk (mcp.horizonshield.dev, 2026-09-06, kept as `../a2a-conduct-walk/walk_97b7e4883e8b.json`) checks the walk hash against the Python tool. 8 deliberate mutants each fail at least one check.

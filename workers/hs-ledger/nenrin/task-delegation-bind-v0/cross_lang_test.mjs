@@ -2,11 +2,12 @@
 // (task_ledger_v0.mjs) agree on evidence_id byte-for-byte. Python-produced observations are fed into the
 // JS ledger POST handler; every one must be ACCEPTED (200), which means the JS recompute equals the Python
 // evidence_id. If canonical() differed across languages by a single byte, the JS R2 check would 422.
-// Run: python3 task_witness_emit.py > obs.json && node cross_lang_test.mjs
-import { readFileSync } from "node:fs";
+// Run: node cross_lang_test.mjs   (it runs task_witness_emit.py with python3 itself and writes no file)
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { handleTaskWitness, evidenceId } from "./task_ledger_v0.mjs";
 
-const observations = JSON.parse(readFileSync(new URL("./obs.json", import.meta.url), "utf8"));
+const observations = JSON.parse(execFileSync("python3", ["-B", fileURLToPath(new URL("./task_witness_emit.py", import.meta.url))], { encoding: "utf8" }));
 
 function kv() {
   const m = new Map();

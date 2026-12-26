@@ -11,7 +11,7 @@
   4. 店の頁の印の中の link は、その店の答えの頁の全部と一覧だけ
   5. robots.txt の sitemap-yakumo.xml の行、sitemap-yakumo.xml の一覧の loc、各 file の印の組が、どれもちょうど 1
   6. 台帳 data/yakumo-content-manifest.json の一覧の指紋がちょうど 1 つで、今の頁から計算した物と同じ
-  7. 写しの上で、印と一覧と足した行を外してから当てると、今のリポジトリと同じ bytes に戻る
+  7. 写しの上で、印と一覧と足した行を外してから当てると、今のリポジトリと同じ bytes に戻る(台帳は並びを問わない)
   8. 写しの上で、もう一度当てると 0 file(bytes も同じ)
 """
 import glob, json, os, re, shutil, subprocess, sys, tempfile
@@ -25,7 +25,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "pagecheck"))
 from validate import find_money  # noqa: E402
 
 results = []
-FILES = ("yakumo/souba/index.html", "yakumo/index.html", "robots.txt", "llms.txt", "sitemap-yakumo.xml", "data/yakumo-content-manifest.json")
+LEDGER = "data/yakumo-content-manifest.json"
+FILES = ("yakumo/souba/index.html", "yakumo/index.html", "robots.txt", "llms.txt", "sitemap-yakumo.xml", LEDGER)
 
 
 def chk(name, ok, detail=""):
@@ -87,6 +88,10 @@ def snap(root):
         out[rel] = open(p, "rb").read() if os.path.exists(p) else None
     for p in glob.glob(os.path.join(root, "yakumo", "souba", "*", "index.html")):
         out[os.path.relpath(p, root)] = open(p, "rb").read()
+    # 台帳は指紋の集まりで、並びに意味は無い(自動公開は書き直した頁の指紋を後ろへ回す)。並びをそろえて比べる
+    led = json.loads(out[LEDGER])
+    led["entries"].sort(key=lambda e: json.dumps(e, sort_keys=True))
+    out[LEDGER] = json.dumps(led, sort_keys=True, ensure_ascii=False)
     return out
 
 

@@ -79,7 +79,7 @@ chk("外出し応答は必ず routed_out:true", all.filter(x => /out of scope/.t
 // ── 説明文の形（選ばれる設計）────────────────────────
 const r = await worker.fetch(new Request("https://x.dev/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), env, { waitUntil() {} });
 const tl = (await r.json()).result.tools;
-const askT = tl.find(t => t.name === "ask");
+const askT = tl.find(t => t.name === "route_request"); // 旧名 ask(1.0.3 で改名)
 chk("ツールは5本のまま", tl.length === 5, tl.length);
 const desc = askT.description;
 const firstEn = [...desc].findIndex(c => /[A-Za-z]/.test(c));

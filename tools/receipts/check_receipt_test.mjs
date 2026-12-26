@@ -12,20 +12,21 @@ const sha = (s) => createHash("sha256").update(Buffer.from(s, "utf8")).digest("h
 
 const index = J("ops/receipts/index.json");
 const days = Object.keys(index.days).sort();
-let recs = 0, v1ok = 0, linkok = 0, blocks = [];
+let recs = 0, linkok = 0, blocks = [];
+const good = { v1: 0, v2: 0 };
 for (const day of days) {
   const copy = J("ops/receipts/" + day + ".json");
   const entry = J("workers/hs-ledger/nenrin/survive-v0/kept/ledger/" + index.days[day].ledger_entry + ".json");
   for (const x of copy.receipts) {
     recs++;
     const r = checkRecord(x.record);
-    if (r.ok && r.version === "v1") v1ok++;
+    if (r.ok && r.version in good) good[r.version]++;
     const l = checkLink(x.record, index, entry);
     if (l.ok) linkok++;
     if (l.block !== null) blocks.push(l.block);
   }
 }
-ok(recs > 0 && v1ok === recs, "every published receipt is a v1 record whose hash recomputes (" + v1ok + "/" + recs + ")");
+ok(recs > 0 && good.v1 + good.v2 === recs, "every published receipt is a v1 or v2 record that passes every check of its version (v1 " + good.v1 + ", v2 " + good.v2 + ", of " + recs + ")");
 ok(linkok === recs, "every published receipt is listed by the ledger entry that index.json names for its day (" + linkok + "/" + recs + ")");
 ok(blocks.length === recs && blocks.every((b) => b !== PTKA_DECLARATION_BLOCK), "no published receipt's own anchor block is " + PTKA_DECLARATION_BLOCK);
 

@@ -112,7 +112,9 @@ await same("kv delete", async (kv) => { await kv.delete("z"); await kv.delete("n
 // ---- 掃除 ----
 {
   const ct = await newTable("cl"), cc = await newContainer("cl"), cb = makeBlobText(cc);
-  let c = Date.parse("2026-11-05T18:00:00Z");
+  // The clock starts at the real time: the cleanup compares it with the time Azurite gives each blob, so a fixed date
+  // stopped working once it was more than an hour in the past (2026-11-05 19:00 UTC).
+  let c = Date.now();
   const kv = makeKvOnTable({ table: ct, blobs: cb, now: () => c });
   await kv.put("a", "1", { expirationTtl: 60 });
   await kv.put("b", "2", { expirationTtl: 60 });

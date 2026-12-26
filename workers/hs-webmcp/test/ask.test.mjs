@@ -45,9 +45,10 @@ const call = async (args) => {
 // --- ツール一覧 ---
 let r = await worker.fetch(new Request("https://x.dev/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), env, { waitUntil() {} });
 const tl = (await r.json()).result.tools;
-chk("ツールが5本 (既存4 + ask)", tl.length === 5, tl.length);
-chk("ask が先頭に居る", tl[0].name === "ask", tl[0].name);
-chk("既存4ツールが全部残っている", ["orchestrate","intake_estimate","scan_tactics","draft_broadcast"].every(n => tl.some(t => t.name === n)), tl.map(t=>t.name).join(","));
+// 1.0.3 で ask は route_request、orchestrate は run_full_audit になった。旧名は一覧に出ず、呼べば今の道具に届く。
+chk("ツールが5本 (既存4 + route_request)", tl.length === 5, tl.length);
+chk("route_request(旧名 ask)が先頭に居る", tl[0].name === "route_request", tl[0].name);
+chk("既存4ツールが全部残っている", ["run_full_audit","intake_estimate","scan_tactics","draft_broadcast"].every(n => tl.some(t => t.name === n)), tl.map(t=>t.name).join(","));
 chk("ask に outputSchema がある", !!tl[0].outputSchema);
 chk("ask が readOnly", tl[0].annotations.readOnlyHint === true);
 

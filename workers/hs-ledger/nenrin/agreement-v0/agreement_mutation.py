@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mutation test for agreement_redteam.py. It breaks agreement_verify.py one rule at a time and
-checks that the adversary notices. Run: python3 agreement_mutation.py   (about ten minutes)
+checks that the adversary notices. Run: python3 agreement_mutation.py   (five minutes on one core; it uses them all)
 
 A suite of 178 vectors that all pass proves nothing on its own: a suite can be green because
 the rules hold, or green because the vectors never touch them. This file tells the two apart.
@@ -44,10 +44,12 @@ If a backup from the second version is still lying around, this program says so 
 NOT restore from it. Deciding what a leftover file means is a person's job; the failure above is
 what happens when a program decides that for itself.
 """
-# RUN_ALL: suite    長い (百秒ほど)。agreement_verify.py を書き換えて、また戻す
+# RUN_ALL: suite    長い (core 1 つで五分ほど、在るだけ使う)。写した agreement_verify.py を 1 つずつ壊す
 
+import concurrent.futures
 import hashlib
 import os
+import queue
 import shutil
 import subprocess
 import sys
@@ -156,8 +158,8 @@ MUTANTS = [
     ('strict is never on, so v1.1 is read with v1 rules', 'strict = schema == SCHEMA_V11', 'strict = False', True),
     ('key_urls_checked always true', 'urls_checked = bool(url_results) and len(url_results) == 2 and all(url_results)', 'urls_checked = True', True),
     ('two signatures becomes two or more', 'checked = len(per_sig) == 2 and all(e["result"] == "valid" for e in per_sig)', 'checked = len(per_sig) >= 2 and all(e["result"] == "valid" for e in per_sig)', True),
-    ('canonical stops sorting keys', 'return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))', 'return json.dumps(obj, ensure_ascii=False, sort_keys=False, separators=(",", ":"))', True),
-    ('canonical escapes non ASCII', 'return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))', 'return json.dumps(obj, ensure_ascii=True, sort_keys=True, separators=(",", ":"))', True),
+    ('canonical stops sorting keys', 'text = json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))', 'text = json.dumps(obj, ensure_ascii=False, sort_keys=False, separators=(",", ":"))', True),
+    ('canonical escapes non ASCII', 'text = json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))', 'text = json.dumps(obj, ensure_ascii=True, sort_keys=True, separators=(",", ":"))', True),
     ('canonical uses the default separators', 'separators=(",", ":"))', 'separators=(", ", ": "))', True),
     ('the signatures stay inside the signed bytes', 'body = {k: v for k, v in record.items() if k != "signatures"}', 'body = {k: v for k, v in record.items()}', True),
     ('the v1.1 size limit raised to the v1 one', 'MAX_BYTES = {SCHEMA_V1: 65536, SCHEMA_V11: 16384}', 'MAX_BYTES = {SCHEMA_V1: 65536, SCHEMA_V11: 65536}', True),
@@ -294,33 +296,33 @@ def main():
     before = hashlib.sha256(orig.encode("utf-8")).hexdigest()
     befores = {n: hashlib.sha256(t.encode("utf-8")).hexdigest() for n, t in origs.items()}
 
-    work, here2 = build_workspace()
-    copy_target = os.path.join(here2, os.path.basename(TARGET))
+    # 作業場は core の数だけ作る(2026-12-26)。1 つの作業場には、いつも 1 つの変異しか入っとらん。
+    places = [build_workspace() for _ in range(max(1, min(os.cpu_count() or 1, len(MUTANTS))))]
+    work = places[0][0]
 
-    def put_all():
+    def put_all(here2):
         for n, t in origs.items():
             with open(os.path.join(here2, n), "w", encoding="utf-8") as f:
                 f.write(t)
-    copy_suite = os.path.join(here2, os.path.basename(SUITE))
 
     print("target      %s" % os.path.basename(TARGET))
     print("base sha256 %s" % before)
-    print("作業場      %s  (元の file には触らん)" % work)
+    print("作業場      %s ほか %d つ  (元の file には触らん)" % (work, len(places) - 1))
     print("mutants     %d (%d expected caught, %d equivalent)\n"
           % (len(MUTANTS), sum(1 for m in MUTANTS if m[3]), sum(1 for m in MUTANTS if not m[3])))
 
-    def run_suite():
+    def run_suite(here2):
         env = dict(os.environ, AGREEMENT_MUTATION_RUN="1")
         clear_pycache(os.path.join(here2, "__pycache__"))
-        p = subprocess.run([sys.executable, copy_suite], cwd=here2,
+        p = subprocess.run([sys.executable, os.path.join(here2, os.path.basename(SUITE))], cwd=here2,
                            capture_output=True, text=True, env=env)
         ng = len([l for l in p.stdout.splitlines() if l.strip().startswith("NG")])
         return p.returncode != 0, ng, p
 
     # 変異を入れる前に、写した敵が緑で走ることを見る。ここが赤かったら、
     # この先の "caught" は全部、変異のせいやのうて写し損ないのせいかもしれん。
-    put_all()
-    base_caught, _base_ng, base_p = run_suite()
+    put_all(places[0][1])
+    base_caught, _base_ng, base_p = run_suite(places[0][1])
     if base_caught:
         print("★ 拒否: 変異を入れる前から敵が赤い。ここから先は何も測れん。")
         print(base_p.stdout[-1500:])
@@ -328,23 +330,39 @@ def main():
         return 2
     print("  %-56s %-8s %s" % ("(変異なし)", "green", "ここが緑やから、以下の caught に意味がある"))
 
-    wrong = []
-    for m in MUTANTS:
+    free = queue.Queue()
+    for _work, here2 in places:
+        free.put(here2)
+
+    def one(m):
+        """(当たった数, 気付いたか, NG の数)。空いとる作業場を 1 つ借りて、元に戻してから 1 つだけ壊す。"""
         name, old, new, expect = m[:4]
         tgt = m[4] if len(m) > 4 else os.path.basename(TARGET)
         src = origs[tgt]
         if src.count(old) != 1:
-            print("  %-56s ANCHOR MATCHES %d TIMES" % (name[:56], src.count(old)))
-            wrong.append(name + " (anchor)")
-            continue
-        put_all()
-        with open(os.path.join(here2, tgt), "w", encoding="utf-8") as f:
-            f.write(src.replace(old, new))
-        caught, ng, _p = run_suite()
-        mark = "ok" if caught == expect else "MISS"
-        print("  %-56s %-8s NG=%-2d %s" % (name[:56], "caught" if caught else "survived", ng, mark))
-        if caught != expect:
-            wrong.append(name)
+            return src.count(old), None, 0
+        here2 = free.get()
+        try:
+            put_all(here2)
+            with open(os.path.join(here2, tgt), "w", encoding="utf-8") as f:
+                f.write(src.replace(old, new))
+            caught, ng, _p = run_suite(here2)
+        finally:
+            free.put(here2)
+        return 1, caught, ng
+
+    wrong = []
+    with concurrent.futures.ThreadPoolExecutor(len(places)) as ex:
+        for m, (hits, caught, ng) in zip(MUTANTS, ex.map(one, MUTANTS)):
+            name, expect = m[0], m[3]
+            if hits != 1:
+                print("  %-56s ANCHOR MATCHES %d TIMES" % (name[:56], hits))
+                wrong.append(name + " (anchor)")
+                continue
+            mark = "ok" if caught == expect else "MISS"
+            print("  %-56s %-8s NG=%-2d %s" % (name[:56], "caught" if caught else "survived", ng, mark), flush=True)
+            if caught != expect:
+                wrong.append(name)
 
     # 「戻せたか」やのうて「そもそも変わっとらんか」を聞く。この問いは、この
     # program が何をしたかを信用せんでも答えられる。
@@ -357,7 +375,8 @@ def main():
         else:
             print("*** 元の file %s が変わっとる。%s -> %s。git で見比べること ***" % (n, befores[n][:16], after[:16]))
             wrong.append("元の file が変わった: " + n)
-    shutil.rmtree(work, ignore_errors=True)
+    for w, _here2 in places:
+        shutil.rmtree(w, ignore_errors=True)
 
     print()
     if wrong:
