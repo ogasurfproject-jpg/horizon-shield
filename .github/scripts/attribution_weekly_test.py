@@ -21,11 +21,11 @@ def row(n, inv="silent", verdict="changed"):
             "mentions": [{"path": "A.md", "line": 1}], "commits": [{"sha": "%040x" % n}], "pull": None, "credits": {"someone": 1}}
 
 
-def fake(rc, rows=None, stdout=None, seen=None):
+def fake(rc, rows=None, stdout=None, seen=None, asked=()):
     def run(cmd, **kw):
         if seen is not None:
             seen.append(cmd)
-        out = stdout if stdout is not None else json.dumps({"commit": "c", "rows": rows or [], "unresolved": []})
+        out = stdout if stdout is not None else json.dumps({"commit": "c", "rows": rows or [], "unresolved": [], "asked": list(asked)})
         return subprocess.CompletedProcess(cmd, rc, out, "Traceback (most recent call last):\nValueError: x\n" if rc not in (0, 1) or stdout == "" else "")
     return run
 
@@ -69,6 +69,10 @@ check("the given commit is read", seen[0][seen[0].index("--commit") + 1], "a942c
 check("found threads are listed", ("| #174 | merged | silent | 1 |" in text, "| #75 | changed | left out in words |" in text), (True, True))
 check("and counted", text.splitlines()[-1], "2 threads: the inventory is silent on 1 and leaves 1 out in words.")
 check("no account names in the summary", "someone" in text, False)
+q = {"where": "the text of pull request 73", "number": 3, "ours": "acme/box#3", "or": ["other/lib#3"], "commit": "c"}
+check("a question for a person is passed on", w.latest(clone, "r", "abc", fake(0, [], asked=[q])).splitlines()[-1],
+      "- the text of pull request 73 says #3 alone, and the lines it changed name other/lib#3")
+check("no question, no heading", "A person" in w.latest(clone, "r", "abc", fake(0, [])), False)
 check("nothing found is said", "Nothing: every thread" in w.latest(clone, "r", "abc", fake(0, [])), True)
 
 real = w.tool

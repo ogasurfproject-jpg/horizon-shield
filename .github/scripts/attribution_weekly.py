@@ -79,6 +79,9 @@ def latest(clone, record, commit, run=subprocess.run):
             lines.append("| %s | %s | %s | %d | %s |" % (t, r["verdict"], r.get("inventory", ""), len(r.get("mentions") or []), c))
         lines += ["", "%d threads: the inventory is silent on %d and leaves %d out in words."
                   % (len(rows), len(silent(out)), len(rows) - len(silent(out)))]
+    if out.get("asked"):                         # a number that stood alone, and the change names it of another repository
+        lines += ["", "A person decides which repository is meant:", ""]
+        lines += ["- %s says #%d alone, and the lines it changed name %s" % (q["where"], q["number"], " and ".join(q["or"])) for q in out["asked"]]
     return "\n".join(lines)
 
 
