@@ -10,6 +10,10 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+# One run at a time: a run that waited starts from the main the one before it left (ref: main).
+concurrency:
+  group: blog-post
+  cancel-in-progress: false
 jobs:
   post:
     runs-on: ubuntu-24.04
@@ -19,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main   # the main of this moment, not the commit the run was started at
           fetch-depth: 0
 
       - name: Generate article
@@ -32,7 +37,7 @@ jobs:
           git config user.email "kira@the-horizons-innovation.com"
           git add blog/
           git diff --staged --quiet || git commit -m "blog post $(date +%Y-%m-%d)"
-          # main may have advanced (other commits) — rebase on top and retry so the push isn't rejected
+          # main may have advanced (other commits): rebase on top and retry so the push isn't rejected
           for attempt in 1 2 3 4 5; do
             if git pull --rebase origin main && git push origin HEAD:main; then
               echo "pushed on attempt $attempt"; exit 0

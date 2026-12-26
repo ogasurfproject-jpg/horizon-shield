@@ -57,6 +57,8 @@ jobs:
       list: ${{ steps.plan.outputs.list }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # the main of this moment: a run that waited in its concurrency group reads what the run before it wrote
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.11" }
 
@@ -131,6 +133,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # the main of this moment: a run that waited in its concurrency group reads what the run before it wrote
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.11" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -178,26 +182,8 @@ jobs:
         run: |
           git config user.name "horizon-shield-observatory"
           git config user.email "contact@the-horizons-innovation.com"
-          git add verify-directory/survey/data/ || true
-          if git diff --cached --quiet; then
-            echo "変わったものはありません。" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git commit -m "observatory: $(date -u +%Y-%m-%d) の走行"
-          # 素の git push は、同じ時刻に別の commit が main に入ると rejected で落ちる
-          # (2026-11-01 の survey-observatory で記録が失われた)。push の前に pull --rebase をし、
-          # 押し合いなら 3 回までやり直す。3 回とも落ちたら赤にする。
-          ok=0
-          for i in 1 2 3; do
-            if git pull --rebase origin main && git push; then ok=1; break; fi
-            echo "push できませんでした(${i} 回目)。少し待ってやり直します。"
-            git rebase --abort 2>/dev/null || true
-            sleep $((i * 10))
-          done
-          if [ "$ok" != 1 ]; then
-            echo "3 回やり直しても push できませんでした。記録は残っていません。" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+          # その時の main の上に、この run が変えた物だけを置き直して押す(tools/ci/keep_on_main.py)。3 回とも押せなければ赤。
+          python3 tools/ci/keep_on_main.py --message "observatory: $(date -u +%Y-%m-%d) の走行" -- verify-directory/survey/data
           {
             echo ""
             echo "照会口(hs-mcp-observatory)のデータは、まだこの走行に追従していません。"
