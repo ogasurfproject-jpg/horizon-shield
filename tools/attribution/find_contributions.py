@@ -13,11 +13,15 @@ Four sources, each of which sees what the others cannot:
   tree     every form in which a file names a thread (github_refs.py), with the line and the heading above it
   history  the commit messages, and the date of each
   pulls    refs/pull/N/head: who wrote it, and whether its bytes are in the commit, also when nothing names it
-  record   who wrote in which thread and when (made by --fetch-record; without it, who wrote first is not known)
+  record   who wrote in which thread and when, reviews included, and which threads the text of a pull request names
+           (made by --fetch-record; without it, who wrote first is not known)
 
 The rules, all of them mechanical:
   merged    somebody outside wrote a commit of the pull request, or opened it, and what it changed is at the commit
-  changed   somebody outside wrote in the thread, and a later commit of ours names the thread and changes a file
+  changed   somebody outside wrote in the thread (a comment, a review, or the thread itself), and later
+              a commit of ours names the thread and changes a file, or
+              a pull request of ours names it in its text (the thread, one of its comments or a review) and is merged, or
+              the thread is a pull request of ours, a commit was added to it after that, and it is merged
   A number without a repository ("#52", "issue #52") is given to a repository by these steps, and the step is printed:
     said here       the same message or paragraph names OWNER/REPO#52, REPO#52 or "REPO issue #52"
     ours            our own thread 52 existed when the line was written: a number alone means the repository it stands in.
@@ -69,6 +73,11 @@ def when(s):
 def credited(text, own):
     """The names that a text credits: "reported by NAME". A name has a capital, a digit or a hyphen."""
     return [w for w in CREDIT.findall(text) if re.search(r"[A-Z0-9_-]", w) and not own.account(w)]
+
+
+def theirs(n, text):
+    """Whether a text calls the number somebody else's: "his pull request #11", "in their issue 5"."""
+    return re.search(r"(?i)(?:\b(?:his|her|their|its)|'s) (?:own )?(?:issue|discussion|PR|pull request) #?%d\b" % n, text)
 
 
 def day(t):
@@ -143,15 +152,15 @@ def pulls_of(repo, commit, own, commits, record=None):
             brought.setdefault(parent, c)                # the merge that brought a head in
     wanted, state = {}, {}
     for n, head, name, mail, t in heads:
-        rows = [(name, mail)]
+        rows = [(name, mail, str(t), head, "")]
         if head in brought or head not in inside:        # all that the pull request holds and main did not
             rows = [row.split("\0") for row in
-                    git(repo, "log", "--format=%an%x00%ae", head, "^" + (brought[head]["parents"][0] if head in brought else commit)).splitlines()]
-        wrote = collections.Counter(name for name, mail in rows if not own.mail(mail))
+                    git(repo, "log", "--format=%an%x00%ae%x00%ct%x00%H%x00%P", head, "^" + (brought[head]["parents"][0] if head in brought else commit)).splitlines()]
+        wrote = collections.Counter(row[0] for row in rows if not own.mail(row[1]))
         r = (record or {"threads": {}})["threads"].get(str(n))
         opener = r["wrote"][0] if r and not own.account(r["wrote"][0]["by"]) and not r["wrote"][0].get("bot") else None
         if not wrote and not opener:
-            state[n] = {"ours": True, "merged": None}
+            state[n] = {"ours": True, "merged": None, "added": sorted((int(row[2]), row[3]) for row in rows if len(row[4].split()) < 2)}
             continue
         p = {"ours": False, "head": head, "author": wrote.most_common(1)[0][0] if wrote else opener["by"], "time": t, "merged": None, "how": None}
         state[n] = p
@@ -219,8 +228,8 @@ def paragraph(lines, i):
 
 
 class Finder:
-    def __init__(self, own, commits, pulls, record):
-        self.own, self.commits, self.record = own, commits, record
+    def __init__(self, own, commits, pulls, record, changed=lambda c: c["files"]):
+        self.own, self.commits, self.record, self.changed = own, commits, record, changed
         self.pulls = dict(pulls)          # number -> the time its last commit was written
         self.carried, high = [], 0        # (time, the highest number that a merge of ours had carried by then)
         for c in sorted(commits, key=lambda c: c["time"]):
@@ -296,20 +305,20 @@ class Finder:
         if len(said) == 1:
             return said.pop(), "said here"
         exists, alive = self.exists(n, t), self.alive(n, t)
-        theirs = re.search(r"(?i)(?:\b(?:his|her|their|its)|'s) (?:own )?(?:issue|discussion|PR|pull request) #?%d\b" % n, near_text)
+        alien = theirs(n, near_text)
         other, near = self.explicit[n] - {self.own.repo}, self.beside(near_text)
-        if exists and not theirs and (len(near & other) != 1 if whole is not None else alive if self.record else not near):
+        if exists and not alien and (len(near & other) != 1 if whole is not None else alive if self.record else not near):
             return self.own.repo, "ours"
-        for pool, step in (({r for r, m in whole or () if m == n} if not theirs else set(), "said in the file"), (near & other, "named beside it"), (other if not theirs else set(), "said elsewhere"),
-                           (near if not other or theirs else set(), "named beside it")):
+        for pool, step in (({r for r, m in whole or () if m == n} if not alien else set(), "said in the file"), (near & other, "named beside it"), (other if not alien else set(), "said elsewhere"),
+                           (near if not other or alien else set(), "named beside it")):
             if len(pool) == 1:
                 return pool.pop(), step
-        if exists is not False and not theirs and (self.record or not near):
+        if exists is not False and not alien and (self.record or not near):
             return self.own.repo, "ours, quiet" if self.record else "ours"
         return None, "%d other repositories have this number, %d stand beside it" % (len(other), len(near))
 
     def thread(self, repo, n):
-        return self.threads.setdefault((repo, n), {"mentions": [], "commits": [], "links": 0, "credits": collections.Counter()})
+        return self.threads.setdefault((repo, n), {"mentions": [], "commits": [], "texts": [], "links": 0, "credits": collections.Counter()})
 
     def history(self):
         for c in self.commits:
@@ -328,6 +337,10 @@ class Finder:
                 th = self.thread(r, n)
                 th["commits"].append(dict(c, step=step))
                 th["credits"].update(who)
+            for r, n, ids in ((self.record or {"threads": {}})["threads"].get(str(carried)) or {}).get("names", []):
+                if (r, n) != (self.own.repo, carried):       # what the text of the merged pull request names
+                    self.thread(r, n)["texts"].append({"pull": carried, "at": when(self.record["threads"][str(carried)]["at"]), "sha": c["sha"],
+                                                       "time": c["time"], "files": len(self.changed(c)), "ids": ids})
 
     def tree(self, files, dated):
         for path, text in files:
@@ -395,20 +408,34 @@ def dater(repo, commit, commits, exists):
     return at
 
 
-def judge(key, th, pull, record, own, until):
-    """The verdict, by the two rules. A thread elsewhere is only listed: who wrote first there is not in our record."""
+def outside(record, own, n, until):
+    """What somebody outside wrote in our own thread n by then: [{by, at, id, review}, ...]."""
+    r = (record or {"threads": {}})["threads"].get(str(n))
+    return [w for w in r["wrote"] if not own.account(w["by"]) and not w.get("bot") and when(w["at"]) <= until] if r else []
+
+
+def judge(key, th, pull, record, own, until, taken=None):
+    """The verdict, by the two rules. A thread elsewhere is only listed: who wrote first there is not in our record.
+    taken: the commit with which our own pull request came into the history."""
     repo, n = key
     if repo != own.repo:
-        return "elsewhere", [c["sha"] for c in th["commits"] if c["files"]]
+        return "elsewhere", [c["sha"] for c in th["commits"] if c["files"]] + [t["sha"] for t in th["texts"] if t["files"]]
     if pull and pull["merged"]:
         return "merged", [pull["commit"]]
     if pull and pull["ours"] and not record:
         return "ours", []
-    r = (record or {"threads": {}})["threads"].get(str(n))
-    first = min((when(w["at"]) for w in r["wrote"] if not own.account(w["by"]) and not w.get("bot") and when(w["at"]) <= until), default=None) if r else None
+    wrote = outside(record, own, n, until)
+    first = min((when(w["at"]) for w in wrote), default=None)
     if pull and not pull["ours"] and first is None:
         first = pull["time"]
     after = [c["sha"] for c in th["commits"] if c["files"] and (first is not None and c["time"] >= first)]
+    if first is not None:
+        # a text that names what somebody outside wrote was written after it; one that names the thread alone, when it was opened after it
+        ids = {w.get("id") for w in wrote}
+        after += [t["sha"] for t in th["texts"] if t["files"] and (ids & set(t["ids"]) or t["at"] >= first)]
+        if taken and pull and pull["ours"]:
+            later = [sha for t, sha in pull["added"] if t > first]
+            after += later + [taken["sha"]] if later else []
     if first is not None and after:
         return "changed", after
     if first is not None:
@@ -429,7 +456,13 @@ def run(repo, own, commit="HEAD", record=None, skip=()):
     commits = commits_of(repo, commit)
     pulls, numbers = pulls_of(repo, commit, own, commits, record)
     until = commits[-1]["time"]
-    f = Finder(own, commits, numbers, record)
+
+    def changed(c):
+        """The files that a commit changed. For a merge against its first parent: git log shows none there."""
+        return c["files"] or (git(repo, "diff", "--name-only", "--no-renames", c["parents"][0], c["sha"]).splitlines() if len(c["parents"]) > 1 else [])
+    f, taken = Finder(own, commits, numbers, record, changed), {}
+    for c in commits:
+        taken.setdefault(f.merge_of(c), c)
     files = [(p, t) for p, t in read_tree(repo, commit, skip) if "#" in t or "github.com" in t]
     f.learn([t for _, t in files] + [c["body"] for c in commits])
     f.history()
@@ -438,14 +471,17 @@ def run(repo, own, commit="HEAD", record=None, skip=()):
     if record:
         keys |= {(own.repo, int(n)) for n, r in record["threads"].items()
                  if any(not own.account(w["by"]) and not w.get("bot") and when(w["at"]) <= until for w in r["wrote"])}
-    rows = []
+    rows, shas, order = [], {c["sha"]: c for c in commits}, {c["sha"]: i for i, c in enumerate(commits)}
     for key in keys:
-        th = f.threads.get(key) or {"mentions": [], "commits": [], "links": 0, "credits": {}}
+        th = f.threads.get(key) or {"mentions": [], "commits": [], "texts": [], "links": 0, "credits": {}}
         p = pulls.get(key[1]) if key[0] == own.repo else None
-        verdict, by = judge(key, th, p, record, own, until)
-        shas = {c["sha"]: c for c in commits}
+        verdict, by = judge(key, th, p, record, own, until, taken.get(key[1]) if key[0] == own.repo else None)
+        here = {w["id"]: w for w in outside(record, own, key[1], until) if w.get("id")} if key[0] == own.repo else {}
         rows.append({"thread": "%s#%d" % key, "repository": key[0], "number": key[1], "verdict": verdict,
-                     "commits": [{"sha": s[:12], "day": day(shas[s]["time"]), "subject": shas[s]["body"].split("\n", 1)[0], "files": len(shas[s]["files"])} for s in by if s in shas],
+                     "commits": [{"sha": s[:12], "day": day(shas[s]["time"]), "subject": shas[s]["body"].split("\n", 1)[0], "files": len(changed(shas[s]))}
+                                 for s in sorted(set(by) & set(shas), key=lambda s: order[s])],
+                     "texts": [{"pull": t["pull"], "commit": t["sha"][:12], "names": [{"id": i, "by": here[i]["by"], "review": here[i].get("review")} for i in t["ids"] if i in here]}
+                               for t in th["texts"] if t["sha"] in by],
                      "pull": {k: p[k] for k in ("author", "merged", "how")} if p and not p["ours"] else None,
                      "links": th["links"], "mentions": th["mentions"], "credits": dict(th["credits"]), "entry": entry(th)})
     rank = {"merged": 0, "changed": 1, "named by a commit": 2, "named": 3, "no commit names it": 4, "nobody outside wrote": 5, "ours": 6, "elsewhere": 7}
@@ -481,12 +517,33 @@ def show(r):
         print("  told in %s:%d, under \"%s\" (line %d)" % (r["entry"]["path"], r["entry"]["line"], r["entry"]["under"], r["entry"]["under_line"]))
     for c in r["commits"][:6]:
         print("  commit %s %s %s (%d files)" % (c["sha"][:8], c["day"], c["subject"][:90], c["files"]))
+    for t in r["texts"][:6]:
+        print("  the text of pull request %d names %s" % (t["pull"], ", ".join("%s %d by %s" % ("the review" if x["review"] else "the comment", x["id"], x["by"]) for x in t["names"]) or "the thread"))
     if r["credits"]:
         print("  credited there: %s" % ", ".join(sorted(r["credits"])))
 
 
+def names_of(text, full):
+    """The threads that the text of a pull request of FULL names: [[repository, number, [comments and reviews]], ...].
+    A number alone (#52) means the repository the text stands in, as GitHub links it, unless the same text says that
+    number of one other repository, or calls it somebody else's."""
+    full, seen, alone = full.lower(), {}, {int(m[1]) for m in BARE.finditer(text)}
+    mine = full.split("/")[1]
+    for repo, n, _, c in refs.refs_in(text, {mine}):
+        if repo == "?":
+            alone.add(n)
+        elif "/" in repo or repo == mine:
+            seen.setdefault((full if repo == mine else repo, n), set()).update([int(c)] if c else [])
+    for n in alone:
+        said = {repo for repo, m in seen if m == n}
+        if len(said) != 1 and not theirs(n, text):
+            seen.setdefault((full, n), set())
+    return [[repo, n, sorted(ids)] for (repo, n), ids in sorted(seen.items())]
+
+
 def fetch_record(full, path):
-    """Who wrote in which thread, and when. No text is kept: numbers, accounts, times and comment ids."""
+    """Who wrote in which thread, and when. No text is kept: numbers, accounts, times, the ids of comments and reviews,
+    and for a pull request the threads that its text names."""
     api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
     head = {"accept": "application/vnd.github+json", "user-agent": "find-contributions"}
     if os.environ.get("GITHUB_TOKEN"):
@@ -507,16 +564,28 @@ def fetch_record(full, path):
     threads = {}
     for x in pages("issues?state=all"):
         threads[x["number"]] = {"at": x["created_at"], "pull": "pull_request" in x, "wrote": [who(x)]}
+        named = names_of(x["body"] or "", full) if "pull_request" in x else []
+        if named:
+            threads[x["number"]]["names"] = named
     for what, key in (("issues/comments", "issue_url"), ("pulls/comments", "pull_request_url")):
         for x in pages(what):
             t = threads.get(int(x[key].rsplit("/", 1)[1]))
             if t:
                 t["wrote"].append(dict(who(x), id=x["id"]))
-    save_record(full, threads, path)
+    pulls = sorted(n for n, t in threads.items() if t["pull"])
+    if "authorization" in head:                  # a review is in none of the lists above: one request for each pull request
+        for n in pulls:
+            for x in pages("pulls/%d/reviews" % n):
+                # GitHub makes a review around every comment on a line. One without words of its own says nothing more
+                if x.get("submitted_at") and (x["body"] or x["state"] != "COMMENTED"):
+                    threads[n]["wrote"].append(dict(who(dict(x, created_at=x["submitted_at"])), id=x["id"], review=x["state"].lower()))
+    if pulls and "authorization" not in head:
+        print("note: the reviews were not read, because that takes one request for each of the %d pull requests. Give a token in GITHUB_TOKEN to read them" % len(pulls), file=sys.stderr)
+    save_record(full, threads, path, not pulls or "authorization" in head)
 
 
-def save_record(full, threads, path):
-    d = {"schema": "hs-thread-record-v1", "repository": full.lower(), "threads": {str(n): threads[n] for n in sorted(threads)}}
+def save_record(full, threads, path, reviews):
+    d = {"schema": "hs-thread-record-v2", "repository": full.lower(), "reviews": reviews, "threads": {str(n): threads[n] for n in sorted(threads)}}
     with open(path, "w", encoding="ascii") as f:
         f.write(json.dumps(d, sort_keys=True, indent=0, ensure_ascii=True) + "\n")
 
@@ -644,7 +713,7 @@ def selftest():
 
         def told(*args, own={"repository": "acme/box", "accounts": ["acme", "Zed"]}, record=None):
             """What main() says on the way, and how it ends."""
-            for name, d in (("own", own), ("record", record or {"repository": "acme/box", "threads": record_threads})):
+            for name, d in (("own", own), ("record", record or {"repository": "acme/box", "reviews": True, "threads": record_threads})):
                 with open(os.path.join(root, ".git", name), "w", encoding="utf-8") as f:
                     json.dump(d, f)
             put = lambda a: os.path.join(root, ".git", a[1:]) if a[:1] == "@" else a
@@ -667,6 +736,104 @@ def selftest():
         check("no clean-up while it reads", [git(root, "config", k).strip() for k in ("gc.auto", "maintenance.auto")], ["0", "false"])
         check("only what was there at the commit", of(run(root, own, day5, record)),
               {1: "nobody outside wrote", 2: "merged", 3: "merged", 4: "no commit names it"})
+
+        # What no commit message says: the text of a later pull request does, or the commits added to ours after somebody wrote in it
+        def ours(number, opened, taken, wrote=(), names=(), more=(), main_in=None, squash=False):
+            """A pull request of ours, opened on a day and merged on another (None: never), with what was written in it."""
+            pull(number, opened, {"r%d.txt" % number: "r\n"}, us=True)
+            g("checkout", "-q", "p%d" % number)
+            for n in more:
+                commit(n, {"r%d.txt" % number: "r%s\n" % n}, "a word more")
+            if main_in:
+                g("checkout", "-q", "main")
+                commit(main_in, {"m%d.txt" % number: "m\n"}, "main goes on")
+                g("checkout", "-q", "p%d" % number)
+                g("merge", "-q", "--no-ff", "-m", "Merge branch 'main' into p%d" % number, "main", n=main_in)
+            g("update-ref", "refs/pull/%d/head" % number, "HEAD")
+            g("checkout", "-q", "main")
+            if taken and squash:
+                g("merge", "-q", "--squash", "p%d" % number, n=taken)
+                g("commit", "-q", "-m", "the work (#%d)" % number, n=taken)
+            elif taken:
+                g("merge", "-q", "--no-ff", "-m", "Merge pull request #%d from acme/p%d" % (number, number), "p%d" % number, n=taken)
+            record_threads[str(number)] = {"at": at(opened), "pull": True, "wrote": [{"by": "acme", "at": at(opened)}] + [dict(w, at=at(w["at"])) for w in wrote],
+                                           "names": [["acme/box", n, list(ids)] for n, ids in names]}
+        said = lambda n, i, by="zed", **k: dict(k, by=by, at=n, id=i)
+        ours(20, 70, 70.2, [said(71, 2001, review="commented"), said(71.1, 2002, by="acme")])   # reviewed after the merge
+        ours(21, 72, 72.5, names=[(20, [2001, 2002])])                                  # and answered by the next one
+        ours(22, 73, 73.2, [said(73.1, 2201)])
+        ours(23, 74, 74.5, names=[(22, [])])                                            # names the thread alone
+        ours(24, 75.5, 75.6, [said(76, 2401)])
+        ours(25, 75, 77, names=[(24, [])])                                              # was opened before anybody wrote there
+        ours(26, 78, 78.2, [said(80, 2601, review="changes_requested")])
+        ours(27, 79, 81, names=[(26, [2601])])                                          # so was this, and its text names the review
+        ours(29, 81.5, 81.6, [said(81.7, 2901)])
+        ours(28, 82, None, names=[(29, [2901])])                                        # never merged
+        ours(30, 83, 84.5, [said(83.5, 3001)], more=[84])                               # a commit after the comment
+        ours(31, 85, 86, [said(85.5, 3101)])                                            # none after it
+        ours(32, 87, 88, [said(87.5, 3201)], main_in=87.7)                              # only main taken in
+        ours(33, 89, None, [said(89.5, 3301)], more=[89.7])                             # never merged
+        ours(34, 90, 91, [said(90.2, 3401, by="helper", bot=True)], more=[90.5])        # a program wrote, no person
+        ours(35, 92, 92.1, [said(92.2, 3501, by="Acme-Bot")])
+        ours(36, 93, 93.1, names=[(35, [3501])])                                        # our own words
+        ours(39, 93.2, 93.3, [said(93.4, 3901, by="acme"), said(93.6, 3902)])
+        ours(40, 93.5, 93.7, names=[(39, [3901])])                                      # our own words again, before anybody else's
+        ours(37, 94, 94.1, [said(94.2, 3701, review="approved")])
+        ours(38, 95, 96, [said(95.2, 3801)], names=[(37, [3701])], more=[95.5], squash=True)   # one commit of all of it
+        out = run(root, own, "main", record)
+        rows = {r["number"]: r for r in out["rows"] if r["repository"] == own.repo}
+        check("a text names it, or commits were added", {n: rows[n]["verdict"] for n in range(20, 41) if n in rows and rows[n]["verdict"] != "nobody outside wrote"}, {
+            20: "changed", 22: "changed", 24: "no commit names it", 26: "changed", 29: "no commit names it", 30: "changed", 31: "no commit names it",
+            32: "no commit names it", 33: "no commit names it", 37: "changed", 38: "changed", 39: "no commit names it"})
+        check("by which commit", [[c["subject"] for c in rows[n]["commits"]] for n in (20, 22, 26, 30, 37, 38)],
+              [["Merge pull request #%d from acme/p%d" % (n, n)] for n in (21, 23, 27)] + [["a word more", "Merge pull request #30 from acme/p30"]] + [["the work (#38)"]] * 2)
+        check("and its files", [[c["files"] for c in rows[n]["commits"]] for n in (20, 30)], [[1], [1, 1]])
+        check("what the text names", [[(t["pull"], [(x["id"], x["by"], x["review"]) for x in t["names"]]) for t in rows[n]["texts"]] for n in (20, 22, 24, 26, 30)],
+              [[(21, [(2001, "zed", "commented")])], [(23, [])], [], [(27, [(2601, "zed", "changes_requested")])], []])
+        with contextlib.redirect_stdout(io.StringIO()) as shown:
+            for n in (20, 22):
+                show(rows[n])
+        check("in words", [line.strip() for line in shown.getvalue().splitlines() if "the text of" in line],
+              ["the text of pull request 21 names the review 2001 by zed", "the text of pull request 23 names the thread"])
+    mine = "https://github.com/Acme/Box/pull/"
+    check("what the text of a pull request names", names_of("Answers %s20#pullrequestreview-2001 and %s20#issuecomment-7,\nfixes #5, see issue#6 and Box#8, other/lib#9, lib#3\nand "
+          "https://github.com/other/lib/issues/9#issuecomment-70 on step 4." % (mine, mine), "Acme/Box"),
+          [["acme/box", 5, []], ["acme/box", 6, []], ["acme/box", 8, []], ["acme/box", 20, [7, 2001]], ["other/lib", 9, [70]]])
+    check("whose number it is", [names_of(t, "acme/box") for t in ("Asked on other/lib#10. One point of #10.", "The head of his pull request #11.", "Ours is #12, and theirs other/lib#13 and third/x#13, as #13 says.",
+          "#14 here and https://github.com/acme/box/pull/14#issuecomment-3.")],
+          [[["other/lib", 10, []]], [], [["acme/box", 12, []], ["acme/box", 13, []], ["other/lib", 13, []], ["third/x", 13, []]], [["acme/box", 14, [3]]]])
+    person, app = {"login": "zed", "type": "User"}, {"login": "helper", "type": "Bot"}
+    review = lambda i, state, body, user=person, at="2026-01-03T00:00:00Z": {"id": i, "state": state, "body": body, "user": user, "submitted_at": at}
+    answers = {"issues?state=all&per_page=100": [{"number": 1, "user": person, "created_at": at(0), "body": "names #2"},
+                                                 {"number": 2, "user": {"login": "acme", "type": "User"}, "created_at": at(1), "body": "Fixes #1", "pull_request": {}},
+                                                 {"number": 3, "user": None, "created_at": at(1), "body": None, "pull_request": {}}],
+               "issues/comments?per_page=100": [{"id": 9, "issue_url": "x/issues/1", "user": person, "created_at": at(2)}], "pulls/comments?per_page=100": [],
+               "pulls/2/reviews?per_page=100": [review(11, "COMMENTED", "a word"), review(12, "COMMENTED", ""), review(13, "APPROVED", ""), review(14, "PENDING", "x", at=None),
+                                                review(15, "CHANGES_REQUESTED", "no", app)], "pulls/3/reviews?per_page=100": []}
+
+    class Answer(io.BytesIO):
+        headers = {}
+
+    def fetched(token):
+        asked, was, keep = [], urllib.request.urlopen, dict(os.environ)
+        urllib.request.urlopen = lambda q, timeout: asked.append(q.full_url.split("/Acme/Box/")[1]) or Answer(json.dumps(answers[asked[-1]]).encode())
+        os.environ.pop("GITHUB_TOKEN", None)
+        os.environ.update({"GITHUB_TOKEN": "t"} if token else {})
+        try:
+            with tempfile.TemporaryDirectory() as d, contextlib.redirect_stderr(io.StringIO()) as err:
+                fetch_record("Acme/Box", os.path.join(d, "r"))
+                return json.load(open(os.path.join(d, "r"), encoding="utf-8")), len(asked), err.getvalue().split(",")[0]
+        finally:
+            urllib.request.urlopen = was
+            os.environ.clear()
+            os.environ.update(keep)
+    got, asked, note = fetched(True)
+    check("the record", (got["repository"], got["reviews"], asked, note, got["threads"]["1"], got["threads"]["2"].get("names"), got["threads"]["3"]["wrote"][0]["by"]),
+          ("acme/box", True, 5, "", {"at": at(0), "pull": False, "wrote": [{"by": "zed", "at": at(0)}, {"by": "zed", "at": at(2), "id": 9}]}, [["acme/box", 1, []]], "ghost"))
+    check("its reviews", got["threads"]["2"]["wrote"][1:], [{"by": "zed", "at": "2026-01-03T00:00:00Z", "id": 11, "review": "commented"}, {"by": "zed", "at": "2026-01-03T00:00:00Z", "id": 13, "review": "approved"},
+                                                            {"by": "helper", "at": "2026-01-03T00:00:00Z", "bot": True, "id": 15, "review": "changes_requested"}])
+    got, asked, note = fetched(False)
+    check("without a token", (got["reviews"], asked, note), (False, 3, "note: the reviews were not read"))
     text = ("# I\n\n## 4 Rows\n\nhttps://github.com/acme/box/pull/2 and https://github.com/acme/box/issues/5#issuecomment-1\n\n### 4.5 Read and left out\n\n"
             "| Issues 8 and 9 | x |\n| https://github.com/acme/box/pull/50 | z |\n| Issues 34 and 75, and pull requests 36, 40 and 44 | y |\n\n### 4.6 What version 1 left out, and why\n\nWords about issue 77.\n")
     check("an inventory", tuple(map(sorted, listed(text, own))), ([2, 5], [8, 9, 34, 36, 40, 44, 50, 75]))
@@ -696,6 +863,8 @@ def main(argv):
     own, record = Own(load(a.own)), load(a.record) if a.record else None
     if record and record["repository"] != own.repo:
         raise SystemExit("%s is the record of %s, and %s is about %s" % (a.record, record["repository"], a.own, own.repo))
+    if record and not record.get("reviews"):
+        print("note: %s was made without the reviews, so a review that led to a change is not found. --fetch-record with a token in GITHUB_TOKEN reads them" % a.record, file=sys.stderr)
     if git(a.repo, "rev-parse", "--is-shallow-repository").strip() == "true":
         raise SystemExit("this clone holds only the newest history. First: git fetch --unshallow")
     if not heads_of(a.repo):
