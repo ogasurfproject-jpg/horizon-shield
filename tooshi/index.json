@@ -2,23 +2,23 @@
  "days": [
   {
    "counts": {
-    "not_yet": 2,
+    "not_yet": 1,
     "notice": 3,
-    "ok": 20,
+    "ok": 21,
     "red": 0
    },
    "day": "2026-12-26",
-   "day_sha256": "9470a72d4f825a082635625ed34da9e1422e3adce409fb9aba1ce1e6cbdff0ea",
+   "day_sha256": "2038bffdc18d99b0c04b8aa106d72b7dcacd104657c1b4d5333b88c0ef97fa50",
    "facts": {
     "anchored_ledger_days": 114,
     "pypi_wheel": "no_release_wheel",
     "red_zero_streak": 1
    },
    "path": "days/2026-12-26.json",
-   "result_sha256": "ef7ff32d44a24dd280ef82a8210e7a7e49c7e109e03a93e519493af6b02524c7",
-   "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/51894331196",
-   "runs": 1,
-   "trigger": "schedule",
+   "result_sha256": "6306c55b4af577d121889bced8c888899f3d1a72bbda359241e053d3d39a61b4",
+   "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/51897507869",
+   "runs": 2,
+   "trigger": "second",
    "verdict": "not_all_checked"
   },
   {
