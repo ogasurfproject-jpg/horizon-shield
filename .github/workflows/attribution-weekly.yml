@@ -1,0 +1,92 @@
+# Once a week, find what came from outside and the newest attribution inventory does not list.
+#
+# tools/attribution/find_contributions.py reads a clone and an inventory (docs/attribution/README.md, "Find what a
+# list left out"). It runs twice here. First on version 1's commit with version 1's inventory, where the answer is
+# known (21 threads, issue 26 among them): a different answer means the tool or its sources broke. Then on main's
+# head with the newest inventory, and what it finds goes to the step summary.
+#
+# A thread it finds does not make the run red: it is a candidate for the next version, read by a person. Red is
+# kept for a broken tool or a broken watch. The thread record (who wrote in which thread, and when) is read with
+# this run's token, used, and not kept: it lists other people's accounts. The summary gives numbers, verdicts and
+# commits only.
+name: attribution-weekly
+
+on:
+  schedule:
+    - cron: "29 1 * * 2"      # Tuesdays 01:29 UTC (10:29 JST)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/attribution/**"
+      - "docs/attribution/**"
+      - ".github/workflows/attribution-weekly.yml"
+      - ".github/scripts/attribution_weekly.py"
+      - ".github/scripts/attribution_weekly_test.py"
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: attribution-weekly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  find:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: A partial clone without data/, as docs/attribution/README.md says
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git clone -q --filter=blob:none --no-checkout "https://github.com/${REPO}" hs
+          cd hs
+          git sparse-checkout set --no-cone '/*' '!/data/'
+          # The tool reads old blobs through one long git cat-file --batch, and each blob it lacks is fetched as a
+          # pack of its own. When those packs pile up, the automatic gc of a fetch repacks under the running
+          # cat-file, which then dies on a commit it can no longer find. No automatic gc in this clone.
+          git config gc.auto 0
+          git config maintenance.auto false
+
+      - name: The bytes of every pull request (plain git, no API)
+        working-directory: hs
+        run: git fetch -q origin 'refs/pull/*/head:refs/pull/*/head'
+
+      - name: Check out main, or this pull request's head
+        working-directory: hs
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PR" ]; then git checkout -q "refs/pull/${PR}/head"; else git checkout -q refs/remotes/origin/main; fi
+          echo "MAIN=$(git rev-parse refs/remotes/origin/main)" >> "$GITHUB_ENV"
+          git log -1 --format='tools and inventories from %H'
+
+      - name: The rules, offline (a small repository made with plain git)
+        run: |
+          python3 -I hs/tools/attribution/find_contributions.py --selftest
+          python3 -I hs/.github/scripts/attribution_weekly_test.py
+
+      - name: Who wrote in which thread, and when (read with this run's token, not kept)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 -I hs/tools/attribution/find_contributions.py --fetch-record "$REPO" "$RUNNER_TEMP/record.json"
+
+      - name: The watch, on version 1's commit and inventory (21 threads, issue 26 among them)
+        run: |
+          set -o pipefail
+          python3 -I hs/.github/scripts/attribution_weekly.py watch hs "$RUNNER_TEMP/record.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Main's head with the newest inventory, into the step summary
+        run: |
+          set -o pipefail
+          echo >> "$GITHUB_STEP_SUMMARY"
+          python3 -I hs/.github/scripts/attribution_weekly.py latest hs "$RUNNER_TEMP/record.json" "$MAIN" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: The thread record is not kept
+        if: always()
+        run: rm -f "$RUNNER_TEMP/record.json"
