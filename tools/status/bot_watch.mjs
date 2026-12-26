@@ -67,6 +67,12 @@ export const ISSUE_LABEL = "bot-watch";
 // For its own file a failed run is a report, not a fault: it is never FAILING and it is OVERDUE only when it stopped
 // running (no finished run of any conclusion in the window). A crash still fails the step that runs it.
 export const SELF_FILE = "bot-watch.yml";
+// 2026-12-26: a schedule can be younger than its file. mould-record.yml is from 2026-08-20 and got a weekly schedule on
+// 2026-12-26; counted from the file it was OVERDUE the same day, before its first run was due. So before a workflow is
+// called OVERDUE, the history of its file says since when its cron lines are the ones of today, and the time without a
+// success is counted from there. This many commits of the file are read at most; if the change is not among them,
+// nothing is excused.
+export const SCHEDULE_COMMITS = 60;
 const NOT_COUNTED = new Set(["cancelled", "skipped", "neutral", "stale"]);
 
 // ---- cron --------------------------------------------------------------------------------------------------------
@@ -160,7 +166,7 @@ export function writerOf(text) {
 // ---- judging one workflow --------------------------------------------------------------------------------------
 const when = (r) => Date.parse(r.run_started_at || r.created_at);
 
-export function judge({ workflow, allRuns, schedRuns, intervalMs, nowMs, graceMs = GRACE_HOURS * HOUR, self = false }) {
+export function judge({ workflow, allRuns, schedRuns, intervalMs, nowMs, graceMs = GRACE_HOURS * HOUR, self = false, scheduledSinceMs = null }) {
   const all = [...(allRuns || [])].sort((a, b) => when(b) - when(a));
   const done = [...(schedRuns || [])].filter((r) => r.status === "completed" && !NOT_COUNTED.has(r.conclusion)).sort((a, b) => when(b) - when(a));
   let consecutive = 0;
@@ -169,7 +175,9 @@ export function judge({ workflow, allRuns, schedRuns, intervalMs, nowMs, graceMs
   const lastAnyOk = all.find((r) => r.status === "completed" && r.conclusion === "success") || null;
   const limit = Math.max(2 * intervalMs + graceMs, MIN_OVERDUE_HOURS * HOUR);
   const alive = self ? (done[0] || null) : lastSchedOk;
-  const since = alive ? when(alive) : Date.parse(workflow && workflow.created_at);
+  const seen = alive ? when(alive) : Date.parse(workflow && workflow.created_at);
+  // the cron lines of today may be newer than the last success or the file (scheduledSince below)
+  const since = Number.isFinite(seen) && Number.isFinite(scheduledSinceMs) ? Math.max(seen, scheduledSinceMs) : seen;
   const flags = [];
   if (workflow && workflow.state && workflow.state !== "active") flags.push("DISABLED");
   else {
@@ -338,6 +346,23 @@ async function lastBotCommit(api, repo, writer) {
   return { inferred: true, bot: writer.bot, paths: writer.paths, at: best === null ? null : new Date(best).toISOString() };
 }
 
+// Since when the cron lines of a workflow file are the ones it has now: { at } in ms, or { at: null } when they never
+// changed or the change is not among the last SCHEDULE_COMMITS commits of the file. A commit made on a branch counts
+// from the merge of its pull request, because GitHub runs the schedules of the default branch only.
+export async function scheduledSince(api, repo, file, crons) {
+  const path = ".github/workflows/" + file, same = [...crons].sort().join("\n");
+  const list = (await api("/repos/" + repo + "/commits?per_page=" + SCHEDULE_COMMITS + "&path=" + encodeURIComponent(path))) || [];
+  for (let i = 0; i + 1 < list.length; i++) {
+    const old = await api("/repos/" + repo + "/contents/" + path + "?ref=" + list[i + 1].sha);
+    if (old.encoding !== "base64") throw new Error("the file at " + list[i + 1].sha + " was not read");
+    if (scheduledCrons(Buffer.from(old.content, "base64").toString("utf8")).sort().join("\n") === same) continue;
+    const merged = ((await api("/repos/" + repo + "/commits/" + list[i].sha + "/pulls")) || []).map((p) => Date.parse(p.merged_at)).filter(Number.isFinite);
+    const at = merged.length ? Math.min(...merged) : Date.parse(list[i].commit.committer.date);
+    return { at: Number.isFinite(at) ? at : null };
+  }
+  return { at: null };
+}
+
 export async function watch({ dir, repo, api, nowMs, graceMs = GRACE_HOURS * HOUR }) {
   const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort();
   const rows = [];
@@ -357,7 +382,14 @@ export async function watch({ dir, repo, api, nowMs, graceMs = GRACE_HOURS * HOU
       const dispRuns = DISPATCHED_FILES.has(f) ? (await api(base + "/runs?per_page=100&event=workflow_dispatch")).workflow_runs || [] : [];
       row.counted_events = DISPATCHED_FILES.has(f) ? ["schedule", "workflow_dispatch"] : ["schedule"];
       if (DISPATCHED_FILES.has(f)) row.runs = { schedule: slim(schedRuns), workflow_dispatch: slim(dispRuns) };
-      Object.assign(row, { name: workflow.name, state: workflow.state }, judge({ workflow, allRuns, schedRuns: [...(schedRuns || []), ...dispRuns], intervalMs: row.interval_ms, nowMs, graceMs, self: f === SELF_FILE }));
+      const facts = { workflow, allRuns, schedRuns: [...(schedRuns || []), ...dispRuns], intervalMs: row.interval_ms, nowMs, graceMs, self: f === SELF_FILE };
+      Object.assign(row, { name: workflow.name, state: workflow.state }, judge(facts));
+      if (row.flags.includes("OVERDUE")) {
+        try {
+          const { at } = await scheduledSince(api, repo, f, crons);
+          if (at !== null) { row.scheduled_since = new Date(at).toISOString(); Object.assign(row, judge({ ...facts, scheduledSinceMs: at })); }
+        } catch (e) { row.schedule_error = String(e.message || e).slice(0, 200); }   // not read: it stays OVERDUE
+      }
     } catch (e) {
       row.flags = ["UNKNOWN"]; row.error = String(e.message || e).slice(0, 200);
       rows.push(row); continue;
@@ -397,7 +429,7 @@ export function renderBots(rows, nowMs, graceMs = GRACE_HOURS * HOUR, days = nul
   L.push("|---|---|---|---|---|---|---|---|");
   for (const r of rows) {
     const last = r.last_run ? r.last_run.at + " " + r.last_run.event + " " + (r.last_run.conclusion || r.last_run.status) : (r.error ? "API: " + r.error : "none");
-    const status = r.flags.length ? r.flags.join(", ") : "ok";
+    const status = (r.flags.length ? r.flags.join(", ") : "ok") + (r.scheduled_since ? " (these cron lines since " + r.scheduled_since + ")" : "");
     const bc = !r.bot_commit ? "n/a" : !r.bot_commit.inferred ? "not inferred" : r.bot_commit.error ? "API: " + r.bot_commit.error :
       (r.bot_commit.at || "none in the last 30 commits") + " by " + r.bot_commit.bot + (r.bot_commit.quiet ? " (quiet)" : "");
     const counted = r.counted_events && r.counted_events.length > 1 ? " (schedule or Worker dispatch)" : "";
@@ -413,7 +445,7 @@ export function renderBots(rows, nowMs, graceMs = GRACE_HOURS * HOUR, days = nul
   }
   L.push("", "## Rules", "");
   L.push("- Expected every: the longest gap between two times the cron lines name, over the last 400 days.");
-  L.push("- OVERDUE: the last successful scheduled run is older than 2 expected intervals plus " + span(graceMs) + ", and never less than " + MIN_OVERDUE_HOURS + " h, because GitHub runs hourly schedules hours late (for a workflow with no successful scheduled run in the last 20, counted from when GitHub first saw the file).");
+  L.push("- OVERDUE: the last successful scheduled run is older than 2 expected intervals plus " + span(graceMs) + ", and never less than " + MIN_OVERDUE_HOURS + " h, because GitHub runs hourly schedules hours late (for a workflow with no successful scheduled run in the last 20, counted from when GitHub first saw the file). When the cron lines are newer than that, it is counted from the day they came to main, read from the last " + SCHEDULE_COMMITS + " commits of the file.");
   L.push("- FAILING: the last 2 scheduled runs that finished both failed (failure, timed out, startup failure or waiting for approval). Cancelled and skipped runs are not counted either way.");
   L.push("- For a workflow that workers/hs-cron-dispatch starts (" + [...DISPATCHED_FILES].sort().join(", ") + "), its workflow_dispatch runs count with the scheduled runs for OVERDUE and FAILING; a run by hand is a workflow_dispatch run too.");
   L.push("- A day (UTC, yesterday and today) of such a workflow opens one issue (label " + ISSUE_LABEL + ") when its last finished dispatch run and its last finished scheduled run both failed and so did its last run of the day, or when the Worker's last dispatch of its job that day failed (in the Worker's public /log) and no run of the workflow succeeded that day. A later failure of the same day not named in the issue adds a comment.");

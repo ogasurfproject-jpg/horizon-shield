@@ -7,7 +7,7 @@ import { join } from "node:path";
 import {
   parseField, parseCron, fireTimes, expectedIntervalMs, scheduledCrons, writerOf, judge, watch, renderBots, problems, span,
   WORKER_JOBS, DISPATCHED_FILES, dayAlerts, readWorkerLogs, fileIssues, issueTitle, issueText, SELF_FILE,
-  WORKER_OTHER_REPOS, otherRepoAlerts } from "./bot_watch.mjs";
+  WORKER_OTHER_REPOS, otherRepoAlerts, scheduledSince, SCHEDULE_COMMITS } from "./bot_watch.mjs";
 import { JOBS as WORKER_CORE_JOBS, REPO as WORKER_REPO } from "../../workers/hs-cron-dispatch/src/core.mjs";
 
 // no network in this test
@@ -176,6 +176,66 @@ const active = { state: "active", created_at: "2026-01-01T00:00:00Z" };
   chk("render: no dash characters", !/[\u2012-\u2015\u2212\uFF0D]/.test(md));
   const okRows = [{ file: "a.yml", crons: ["0 0 * * *"], interval_ms: D, flags: [], last_run: null, consecutive_failures: 0 }];
   chk("render: all good says so", renderBots(okRows, NOW).includes("none needs attention"));
+}
+// ---- a schedule younger than its file (mould-record.yml, 2026-12-26) --------------------------------------------
+{
+  const weekly = "on:\n  issues:\n  schedule:\n    - cron: \"41 2 * * 3\"\n", b64 = (t) => ({ encoding: "base64", content: Buffer.from(t).toString("base64") });
+  const commit = (sha, ago) => ({ sha, commit: { committer: { date: iso(ago) } } });
+  const world = ({ made = 128 * D, runs = [], history, texts, pulls = {}, broken = null }) => {
+    const calls = [], wf = "/repos/o/r/actions/workflows/mould.yml";
+    const api = async (p) => {
+      calls.push(p);
+      if (broken && p.includes(broken)) throw new Error("GitHub API 502");
+      if (p === wf) return { state: "active", name: "mould", created_at: iso(made) };
+      if (p.startsWith(wf + "/runs?")) return { workflow_runs: runs };
+      if (p === "/repos/o/r/commits?per_page=" + SCHEDULE_COMMITS + "&path=" + encodeURIComponent(".github/workflows/mould.yml")) return history;
+      let m = p.match(/^\/repos\/o\/r\/contents\/\.github\/workflows\/mould\.yml\?ref=(\w+)$/);
+      if (m) return b64(texts[m[1]]);
+      m = p.match(/^\/repos\/o\/r\/commits\/(\w+)\/pulls$/);
+      if (m) return pulls[m[1]] || [];
+      throw new Error("GitHub API 404 for " + p);
+    };
+    const dir = mkdtempSync(join(tmpdir(), "bot-watch-s-"));
+    writeFileSync(join(dir, "mould.yml"), weekly);
+    return { calls, go: async () => (await watch({ dir, repo: "o/r", api, nowMs: NOW }))[0] };
+  };
+  const plain = "on:\n  issues:\n", other = weekly.replace("41 2 * * 3", "41 2 1 * *");
+  const history = [commit("new", 4 * H), commit("mid", 60 * D), commit("first", 128 * D)];
+  let w = world({ history, texts: { mid: plain, first: plain } }), row = await w.go();
+  chk("schedule: a weekly schedule added 4 h ago to a file of 128 d is not OVERDUE", row.flags.length === 0 && row.scheduled_since === iso(4 * H), row);
+  chk("schedule: the page says since when", renderBots([row], NOW).includes("| ok (these cron lines since " + iso(4 * H) + ") |"));
+  w = world({ history: [commit("new", 20 * D), commit("first", 128 * D)], texts: { first: plain } }); row = await w.go();
+  chk("schedule: added 20 d ago and never run is OVERDUE", row.flags.join() === "OVERDUE" && row.scheduled_since === iso(20 * D), row);
+  w = world({ history: [commit("new", 20 * D), commit("first", 128 * D)], texts: { first: plain }, pulls: { new: [{ merged_at: null }, { merged_at: iso(3 * D) }] } }); row = await w.go();
+  chk("schedule: a commit of 20 d ago that was merged 3 d ago counts from the merge", row.flags.length === 0 && row.scheduled_since === iso(3 * D), row);
+  w = world({ history: [commit("late", H), commit("new", 20 * D), commit("first", 128 * D)], texts: { new: weekly + "# a comment\n", first: plain } }); row = await w.go();
+  chk("schedule: a later commit that leaves the cron lines alone excuses nothing", row.flags.join() === "OVERDUE" && row.scheduled_since === iso(20 * D), row);
+  w = world({ history, texts: { mid: other, first: other } }); row = await w.go();
+  chk("schedule: changed cron lines count from the change", row.flags.length === 0 && row.scheduled_since === iso(4 * H), row);
+  w = world({ runs: [run(40 * D, "success")], history, texts: { mid: other, first: other } }); row = await w.go();
+  chk("schedule: monthly made weekly 4 h ago, last success 40 d ago, is not OVERDUE", row.flags.length === 0 && row.last_scheduled_success === iso(40 * D), row);
+  w = world({ runs: [run(15 * D, "success")], history: [commit("new", 60 * D), commit("first", 128 * D)], texts: { first: plain } }); row = await w.go();
+  chk("schedule: a success after the change is what counts", row.flags.join() === "OVERDUE", row);
+  {
+    const two = (a, b) => "on:\n  schedule:\n    - cron: \"" + a + "\"\n    - cron: \"" + b + "\"\n", got = [];
+    for (const t of [two("5 6 * * 4", "1 2 * * 3"), two("5 7 * * 4", "1 2 * * 3")]) {
+      const api = async (p) => (p.includes("/contents/") ? b64(t) : p.includes("/pulls") ? [] : [commit("late", H), commit("first", 128 * D)]);
+      got.push((await scheduledSince(api, "o/r", "mould.yml", ["1 2 * * 3", "5 6 * * 4"])).at);
+    }
+    chk("schedule: the same cron lines in another order are the same schedule", got[0] === null && got[1] === NOW - H, got);
+  }
+  w = world({ history: [commit("only", 128 * D)], texts: {} }); row = await w.go();
+  chk("schedule: cron lines as old as the file excuse nothing", row.flags.join() === "OVERDUE" && !row.scheduled_since, row);
+  w = world({ history: [commit("late", H), commit("first", 128 * D)], texts: { first: weekly } }); row = await w.go();
+  chk("schedule: a change that is not among the commits read excuses nothing", row.flags.join() === "OVERDUE" && !row.scheduled_since, row);
+  for (const broken of ["/commits?", "/contents/", "/pulls"]) {
+    w = world({ history, texts: { mid: plain, first: plain }, broken }); row = await w.go();
+    chk("schedule: history not read (" + broken + ") leaves it OVERDUE", row.flags.join() === "OVERDUE" && /502/.test(row.schedule_error), row);
+  }
+  w = world({ runs: [run(D, "success")], history: null, texts: {} }); row = await w.go();
+  chk("schedule: the history is read only for a workflow about to be OVERDUE", row.flags.length === 0 && !w.calls.some((c) => c.startsWith("/repos/o/r/commits") || c.includes("/contents/")), w.calls);
+  w = world({ runs: [run(D, "failure"), run(8 * D, "failure")], history, texts: { mid: plain, first: plain } }); row = await w.go();
+  chk("schedule: two failed runs stay FAILING", row.flags.join() === "FAILING", row);
 }
 // ---- the workflows workers/hs-cron-dispatch starts (2026-11-05) -----------------------------------------------
 chk("WORKER_JOBS equals JOBS of workers/hs-cron-dispatch/src/core.mjs (id and workflow)",
