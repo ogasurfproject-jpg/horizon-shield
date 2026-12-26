@@ -116,7 +116,7 @@ Other choices the mapping left open: grant `nonce` = `"vate-s3-v0:" + task_id`; 
 | target_mismatch | receipt `executed_action.target` key `result.txt` changed to `result-other.txt`; `receipt_id` and the receipt's `action_binding` regenerated; re-signed by the provider key; grant unchanged | refused, `execution_invalid`, reason `action_diverged` | refused, `execution_invalid` / `action_diverged`, exit 1 | same | yes, byte-identical stdout |
 | missing_receipt | the grant alone | refused, `execution_incomplete_pair` | refused, `execution_incomplete_pair`, exit 1 | same | yes, byte-identical stdout |
 
-All three predictions held in both builds, and the in-repo verifier prints the same reports. Details, commands and output digests: `runs/RUNS.md`.
+All three predictions held in both builds, and the in-repo verifier prints the same reports, apart from the line `verifier_version`, which names the version that wrote each report (0.1.6 in both builds). Details, commands and output digests: `runs/RUNS.md`.
 
 ## Limits
 

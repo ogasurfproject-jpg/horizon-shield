@@ -1,11 +1,13 @@
 // sign_cross_lang_test.mjs : proves Python Ed25519 signing (task_witness_emit.py) verifies under the JS ledger
 // face (task_ledger_v0.mjs) via did:key, and that forged/tampered signatures are rejected.
 // Python signs with real Ed25519 keys and did:key identifiers; the JS ledger decodes did:key (base58btc +
-// multicodec ed25519-pub) and verifies with Web Crypto. Run after: python3 task_witness_emit.py --signed > signed.json
-import { readFileSync } from "node:fs";
+// multicodec ed25519-pub) and verifies with Web Crypto. Run: node sign_cross_lang_test.mjs   (it runs
+// task_witness_emit.py --signed with python3 itself, which needs the Python package cryptography, and writes no file)
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { handleTaskWitness } from "./task_ledger_v0.mjs";
 
-const cases = JSON.parse(readFileSync(new URL("./signed.json", import.meta.url), "utf8"));
+const cases = JSON.parse(execFileSync("python3", ["-B", fileURLToPath(new URL("./task_witness_emit.py", import.meta.url)), "--signed"], { encoding: "utf8" }));
 
 function kv() {
   const m = new Map();

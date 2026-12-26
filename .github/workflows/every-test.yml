@@ -1,0 +1,50 @@
+# Every test in this repository, on every pull request and once a week.
+#
+# tools/tests/run_every.py finds them by itself: each tracked file whose name says it is a test, and each program that has
+# a self test. What it leaves out is a short list with a reason for each (tools/tests/run_every.json), and a reason that no
+# longer holds is a failure. The network is cut while they run, so a red here is about this repository and nothing else.
+#
+# Why (2026-12-26): of about 380 test files, 124 were in no workflow, and eleven of those failed for everybody, though
+# public pages tell a reader to run some of them.
+name: every-test
+
+on:
+  pull_request:
+  schedule:
+    - cron: "27 21 * * 0"     # Mondays 06:27 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: part ${{ matrix.part }} of 4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: The packages some of them need (pinned; no install scripts)
+        run: |
+          python -m pip install --disable-pip-version-check -q -r tools/tests/requirements.txt
+          python -I -B tools/tests/run_every.py --setup
+      - name: Run this part, without the network
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          sudo unshare --net -- sh -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups \
+            env HOME="$3" PATH="$4" python3 -I -B tools/tests/run_every.py --shard "$5/4"' \
+            sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "$PART"

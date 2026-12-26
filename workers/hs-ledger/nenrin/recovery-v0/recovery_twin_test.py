@@ -43,8 +43,10 @@ priv = Ed25519PrivateKey.generate()
 pub_b64 = __import__("base64").b64encode(priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
 signed = R.sign_record(fx[4], priv)
 t("python: python-signed record verifies in python", R.verify_record(signed)["ok"])
-tmp = os.path.join(tempfile.gettempdir(), "recovery_twin_signed.json")
-json.dump(signed, open(tmp, "w"))
+tmpdir = tempfile.TemporaryDirectory(prefix="recovery_twin_")          # its own folder: two runs side by side do not meet
+tmp = os.path.join(tmpdir.name, "signed.json")
+with open(tmp, "w") as handle:
+    json.dump(signed, handle)
 node_src = ("const fs=require('fs');import('./recovery_verify.mjs').then(async m=>{"
             "const r=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));"
             "const v=await m.verifyRecord(r);"

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// RUN_ALL: suite    長め (一分半ほど)。写しを壊すだけで、元の file には触らん
+// RUN_ALL: suite    長め (core 1 つで三分ほど、在るだけ使う)。写しを壊すだけで、元の file には触らん
 //
 // 検証規則を 1 本ずつ壊して、5,221 件の採点板が気付くかを見る。
 //
@@ -15,7 +15,7 @@
 //
 //   node agreement_verify_mutation.mjs
 import { readFileSync, writeFileSync, mkdtempSync, symlinkSync, copyFileSync, existsSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
@@ -93,61 +93,77 @@ const IS_MAIN = process.argv[1] && import.meta.url === pathToFileURL(process.arg
 if (IS_MAIN) {
 
 const src = readFileSync(TARGET, "utf8");
-const work = mkdtempSync(path.join(os.tmpdir(), "agreement-verify-mutation-"));
-copyFileSync(SUITE, path.join(work, path.basename(SUITE)));
-for (const f of NEED) {
-  const from = path.join(HERE, f);
-  if (!existsSync(from)) {
-    console.error("★ 拒否: " + f + " が無い。要る物が欠けたまま変異を回しても、何も測っとらん。");
-    process.exit(2);
+// 作業場は core の数だけ作る(2026-12-26)。1 つの作業場には、いつも 1 つの変異しか入っとらん。
+const place = () => {
+  const work = mkdtempSync(path.join(os.tmpdir(), "agreement-verify-mutation-"));
+  copyFileSync(SUITE, path.join(work, path.basename(SUITE)));
+  for (const f of NEED) {
+    const from = path.join(HERE, f);
+    if (!existsSync(from)) {
+      console.error("★ 拒否: " + f + " が無い。要る物が欠けたまま変異を回しても、何も測っとらん。");
+      process.exit(2);
+    }
+    symlinkSync(from, path.join(work, f));
   }
-  symlinkSync(from, path.join(work, f));
-}
-const copyTarget = path.join(work, path.basename(TARGET));
-const copySuite = path.join(work, path.basename(SUITE));
-
-const run = () => {
-  const r = spawnSync(process.execPath, [copySuite], {
-    cwd: work, encoding: "utf8", timeout: 300000, maxBuffer: 64 * 1024 * 1024,
-  });
-  const line = (r.stdout || "").split("\n").find((l) => /^SCORE:/.test(l)) || "";
-  return { caught: r.status !== 0, score: line.replace(/^SCORE:\s*/, "").trim() };
+  return work;
 };
+const places = Array.from({ length: Math.max(1, Math.min(os.cpus().length, MUTANTS.length)) }, place);
+
+// その作業場に text を置いて、採点板を回す。固まったら 300 秒で止める(捕まえた、に数わる)。
+const run = (work, text) => new Promise((done) => {
+  writeFileSync(path.join(work, path.basename(TARGET)), text);
+  const p = spawn(process.execPath, [path.join(work, path.basename(SUITE))], { cwd: work, timeout: 300000, stdio: ["ignore", "pipe", "ignore"] });
+  let out = "";
+  p.stdout.setEncoding("utf8");
+  p.stdout.on("data", (d) => { out += d; });
+  p.on("close", (code) => {
+    const line = out.split("\n").find((l) => /^SCORE:/.test(l)) || "";
+    done({ caught: code !== 0, score: line.replace(/^SCORE:\s*/, "").trim() });
+  });
+});
 
 console.log("target      " + path.basename(TARGET));
 console.log("suite       " + path.basename(SUITE) + " (5,221 件の契約)");
-console.log("作業場      " + work + "  (元の file には触らん)");
+console.log("作業場      " + places[0] + " ほか " + (places.length - 1) + " つ  (元の file には触らん)");
 console.log("mutants     " + MUTANTS.length + " ("
   + MUTANTS.filter((m) => m[3] !== "equivalent").length + " 捕まえる、"
   + MUTANTS.filter((m) => m[3] === "equivalent").length + " 等価)");
 console.log("");
 
-writeFileSync(copyTarget, src);
-const base = run();
+const base = await run(places[0], src);
 if (base.caught) {
   console.error("★ 拒否: 変異を入れる前から採点板が赤い。ここから先は何も測れん。");
   process.exit(2);
 }
 console.log("  " + "変異なし".padEnd(44) + "緑      " + base.score);
 
+// 空いた作業場から次の変異を取る。結果は並びの順に書く。
+const results = MUTANTS.map(() => null);
+let next = 0;
+await Promise.all(places.map(async (work) => {
+  while (next < MUTANTS.length) {
+    const i = next++;
+    const [, old, neu] = MUTANTS[i];
+    const hits = src.split(old).length - 1;
+    results[i] = hits === 1 ? { hits, ...await run(work, src.replace(old, () => neu)) } : { hits };
+  }
+}));
+
 const wrong = [];
-for (const [name, old, neu, expect] of MUTANTS) {
+for (const [i, [name, , , expect]] of MUTANTS.entries()) {
   const want = expect !== "equivalent";
-  const hits = src.split(old).length - 1;
+  const { hits, caught, score } = results[i];
   if (hits !== 1) {
     console.log("  " + name.padEnd(44) + "錨が " + hits + " 箇所");
     wrong.push(name + " (錨)");
     continue;
   }
-  writeFileSync(copyTarget, src.replace(old, neu));
-  const { caught, score } = run();
   if (caught !== want) wrong.push(name);
   console.log("  " + name.padEnd(44) + (caught ? "捕まえた" : "生き残った").padEnd(12)
     + (caught === want ? "ok  " : "★ 期待は " + expect + "  ") + (score || "(点が読めん)"));
 }
 
-writeFileSync(copyTarget, src);
-const after = run();
+const after = await run(places[0], src);
 console.log("");
 console.log("元の file  " + (readFileSync(TARGET, "utf8") === src ? "1 バイトも触っとらん" : "★ 変わっとる"));
 if (after.caught) {

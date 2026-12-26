@@ -1,0 +1,4 @@
+# What the tests that .github/workflows/every-test.yml runs need from PyPI
+cryptography==46.0.7
+opentimestamps==0.4.5
+pytest==9.1.1

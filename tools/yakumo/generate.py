@@ -600,6 +600,13 @@ def trade_tips_for(trade):
 
 # ---------------- page builders ----------------
 
+def geo_desc(profile, lead):
+    """工事 x 地域の答えの頁の description。souba_answers.py も同じ物を書く(自動公開と食い違わないように)"""
+    return clean_dashes("%s Yakumoは紹介料を取らない中立モール。%sは%sとして%sです。" % (
+        lead, profile.get("company") or "検証済み加盟店", member_no_text(profile),
+        "検証済み(KIRA適正診断を通過)" if is_verified(profile) else "検証手続き中"))
+
+
 def geo_page(profile, trade, area):
     company = profile.get("company") or "検証済み加盟店"
     canonical = "%s/yakumo/souba/%s-%s/" % (BASE, slugify(trade, "trade"), slugify(area, "area"))
@@ -608,7 +615,7 @@ def geo_page(profile, trade, area):
     _hold = "%s-%s" % (slugify(trade, "trade"), slugify(area, "area")) in (ANSWER_HOLD | ANSWER_SKIP)
     title = "%s｜Yakumo | HORIZON SHIELD" % _q_title
     _vstate = "検証済み(KIRA適正診断を通過)" if is_verified(profile) else "検証手続き中"
-    desc = clean_dashes("%s Yakumoは紹介料を取らない中立モール。%sは%sとして%sです。" % (_lead, company, member_no_text(profile), _vstate))
+    desc = geo_desc(profile, _lead)
     if _hold:
         title = "%sの%s｜適正価格を第三者検証で確かめる（Yakumo 検証済み加盟店） | HORIZON SHIELD" % (area, trade)
         desc = clean_dashes("%sで%sを検討中の方へ。Yakumoは紹介料を取らない中立モール。掲載店は適正価格の検証と過剰請求チェック(KIRA)を通過した店だけ。%sは%sとして%sです。金額の適正は本体の相場データで確認できます。" % (area, trade, company, member_no_text(profile), _vstate))

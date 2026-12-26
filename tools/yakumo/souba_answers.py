@@ -73,7 +73,12 @@ def align(path, html):
     ms = sm.group(1)
     q_title, h1, lead, fig, gap = G.geo_answer(trade, area)
     title = "%s｜Yakumo | HORIZON SHIELD" % q_title
-    desc = G.clean_dashes("%s Yakumoは紹介料を取らない中立モール。" % lead)
+    rec = G.verification_record(ms)
+    if not rec:
+        raise ValueError("%s の検証の記録が無い: %s" % (ms, slug))
+    # 検証の記録(yakumo/<店>/verification-record.json)が在る店 = 検証済み。自動公開(generate.geo_page)と同じ文になる
+    desc = G.geo_desc({"company": rec[0].get("name"), "member_no": rec[0].get("member_no"),
+                       "verification": "verified", "fairness_score": rec[0].get("fairness_score")}, lead)
     html = TITLE_RE.sub(lambda _m: "<title>%s</title>" % G.esc(title), html, count=1)
     html = re.sub(r'<meta property="og:title" content="[^"]*">', lambda _m: '<meta property="og:title" content="%s">' % G.esc(title), html, count=1)
     html = re.sub(r'<meta name="description" content="[^"]*">', lambda _m: '<meta name="description" content="%s">' % G.esc(desc), html, count=1)

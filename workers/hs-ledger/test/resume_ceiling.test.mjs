@@ -146,15 +146,18 @@ const r2 = await resume(EP);
 t("C6. a ledger within the ceiling: complete, nothing left unread, the walk in entry 20 counted", r2.status === 200 && r2.j.scan.complete === true
   && r2.j.scan.not_read_for_measurements === 0 && r2.j.measurements.some((m) => m.source_ledger_n === 20) && r2.j.agreements.map((a) => a.ledger_n).join() === "10", r2.j && r2.j.scan);
 // the bulk read fails: entries 1 to 50 are read one get a key, and the answer is the same bytes as in bulk
+// (both made at one instant: resume_sha256 covers evaluated_at, so two made in different seconds are not the same bytes)
 seed(ents); singlesBelow = 0; LOW = 51;
+const clock = Date, at = Date.now();
+globalThis.Date = class extends clock { constructor(...a) { super(...(a.length ? a : [at])); } static now() { return at; } };
 const r3b = await resume(EP);
 const bulkSingles = singlesBelow;
 BULK = "throws"; singlesBelow = 0;
 const r3 = await resume(EP);
 BULK = "ok"; LOW = 0;
-const strip = (x) => x.replace(/"evaluated_at":"[^"]*"/g, "");
+globalThis.Date = clock;
 t("C7. the bulk read fails: entries 1 to 50 are read one get a key, the same answer as in bulk (agreements from entry 1)",
-  r3.status === 200 && r3b.status === 200 && bulkSingles === 0 && singlesBelow === 50 && strip(r3.text) === strip(r3b.text)
+  r3.status === 200 && r3b.status === 200 && bulkSingles === 0 && singlesBelow === 50 && r3.text === r3b.text
   && r3.j.scan.agreements_read.from_n === 1 && r3.j.agreements.map((a) => a.ledger_n).sort().join() === "10,440", { bulkSingles, singlesBelow, st: [r3.status, r3b.status] });
 // an entry below the ceiling that is not JSON, and one whose record is not a batch: the Résumé still answers
 seed(ents.map(([e, items]) => e.n === 30 ? [{ ...e }, items] : [e, items]), [["entry:31", "{not json nenrin-agreement-batch-v1"], ["entry:32", JSON.stringify({ n: 32, record_canonical: "nenrin-agreement-batch-v1 but not JSON" })]]);
