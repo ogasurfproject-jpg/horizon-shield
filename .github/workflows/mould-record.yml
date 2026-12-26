@@ -12,49 +12,100 @@ name: mould-record
 # 共有の書き込み鍵を配らないのは、配れば他人の名前で記録を刻めるから。
 # 置き場所を増やさないのは、同じ値が2箇所にあると、いつか片側だけ回されて黙って無言になるから。
 
+# gate は GitHub を鍵なしで読むので、GitHub が混むと 503(前は 502)で断られる。2026-12-25 には 21:02〜21:04 JST に
+# 7 回断られ、21:06 に通った。だから 502・503・504 と届かない時は、2 分おきに最大 40 分聞き直す。
+# 諦めた時の返事は「こちらで打ち直す」と書き、書いた人に札の貼り直しを頼まない(#11 はそれで 4 か月止まった)。
+# 諦めた物は、週 1 回の sweep が拾って聞き直す。
+
 on:
   issues:
     types: [opened, labeled]
+  schedule:
+    - cron: "41 2 * * 3"      # Wednesdays 02:41 UTC (11:41 JST)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/mould-record.yml"
+      - ".github/scripts/mould_record.py"
+      - ".github/scripts/mould_record_test.py"
 
 permissions:
   contents: read
-  issues: write
 
 # 同じ Issue の実行は直列にする。並走させると二重で叩き、片方が 409 を踏む。
 concurrency:
-  group: mould-record-${{ github.event.issue.number }}
+  group: mould-record-${{ github.event.issue.number || (github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number)) || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The asking, the replies and the sweep, offline (a fake gate and a fake clock)
+        run: python3 -I .github/scripts/mould_record_test.py
+
   record:
     if: >
+      github.event_name == 'issues' &&
       github.repository == 'ogasurfproject-jpg/horizon-shield' &&
       contains(github.event.issue.labels.*.name, 'mould-record')
     runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
 
-      - name: Ask the gate to read this issue from GitHub itself
+      - name: Ask the gate to read this issue from GitHub itself (again every two minutes, up to forty)
         id: ask
+        env:
+          ISSUE: ${{ github.event.issue.number }}
         run: |
-          code=$(curl -s --max-time 45 -o resp.json -w '%{http_code}' \
-            -X POST https://gate.horizonshield.dev/mould/from-issue \
-            -H 'content-type: application/json' \
-            -d '{"issue": ${{ github.event.issue.number }}}')
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "gate returned $code"
+          python3 -I .github/scripts/mould_record.py ask "$ISSUE"
           cat resp.json
 
       - name: Write the reply
         if: always()
         env:
           GATE_STATUS: ${{ steps.ask.outputs.code }}
-        run: python3 .github/scripts/mould_record.py
+        run: python3 -I .github/scripts/mould_record.py
 
       - name: Reply in the issue
         if: always() && hashFiles('comment.md') != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh issue comment "${{ github.event.issue.number }}" --body-file comment.md
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE" --body-file comment.md
+
+      - name: Red when the gate stayed out of reach for forty minutes
+        env:
+          GATE_STATUS: ${{ steps.ask.outputs.code }}
+        run: |
+          case "${GATE_STATUS:-0}" in
+            0|502|503|504) echo "::error::the gate was not reached for forty minutes (${GATE_STATUS:-no response}); the weekly sweep asks again"; exit 1;;
+          esac
+
+  sweep:
+    if: >
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      github.repository == 'ogasurfproject-jpg/horizon-shield'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Ask again for every issue left after a gate that was not reached
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 -I .github/scripts/mould_record.py sweep | tee -a "$GITHUB_STEP_SUMMARY"
