@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- sitemap-cleanup.xml (2026-09-26): 178 pages Google crawled in April to August, rejected, and has not revisited since.
+<!-- sitemap-cleanup.xml (2026-09-26): 177 pages Google crawled in April to August, rejected, and has not revisited since.
      Every URL here now carries <meta name="robots" content="noindex"> and is in no other sitemap. Listing them with a fresh
      lastmod asks Google to recrawl them and file them as excluded-by-noindex instead of crawled-not-indexed, so its picture
      of this site stops being stale stubs. 10 of them are stubs Google still INDEXES from May although they carry noindex now;
@@ -21,7 +21,6 @@
   <url><loc>https://shield.the-horizons-innovation.com/souba/yane-kochi/</loc><lastmod>2026-09-26</lastmod></url>
   <url><loc>https://shield.the-horizons-innovation.com/souba/kyutoki-shizuoka/</loc><lastmod>2026-09-26</lastmod></url>
   <url><loc>https://shield.the-horizons-innovation.com/souba/shiroari-kanagawa/</loc><lastmod>2026-09-26</lastmod></url>
-  <url><loc>https://shield.the-horizons-innovation.com/opening.html</loc><lastmod>2026-09-26</lastmod></url>
   <url><loc>https://shield.the-horizons-innovation.com/souba/shiroari-miyazaki/</loc><lastmod>2026-09-26</lastmod></url>
   <url><loc>https://shield.the-horizons-innovation.com/souba/kyutoki-miyagi/</loc><lastmod>2026-09-26</lastmod></url>
   <url><loc>https://shield.the-horizons-innovation.com/souba/shiroari-saitama/</loc><lastmod>2026-09-26</lastmod></url>
