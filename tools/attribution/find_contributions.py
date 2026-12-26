@@ -32,7 +32,10 @@ The rules, all of them mechanical:
     named beside it otherwise, or after "their" or "his": one other repository stands beside the number
     said elsewhere  otherwise: exactly one other repository has this number in the tree or the history
     ours, quiet     our own thread existed, it was quiet, and nothing points elsewhere
-  and if none of them holds, the number is printed as not a thread we can name.
+  and if none of them holds, the number is not a thread we can name (--json lists those).
+  One thing goes before "ours". When a commit message, or the text of a merged pull request, says "#52" alone, and the lines
+  that this commit or pull request changed name the thread 52 of another repository and not ours, then the writer may have
+  meant the other one. No match is offered, and the last lines say that a person decides, and between which.
 With --inventory: every thread that a rule finds and the inventory does not list is printed, and the exit status is 1
 if there is one. Standard library and git only.
 """
@@ -228,8 +231,8 @@ def paragraph(lines, i):
 
 
 class Finder:
-    def __init__(self, own, commits, pulls, record, changed=lambda c: c["files"]):
-        self.own, self.commits, self.record, self.changed = own, commits, record, changed
+    def __init__(self, own, commits, pulls, record, changed=lambda c: c["files"], lines=lambda c: ""):
+        self.own, self.commits, self.record, self.changed, self.lines = own, commits, record, changed, lines
         self.pulls = dict(pulls)          # number -> the time its last commit was written
         self.carried, high = [], 0        # (time, the highest number that a merge of ours had carried by then)
         for c in sorted(commits, key=lambda c: c["time"]):
@@ -238,7 +241,7 @@ class Finder:
         self.threads = {}
         self.names, self.owners = {own.name}, {own.repo}
         self.explicit = collections.defaultdict(set)   # number -> the repositories that are written with it
-        self.unresolved = []
+        self.unresolved, self.asked = [], []
 
     def exists(self, n, t):
         """Whether our own thread n existed at time t. Without the record: True when a merge had already carried a
@@ -317,10 +320,22 @@ class Finder:
             return self.own.repo, "ours, quiet" if self.record else "ours"
         return None, "%d other repositories have this number, %d stand beside it" % (len(other), len(near))
 
+    def meant(self, c, n, where):
+        """Whether a number written alone can be taken for ours. Not when the lines that the commit changed name this number
+        of another repository and never ours: that is a question for a person, and it is kept in self.asked."""
+        if c["sha"] not in self.told:
+            self.told[c["sha"]] = self.said(self.lines(c))
+        there = {r for r, m in self.told[c["sha"]] if m == n}
+        if not there or self.own.repo in there:
+            return True
+        self.asked.append({"commit": c["sha"][:12], "where": where, "number": n, "ours": "%s#%d" % (self.own.repo, n), "or": ["%s#%d" % (r, n) for r in sorted(there)]})
+        return False
+
     def thread(self, repo, n):
         return self.threads.setdefault((repo, n), {"mentions": [], "commits": [], "texts": [], "links": 0, "credits": collections.Counter()})
 
     def history(self):
+        self.told = {}                    # commit -> the threads that the lines it changed name together with their repository
         for c in self.commits:
             here = self.said(c["body"])
             got = {(r, n): "said here" for r, n in here}
@@ -328,6 +343,8 @@ class Finder:
             carried = self.merge_of(c)
             for n in alone:
                 r, step = (self.own.repo, "ours") if n == carried else self.give(n, c["time"], here, c["body"])
+                if r == self.own.repo and n != carried and step != "said here" and not self.meant(c, n, "the message of commit " + c["sha"][:8]):
+                    continue
                 if r:
                     got.setdefault((r, n), step)
                 else:
@@ -337,8 +354,11 @@ class Finder:
                 th = self.thread(r, n)
                 th["commits"].append(dict(c, step=step))
                 th["credits"].update(who)
-            for r, n, ids in ((self.record or {"threads": {}})["threads"].get(str(carried)) or {}).get("names", []):
+            for r, n, ids, *alone in ((self.record or {"threads": {}})["threads"].get(str(carried)) or {}).get("names", []):
                 if (r, n) != (self.own.repo, carried):       # what the text of the merged pull request names
+                    # a record made before 2026-12-27 does not say whether the number stood alone, so it may have
+                    if r == self.own.repo and not ids and (alone[0] if alone else True) and not self.meant(c, n, "the text of pull request %d" % carried):
+                        continue
                     self.thread(r, n)["texts"].append({"pull": carried, "at": when(self.record["threads"][str(carried)]["at"]), "sha": c["sha"],
                                                        "time": c["time"], "files": len(self.changed(c)), "ids": ids})
 
@@ -460,7 +480,12 @@ def run(repo, own, commit="HEAD", record=None, skip=()):
     def changed(c):
         """The files that a commit changed. For a merge against its first parent: git log shows none there."""
         return c["files"] or (git(repo, "diff", "--name-only", "--no-renames", c["parents"][0], c["sha"]).splitlines() if len(c["parents"]) > 1 else [])
-    f, taken = Finder(own, commits, numbers, record, changed), {}
+
+    def lines(c):
+        """The lines that a commit took out or put in, a merge against its first parent."""
+        d = git(repo, "diff", "--unified=0", "--no-renames", "--no-color", "--no-ext-diff", c["parents"][0], c["sha"]) if c["parents"] else ""
+        return "\n".join(x[1:] for x in d.splitlines() if x[:1] in "+-" and x[:3] not in ("+++", "---"))
+    f, taken = Finder(own, commits, numbers, record, changed, lines), {}
     for c in commits:
         taken.setdefault(f.merge_of(c), c)
     files = [(p, t) for p, t in read_tree(repo, commit, skip) if "#" in t or "github.com" in t]
@@ -486,7 +511,8 @@ def run(repo, own, commit="HEAD", record=None, skip=()):
                      "links": th["links"], "mentions": th["mentions"], "credits": dict(th["credits"]), "entry": entry(th)})
     rank = {"merged": 0, "changed": 1, "named by a commit": 2, "named": 3, "no commit names it": 4, "nobody outside wrote": 5, "ours": 6, "elsewhere": 7}
     rows.sort(key=lambda r: (rank[r["verdict"]], not r["credits"], -len(r["mentions"]), r["thread"]))
-    return {"commit": commit, "rows": rows, "unresolved": f.unresolved}
+    return {"commit": commit, "rows": rows, "unresolved": f.unresolved,
+            "asked": [q for q in f.asked if not record or outside(record, own, q["number"], until)]}      # only where a match would have been offered
 
 
 def listed(text, own):
@@ -524,7 +550,8 @@ def show(r):
 
 
 def names_of(text, full):
-    """The threads that the text of a pull request of FULL names: [[repository, number, [comments and reviews]], ...].
+    """The threads that the text of a pull request of FULL names: [[repository, number, [comments and reviews], alone], ...].
+    alone: the number stands there without its repository, and nothing else in the text gives it one.
     A number alone (#52) means the repository the text stands in, as GitHub links it, unless the same text says that
     number of one other repository, or calls it somebody else's."""
     full, seen, alone = full.lower(), {}, {int(m[1]) for m in BARE.finditer(text)}
@@ -537,8 +564,8 @@ def names_of(text, full):
     for n in alone:
         said = {repo for repo, m in seen if m == n}
         if len(said) != 1 and not theirs(n, text):
-            seen.setdefault((full, n), set())
-    return [[repo, n, sorted(ids)] for (repo, n), ids in sorted(seen.items())]
+            seen.setdefault((full, n), None)
+    return [[repo, n, sorted(ids or ()), ids is None] for (repo, n), ids in sorted(seen.items())]
 
 
 def fetch_record(full, path):
@@ -585,7 +612,7 @@ def fetch_record(full, path):
 
 
 def save_record(full, threads, path, reviews):
-    d = {"schema": "hs-thread-record-v2", "repository": full.lower(), "reviews": reviews, "threads": {str(n): threads[n] for n in sorted(threads)}}
+    d = {"schema": "hs-thread-record-v3", "repository": full.lower(), "reviews": reviews, "threads": {str(n): threads[n] for n in sorted(threads)}}
     with open(path, "w", encoding="ascii") as f:
         f.write(json.dumps(d, sort_keys=True, indent=0, ensure_ascii=True) + "\n")
 
@@ -790,6 +817,39 @@ def selftest():
         check("and its files", [[c["files"] for c in rows[n]["commits"]] for n in (20, 30)], [[1], [1, 1]])
         check("what the text names", [[(t["pull"], [(x["id"], x["by"], x["review"]) for x in t["names"]]) for t in rows[n]["texts"]] for n in (20, 22, 24, 26, 30)],
               [[(21, [(2001, "zed", "commented")])], [(23, [])], [], [(27, [(2601, "zed", "changes_requested")])], []])
+        # A number that stands alone, while the lines that were changed name it of another repository (VATE #73, sent by Takao Sato)
+        def moved(number, day, files, names, message="work"):
+            g("checkout", "-q", "-b", "p%d" % number, "main")
+            commit(day, files, message, us=False)
+            g("update-ref", "refs/pull/%d/head" % number, "HEAD")
+            g("checkout", "-q", "main")
+            g("merge", "-q", "--no-ff", "-m", "Merge pull request #%d from zed/p%d" % (number, number), "p%d" % number, n=day + 0.2)
+            record_threads[str(number)] = {"at": at(day), "pull": True, "wrote": [{"by": "zed", "at": at(day)}], "names": names}
+        for n in (42, 43, 44, 45):
+            record_threads[str(n)] = {"at": at(97), "pull": False, "wrote": [{"by": "acme", "at": at(97)}, {"by": "zed", "at": at(97.5), "id": n * 100}]}
+        far, near = "https://github.com/old/lib/issues/%d\n", "https://github.com/acme/box/issues/%d\n"
+        commit(97.8, {"L.md": far % 42 + far % 43 + far % 45}, "links")
+        new = far.replace("old/", "other/")
+        moved(46, 98, {"L.md": new % 42 + new % 43 + far % 45}, [["acme/box", 42, [], True], ["acme/box", 43, [], False]])    # 42 alone, 43 with its name
+        moved(47, 99, {"L.md": new % 42 + new % 43 + new % 45 + near % 45}, [["acme/box", 45, []]])                            # both stand in the lines
+        moved(48, 100, {"M.md": new % 44}, [["acme/box", 44, []]])                                                             # an older record
+        moved(49, 101, {"N.md": new % 42}, [["acme/box", 42, [4200], False]])                                                  # names the comment itself
+        commit(102, {"O.md": new % 44}, "take what #44 asks")
+        commit(103, {"P.md": new % 35}, "nobody outside wrote in #35, so there is nothing to ask")
+        out = run(root, own, "main", record)
+        rows = {r["number"]: r for r in out["rows"] if r["repository"] == own.repo}
+        check("a person decides", [(re.sub(" [0-9a-f]{8}$", "", q["where"]), q["number"], q["or"]) for q in out["asked"]],
+              [("the text of pull request 46", 42, ["old/lib#42", "other/lib#42"]), ("the text of pull request 48", 44, ["other/lib#44"]), ("the message of commit", 44, ["other/lib#44"])])
+        check("and no match is offered", {n: (rows[n]["verdict"], [t["pull"] for t in rows[n]["texts"]]) for n in (42, 43, 44, 45)},
+              {42: ("changed", [49]), 43: ("changed", [46]), 44: ("no commit names it", []), 45: ("changed", [47])})
+        with contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(io.StringIO()):
+            with open(os.path.join(root, ".git", "o"), "w", encoding="utf-8") as f:
+                json.dump({"repository": "acme/box", "accounts": ["acme"], "email_domains": ["acme.example"]}, f)
+            with open(os.path.join(root, ".git", "r"), "w", encoding="utf-8") as f:
+                json.dump({"repository": "acme/box", "reviews": True, "threads": record_threads}, f)
+            main([root, "--own", os.path.join(root, ".git", "o"), "--record", os.path.join(root, ".git", "r"), "--commit", "main"])
+        check("and it is said", [re.sub(r"commit [0-9a-f]{8} says", "commit X says", x) for x in shown.getvalue().splitlines() if x.startswith("a person")][1:],
+              ["a person decides: %s says #44 alone, and the lines it changed name other/lib#44. Is it that one, or acme/box#44?" % w for w in ("the text of pull request 48", "the message of commit X")])
         with contextlib.redirect_stdout(io.StringIO()) as shown:
             for n in (20, 22):
                 show(rows[n])
@@ -798,10 +858,11 @@ def selftest():
     mine = "https://github.com/Acme/Box/pull/"
     check("what the text of a pull request names", names_of("Answers %s20#pullrequestreview-2001 and %s20#issuecomment-7,\nfixes #5, see issue#6 and Box#8, other/lib#9, lib#3\nand "
           "https://github.com/other/lib/issues/9#issuecomment-70 on step 4." % (mine, mine), "Acme/Box"),
-          [["acme/box", 5, []], ["acme/box", 6, []], ["acme/box", 8, []], ["acme/box", 20, [7, 2001]], ["other/lib", 9, [70]]])
+          [["acme/box", 5, [], True], ["acme/box", 6, [], True], ["acme/box", 8, [], False], ["acme/box", 20, [7, 2001], False], ["other/lib", 9, [70], False]])
     check("whose number it is", [names_of(t, "acme/box") for t in ("Asked on other/lib#10. One point of #10.", "The head of his pull request #11.", "Ours is #12, and theirs other/lib#13 and third/x#13, as #13 says.",
           "#14 here and https://github.com/acme/box/pull/14#issuecomment-3.")],
-          [[["other/lib", 10, []]], [], [["acme/box", 12, []], ["acme/box", 13, []], ["other/lib", 13, []], ["third/x", 13, []]], [["acme/box", 14, [3]]]])
+          [[["other/lib", 10, [], False]], [], [["acme/box", 12, [], True], ["acme/box", 13, [], True], ["other/lib", 13, [], False], ["third/x", 13, [], False]],
+           [["acme/box", 14, [3], False]]])
     person, app = {"login": "zed", "type": "User"}, {"login": "helper", "type": "Bot"}
     review = lambda i, state, body, user=person, at="2026-01-03T00:00:00Z": {"id": i, "state": state, "body": body, "user": user, "submitted_at": at}
     answers = {"issues?state=all&per_page=100": [{"number": 1, "user": person, "created_at": at(0), "body": "names #2"},
@@ -829,7 +890,7 @@ def selftest():
             os.environ.update(keep)
     got, asked, note = fetched(True)
     check("the record", (got["repository"], got["reviews"], asked, note, got["threads"]["1"], got["threads"]["2"].get("names"), got["threads"]["3"]["wrote"][0]["by"]),
-          ("acme/box", True, 5, "", {"at": at(0), "pull": False, "wrote": [{"by": "zed", "at": at(0)}, {"by": "zed", "at": at(2), "id": 9}]}, [["acme/box", 1, []]], "ghost"))
+          ("acme/box", True, 5, "", {"at": at(0), "pull": False, "wrote": [{"by": "zed", "at": at(0)}, {"by": "zed", "at": at(2), "id": 9}]}, [["acme/box", 1, [], True]], "ghost"))
     check("its reviews", got["threads"]["2"]["wrote"][1:], [{"by": "zed", "at": "2026-01-03T00:00:00Z", "id": 11, "review": "commented"}, {"by": "zed", "at": "2026-01-03T00:00:00Z", "id": 13, "review": "approved"},
                                                             {"by": "helper", "at": "2026-01-03T00:00:00Z", "bot": True, "id": 15, "review": "changes_requested"}])
     got, asked, note = fetched(False)
@@ -895,6 +956,8 @@ def main(argv):
         for r in rows:
             if a.inventory or r["verdict"] not in ("elsewhere", "ours", "nobody outside wrote"):
                 show(r)
+        for q in out["asked"]:
+            print("a person decides: %s says #%d alone, and the lines it changed name %s. Is it that one, or %s?" % (q["where"], q["number"], " and ".join(q["or"]), q["ours"]))
         silent = sum(r.get("inventory") == "silent" for r in rows)
         print("%d threads" % len(rows) + (": the inventory is silent on %d and leaves %d out in words" % (silent, len(rows) - silent) if a.inventory else ""))
     return 1 if a.inventory and rows else 0
