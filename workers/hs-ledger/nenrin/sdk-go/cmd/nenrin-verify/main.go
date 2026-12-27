@@ -7,7 +7,8 @@
 //	nenrin-verify resume-admission <https endpoint> <record_sha256> [--bitcoin-header]
 //	nenrin-verify furui-vectors <verify_vectors.json | bitcoin_header_vectors.json>
 //
-// Exit 0 ok, 1 fail, 3 not_yet, 2 usage or network error. The network is GET only, only https://ledger.horizonshield.dev
+// Exit 0 ok, 1 fail, 3 not_yet, 2 usage or network error, 4 a vectors file that could not be read (nothing
+// was checked). The network is GET only, only https://ledger.horizonshield.dev
 // and https://furui.horizonshield.dev, with no redirects; with --bitcoin-header also https://mempool.space and
 // https://blockstream.info (four GETs, sending only the block height and the block hash).
 package main
@@ -91,8 +92,13 @@ func run(a []string) int {
 }
 
 func vectors(path string) int {
-	b, err := os.ReadFile(path)
+	b, err := nv.ReadCheckedFile(path)
 	if err != nil {
+		var u *nv.UnreadableFile
+		if errors.As(err, &u) {
+			fmt.Fprint(os.Stderr, u.Lines("nenrin-verify"))
+			return nv.UnreadableExit
+		}
 		fmt.Fprintln(os.Stderr, err)
 		return 2
 	}

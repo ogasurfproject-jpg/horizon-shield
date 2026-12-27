@@ -7,7 +7,8 @@ the MUSUBI contract verifier, which is written in Python, byte for byte.
 
     pip install nenrin-verify
     nenrin-verify --selftest          # 31/31 frozen bundles and 98/98 TSUGI chains match the JavaScript; MUSUBI run0002 recomputes
-    nenrin-verify bundle.json         # the provenance report; exit 0 accepted, 1 refused
+    nenrin-verify bundle.json         # the provenance report; exit 0 accepted, 1 refused,
+                                      # 4 the file could not be read, nothing was checked
     tsugi-verify chain.json --operator-key <b64>   # a TSUGI recovery chain, printed as node tsugi_verify.mjs prints it
     musubi-verify contract_v0 --verify contract.json   # a MUSUBI module, run exactly as python3 contract_v0.py in the repository
 
@@ -191,6 +192,26 @@ GET only, no redirects: the ledger, the runner, agreement.horizonshield.dev, raw
 repository's main branch) and the relying party's `key_url`. The output carries `does_not_establish`: a chain that
 holds shows that each handoff left a record that names the one before it; it does not show that any judgment in it was
 right. The JavaScript twin comes next.
+
+## 0.13.0
+
+- A file a command is given is read through one function, `nenrin_verify.read_json_file`. The bytes must be one
+  JSON text in UTF-8 with no byte order mark and no NUL byte. Anything else, a file that is not there, that is empty or
+  that was cut short included, stops the command before a single check runs, with two lines on stderr (what was seen, such
+  as "UTF-16LE with a byte order mark (FF FE)" or "UTF-8 text but not JSON", and one line on what to do about it)
+  and exit code 4: "could not read ... Nothing was checked." This covers `nenrin-verify` (and `--sha`, `furui-vectors`,
+  `drand-beacon`, `drand-vectors`), `tsugi-verify` and its `--pool`, `nenrin-agreement-verify` and its `--keys`,
+  `nenrin-tsunagi score`, `nenrin-trace-verify`, `nenrin-trace-pin`, `nenrin-policy`, `nenrin-a2a-record` and the JSON
+  files named on a `musubi-verify` command line. Before, such a file ended in a traceback or a "no report" line with
+  exit 1 or 2, the codes of "refused" and of a usage error, and `nenrin-verify`, `tsugi-verify` and `nenrin-trace-*` read
+  a byte that is not UTF-8 as U+FFFD and went on to a verdict (as Node's readFileSync does, which the JavaScript twin
+  also stopped doing in npm 0.12.0). Nothing is converted, and a UTF-8 BOM is refused too (RFC 8259 section 8.1). The
+  vendored agreement verifier, furui_day.py, drand_beacon.py and the MUSUBI modules are unchanged byte for byte; the
+  command checks the files they will read before calling them. Exit codes: 0 and 1 verdicts, 2 usage, 3 not_yet (furui,
+  tasuki) or "not checked" (drand-beacon without py_ecc, musubi-verify --pilot51-set2 without its inputs), 4 a file that
+  could not be read. JSON of another shape than `nenrin-trace-verify`, `nenrin-policy --rule` or `nenrin-agreement-verify
+  --keys` reads is an input error with exit 2 and one line, as in the npm commands; it was exit 1, the code of a verdict.
+  Thanks to fed8eb-arch, who pointed out that Windows PowerShell 5.1 writes UTF-16LE with `>`.
 
 ## 0.12.0
 

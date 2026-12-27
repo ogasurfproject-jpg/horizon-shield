@@ -21,6 +21,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from ._js import loads, quote, num_str, MAX_SAFE
+from .read_json_file import UnreadableFile, read_text_file, report_unreadable
 
 TRACE_PROFILE_V0_2 = "tag:agentrust-io.com,2026:trace-v0.2"
 TRACE_PROFILE_V0_1 = "tag:agentrust.io,2026:trace-v0.1"
@@ -336,8 +337,7 @@ def _batch(kind, inp, outp):
     if fn is None:
         print("batch kind is intake, bind or span", file=sys.stderr)
         return 2
-    with open(inp, "rb") as f:
-        cases = loads(f.read())
+    cases = loads(read_text_file(inp))
     out = {}
     for c in cases:
         try:
@@ -351,12 +351,21 @@ def _batch(kind, inp, outp):
 
 
 def main(argv=None):
+    try:
+        return _main(argv)
+    except UnreadableFile as e:
+        return report_unreadable("nenrin-trace-verify", e)
+    except Exception as e:   # JSON of another shape than this command reads: an input error, not a verdict (as in the npm CLI)
+        print("nenrin-trace-verify: %s: %s" % (type(e).__name__, str(e)[:200]), file=sys.stderr)
+        return 2
+
+
+def _main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if len(a) == 4 and a[0] == "--batch":
         return _batch(a[1], a[2], a[3])
     if len(a) >= 2 and a[0] in ("intake", "bind"):
-        with open(a[1], "rb") as f:
-            v = loads(f.read())
+        v = loads(read_text_file(a[1]))
         if a[0] == "intake":
             import time
             now = int(a[a.index("--now") + 1]) if "--now" in a else int(time.time())

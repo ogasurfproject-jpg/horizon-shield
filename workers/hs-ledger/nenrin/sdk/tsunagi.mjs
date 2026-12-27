@@ -24,6 +24,7 @@ import { readFileSync, writeFileSync, statSync, mkdtempSync, rmSync, realpathSyn
 import { spawnSync } from "node:child_process";
 import { tmpdir, constants as osConstants } from "node:os";
 import { join, dirname } from "node:path";
+import { readCheckedBytes, UnreadableFile, reportUnreadable } from "./read_json_file.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 
@@ -283,6 +284,7 @@ export function main(argv = process.argv.slice(2)) {
     }
     if (cmd === "score" && a.length === 3) {
       const { cases } = loadCorpus(a[1]);
+      readCheckedBytes(a[2]);   // a file you hand in: refused (exit 4) when it cannot be read; run() scores an unreadable output as before
       const res = score(cases, readOutput(a[2]));
       printResult(a[1], res);
       return res.reproduced === res.of && !res.extra.length ? 0 : 1;
@@ -302,6 +304,7 @@ export function main(argv = process.argv.slice(2)) {
       return res.reproduced === res.of && !res.extra.length && res.exit === 0 ? 0 : 1;
     }
   } catch (e) {
+    if (e instanceof UnreadableFile) return reportUnreadable("nenrin-tsunagi", e);
     // Python's referee stops with a traceback (exit 1) on these: unknown corpus, unreadable output, bad quoting.
     console.error((e && e.name ? e.name + ": " : "") + String(e && e.message || e));
     return 1;

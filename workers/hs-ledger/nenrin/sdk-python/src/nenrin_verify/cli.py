@@ -25,15 +25,20 @@ import sys
 
 from . import report_sha256, verify_bundle, __version__
 from ._js import loads, stringify
+from .read_json_file import UnreadableFile, check_file, read_text_file, report_unreadable
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] in ("furui-day", "resume-admission", "furui-vectors"):
         from . import furui_day
+        if _unreadable(_files_named(argv, furui=True)):
+            return 4
         return furui_day.main(argv)
     if argv and argv[0] in ("drand-beacon", "drand-vectors"):
         from . import drand_beacon
+        if _unreadable(_files_named(argv, furui=False)):
+            return 4
         return drand_beacon.main(argv)
     if argv and argv[0] == "tasuki":
         from . import tasuki
@@ -50,9 +55,10 @@ def main(argv=None):
         print("usage: nenrin-verify [--sha] <bundle.json> | --selftest | --version | furui-day <day> --leaf <i> | resume-admission <endpoint> <record_sha256> | tasuki <record_sha256> | drand-beacon <record> --chain-info <info.json> [--previous-signature <hex>] | drand-vectors <vectors.json>", file=sys.stderr)
         return 2
     try:
-        with open(argv[0], "rb") as f:
-            bundle = loads(f.read())
+        bundle = loads(read_text_file(argv[0]))
         report = verify_bundle(bundle)
+    except UnreadableFile as e:
+        return report_unreadable("nenrin-verify", e)
     except RecursionError:
         print("nenrin-verify: the input is nested deeper than this Python allows; no report", file=sys.stderr)
         return 2
@@ -62,6 +68,39 @@ def main(argv=None):
     text = report["verdict"] + " " + report_sha256(report) if sha_only else stringify(report, indent=2)
     _write_utf8(text + "\n")
     return 0 if report["verdict"] == "accepted" else 1
+
+
+def _files_named(argv, furui):
+    """The files a furui-vectors, drand-beacon or drand-vectors command line names. furui_day.py and drand_beacon.py
+    are left byte for byte as they are (the TSUNAGI board loads them by path and pins drand_beacon.py by sha256), so
+    the files they will read are checked here first."""
+    if furui:
+        names = argv[1:2] if argv[0] == "furui-vectors" and len(argv) == 2 else []
+    elif argv[0] == "drand-vectors":
+        names = argv[1:2]
+    else:
+        names, i = [], 1
+        while i < len(argv):
+            if argv[i] == "--chain-info" and i + 1 < len(argv):
+                names.append(argv[i + 1])
+                i += 2
+            elif argv[i] == "--previous-signature" and i + 1 < len(argv):
+                i += 2
+            else:
+                names.append((argv[i], "lines"))   # RECORD may be JSON lines, such as a journal
+                i += 1
+    return names
+
+
+def _unreadable(paths, prog="nenrin-verify"):
+    """True after printing the refusal when one of paths could not be read (the exit code is then 4)."""
+    for p in paths:
+        try:
+            check_file(*(p if isinstance(p, tuple) else (p,)))
+        except UnreadableFile as e:
+            report_unreadable(prog, e)
+            return True
+    return False
 
 
 def _write_utf8(text):
@@ -140,8 +179,31 @@ def tsugi_main(argv=None):
 
 
 def agreement_main(argv=None):
+    """agreement_verify.py is the repository's file, vendored unchanged; the record and the --keys file it will read
+    are checked here first (exit 4 when one could not be read; nothing was checked)."""
     from . import agreement_verify
-    return agreement_verify.main(argv)
+    args = list(sys.argv[1:] if argv is None else argv)
+    names, i = [], 0
+    while i < len(args):
+        if args[i] in ("--keys",) and i + 1 < len(args):
+            names.append(args[i + 1])
+            i += 2
+        elif args[i] in ("--recorder-domain", "--now", "--anchored-block") and i + 1 < len(args):
+            i += 2
+        elif not args[i].startswith("-"):
+            names.append(args[i])
+            i += 1
+        else:
+            i += 1
+    if _unreadable(names, "nenrin-agreement-verify"):
+        return 4
+    try:
+        return agreement_verify.main(argv)
+    except SystemExit as e:
+        if not isinstance(e.code, str):
+            raise
+        print(e.code, file=sys.stderr)   # a --keys file of another shape: an input error (2, as in the npm CLI), not a verdict
+        return 2
 
 
 if __name__ == "__main__":

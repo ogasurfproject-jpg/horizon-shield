@@ -14,7 +14,8 @@
 //
 // Exit 0 when the verdict is pinnable / bound, 1 otherwise, 2 on an input error.
 import { createHash, createPrivateKey, createPublicKey, sign as edSign, verify as edVerify } from "node:crypto";
-import { readFileSync, writeFileSync, realpathSync } from "node:fs";
+import { writeFileSync, realpathSync } from "node:fs";
+import { readJsonFile, UnreadableFile, reportUnreadable } from "./read_json_file.mjs";
 import { pathToFileURL } from "node:url";
 
 export const TRACE_PROFILE_V0_2 = "tag:agentrust-io.com,2026:trace-v0.2";
@@ -239,7 +240,7 @@ function batch(kind, inPath, outPath) {
   const fn = kind === "intake" ? verifyTraceIntake : kind === "bind" ? verifyTraceBind : kind === "span" ? span : null;
   if (!fn) { console.error("batch kind is intake, bind or span"); return 2; }
   const out = {};
-  for (const c of JSON.parse(readFileSync(inPath, "utf8"))) {
+  for (const c of readJsonFile(inPath)) {
     try { out[c.name] = sig(fn(c.bundle)); } catch (e) { out[c.name] = { error: String((e && e.message) || e).slice(0, 160) }; }
   }
   writeFileSync(outPath, JSON.stringify(out));
@@ -250,7 +251,7 @@ function batch(kind, inPath, outPath) {
 function main(a) {
   if (a[0] === "--batch" && a.length === 4) return batch(a[1], a[2], a[3]);
   if (a[0] === "intake" && a[1]) {
-    const v = JSON.parse(readFileSync(a[1], "utf8"));
+    const v = readJsonFile(a[1]);
     const i = a.indexOf("--now");
     const R = unwrapVector(v);
     const now = i > 0 ? Number(a[i + 1]) : Math.floor(Date.now() / 1000);
@@ -259,23 +260,23 @@ function main(a) {
     return r.verdict === "pinnable" ? 0 : 1;
   }
   if (a[0] === "bind" && a[1]) {
-    const r = verifyTraceBind(JSON.parse(readFileSync(a[1], "utf8")));
+    const r = verifyTraceBind(readJsonFile(a[1]));
     console.log(JSON.stringify(r, null, 2));
     return r.verdict === "bound" ? 0 : 1;
   }
   if (a[0] === "span" && a[2]) {
-    const r = checkSpanAttributes(JSON.parse(readFileSync(a[1], "utf8")), JSON.parse(readFileSync(a[2], "utf8")));
+    const r = checkSpanAttributes(readJsonFile(a[1]), readJsonFile(a[2]));
     console.log(JSON.stringify(r, null, 2));
     return r.verdict === "span_bound" ? 0 : 1;
   }
   if (a[0] === "sign-bind") {
     const opt = (n) => { const i = a.indexOf(n); return i > 0 ? a[i + 1] : null; };
-    const key = JSON.parse(readFileSync(opt("--key"), "utf8"));
+    const key = readJsonFile(opt("--key"));
     const seed = Buffer.from(key.private_key_ed25519_b64, "base64");
     if (seed.length !== 32) { console.error("private_key_ed25519_b64 must be a 32 byte seed"); return 2; }
     const bind = signTraceBind({
-      record: JSON.parse(readFileSync(opt("--record"), "utf8")),
-      trace: unwrapVector(JSON.parse(readFileSync(opt("--trace"), "utf8"))),
+      record: readJsonFile(opt("--record")),
+      trace: unwrapVector(readJsonFile(opt("--trace"))),
       actedAt: Number(opt("--acted-at")), seed32: seed,
     });
     console.log(JSON.stringify(bind, null, 2));
@@ -286,5 +287,8 @@ function main(a) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(String((e && e.message) || e)); process.exitCode = 2; }
+  try { process.exitCode = main(process.argv.slice(2)); } catch (e) {
+    if (e instanceof UnreadableFile) process.exitCode = reportUnreadable("nenrin-trace-verify", e);
+    else { console.error(String((e && e.message) || e)); process.exitCode = 2; }
+  }
 }

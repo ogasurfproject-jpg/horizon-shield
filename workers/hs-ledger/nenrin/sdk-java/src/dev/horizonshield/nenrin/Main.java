@@ -4,8 +4,6 @@ import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -92,7 +90,7 @@ public final class Main {
 
     static int vectors(String path) {
         try {
-            Object doc = Json.parse(Files.readAllBytes(Paths.get(path)));
+            Object doc = Json.parse(ReadFile.readChecked(path));
             List<Object> cases = Furui.arr(Furui.get(doc, "cases"));
             int ok = 0;
             for (Object c : cases) {
@@ -105,6 +103,9 @@ public final class Main {
             }
             System.out.println(ok + "/" + cases.size() + " furui vectors give the expected verdict (java)");
             return ok == cases.size() ? 0 : 1;
+        } catch (ReadFile.Unreadable e) {
+            System.err.print(e.lines("nenrin-verify"));
+            return ReadFile.UNREADABLE_EXIT;
         } catch (Exception e) {
             System.err.println("nenrin-verify: " + e);
             return 2;

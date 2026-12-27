@@ -23,6 +23,7 @@ import urllib.parse
 import urllib.request
 
 from ._js import loads
+from .read_json_file import UnreadableFile, read_text_file, report_unreadable
 from .trace import Refusal, check_trace_record, jcs, unwrap_vector
 
 DEFAULT_LEDGER = "https://ledger.horizonshield.dev"
@@ -142,9 +143,10 @@ def main(argv=None):
             print("usage: nenrin-trace-pin <record.json> [--yes] [--ledger URL] [--out receipt.json] | "
                   "nenrin-trace-pin status <sha> [--ledger URL]", file=sys.stderr)
             return 2
-        with open(a[0], "rb") as f:
-            v = loads(f.read())
+        v = loads(read_text_file(a[0]))
         r = pin_record(v, ledger=ledger, send="--yes" in a)
+    except UnreadableFile as e:
+        return report_unreadable("nenrin-trace-pin", e)
     except (ValueError, OSError, urllib.error.URLError) as e:
         print(str(e), file=sys.stderr)
         return 2

@@ -37,6 +37,7 @@ from ._js import (OBJECT_PROTOTYPE_KEYS, UNDEF, JSTypeError, NotReproduced, _JS_
                   truthy, utf8)
 from ._url import URLFailure, url_host
 from .provenance import ed25519_key_ok
+from .read_json_file import UnreadableFile, read_text_file, report_unreadable
 
 VERIFIER_VERSION = "0.4.0"
 
@@ -1040,8 +1041,7 @@ def _args(argv):
 def _read_file(path):
     if not isinstance(path, str):
         raise JSTypeError('The "path" argument must be of type string or an instance of Buffer or URL.')
-    with open(path, "rb") as f:
-        return f.read().decode("utf-8", "replace")
+    return read_text_file(path)   # refuses a file that is not one JSON text in UTF-8 without a BOM (UnreadableFile, exit 4)
 
 
 def run(argv, read_file=_read_file, fetch_keys=fetch_operator_keys):
@@ -1113,6 +1113,8 @@ def main(argv=None):
     except Usage as e:
         print(str(e), file=sys.stderr)
         return 2
+    except UnreadableFile as e:
+        return report_unreadable("tsugi-verify", e)
     except RecursionError:
         print("tsugi-verify: the input is nested deeper than this Python allows; no report", file=sys.stderr)
         return 2

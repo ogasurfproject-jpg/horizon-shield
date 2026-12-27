@@ -9,7 +9,8 @@ HORIZON SHIELD's word for anything, you recompute every hash and signature on yo
 or copy the single file nenrin_verify.mjs into your project. Zero dependencies either way.
 
 ## Use it
-    node nenrin_verify.mjs bundle.json      # prints the provenance report; exit 0 if accepted, 1 if refused
+    node nenrin_verify.mjs bundle.json      # prints the provenance report; exit 0 if accepted, 1 if refused,
+                                            # 4 if the file could not be read (nothing was checked)
 
 or import it:
     import { verifyProvenance, consumeEvidence, publicKeyFromDidKey } from "./nenrin_verify.mjs";
@@ -71,6 +72,33 @@ machine that is not the publisher's. Needs git, npm, openssl, tar; talks to gith
 account, no token, no trust in HS. A mismatch exits 2 and prints the two trees to diff. With the
 attestation (who built it, from which commit) and this script (what that commit builds, on your
 machine), the chain source to package is closed at both ends by the reader, not by the operator.
+
+## 0.12.0 (unreleased): a file that cannot be read is said to be unreadable, with exit 4
+
+Every command (`nenrin-verify`, `nenrin-verify furui-vectors`, `tsugi-verify` and its `--pool`, `nenrin-agreement-verify`
+and its `--keys`, `nenrin-tsunagi score`, `nenrin-trace-verify`, `nenrin-trace-pin`, `nenrin-drand-beacon`) now reads a
+file it is given through one function, `read_json_file.mjs`. The bytes must be one JSON text in UTF-8 with no byte
+order mark and no NUL byte. Anything else, a file that is not there, that is empty or that was cut short included, stops the
+command before a single check runs, with two lines on stderr and exit code 4:
+
+    nenrin-verify: could not read bundle.json: it is UTF-16LE with a byte order mark (FF FE), not UTF-8. Nothing was checked.
+    nenrin-verify: fix: save it as UTF-8 without a BOM (Windows PowerShell 5.1 writes UTF-16 with > and Out-File). In PowerShell, where in.json is this file: [IO.File]::WriteAllText("$PWD\out.json", [IO.File]::ReadAllText("$PWD\in.json"))
+
+Before, such a file either threw (a stack trace, exit 1, the same code as "refused") or, for a byte that is not UTF-8,
+was read with U+FFFD in its place and checked: a verdict on other bytes than the file's. A download that stopped halfway
+ended with exit 1 as well, so a script that looks at the exit code took "I could not read it" for "it is not accepted". `nenrin-agreement-verify` put the
+sha256 of that replaced text in `input_sha256`. `nenrin-drand-beacon` dropped a UTF-8 BOM without a word. Nothing is
+converted now: reading UTF-16 as UTF-8 would check other bytes, and the sha256 a report names would not be the file's.
+A UTF-8 BOM is refused too (RFC 8259 section 8.1: writers must not add one; readers may ignore it, but these tools bind
+bytes). The form seen is named (UTF-8 with a BOM, UTF-16LE or UTF-16BE with or without a BOM, UTF-32, a byte that is not
+UTF-8 with its offset, a NUL byte, no JSON, empty, no such file). Exit codes: 0 and 1 are the verdicts, 2 a usage error (and agreement-verify's
+incomplete), 3 furui's not_yet, 4 a file that could not be read. The Python package nenrin-verify 0.13.0, the Go commands
+(PortVersion 0.7.0) and the Java command print the same two lines; `sdk-go/nenrinverify/testdata/byte_boundary_refusals.json`
+holds 19 byte forms and 31 forms of JSON text, with the answer each reader must give. Only the syntax is looked at: a
+repeated member name or a number past 2^53 is JSON, and what a command says about it is its own answer. `nenrin-tsunagi run` still scores an implementation whose
+output file cannot be read as 0 reproduced, with the reason. The PowerShell commands in the fix lines are run on
+windows-latest by `.github/workflows/byte-boundary-windows.yml` (Windows PowerShell 5.1 and PowerShell 7).
+Thanks to fed8eb-arch, who pointed out that Windows PowerShell 5.1 writes UTF-16LE with `>`.
 
 ## 0.11.0 (2026-12-22): one round of drand's beacon, checked offline
 

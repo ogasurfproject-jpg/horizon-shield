@@ -238,6 +238,16 @@ def main(argv=None):
             return 0
         print("#51 set 2 does not recompute: %s" % (r.get("why") or r), file=sys.stderr)
         return 3 if r.get("missing") else 1
+    import os
+    from .read_json_file import UnreadableFile, check_file, report_unreadable
+    try:
+        # The MUSUBI modules are the repository's files, byte for byte (correction_v0 fingerprints them), so the JSON
+        # files a command line names are checked here before the module reads them.
+        for i, x in enumerate(argv[1:], 1):
+            if argv[i - 1] == "--verify" or (x.lower().endswith((".json", ".jsonl")) and os.path.isfile(x)):
+                check_file(x, "lines" if x.lower().endswith(".jsonl") else "text")
+    except UnreadableFile as e:
+        return report_unreadable("musubi-verify", e)
     try:
         return run(argv[0], argv[1:]).returncode
     except ValueError as e:

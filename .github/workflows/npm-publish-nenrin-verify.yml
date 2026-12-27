@@ -59,6 +59,7 @@ jobs:
           node nenrin_verify.test.mjs
           node tsugi_verify.test.mjs
           node agreement.test.mjs
+          node read_json_file.test.mjs
           node build_tsunagi_corpora.mjs --check
           node tsunagi.test.mjs
           python3 -I vendor/noble/vendor_noble.py --fetch "$RUNNER_TEMP/noble"

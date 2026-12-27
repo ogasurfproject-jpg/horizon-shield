@@ -1,4 +1,4 @@
-"""furui_witness.py, furui-witness-kit 0.2.0: recompute the FURUI day records of runner-1 and runner-2, check that each is
+"""furui_witness.py, furui-witness-kit 0.2.1: recompute the FURUI day records of runner-1 and runner-2, check that each is
 anchored in Bitcoin, and sign what you found.
 
 Two answers per day and runner, both in the witness-answer-v0.2 shape:
@@ -31,11 +31,109 @@ Your key_url may serve {"public_key_ed25519_b64": "..."} or one OpenSSH line "ss
   python3 -I -B furui_witness.py answer --answers answers --out out [--github-output FILE] [--now YYYY-MM-DDTHH:MM:SSZ]
       env FURUI_WITNESS_KEY (PEM), FURUI_WITNESS_KEY_URL, FURUI_WITNESS_NAME
   python3 -I -B furui_witness.py keep --incoming DIR --shas "SHA SHA" --answers answers --status status.json [--now ...]
+      (0.2.1) an answer file or status.json that cannot be read: two lines on stderr, exit 4, nothing kept
 """
 import base64, datetime, hashlib, json, os, re, subprocess, sys, tempfile, time
 import http.client, urllib.error, urllib.request
 
-KIT, VERSION = "furui-witness-kit", "0.2.0"
+# ---- read_json_file block: begin. furui_witness.py and find_contributions.py carry this block byte for byte (ops/no_raw_file_read.mjs checks it) ----
+UNREADABLE_EXIT = 4
+
+_IN_OUT = 'where in.json is this file: [IO.File]::WriteAllText("$PWD\\out.json", [IO.File]::ReadAllText("$PWD\\in.json"%s))'
+FIX = {
+    "utf8_bom": "save it as UTF-8 without a BOM (Windows PowerShell 5.1 adds one with -Encoding utf8). In PowerShell, " + _IN_OUT % "",
+    "utf16_bom": "save it as UTF-8 without a BOM (Windows PowerShell 5.1 writes UTF-16 with > and Out-File). In PowerShell, " + _IN_OUT % "",
+    "utf32_bom": "save it as UTF-8 without a BOM. In PowerShell, " + _IN_OUT % "",
+    "utf16le": "save it as UTF-8 without a BOM. In PowerShell, " + _IN_OUT % ", [Text.Encoding]::Unicode",
+    "utf16be": "save it as UTF-8 without a BOM. In PowerShell, " + _IN_OUT % ", [Text.Encoding]::BigEndianUnicode",
+    "not_utf8": "save it as UTF-8 without a BOM; it may be in a legacy code page (Windows PowerShell 5.1 Set-Content writes one). In Windows PowerShell 5.1, " + _IN_OUT % ", [Text.Encoding]::Default",
+    "nul": "save it as UTF-8 text; JSON never holds a NUL byte.",
+    "no_file": "check the path.",
+    "empty": "the program that was to write it may have stopped early; write it again.",
+    "not_json": "it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.",
+}
+
+
+def sniff(b):
+    """None when the bytes are readable, else (kind, form) naming what was seen."""
+    b = bytes(b)
+    if b.startswith(b"\xef\xbb\xbf"):
+        return "utf8_bom", "it is UTF-8 with a byte order mark (EF BB BF), not UTF-8 without one"
+    if b.startswith(b"\xff\xfe\x00\x00"):
+        return "utf32_bom", "it is UTF-32LE with a byte order mark (FF FE 00 00), not UTF-8"
+    if b.startswith(b"\x00\x00\xfe\xff"):
+        return "utf32_bom", "it is UTF-32BE with a byte order mark (00 00 FE FF), not UTF-8"
+    if b.startswith(b"\xff\xfe"):
+        return "utf16_bom", "it is UTF-16LE with a byte order mark (FF FE), not UTF-8"
+    if b.startswith(b"\xfe\xff"):
+        return "utf16_bom", "it is UTF-16BE with a byte order mark (FE FF), not UTF-8"
+    z = b.find(b"\x00")
+    if z >= 0:
+        if len(b) >= 2 and b[0] != 0 and b[1] == 0:
+            return "utf16le", "it looks like UTF-16LE without a byte order mark (a NUL after the first byte), not UTF-8"
+        if len(b) >= 2 and b[0] == 0 and b[1] != 0:
+            return "utf16be", "it looks like UTF-16BE without a byte order mark (a NUL before the first character), not UTF-8"
+        return "nul", "it holds a NUL byte at offset %d, which UTF-8 text never does" % z
+    try:
+        b.decode("utf-8")
+    except UnicodeDecodeError as e:
+        return "not_utf8", "it is not UTF-8: byte 0x%02X at offset %d does not start a UTF-8 sequence" % (b[e.start], e.start)
+    return None
+
+
+def json_form(b, lines=False):
+    """None when readable bytes hold one JSON text, else (kind, form). Only the syntax is looked at: what a command thinks
+    of a repeated member name or a large number is the command's own check, and its own answer. With lines=True, JSON
+    lines are readable as well when the first line is a JSON text."""
+    if not b:
+        return "empty", "it is empty"
+
+    def no(x):
+        raise ValueError(x)   # NaN and Infinity are not JSON
+    text = bytes(b).decode("utf-8")
+    for t in (text, text.split("\n", 1)[0]) if lines else (text,):
+        try:
+            json.loads(t, parse_constant=no, parse_int=len, parse_float=len)
+            return None
+        except RecursionError:
+            return None   # nested deeper than this Python reads: the command says so itself
+        except ValueError:
+            pass
+    return "not_json", "it is UTF-8 text but not JSON"
+
+
+def cannot_open(path):
+    """What to say of a path that could not be opened, in the same words on every system."""
+    if os.path.isdir(path):
+        return "it is a directory"
+    return "it could not be opened" if os.path.exists(path) else "there is no such file"
+
+
+def refusal_lines(prog, path, kind, form):
+    """The two lines a command prints on stderr for a refused file."""
+    return "%s: could not read %s: %s. Nothing was checked.\n%s: fix: %s\n" % (prog, path, form, prog, FIX[kind])
+
+
+# ---- read_json_file block: end ----
+
+def read_checked_bytes(path, json_text=True, prog='furui_witness keep'):
+    """The bytes of a file handed to this tool, after the checks of the block above. A file that is not there, or is not one
+    JSON text in UTF-8 without a BOM, prints the two lines and ends the tool with exit 4 (nothing was checked).
+    json_text=False is for a file that is not JSON."""
+    try:
+        with open(path, "rb") as f:
+            b = f.read()
+    except OSError:
+        b, s = None, ("no_file", cannot_open(path))
+    else:
+        s = sniff(b) or (json_form(b) if json_text else None)
+    if s:
+        sys.stderr.write(refusal_lines(prog, path, s[0], s[1]))
+        raise SystemExit(UNREADABLE_EXIT)
+    return b
+
+
+KIT, VERSION = "furui-witness-kit", "0.2.1"
 UA = "%s/%s (+https://github.com/ogasurfproject-jpg/horizon-shield/tree/main/workers/hs-ledger/nenrin/witness-kit)" % (KIT, VERSION)
 FURUI, LEDGER = "https://furui.horizonshield.dev", "https://ledger.horizonshield.dev"
 TREES = {"runner-1": "/furui/day/", "runner-2": "/furui2/day/"}
@@ -95,7 +193,7 @@ LIMITS = {"day": ["The Bitcoin anchor is not in this answer: a day record is anc
                      "The header's proof of work was checked against the target of its own bits, not against the difficulty of the chain at that height.",
                      "This answer checks the day record and its leaves as the operator serves them, not the checks they describe.",
                      "A leaf the runner no longer serves cannot be checked, and the answer then says incomplete."]}
-VANTAGE = "a GitHub Actions runner of the witness (furui-witness-kit 0.2.0)"
+VANTAGE = "a GitHub Actions runner of the witness (furui-witness-kit 0.2.1)"
 
 
 class Unread(Exception):
@@ -922,8 +1020,7 @@ def keep(args):
         raise SystemExit("the artifact holds other files than the answers the answer job named; nothing kept")
     put = []
     for x in shas:
-        with open(os.path.join(inc, x + ".json"), "rb") as f:
-            b = f.read(65537)
+        b = read_checked_bytes(os.path.join(inc, x + ".json"))
         if len(b) > 65536 or sha(b) != x:
             raise SystemExit("an answer file is not the bytes the answer job named; nothing kept")
         r = parse(b)
@@ -931,8 +1028,7 @@ def keep(args):
         if not real_day(d):
             raise SystemExit("an answer file does not name its day; nothing kept")
         put.append((d, x, b))
-    with open(args["--status"], "rb") as f:
-        stj = parse(f.read(65536))
+    stj = parse(read_checked_bytes(args["--status"])[:65536])
     if not isinstance(stj, dict) or stj.get("schema") != "furui-witness-status-v0":
         raise SystemExit("status.json is not furui-witness-status-v0; nothing kept")
     for d, x, b in put:

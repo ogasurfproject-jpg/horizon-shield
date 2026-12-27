@@ -16,6 +16,7 @@ const SOURCES = [
   "../provenance-v0/provenance_verify.mjs",
   "../provenance-v0/consume.mjs",
   "../provenance-v0/candidate_evidence.mjs",
+  "./read_json_file.mjs",
 ];
 
 const PRELUDE = `#!/usr/bin/env node
@@ -25,7 +26,8 @@ const PRELUDE = `#!/usr/bin/env node
 // Zero external dependencies: only Node built-ins. Copy this one file into your project and verify a NENRIN
 // evidence bundle yourself, offline, with no trust in the operator:
 //
-//   node nenrin_verify.mjs bundle.json      # prints the provenance report, exit 0 if accepted, 1 if refused
+//   node nenrin_verify.mjs bundle.json      # prints the provenance report, exit 0 if accepted, 1 if refused,
+//                                           # 4 if the file could not be read (nothing was checked)
 //   import { verifyProvenance, consumeEvidence, publicKeyFromDidKey } from "./nenrin_verify.mjs"
 //
 // A bundle is { task_id, observations?, grant?, intent?, receipt|receipts?, require_signatures? } whose
@@ -34,7 +36,7 @@ const PRELUDE = `#!/usr/bin/env node
 // report's does_not_establish: signatures prove who asserted and the linkage, not that any assertion is true,
 // and there is no side-effect oracle.
 import { createHash, sign as nodeSign, verify as nodeVerify, generateKeyPairSync, createPublicKey } from "node:crypto";
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 `;
 
@@ -73,7 +75,8 @@ async function nenrinMain() {
   }
   const path = process.argv[2];
   if (!path) { console.error("usage: node nenrin_verify.mjs <bundle.json> | furui-day <YYYY-MM-DD> --leaf <i> | resume-admission <endpoint> <record_sha256>"); process.exit(2); }
-  const bundle = JSON.parse(readFileSync(path, "utf8"));
+  let bundle;
+  try { bundle = readJsonFile(path); } catch (e) { process.exit(reportUnreadable("nenrin-verify", e)); }
   const input = Object.assign({}, bundle, { resolve: didKeyResolver });
   const report = verifyProvenance(input);
   console.log(JSON.stringify(report, null, 2));
