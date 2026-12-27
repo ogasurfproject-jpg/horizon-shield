@@ -58,7 +58,7 @@
 <main id="doc">
 <div class="kicker">HORIZON SHIELD / Monitoring</div>
 <h1>HORIZON SHIELD Monitoring: Terms of Service</h1>
-<p>Version 1.0. Effective 2026-11-06.</p>
+<p>Version 1.1. Effective 2027-01-05. Version 1.0 was effective from 2026-11-06. What changed: section 2 now says that a change in the declared tools is recorded and sends an alert. The service already worked that way.</p>
 <p>Operator: The HORIZONs Co., Ltd., Win Aoyama 942, 2-2-15 Minami-Aoyama, Minato-ku, Tokyo 107-0062, Japan. Contact: <a href="mailto:contact@the-horizons-innovation.com">contact@the-horizons-innovation.com</a></p>
 <p>These terms apply to the paid monitoring plans for MCP and A2A endpoints offered through gate.horizonshield.dev ("Monitoring"). The free checks, the verdicts and the public records are not what you buy. They stay free and public for everyone.</p>
 <h2>1. Who may buy</h2>
@@ -66,7 +66,7 @@
 <h2>2. What Monitoring is</h2>
 <ul>
   <li>Each endpoint you register is measured once a day against the published conditions of the verification gate, as listed on the monitoring page and returned by the gate's get_conditions tool.</li>
-  <li>When a condition changes state, we send an alert to the webhook URL or email address you gave us, stating which condition changed and why. We aim to send it within one hour of the measurement. An endpoint is reported as unreachable only after three consecutive failed measurements.</li>
+  <li>When a condition changes state, or a declared tool is added, removed or redefined, we send an alert to the webhook URL or email address you gave us, stating which condition or which tool changed. We aim to send it within one hour of the measurement. An endpoint is reported as unreachable only after three consecutive failed measurements.</li>
   <li>Each measurement produces a public record. Records are batched into the NENRIN ledger and timestamped in Bitcoin through OpenTimestamps.</li>
   <li>Plans:
     <ul>
