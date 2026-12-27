@@ -81,7 +81,7 @@
   -H 'content-type: application/json' \
   -d '{"endpoint":"<b>https://your-server/mcp</b>",
        "webhook":"<b>https://your-endpoint-for-alerts</b>"}'</pre>
-  <p class="slead" style="margin-top:14px">The webhook is optional but it is most of what you are paying for. It must be https. We POST a small JSON to it when a condition actually flips, and never otherwise. We never send it anything about your users, because we never see anything about your users.</p>
+  <p class="slead" style="margin-top:14px">The webhook is optional but it is most of what you are paying for. It must be https. We POST a small JSON to it when a condition flips, when a tool is added, removed or redefined, or when the endpoint has not answered three times in a row, and never otherwise. We never send it anything about your users, because we never see anything about your users.</p>
   <p class="slead">You can check what we hold for an endpoint at any time:</p>
 <pre>curl -s "https://gate.horizonshield.dev/watch?endpoint=<b>https://your-server/mcp</b>"</pre>
 </section>
@@ -101,7 +101,7 @@
   <h2>What happens after that</h2>
   <ol>
     <li><b>Measured every day.</b> The sweep calls no tool on your server. It reads your endpoint and your agent card, nothing else.</li>
-    <li><b>A webhook when a condition flips</b>, with the condition named and the reason in plain words.</li>
+    <li><b>A webhook when a condition flips or a tool changes</b>, with the condition or the tool named and the reason in plain words.</li>
     <li><b>No alert on a single unreachable check.</b> Three consecutive unreachable measurements before anything is sent. A network blip is not a failure.</li>
     <li><b>The history stays public</b>, at <span class="mono">/history?endpoint=...</span>, whether the news is good or bad. Paying means you hear first, not that nobody else hears.</li>
     <li><b>Cancel any time</b> from your PayPal account. Your public history stays, because deleting a record on request would make every record worthless.</li>

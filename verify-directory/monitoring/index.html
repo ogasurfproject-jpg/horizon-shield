@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Continuous monitoring / HORIZON SHIELD Verification Directory</title>
-<meta name="description" content="The verdict is free and always will be. What you can pay for is being measured every day, and being told the moment a condition flips. Continuous conformance monitoring for MCP and A2A endpoints.">
+<meta name="description" content="The verdict is free and always will be. What you can pay for is being measured every day, and being told when a condition flips or a tool definition changes. Continuous monitoring for MCP and A2A endpoints, with a record an outsider can recompute.">
 <link rel="canonical" href="https://shield.the-horizons-innovation.com/verify-directory/monitoring/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shield.the-horizons-innovation.com/verify-directory/monitoring/">
@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="An oil painting of a lighthouse at night. Its beam crosses the whole sea, and at its own base there is a circle of absolute darkness the light cannot enter.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Continuous monitoring · HORIZON SHIELD">
-<meta name="twitter:description" content="The verdict is free and always will be. What you can pay for is being measured daily and being told the moment a condition flips.">
+<meta name="twitter:description" content="The verdict is free and always will be. What you can pay for is being measured daily and being told when a condition flips or a tool definition changes.">
 <meta name="twitter:image" content="https://shield.the-horizons-innovation.com/assets/lighthouse-og.jpg">
 <meta name="twitter:image:alt" content="An oil painting of a lighthouse at night. Its beam crosses the whole sea, and at its own base there is a circle of absolute darkness the light cannot enter.">
 <style>
@@ -100,7 +100,7 @@
 <section>
   <div class="kicker">The verdict stays free</div>
   <h1>You cannot buy a verdict here.<br>You can buy being told.</h1>
-  <p class="lead">Listing is free. The verdict is free. The history is free and public, for every endpoint, forever. <b>What costs money is the cadence we measure you at, and whether we tell you the moment a condition flips.</b> Nothing you pay for changes the result.</p>
+  <p class="lead">Listing is free. The verdict is free. The history is free and public, for every endpoint, forever. <b>What costs money is the cadence we measure you at, and whether we tell you when a condition flips or a tool definition changes.</b> Nothing you pay for changes the result.</p>
 </section>
 
 <section>
@@ -114,10 +114,18 @@
       <tr><th>Recomputable record</th><td class="free">yes</td><td class="paid">yes</td></tr>
       <tr><th>Listing in the directory</th><td class="free">free</td><td class="paid">free</td></tr>
       <tr><th>Re-measured</th><td class="free">once a week</td><td class="paid">every day</td></tr>
-      <tr><th>Told when a condition flips</th><td class="free">no, you go and look</td><td class="paid">webhook, within the hour</td></tr>
+      <tr><th>Which tools changed, and on which day</th><td class="free">in the public history</td><td class="paid">in the public history, day by day</td></tr>
+      <tr><th>Told when a condition flips or a tool changes</th><td class="free">no, you go and look</td><td class="paid">webhook, within the hour</td></tr>
     </tbody>
   </table>
-  <p class="slead" style="margin-top:16px">The alert does not fire on a single unreachable check. A network blip is not a failure, and a monitor that cries wolf once is never trusted again. It takes three consecutive unreachable measurements before anything is sent, and the record says which condition flipped and why.<span class="jp">回線が1回詰まっただけでは鳴らない。3回連続で初めて1度だけ鳴る。何がどう変わったかまで書く。</span></p>
+  <p class="slead" style="margin-top:16px">The alert does not fire on a single unreachable check. A network blip is not a failure, and a monitor that cries wolf once is never trusted again. It takes three consecutive unreachable measurements before anything is sent, and the record says which condition flipped and why, or which tool changed.<span class="jp">回線が1回詰まっただけでは鳴らない。3回連続で初めて1度だけ鳴る。何がどう変わったかまで書く。</span></p>
+</section>
+
+<section>
+  <h2>The tools can change while the verdict stays the same</h2>
+  <p class="slead">A server can keep every tool name, change what a tool says or accepts, and still pass every condition. The badge stays the same and the integration behind it breaks. So each measurement also records a fingerprint of every declared tool: its name, its description and its input schema (RFC 8785, SHA-256), and separately its annotations and output schema. When one moves, the record says which tool, and between which two measurements.</p>
+  <p class="slead">One endpoint on our public list changed its declared tools five times between 13 November and 25 December 2026. Its verdict was the same before and after, all five times. The last 50 changes we recorded are at <a href="https://gate.horizonshield.dev/changes">gate.horizonshield.dev/changes</a>, for anybody, without an account.</p>
+  <p class="slead">We do not say whether a change is good or bad. We say that it happened and when. If somebody asks you later, an auditor or a customer, you can hand them the record and they can recompute it without trusting you or us.<span class="jp">判定が同じままでも、道具の説明や受け取る形は変わる。どの道具が、いつ変わったかを毎日記録する。良い悪いは言わない。後から聞かれた時に、相手が自分で計算し直せる記録を渡せる。</span></p>
 </section>
 
 <section>
@@ -130,7 +138,7 @@
       <div class="sub">up to 3 endpoints</div>
       <ul>
         <li>Measured every day</li>
-        <li>Webhook when a condition flips</li>
+        <li>Webhook when a condition flips or a tool is added, removed or redefined</li>
         <li>Cancel any time</li>
       </ul>
       <p class="agree">By subscribing you agree to the <a href="/verify-directory/monitoring/terms/">Monitoring Terms</a> and the <a href="/verify-directory/monitoring/refunds/">Refund Policy</a>.</p>
@@ -154,7 +162,7 @@
       <div class="sub">up to 10 endpoints</div>
       <ul>
         <li>Measured every day</li>
-        <li>Webhook when a condition flips</li>
+        <li>Webhook when a condition flips or a tool is added, removed or redefined</li>
         <li>Cancel any time</li>
       </ul>
       <p class="agree">By subscribing you agree to the <a href="/verify-directory/monitoring/terms/">Monitoring Terms</a> and the <a href="/verify-directory/monitoring/refunds/">Refund Policy</a>.</p>
