@@ -1,0 +1,50 @@
+# cll-reader: our reader of signed CLL checkpoints (tools/cll_signed_checkpoint_reader/v06) against the vector sets of
+# action-state-group/checkpointed-local-log at one named commit. Only their JSON files are read; none of their code is run.
+# No key and no secret; a read-only token.
+name: cll-reader
+
+on:
+  pull_request:
+    paths:
+      - "tools/cll_signed_checkpoint_reader/**"
+      - ".github/workflows/cll-reader.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/cll_signed_checkpoint_reader/**"
+      - ".github/workflows/cll-reader.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLL: 010c264513c6088fc828afcd3c9c1830befa7410
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: The files are the ones the two lists name
+        run: |
+          (cd tools/cll_signed_checkpoint_reader && sha256sum -c --quiet SHA256SUMS)
+          (cd tools/cll_signed_checkpoint_reader/v06 && sha256sum -c --quiet SHA256SUMS)
+      - name: Two packages from PyPI (pinned)
+        run: |
+          python -m pip install --disable-pip-version-check -q --only-binary=:all: cryptography==50.0.1 dilithium-py==1.5.1
+      - name: The vector sets at the named commit
+        run: |
+          git init -q "$RUNNER_TEMP/cll"
+          cd "$RUNNER_TEMP/cll"
+          git remote add origin https://github.com/action-state-group/checkpointed-local-log
+          git sparse-checkout set --no-cone '/cll-03-signature-vectors/*.json' '/checkpoint-conformance-vectors/*.json'
+          for wait in 5 20 60 0; do git fetch -q --depth 1 --filter=blob:none origin "$CLL" && break; [ "$wait" != 0 ] || exit 1; sleep "$wait"; done
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --format=%H | grep -qx "$CLL"
+      - name: Every case of four sets, and the tests of each -06 rule
+        run: python -I tools/cll_signed_checkpoint_reader/v06/test_v06.py "$RUNNER_TEMP/cll"
