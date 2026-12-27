@@ -11,6 +11,7 @@ const SOURCES = [
   "../recovery-v0/recovery_schema.mjs",
   "../recovery-v0/witness_draw.mjs",
   "../recovery-v0/recovery_verify.mjs",
+  "./read_json_file.mjs",
 ];
 
 const PRELUDE = `#!/usr/bin/env node
@@ -32,7 +33,7 @@ const PRELUDE = `#!/usr/bin/env node
 // removed); the authorization's Ed25519 signature is verified over the same bytes; the random witness draw is
 // recomputed from beacon, pool and subject; a quorum of drawn, signed, distinct-domain witnesses is counted.
 // What a green report does not establish is written into every record's does_not_establish; read it.
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 if (!globalThis.crypto || !globalThis.crypto.subtle) globalThis.crypto = (await import("node:crypto")).webcrypto;
 `;
@@ -48,7 +49,8 @@ async function tsugiMain() {
   const { a, pos } = tsugiArgs(process.argv.slice(2));
   const file = pos[0];
   if (!file) { console.error("usage: node tsugi_verify.mjs chain.json [--operator-key <b64> | --fetch-operator-key <origin>] [--pool pool.json --q N --k N --beacon <hash> --require-commitment --anchor-height H --anchor-hash <hash>]"); process.exit(2); }
-  const loaded = JSON.parse(readFileSync(file, "utf8"));
+  let loaded;
+  try { loaded = readJsonFile(file); } catch (e) { process.exit(reportUnreadable("tsugi-verify", e)); }
   const records = Array.isArray(loaded) ? loaded : loaded.records;
   const opts = {};
   if (a["operator-key"]) opts.operatorKeys = String(a["operator-key"]).split(",").map((s) => s.trim()).filter(Boolean);
@@ -60,7 +62,7 @@ async function tsugiMain() {
   }
   if (a.pool || a.q || a.k || a.beacon || a["require-commitment"] || a["anchor-height"] || a["require-v24"] || a["beacon-time"]) {
     opts.witnessQuorum = {};
-    if (a.pool) opts.witnessQuorum.pool = JSON.parse(readFileSync(a.pool, "utf8"));
+    if (a.pool) { try { opts.witnessQuorum.pool = readJsonFile(a.pool); } catch (e) { process.exit(reportUnreadable("tsugi-verify", e)); } }
     if (a.q) opts.witnessQuorum.q = Number(a.q);
     if (a.k) opts.witnessQuorum.k = Number(a.k);
     if (a.beacon) opts.witnessQuorum.beaconHash = String(a.beacon);

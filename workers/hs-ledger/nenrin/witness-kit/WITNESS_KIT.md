@@ -1,4 +1,4 @@
-# FURUI witness kit 0.2.0
+# FURUI witness kit 0.2.1
 
 This kit lets you recompute each FURUI day record yourself, check that it is anchored in Bitcoin, and sign what you found.
 It runs in your own public GitHub repository, on GitHub Actions, twice a day.
@@ -50,7 +50,7 @@ It runs in your own public GitHub repository, on GitHub Actions, twice a day.
 - Every call is GET or one of those POSTs, over https, without redirects.
 - Limits: 1 MiB per response, 20 seconds per call, 160 calls and 8 minutes per run.
 - Work that does not fit in a run is left for the next run; the kit does not sign it as incomplete. Only a day with more leaves than one run may read is signed incomplete.
-- It names itself in its User-Agent as `furui-witness-kit/0.2.0`.
+- It names itself in its User-Agent as `furui-witness-kit/0.2.1`.
 - No text from any response is copied into what you sign; only hex, integers, dates and the kit's fixed words are.
 - It runs no code from the operator and installs nothing. The three actions it uses are pinned by a 40-character commit sha.
 
@@ -130,4 +130,5 @@ If you want your answers to carry your own domain, serve the public key from you
 - To update, replace the files yourself. The operator sends no pull request or issue to your repository.
 - An answer from an edited script is shown as `modified` in the audit's witness table.
 - From 0.1.0 to 0.2.0: replace `furui_witness.py`, `setup.sh` and `.github/workflows/furui-witness.yml`, and add `.gitattributes`.
+- From 0.2.0 to 0.2.1: replace `furui_witness.py` and `setup.sh`. Job keep now refuses an answer file or a status.json that it cannot read (cut short, or saved as UTF-16 by Windows PowerShell 5.1, for example) with two lines and exit 4, instead of a traceback; nothing is kept. Answers are signed the same way.
   Your key, `status.json` and `answers/` stay as they are; the first runs also send anchor answers for the days you already answered.

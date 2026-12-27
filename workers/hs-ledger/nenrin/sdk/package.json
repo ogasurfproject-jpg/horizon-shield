@@ -1,6 +1,6 @@
 {
   "name": "nenrin-verify",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Zero-dependency, consumer-runnable verifiers for NENRIN evidence: a provenance bundle (nenrin_verify.mjs), a two-party agreement record (nenrin-agreement-verify) and a TSUGI recovery chain with its random witness draw (tsugi_verify.mjs), the TSUNAGI board's referee (nenrin-tsunagi) to score your own verifier offline the way the board does, and one round of drand's chained BLS beacon checked offline (nenrin-drand-beacon; BLS12-381 vendored from @noble/curves, so still no dependencies). The same reports as the Python package nenrin-verify. Verify yourself, offline, with no trust in the operator.",
   "type": "module",
   "main": "nenrin_verify.mjs",
@@ -37,6 +37,7 @@
     "trace_pin_cli.mjs",
     "furui_day.mjs",
     "drand_beacon.mjs",
+    "read_json_file.mjs",
     "vendor/noble/VENDORED.json",
     "vendor/noble/curves-1.9.7/",
     "vendor/noble/hashes-1.8.0/",

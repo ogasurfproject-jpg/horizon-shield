@@ -1,6 +1,6 @@
 {
   "schema": "witness-kit-versions-v0",
-  "updated": "2026-11-28",
+  "updated": "2026-12-27",
   "rule": "An answer whose implementation.origin is operator-kit and whose implementation.sha256 is a furui_witness_py_sha256 below is shown as kit <version>; any other sha256 is shown as modified. origin own is shown as own.",
   "versions": [
     {
@@ -17,6 +17,14 @@
       "setup_sh_sha256": "a9397f1b5cf891a1830e5123e79620ce1515daaa04c5fbf3462b720b01433a42",
       "gitattributes_sha256": "2ea44e655ec0cac1f54b4be1cff8b73774089f6babcfdccd7ae62d7f411e1eff",
       "released": "2026-11-28"
+    },
+    {
+      "version": "0.2.1",
+      "furui_witness_py_sha256": "87494d03a476f57e0d304541c3ac8b45bff35b5260aacc929789879d8f9bcbef",
+      "furui_witness_yml_sha256": "5ef71d5617c4a569531cdcb0cd351ecab358533ea06f35d4f414167ce85ae326",
+      "setup_sh_sha256": "1d490d4193e1381837ed7bceab7c554d0c33887c6dd5929e53c795ded626d31e",
+      "gitattributes_sha256": "2ea44e655ec0cac1f54b4be1cff8b73774089f6babcfdccd7ae62d7f411e1eff",
+      "released": "2026-12-27"
     }
   ]
 }

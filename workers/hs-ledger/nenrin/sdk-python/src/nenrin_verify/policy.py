@@ -227,10 +227,19 @@ def main(argv=None):
     ap.add_argument("--at", help="evaluated_at, YYYY-MM-DDTHH:MM:SSZ (default: the resume's own)")
     ap.add_argument("--ledger", default=DEFAULT_LEDGER)
     a = ap.parse_args(argv)
-    res = fetch_resume(a.endpoint_or_file, a.ledger) if a.endpoint_or_file.startswith("https://") \
-        else json.load(open(a.endpoint_or_file, encoding="utf-8"))
-    rule = json.load(open(a.rule, encoding="utf-8")) if a.rule else None
-    d = evaluate(res, rule, a.at)
+    from .read_json_file import UnreadableFile, read_json_file, report_unreadable
+    try:
+        res = fetch_resume(a.endpoint_or_file, a.ledger) if a.endpoint_or_file.startswith("https://") \
+            else read_json_file(a.endpoint_or_file)
+        rule = read_json_file(a.rule) if a.rule else None
+    except UnreadableFile as e:
+        return report_unreadable("nenrin-policy", e)
+    try:
+        d = evaluate(res, rule, a.at)
+    except (AttributeError, KeyError, TypeError, ValueError) as e:   # JSON of another shape: an input error, not a decision
+        print("nenrin-policy: the resume or the rule is not in the form this command reads (%s: %s)" % (type(e).__name__, str(e)[:200]),
+              file=sys.stderr)
+        return 2
     json.dump(d, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")
     return 0 if d["allow"] else 1

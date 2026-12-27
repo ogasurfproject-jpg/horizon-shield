@@ -425,6 +425,14 @@ class Kit(unittest.TestCase):
         wr(st, '{"schema": "something-else"}')
         with self.assertRaises(SystemExit):
             K.keep({"--incoming": self.out, "--shas": shas, "--answers": self.ans, "--status": st})
+        # 0.2.1: a status.json that is not UTF-8 without a BOM (Windows PowerShell 5.1 > writes UTF-16LE) ends with exit 4
+        good = json.dumps({"schema": "furui-witness-status-v0", "current_key_id": "ed25519:" + "0" * 16, "revoked": []})
+        for raw in (b"\xef\xbb\xbf" + good.encode(), b"\xff\xfe" + good.encode("utf-16-le"), good.encode().replace(b"0", b"\xe9", 1)):
+            wr(st, raw, "wb")
+            with self.assertRaises(SystemExit) as cm:
+                K.keep({"--incoming": self.out, "--shas": shas, "--answers": self.ans, "--status": st, "--now": NOW})
+            self.assertEqual(cm.exception.code, 4)
+            self.assertEqual(rd(st, "rb"), raw)
 
     def test_18_the_key_file_is_removed(self):
         s = K.Signer(rd(self.w.wk[0]))

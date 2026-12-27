@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# furui-witness-kit 0.2.0 setup. Run it once in the root of your own public repository that holds the kit files.
+# furui-witness-kit 0.2.1 setup. Run it once in the root of your own public repository that holds the kit files.
 #   bash setup.sh "Your Name"
 #       make a key, store it as a repository secret, serve the public key with GitHub Pages, start the workflow
 #   bash setup.sh "Your Name" --key-url https://your.site/keys/witness.pub [--status-url URL] [--key-file FILE]
@@ -16,7 +16,7 @@
 if grep -q "$(printf '\r')" "$0" 2>/dev/null; then t=$(mktemp) && tr -d '\r' < "$0" > "$t" && export KIT_SELF_COPY="$t" && exec bash "$t" "$@"; fi #
 set -euo pipefail
 die() { echo "setup.sh: $*" >&2; exit 1; }
-KIT_PY_SHA256="5e6703c45536e4d73d33ddc8bb6688c5382e03262c5dd01e46e928db7eb53e4d"
+KIT_PY_SHA256="87494d03a476f57e0d304541c3ac8b45bff35b5260aacc929789879d8f9bcbef"
 
 # ---- the tools ----
 PY=""
@@ -77,7 +77,7 @@ for f in furui_witness.py setup.sh .github/workflows/furui-witness.yml .gitattri
 done
 [ -f .gitattributes ] || printf '# furui-witness-kit: keep every file with LF line endings, also when the repository is checked out on Windows\n* text=auto eol=lf\n' > .gitattributes
 got_sha=$($PY -I -B -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' furui_witness.py | tr -d '\r')
-[ "$got_sha" = "$KIT_PY_SHA256" ] || echo "note: furui_witness.py is not the released 0.2.0 file (sha256 $got_sha); the audit will show your answers as modified"
+[ "$got_sha" = "$KIT_PY_SHA256" ] || echo "note: furui_witness.py is not the released 0.2.1 file (sha256 $got_sha); the audit will show your answers as modified"
 
 # ---- the key ----
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"; [ -z "${KIT_SELF_COPY:-}" ] || rm -f "$KIT_SELF_COPY"' EXIT; chmod 700 "$tmp"

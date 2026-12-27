@@ -13,7 +13,8 @@
 // bit of the previous signature changed). BLS12-381 is @noble/curves 1.9.7, vendored in vendor/noble (VENDORED.json),
 // so the package still has no dependencies.
 import { createHash } from "node:crypto";
-import { readFileSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
+import { readCheckedBytes, readJsonFile, UnreadableFile, reportUnreadable } from "./read_json_file.mjs";
 import { pathToFileURL } from "node:url";
 import { bls12_381 } from "./vendor/noble/curves-1.9.7/esm/bls12-381.js";
 
@@ -186,7 +187,7 @@ export function runVectors(vectors, verify = nobleVerify) {
 function main(argv) {
   if (argv[0] === "vectors") {
     if (argv.length < 2) { console.error("usage: node drand_beacon.mjs vectors VECTORS.json [--reports]"); return 2; }
-    const v = JSON.parse(readFileSync(argv[1], "utf8"));
+    const v = readJsonFile(argv[1]);
     const r = runVectors(v);
     if (argv.includes("--reports")) {
       for (const [n, t] of r.reports) process.stdout.write(n + "\t" + t + "\n");
@@ -207,11 +208,13 @@ function main(argv) {
     console.error("usage: node drand_beacon.mjs RECORD --chain-info INFO.json [--previous-signature HEX]");
     return 2;
   }
-  const [beacon, why] = readBeacon(readFileSync(rest[0]));
-  const rep = check(beacon, JSON.parse(readFileSync(info, "utf8")), prev);
+  const [beacon, why] = readBeacon(readCheckedBytes(rest[0], "lines"));
+  const rep = check(beacon, readJsonFile(info), prev);
   if (why) rep.problems.unshift(why);
   console.log(JSON.stringify(JSON.parse(canonical(rep)), null, 2));
   return rep.ok ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) process.exitCode = main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  try { process.exitCode = main(process.argv.slice(2)); } catch (e) { process.exitCode = reportUnreadable("nenrin-drand-beacon", e); }
+}

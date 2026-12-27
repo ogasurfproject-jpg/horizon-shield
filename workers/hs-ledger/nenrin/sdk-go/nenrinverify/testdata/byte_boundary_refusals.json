@@ -1,0 +1,361 @@
+{
+ "schema": "nenrin-byte-boundary-refusals-v0",
+ "note": "Made by nenrin_verify/read_json_file.py; the JavaScript, Go and Java readers must give the same answer and the same two lines (PROG and FILE stand for the program and the path).",
+ "cases": [
+  {
+   "name": "utf8",
+   "hex": "7b226e6f7465223a22636166c3a9227d",
+   "readable": true
+  },
+  {
+   "name": "utf8_crlf",
+   "hex": "7b226e6f7465223a22636166c3a9227d0d0a",
+   "readable": true
+  },
+  {
+   "name": "empty",
+   "hex": "",
+   "readable": true
+  },
+  {
+   "name": "utf8_bom",
+   "hex": "efbbbf7b226e6f7465223a22636166c3a9227d",
+   "readable": false,
+   "kind": "utf8_bom",
+   "form": "it is UTF-8 with a byte order mark (EF BB BF), not UTF-8 without one",
+   "lines": "PROG: could not read FILE: it is UTF-8 with a byte order mark (EF BB BF), not UTF-8 without one. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM (Windows PowerShell 5.1 adds one with -Encoding utf8). In PowerShell, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\"))\n"
+  },
+  {
+   "name": "utf16le_bom",
+   "hex": "fffe7b0022006e006f007400650022003a002200630061006600e90022007d00",
+   "readable": false,
+   "kind": "utf16_bom",
+   "form": "it is UTF-16LE with a byte order mark (FF FE), not UTF-8",
+   "lines": "PROG: could not read FILE: it is UTF-16LE with a byte order mark (FF FE), not UTF-8. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM (Windows PowerShell 5.1 writes UTF-16 with > and Out-File). In PowerShell, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\"))\n"
+  },
+  {
+   "name": "utf16le",
+   "hex": "7b0022006e006f007400650022003a002200630061006600e90022007d00",
+   "readable": false,
+   "kind": "utf16le",
+   "form": "it looks like UTF-16LE without a byte order mark (a NUL after the first byte), not UTF-8",
+   "lines": "PROG: could not read FILE: it looks like UTF-16LE without a byte order mark (a NUL after the first byte), not UTF-8. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM. In PowerShell, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\", [Text.Encoding]::Unicode))\n"
+  },
+  {
+   "name": "utf16be_bom",
+   "hex": "feff007b0022006e006f007400650022003a002200630061006600e90022007d",
+   "readable": false,
+   "kind": "utf16_bom",
+   "form": "it is UTF-16BE with a byte order mark (FE FF), not UTF-8",
+   "lines": "PROG: could not read FILE: it is UTF-16BE with a byte order mark (FE FF), not UTF-8. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM (Windows PowerShell 5.1 writes UTF-16 with > and Out-File). In PowerShell, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\"))\n"
+  },
+  {
+   "name": "utf16be",
+   "hex": "007b0022006e006f007400650022003a002200630061006600e90022007d",
+   "readable": false,
+   "kind": "utf16be",
+   "form": "it looks like UTF-16BE without a byte order mark (a NUL before the first character), not UTF-8",
+   "lines": "PROG: could not read FILE: it looks like UTF-16BE without a byte order mark (a NUL before the first character), not UTF-8. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM. In PowerShell, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\", [Text.Encoding]::BigEndianUnicode))\n"
+  },
+  {
+   "name": "utf32le_bom",
+   "hex": "fffe00007b000000220000006e0000006f0000007400000065000000220000003a00000022000000630000006100000066000000e9000000220000007d000000",
+   "readable": false,
+   "kind": "utf32_bom",
+   "form": "it is UTF-32LE with a byte order mark (FF FE 00 00), not UTF-8",
+   "lines": "PROG: could not read FILE: it is UTF-32LE with a byte order mark (FF FE 00 00), not UTF-8. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM. In PowerShell, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\"))\n"
+  },
+  {
+   "name": "utf32be_bom",
+   "hex": "0000feff0000007b000000220000006e0000006f0000007400000065000000220000003a00000022000000630000006100000066000000e9000000220000007d",
+   "readable": false,
+   "kind": "utf32_bom",
+   "form": "it is UTF-32BE with a byte order mark (00 00 FE FF), not UTF-8",
+   "lines": "PROG: could not read FILE: it is UTF-32BE with a byte order mark (00 00 FE FF), not UTF-8. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM. In PowerShell, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\"))\n"
+  },
+  {
+   "name": "cp1252_e9",
+   "hex": "7b226e6f7465223a22636166e9227d",
+   "readable": false,
+   "kind": "not_utf8",
+   "form": "it is not UTF-8: byte 0xE9 at offset 12 does not start a UTF-8 sequence",
+   "lines": "PROG: could not read FILE: it is not UTF-8: byte 0xE9 at offset 12 does not start a UTF-8 sequence. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM; it may be in a legacy code page (Windows PowerShell 5.1 Set-Content writes one). In Windows PowerShell 5.1, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\", [Text.Encoding]::Default))\n"
+  },
+  {
+   "name": "lone_continuation",
+   "hex": "7b2261223a2280227d",
+   "readable": false,
+   "kind": "not_utf8",
+   "form": "it is not UTF-8: byte 0x80 at offset 6 does not start a UTF-8 sequence",
+   "lines": "PROG: could not read FILE: it is not UTF-8: byte 0x80 at offset 6 does not start a UTF-8 sequence. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM; it may be in a legacy code page (Windows PowerShell 5.1 Set-Content writes one). In Windows PowerShell 5.1, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\", [Text.Encoding]::Default))\n"
+  },
+  {
+   "name": "overlong_slash",
+   "hex": "7b2261223a22c0af227d",
+   "readable": false,
+   "kind": "not_utf8",
+   "form": "it is not UTF-8: byte 0xC0 at offset 6 does not start a UTF-8 sequence",
+   "lines": "PROG: could not read FILE: it is not UTF-8: byte 0xC0 at offset 6 does not start a UTF-8 sequence. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM; it may be in a legacy code page (Windows PowerShell 5.1 Set-Content writes one). In Windows PowerShell 5.1, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\", [Text.Encoding]::Default))\n"
+  },
+  {
+   "name": "surrogate_d800",
+   "hex": "7b2261223a22eda080227d",
+   "readable": false,
+   "kind": "not_utf8",
+   "form": "it is not UTF-8: byte 0xED at offset 6 does not start a UTF-8 sequence",
+   "lines": "PROG: could not read FILE: it is not UTF-8: byte 0xED at offset 6 does not start a UTF-8 sequence. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM; it may be in a legacy code page (Windows PowerShell 5.1 Set-Content writes one). In Windows PowerShell 5.1, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\", [Text.Encoding]::Default))\n"
+  },
+  {
+   "name": "above_10ffff",
+   "hex": "7b2261223a22f4908080227d",
+   "readable": false,
+   "kind": "not_utf8",
+   "form": "it is not UTF-8: byte 0xF4 at offset 6 does not start a UTF-8 sequence",
+   "lines": "PROG: could not read FILE: it is not UTF-8: byte 0xF4 at offset 6 does not start a UTF-8 sequence. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM; it may be in a legacy code page (Windows PowerShell 5.1 Set-Content writes one). In Windows PowerShell 5.1, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\", [Text.Encoding]::Default))\n"
+  },
+  {
+   "name": "truncated_at_end",
+   "hex": "7b226e6f7465223a22636166c3e381",
+   "readable": false,
+   "kind": "not_utf8",
+   "form": "it is not UTF-8: byte 0xC3 at offset 12 does not start a UTF-8 sequence",
+   "lines": "PROG: could not read FILE: it is not UTF-8: byte 0xC3 at offset 12 does not start a UTF-8 sequence. Nothing was checked.\nPROG: fix: save it as UTF-8 without a BOM; it may be in a legacy code page (Windows PowerShell 5.1 Set-Content writes one). In Windows PowerShell 5.1, where in.json is this file: [IO.File]::WriteAllText(\"$PWD\\out.json\", [IO.File]::ReadAllText(\"$PWD\\in.json\", [Text.Encoding]::Default))\n"
+  },
+  {
+   "name": "nul_inside",
+   "hex": "7b2261223a22780079227d",
+   "readable": false,
+   "kind": "nul",
+   "form": "it holds a NUL byte at offset 7, which UTF-8 text never does",
+   "lines": "PROG: could not read FILE: it holds a NUL byte at offset 7, which UTF-8 text never does. Nothing was checked.\nPROG: fix: save it as UTF-8 text; JSON never holds a NUL byte.\n"
+  },
+  {
+   "name": "bom_in_middle",
+   "hex": "7b2261223a22efbbbf227d",
+   "readable": true
+  },
+  {
+   "name": "u_fffd_literal",
+   "hex": "7b2261223a22efbfbd227d",
+   "readable": true
+  }
+ ],
+ "json_note": "The same for the syntax: bytes that pass the check above and hold one JSON text, or do not. A repeated name, a large number and a lone surrogate escape are JSON; what a command thinks of them is its own answer.",
+ "json_cases": [
+  {
+   "name": "object",
+   "hex": "7b2261223a317d",
+   "readable": true
+  },
+  {
+   "name": "spaces_around",
+   "hex": "200d0a7b2261223a317d090a",
+   "readable": true
+  },
+  {
+   "name": "a_number",
+   "hex": "2d302e35652b33",
+   "readable": true
+  },
+  {
+   "name": "a_string",
+   "hex": "227822",
+   "readable": true
+  },
+  {
+   "name": "null",
+   "hex": "6e756c6c",
+   "readable": true
+  },
+  {
+   "name": "repeated_name",
+   "hex": "7b2261223a312c2261223a327d",
+   "readable": true
+  },
+  {
+   "name": "number_past_2_53",
+   "hex": "5b393030373139393235343734303939335d",
+   "readable": true
+  },
+  {
+   "name": "number_of_5000_digits",
+   "hex": "5b39393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939395d",
+   "readable": true
+  },
+  {
+   "name": "number_1e400",
+   "hex": "5b31653430305d",
+   "readable": true
+  },
+  {
+   "name": "lone_surrogate_escape",
+   "hex": "5b225c7564383030225d",
+   "readable": true
+  },
+  {
+   "name": "nested_900",
+   "hex": "5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d",
+   "readable": true
+  },
+  {
+   "name": "empty",
+   "hex": "",
+   "readable": false,
+   "kind": "empty",
+   "form": "it is empty",
+   "lines": "PROG: could not read FILE: it is empty. Nothing was checked.\nPROG: fix: the program that was to write it may have stopped early; write it again.\n"
+  },
+  {
+   "name": "spaces_only",
+   "hex": "200a",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "cut_object",
+   "hex": "7b226361736573223a5b5d2c226e6f746522",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "cut_string",
+   "hex": "7b226e6f7465223a22636166",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "words",
+   "hex": "68656c6c6f20776f726c640a",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "two_texts",
+   "hex": "7b2261223a317d0a7b2261223a327d0a",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "trailing_comma",
+   "hex": "5b312c322c5d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "single_quotes",
+   "hex": "7b2761273a317d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "nan",
+   "hex": "5b4e614e5d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "minus_infinity",
+   "hex": "5b2d496e66696e6974795d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "leading_zero",
+   "hex": "5b30315d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "plus_sign",
+   "hex": "5b2b315d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "bare_point",
+   "hex": "5b312e5d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "line_break_in_string",
+   "hex": "5b22610a62225d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "bad_escape",
+   "hex": "5b225c783431225d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "short_u_escape",
+   "hex": "5b225c753132225d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "comment",
+   "hex": "7b2261223a317d202f2f206e6f7465",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "no_break_space",
+   "hex": "c2a07b2261223a317d",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "html",
+   "hex": "3c21646f63747970652068746d6c3e",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  },
+  {
+   "name": "git_conflict",
+   "hex": "3c3c3c3c3c3c3c20484541440a7b2261223a317d0a",
+   "readable": false,
+   "kind": "not_json",
+   "form": "it is UTF-8 text but not JSON",
+   "lines": "PROG: could not read FILE: it is UTF-8 text but not JSON. Nothing was checked.\nPROG: fix: it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.\n"
+  }
+ ]
+}

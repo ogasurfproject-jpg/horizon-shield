@@ -28,7 +28,7 @@
 // block header is not fetched: the output names the height and the merkle root the proof commits to, to be compared
 // with any copy of the Bitcoin chain.
 import { createHash, createPublicKey, verify as edVerify } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readCheckedBytes, UnreadableFile, reportUnreadable } from "./read_json_file.mjs";
 
 export const LEDGER = "https://ledger.horizonshield.dev";
 export const FURUI = "https://furui.horizonshield.dev";
@@ -532,7 +532,7 @@ export async function runCase(c) {
   return summary(await resumeAdmission(c.args.endpoint, c.args.record_sha256, g, o));
 }
 export async function runVectors(path, out = (l) => process.stdout.write(l + "\n")) {
-  const doc = parseJson(readFileSync(path));
+  const doc = parseJson(readCheckedBytes(path));
   let ok = 0;
   for (const c of doc.cases) {
     const got = await runCase(c);
@@ -574,6 +574,7 @@ export async function furuiMain(argv) {
     else { process.stderr.write(USAGE + "\n"); return 2; }
   } catch (e) {
     if (e instanceof NetError) { process.stderr.write("nenrin-verify: network: " + e.message + "\n"); return 2; }
+    if (e instanceof UnreadableFile) return reportUnreadable("nenrin-verify", e);
     throw e;
   }
   process.stdout.write(JSON.stringify(sortDeep(res), null, 2) + "\n");

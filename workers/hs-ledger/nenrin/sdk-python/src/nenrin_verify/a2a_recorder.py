@@ -555,6 +555,15 @@ def matches(private, n, obj, which="request"):
 
 
 def main(argv=None):
+    from .read_json_file import UnreadableFile, report_unreadable
+    try:
+        return _main(argv)
+    except UnreadableFile as e:
+        return report_unreadable("nenrin-a2a-record", e)
+
+
+def _main(argv=None):
+    from .read_json_file import read_json_file
     ap = argparse.ArgumentParser(prog="nenrin-a2a-record", description="A2A call records: keygen, verify, show, submit.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     k = sub.add_parser("keygen", help="a new Ed25519 witness key (PEM, mode 600, never overwrites)")
@@ -574,8 +583,8 @@ def main(argv=None):
                                           "under your own domain and pass it as key_url"}, indent=2))
         return 0
     if a.cmd == "verify":
-        payload = json.load(open(a.record, encoding="utf-8"))
-        priv = json.load(open(a.private, encoding="utf-8")) if a.private else None
+        payload = read_json_file(a.record)
+        priv = read_json_file(a.private) if a.private else None
         r = verify_payload(payload, priv)
         print(json.dumps(r, indent=2, ensure_ascii=False))
         return 0 if r["ok"] else 1
@@ -583,13 +592,13 @@ def main(argv=None):
         d = os.path.join(a.dir, "records")
         rows = []
         for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-            r = verify_payload(json.load(open(os.path.join(d, fn), encoding="utf-8")))
+            r = verify_payload(read_json_file(os.path.join(d, fn)))
             rows.append(dict(r["summary"] or {}, ok=r["ok"], signed=r["signed"]))
         rows.sort(key=lambda x: x.get("walked_at") or "")
         print(json.dumps(rows, indent=2, ensure_ascii=False))
         return 0
     if a.cmd == "submit":
-        payload = json.load(open(a.record, encoding="utf-8"))
+        payload = read_json_file(a.record)
         r = verify_payload(payload)
         if not r["ok"]:
             print(json.dumps(r, indent=2, ensure_ascii=False))

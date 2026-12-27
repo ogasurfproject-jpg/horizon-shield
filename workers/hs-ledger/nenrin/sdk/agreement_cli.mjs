@@ -15,7 +15,8 @@
 //
 // Not here: --example and --example-v1 (the unsigned templates live in agreement_verify.py; use
 // `pip install nenrin-verify` and `nenrin-agreement-verify --example`).
-import { readFileSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
+import { readTextFile, reportUnreadable } from "./read_json_file.mjs";
 import { fileURLToPath } from "node:url";
 import { verify, sha256Hex, pyStr, VERIFIER_VERSION, REPORT_SCHEMA } from "./agreement_verify.mjs";
 import { canonicalUtf8, parseStrict } from "./agreement_canonical.mjs";
@@ -45,7 +46,7 @@ function usage(msg) {
 }
 
 function loadKeysFile(path) {
-  const raw = parseStrict(readFileSync(path, "utf8"));
+  const raw = parseStrict(readTextFile(path));
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     throw new Error("--keys must be a JSON object mapping key_url to a public key");
   }
@@ -83,7 +84,8 @@ export async function main(argv) {
   }
   if (!a.record) return usage("a record file is required (or --example)");
 
-  const text = readFileSync(a.record, "utf8");
+  let text;
+  try { text = readTextFile(a.record); } catch (e) { return reportUnreadable("nenrin-agreement-verify", e); }
   let rec;
   try {
     rec = parseStrict(text);
@@ -113,7 +115,8 @@ export async function main(argv) {
       findings: [], input_sha256: await sha256Hex(text) }));
     return 1;
   }
-  const loaded = a.keys ? loadKeysFile(a.keys) : { keys: null, successions: null };
+  let loaded;
+  try { loaded = a.keys ? loadKeysFile(a.keys) : { keys: null, successions: null }; } catch (e) { return reportUnreadable("nenrin-agreement-verify", e); }
   const rep = await verify(rec, { keys: loaded.keys, recorderDomain: a.recorderDomain, now: a.now, inputText: text,
     successions: loaded.successions, anchoredBlock: a.anchoredBlock });
   if (a.quiet) {

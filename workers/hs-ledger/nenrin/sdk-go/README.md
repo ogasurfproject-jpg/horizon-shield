@@ -116,6 +116,16 @@ Bitcoin) → Résumé. TOOSHI checks the whole chain every day, and TSUGI (継) 
 `furui-day` checks one FURUI leaf up to the NENRIN ledger and its Bitcoin anchor; `resume-admission` checks one SEKI
 admission as the Résumé lists it, back to the ledger.
 
+## 0.7.0 (unreleased)
+
+A file the commands are given (`nenrin-verify-go <bundle.json>`, `--batch`, `--trace-batch`, `--corpus <dir>`'s
+expected.json, `nenrin-verify furui-vectors`) is read through one function, `nenrinverify.ReadCheckedFile`: the bytes must
+be one JSON text in UTF-8 with no byte order mark and no NUL byte. Anything else, a file that is not there, that is empty
+or that was cut short included, stops the command before a single check runs, with the same two lines as npm 0.12.0 and PyPI 0.13.0 and exit code 4 ("could not read ... Nothing was checked"). Before, a UTF-8
+BOM or UTF-16 was a JSON error with exit 2, the usage code, and a byte that was not UTF-8 inside a string was read
+and checked, with a verdict. `go test` runs the 19 byte forms and the 31 forms of JSON text
+of testdata/byte_boundary_refusals.json.
+
 ## 0.6.2 (2026-12-10)
 
 `resume-admission` tells "no record" from "not read". When the record is in neither admissions[] nor not_counted, step 2 says `not_listed` only if the Résumé read admissions in every ledger entry: `scan.seq` an integer of 0 or more, and either `scan.agreements_read` an object with `from_n` 1 and `to_n` equal to `scan.seq`, or (a ledger from before that field, `agreements_read` not an object) `scan.entries_read` an integer of `scan.seq` or more. Otherwise step 2 fails with `not_listed_not_every_entry_read`: the record may be in an entry the Résumé did not read. Before, a ledger past the Résumé's 400-entry ceiling gave `not_listed` for a record in an entry it never read. The verdict stays fail either way. The shared vectors (furui-check-day-v0/verify_vectors.json) hold 14 new cases (99 in all); the Python, JavaScript, Go and Java ports give the same answer to each. npm 0.10.2, PyPI 0.11.2 and Java 0.3.1 do the same.

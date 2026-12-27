@@ -1,0 +1,56 @@
+name: byte boundary on Windows
+
+# What Windows PowerShell 5.1 (powershell.exe) and PowerShell 7 (pwsh) really write with >, Out-File and Set-Content,
+# read by nenrin-verify (npm and PyPI) on windows-latest. tools/byte_boundary/windows_check.ps1 writes the same JSON
+# text with each writer, runs the JavaScript and the Python reader on the file, and checks that
+#   - a file that is not UTF-8 without a BOM ends with exit 4 ("could not read ... Nothing was checked") in both,
+#     with the same two lines, and a UTF-8 file without a BOM is read (a verdict, exit 0 or 1),
+#   - the PowerShell command the "fix:" line names, run as printed, writes the intended text as UTF-8 without a BOM.
+# The fix lines in read_json_file.mjs, read_json_file.py, readfile.go and ReadFile.java stay provisional until both jobs
+# of this workflow are green; the result table is in each job's summary.
+on:
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - "workers/hs-ledger/nenrin/sdk/read_json_file.mjs"
+      - "workers/hs-ledger/nenrin/sdk/nenrin_verify.mjs"
+      - "workers/hs-ledger/nenrin/sdk-python/src/nenrin_verify/read_json_file.py"
+      - "workers/hs-ledger/nenrin/sdk-python/src/nenrin_verify/cli.py"
+      - "tools/byte_boundary/**"
+      - ".github/workflows/byte-boundary-windows.yml"
+permissions:
+  contents: read
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        powershell: [powershell, pwsh]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/byte_boundary
+            workers/hs-ledger/nenrin
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: "22"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: The Python package from this commit
+        shell: pwsh
+        run: python -m pip install ./workers/hs-ledger/nenrin/sdk-python
+      - name: Write with ${{ matrix.powershell }}, read with nenrin-verify, run the fix lines
+        shell: pwsh
+        env:
+          PS_EXE: ${{ matrix.powershell }}
+        run: |
+          $PSVersionTable.PSVersion | Out-String | Write-Host
+          & $env:PS_EXE -NoProfile -ExecutionPolicy Bypass -File tools/byte_boundary/windows_check.ps1 -Root $env:GITHUB_WORKSPACE -ReportOnly
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

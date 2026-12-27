@@ -27,6 +27,15 @@ import subprocess
 import sys
 import tempfile
 
+try:
+    from .read_json_file import UnreadableFile, check_file, report_unreadable
+except ImportError:   # loaded by path (tools/tsunagi/run_board.py, tsunagi.test.mjs): read_json_file.py is beside this file
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location("nenrin_read_json_file", os.path.join(os.path.dirname(os.path.abspath(__file__)), "read_json_file.py"))
+    _rjf = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_rjf)
+    UnreadableFile, check_file, report_unreadable = _rjf.UnreadableFile, _rjf.check_file, _rjf.report_unreadable
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACKAGED_ROOT = os.path.join(HERE, "_repo")
 
@@ -199,6 +208,10 @@ def main(argv=None):
         return 0
     if cmd == "score" and len(a) == 3:
         cases, _ = load_corpus(a[1])
+        try:
+            check_file(a[2])   # a file you hand in: refused (exit 4) when it cannot be read; run() scores an unreadable output as before
+        except UnreadableFile as e:
+            return report_unreadable("nenrin-tsunagi", e)
         res = score(cases, read_output(a[2]))
         _print(a[1], res)
         return 0 if res["reproduced"] == res["of"] and not res["extra"] else 1

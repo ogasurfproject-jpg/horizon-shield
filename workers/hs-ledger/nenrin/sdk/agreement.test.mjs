@@ -8,7 +8,8 @@
 // 2. agreement_cli.mjs, run on the inputs listed in agreement_cli_expected.json, prints stdout whose sha256 is the
 //    sha256 of the Python command's stdout on the same input, with the same exit code. That file was written by
 //    agreement_cli_parity.py from the Python verifier (agreement-v0/agreement_verify.py), so this test needs no Python.
-//    The one documented difference, the text of a JSON parse error, is checked with "why" removed.
+//    The one difference is a file that is not JSON: the frozen script there reports the refusal "bad_json" (exit 1),
+//    and the two installed commands (npm and PyPI) say that the file could not be read and nothing was checked (exit 4).
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -55,7 +56,7 @@ for (const [name, e] of Object.entries(exp.cases)) {
   n++;
   const p = spawnSync(process.execPath, [path.join(HERE, "agreement_cli.mjs"), ...argsFor(name, e)]);
   const ok = name === "bad_json"
-    ? p.status === e.exit && JSON.parse(p.stdout.toString()).refusals[0].code === "bad_json"
+    ? e.exit === 1 && p.status === 4 && p.stdout.length === 0 && /Nothing was checked\./.test(p.stderr.toString())
     : p.status === e.exit && sha(p.stdout) === e.stdout_sha256;
   if (ok) same++; else if (!first) first = name + " (exit " + p.status + ", want " + e.exit + ")";
 }

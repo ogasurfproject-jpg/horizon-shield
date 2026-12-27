@@ -47,6 +47,7 @@ As a library: `Furui.furuiDay(day, leaf, Furui.HTTP)` and `Furui.resumeAdmission
 the answer as a map (`Furui.furuiDay(day, leaf, Furui.HTTP, true, Furui.HTTP_EXPLORER)` with the header step);
 `Furui.summary(answer)` is the form the vectors compare.
 
-Exit codes: 0 ok, 1 fail, 3 not_yet, 2 usage or network error. The network is GET only, only
+Exit codes: 0 ok, 1 fail, 3 not_yet, 2 usage or network error, 4 a vectors file that could not be read (nothing was
+checked). The network is GET only, only
 https://ledger.horizonshield.dev and https://furui.horizonshield.dev, with no redirects; with `--bitcoin-header` also
 https://mempool.space and https://blockstream.info (four GETs, sending only the block height and the block hash).

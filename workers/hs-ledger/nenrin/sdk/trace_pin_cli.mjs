@@ -13,7 +13,8 @@
 //
 // Exit 0 = done (or a dry run that would be pinnable), 1 = refused, mismatched or not found, 2 = input or network error.
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync, realpathSync } from "node:fs";
+import { writeFileSync, realpathSync } from "node:fs";
+import { readJsonFile, UnreadableFile, reportUnreadable } from "./read_json_file.mjs";
 import { pathToFileURL } from "node:url";
 import { checkTraceRecord, unwrapVector, Refusal } from "./trace_verify.mjs";
 
@@ -98,7 +99,9 @@ async function main(a) {
     console.error("usage: nenrin-trace-pin <record.json> [--yes] [--ledger URL] [--out receipt.json] | nenrin-trace-pin status <sha> [--ledger URL]");
     return 2;
   }
-  const r = await pinRecord(JSON.parse(readFileSync(file, "utf8")), { ledger, send: a.includes("--yes") });
+  let rec;
+  try { rec = readJsonFile(file); } catch (e) { if (e instanceof UnreadableFile) return reportUnreadable("nenrin-trace-pin", e); throw e; }
+  const r = await pinRecord(rec, { ledger, send: a.includes("--yes") });
   const out = opt("--out");
   if (out) writeFileSync(out, JSON.stringify(r, null, 2) + "\n");
   console.log(JSON.stringify(r, null, 2));

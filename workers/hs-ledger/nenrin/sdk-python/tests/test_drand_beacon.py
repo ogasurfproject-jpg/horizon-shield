@@ -111,4 +111,10 @@ def test_cli_on_the_octa_sample_day():
             f.write("not json\n")
         r = subprocess.run([sys.executable, "-m", "nenrin_verify.cli", "drand-beacon", bad, "--chain-info", info,
                             "--previous-signature", previous()], capture_output=True, text=True)
-        assert r.returncode == 1 and json.loads(r.stdout)["problems"][:2] == ["record_not_json", "no_beacon"]
+        # not JSON at all: the file could not be read, and nothing was checked (exit 4, not a verdict)
+        assert r.returncode == 4 and r.stdout == "" and "Nothing was checked." in r.stderr
+        with open(bad, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"class": "END"}) + "\n")
+        r = subprocess.run([sys.executable, "-m", "nenrin_verify.cli", "drand-beacon", bad, "--chain-info", info,
+                            "--previous-signature", previous()], capture_output=True, text=True)
+        assert r.returncode == 1 and json.loads(r.stdout)["problems"][0] == "record_has_no_beacon"

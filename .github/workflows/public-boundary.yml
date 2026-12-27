@@ -59,3 +59,21 @@ jobs:
           node-version: "22"
       - run: node ops/no_swallowed_read.test.mjs
       - run: node ops/no_swallowed_read.mjs
+
+  # 2026-12-27: a shipped reader (npm and PyPI nenrin-verify, sdk-go, sdk-java, the witness kit, the attribution tool)
+  # that reads a file it is given without the one way (read_json_file.mjs, read_json_file.py, ReadCheckedFile,
+  # ReadFile.readChecked). ops/no_raw_file_read.mjs parses them (acorn for JavaScript, ast for Python) and fails red on a
+  # read outside its allowlist or on a copied Python block that differs. The test checks bad snippets are flagged, the
+  # JavaScript and Python readers give the 19 byte forms of byte_boundary_refusals.json the same answers, and the tree
+  # exits 0.
+  raw-file-read:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: "22"
+      - run: node ops/no_raw_file_read.test.mjs

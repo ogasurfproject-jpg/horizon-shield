@@ -16,6 +16,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -26,11 +27,23 @@ import (
 )
 
 func readJSON(path string) (nv.Value, error) {
-	b, err := os.ReadFile(path)
+	b, err := nv.ReadCheckedFile(path)
 	if err != nil {
 		return nil, err
 	}
 	return nv.ParseJSON(b)
+}
+
+// failRead prints what a read error says and returns the exit code: 4 for a file that could not be read
+// (nothing was checked), 2 for anything else.
+func failRead(err error) int {
+	var u *nv.UnreadableFile
+	if errors.As(err, &u) {
+		fmt.Fprint(os.Stderr, u.Lines("nenrin-verify-go"))
+		return nv.UnreadableExit
+	}
+	fmt.Fprintln(os.Stderr, err)
+	return 2
 }
 
 func usage() {
@@ -65,8 +78,7 @@ func main() {
 	default:
 		v, err := readJSON(os.Args[1])
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(2)
+			os.Exit(failRead(err))
 		}
 		rep, err := nv.VerifyBundle(v)
 		if err != nil {
@@ -91,10 +103,9 @@ type expected struct {
 }
 
 func corpus(dir string) int {
-	b, err := os.ReadFile(filepath.Join(dir, "expected.json"))
+	b, err := nv.ReadCheckedFile(filepath.Join(dir, "expected.json"))
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 2
+		return failRead(err)
 	}
 	var exp expected
 	if err := json.Unmarshal(b, &exp); err != nil {
@@ -149,8 +160,7 @@ func corpus(dir string) int {
 func batch(in, out string) int {
 	v, err := readJSON(in)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 2
+		return failRead(err)
 	}
 	arr, ok := v.(*nv.Array)
 	if !ok {
@@ -200,8 +210,7 @@ func traceBatch(kind, in, out string) int {
 	}
 	v, err := readJSON(in)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 2
+		return failRead(err)
 	}
 	arr, ok := v.(*nv.Array)
 	if !ok {
