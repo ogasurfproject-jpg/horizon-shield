@@ -49,7 +49,8 @@
   {"path": "workers/hs-ledger/nenrin/refund-door-v0/refund_door_v0.test.mjs", "workflow": "aps-receipt-adapter.yml", "why": "it needs the package that workflow installs"},
   {"path": "workers/hs-ledger/nenrin/registry-witness-v0/witness_test.py", "workflow": "registry-witness.yml", "why": "it needs the package that workflow installs"},
   {"path": "workers/hs-verify-gate/test/run_all.mjs", "workflow": "core-tests.yml", "why": "it runs the tests of its folder one after the other; each of them is run here by itself"},
-  {"path": "workers/hs-ledger/nenrin/sdk-python/tests/test_musubi.py", "workflow": "nenrin-verify-py.yml", "as": "pytest tests", "why": "it runs the self test of every settle version from the package, minutes of them; the last version's, which runs the others, is run here"}
+  {"path": "workers/hs-ledger/nenrin/sdk-python/tests/test_musubi.py", "workflow": "nenrin-verify-py.yml", "as": "pytest tests", "why": "it runs the self test of every settle version from the package, minutes of them; the last version's, which runs the others, is run here"},
+  {"path": "tools/cll_signed_checkpoint_reader/v06/test_v06.py", "workflow": "cll-reader.yml", "why": "it takes a checkout of the vector sets as its argument"}
  ],
  "live": [
   {"path": "test_full_flow.py", "host": "hs-kira-proxy.oga-surf-project.workers.dev", "why": "it asks the service in production, with a path on one Mac"},
