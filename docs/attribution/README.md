@@ -73,6 +73,17 @@ On 2026-12-26 Takao Sato [sent a case](https://github.com/orgs/NOSAI-Federation/
 
 He then [sent a second one](https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20769183). A pull request named an issue 3 and a pull request 4 by their numbers alone, and the tool took both for the repository it was reading. The links that the pull request changed show that both belong to another one. So the first thing to check is which repository a number belongs to, and a number that stands alone does not say it. The tool now reads the lines that the commit or the pull request changed. If they name the same number of another repository and never ours, it offers no match, and it prints `a person decides` with both. It cannot see this when the change names no other repository.
 
+Two numbers like that are not asked. One is the number in the subject of a merge ("Merge pull request #52", or "(#52)" at the end of a squash), because that is the pull request itself. The other, when there is a record, is a number in whose thread of ours nobody outside wrote: no match would be offered there anyway, so there is nothing for a person to decide.
+
+On 2026-12-27 we ran the tool, as somebody else would, on two public repositories that are not ours, with three versions of git. Four things went wrong, and each one is fixed and has a check of its own:
+
+- A repository that was moved keeps links to its former name. The tool read those as threads of another repository, and so it asked a person about threads that were ours. Give the former names in `own.json` as `"former": ["OLD-OWNER/REPO"]`, and a link to one of them is read as ours.
+- A pull request whose history has no commit in common with ours stopped the whole run. Now it is left out of "merged", and a note names it: it has no history in common with the commit.
+- GitHub can list a pull request among the issues and still answer 404 for its reviews, when the pull request is gone. That stopped `--fetch-record`. Now its reviews are left out and a note names it. A 404 anywhere else still stops.
+- When GitHub is only busy (429 or 5xx) or cannot be reached, `--fetch-record` now waits 5, 15, 40 and 90 seconds and asks again, five times in all, before it stops.
+
+The record is now `hs-thread-record-v4`. Each name in it has three items again, as in v2, and the numbers that stood alone are kept apart in `"alone"`. The tool of v2 can read it, and this tool reads records of v2, v3 and v4. A record of v2 does not say which numbers stood alone, so with it a number is taken as one that may have stood alone, and a person may be asked about more of them.
+
 ## Check it
 
 ```

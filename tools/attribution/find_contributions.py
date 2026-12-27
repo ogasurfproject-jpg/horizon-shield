@@ -36,10 +36,15 @@ The rules, all of them mechanical:
   One thing goes before "ours". When a commit message, or the text of a merged pull request, says "#52" alone, and the lines
   that this commit or pull request changed name the thread 52 of another repository and not ours, then the writer may have
   meant the other one. No match is offered, and the last lines say that a person decides, and between which.
+  Not asked: the number in the subject of a merge ("Merge pull request #52", "... (#52)"), which is that pull request
+  itself; and, when there is a record, a number in whose thread of ours nobody outside wrote, since no match would be
+  offered there anyway.
+A repository that was moved or renamed: give its former names in own.json as "former": ["OLD-OWNER/REPO", ...]. A link
+to a former name is then read as ours, and not as a thread of another repository.
 With --inventory: every thread that a rule finds and the inventory does not list is printed, and the exit status is 1
 if there is one. Standard library and git only.
 """
-import argparse, bisect, collections, datetime, hashlib, json, os, re, subprocess, sys, urllib.error, urllib.request
+import argparse, bisect, collections, datetime, hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -58,13 +63,14 @@ PLACE = re.compile(r"(?<!api\.)github\.com/(?!orgs/|repos/|users/|apps/|settings
 TEXT_LIMIT = 4_000_000
 QUIET = 7 * 86400
 FOUND = ("merged", "changed", "named by a commit")
+WAITS = (5, 15, 40, 90)      # seconds between tries when GitHub is only busy (429, 5xx) or cannot be reached
 
 
-def git(repo, *args, data=None, text=True):
+def git(repo, *args, data=None, text=True, ok=(0,)):
     # A partial clone fetches what it lacks, a pack at a time. When the packs pile up, such a fetch can start git's own
     # clean-up in the background, which repacks under the next command and stops it (seen with git 2.50.1). None here.
     r = subprocess.run(["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-C", repo] + list(args), input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if r.returncode:
+    if r.returncode not in ok:
         raise SystemExit("git %s: %s" % (args[0], r.stderr.decode("utf-8", "replace").strip()[:300]))
     return r.stdout.decode("utf-8", "replace") if text else r.stdout
 
@@ -98,6 +104,11 @@ class Own:
         self.accounts = {a.lower() for a in d["accounts"]}
         self.mails = set(d.get("emails_sha256", []))
         self.domains = tuple("@" + x.lower() for x in d.get("email_domains", []))
+        self.former = {x.lower() for x in d.get("former", [])} - {self.repo}    # names this repository had before it moved
+
+    def canon(self, repo):
+        """OWNER/REPO, with a former name of ours read as ours."""
+        return self.repo if repo and repo.lower() in self.former else repo
 
     def account(self, login):
         return login.lower() in self.accounts or login.endswith("[bot]")
@@ -170,7 +181,10 @@ def pulls_of(repo, commit, own, commits, record=None):
         if head in inside:
             p["merged"], p["how"], p["commit"] = "yes", "its commits are in the history", brought.get(head, {"sha": head})["sha"]
             continue
-        base = git(repo, "merge-base", head, commit).strip()
+        base = git(repo, "merge-base", head, commit, ok=(0, 1)).strip()
+        if not base:      # its history and ours have no commit in common: nothing to compare its bytes with
+            p["how"] = "no history in common with the commit"
+            continue
         blobs = set()
         for row in git(repo, "diff-tree", "-r", "--no-commit-id", "--no-renames", "--no-abbrev", "--raw", base, head).splitlines():
             meta, path = row.split("\t", 1)
@@ -269,7 +283,7 @@ class Finder:
     def full(self, repo):
         """OWNER/REPO for a repository written without its owner. None when no text writes that name with one owner."""
         if "/" in repo:
-            return repo
+            return self.own.canon(repo)
         if repo == self.own.name:
             return self.own.repo
         known = {r for r in self.owners if r.split("/")[1] == repo}
@@ -299,7 +313,7 @@ class Finder:
         near = {"%s/%s" % (m[1], m[2]) for m in PLACE.finditer(low)} | {r for r, _ in self.said(text)}
         near |= {self.full(w) for w in re.findall(r"(?<![\w/.-])[a-z][\w.-]*[\w](?![\w/])", low) if w in self.names and re.search(r"[-\d_]", w)}
         near |= {w for w in re.findall(r"(?<![\w/.-])[a-z0-9][\w-]*/[\w.-]*\w", low) if w in self.owners}
-        return {r for r in near if r and r.split("/")[0] not in self.own.accounts}
+        return {r for r in (self.own.canon(x) for x in near) if r and r != self.own.repo and r.split("/")[0] not in self.own.accounts}
 
     def give(self, n, t, here, near_text, whole=None):
         """The repository of a number written alone at time t, and the step that says so. here: the threads that the
@@ -354,10 +368,14 @@ class Finder:
                 th = self.thread(r, n)
                 th["commits"].append(dict(c, step=step))
                 th["credits"].update(who)
-            for r, n, ids, *alone in ((self.record or {"threads": {}})["threads"].get(str(carried)) or {}).get("names", []):
+            pr = ((self.record or {"threads": {}})["threads"].get(str(carried)) or {})
+            lone = pr.get("alone")                  # the numbers that stood alone in its text (hs-thread-record-v4)
+            for r, n, ids, *old in pr.get("names", []):
+                r = self.own.canon(r)
                 if (r, n) != (self.own.repo, carried):       # what the text of the merged pull request names
-                    # a record made before 2026-12-27 does not say whether the number stood alone, so it may have
-                    if r == self.own.repo and not ids and (alone[0] if alone else True) and not self.meant(c, n, "the text of pull request %d" % carried):
+                    # v3 kept "alone" as a fourth item of each name; a record made before 2026-12-27 does not say, so it may have
+                    alone = old[0] if old else (n in lone) if lone is not None else True
+                    if r == self.own.repo and not ids and alone and not self.meant(c, n, "the text of pull request %d" % carried):
                         continue
                     self.thread(r, n)["texts"].append({"pull": carried, "at": when(self.record["threads"][str(carried)]["at"]), "sha": c["sha"],
                                                        "time": c["time"], "files": len(self.changed(c)), "ids": ids})
@@ -512,7 +530,8 @@ def run(repo, own, commit="HEAD", record=None, skip=()):
     rank = {"merged": 0, "changed": 1, "named by a commit": 2, "named": 3, "no commit names it": 4, "nobody outside wrote": 5, "ours": 6, "elsewhere": 7}
     rows.sort(key=lambda r: (rank[r["verdict"]], not r["credits"], -len(r["mentions"]), r["thread"]))
     return {"commit": commit, "rows": rows, "unresolved": f.unresolved,
-            "asked": [q for q in f.asked if not record or outside(record, own, q["number"], until)]}      # only where a match would have been offered
+            "asked": [q for q in f.asked if not record or outside(record, own, q["number"], until)],      # only where a match would have been offered
+            "apart": sorted(n for n, p in pulls.items() if p.get("how") == "no history in common with the commit")}
 
 
 def listed(text, own):
@@ -576,14 +595,37 @@ def fetch_record(full, path):
     if os.environ.get("GITHUB_TOKEN"):
         head["authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
 
-    def pages(what):
+    gone = []
+
+    def get(url):
+        """One answer. When GitHub is only busy (429, 5xx) or cannot be reached, wait and ask again, up to five times."""
+        for wait in WAITS + (None,):
+            try:
+                return urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=60)
+            except urllib.error.HTTPError as e:
+                if wait is None or not (e.code == 429 or e.code >= 500):
+                    raise
+                why = "GitHub answered %d" % e.code
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if wait is None:
+                    raise
+                why = "GitHub could not be reached (%s)" % e
+            print("note: %s for %s, asking again in %d seconds" % (why, url, wait), file=sys.stderr)
+            time.sleep(wait)
+
+    def pages(what, gone_ok=False):
         url = "%s/repos/%s/%s%sper_page=100" % (api, full, what, "&" if "?" in what else "?")
         while url:
             try:
-                r = urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=60)
+                r = get(url)
             except urllib.error.HTTPError as e:
+                if gone_ok and e.code == 404:     # listed as a pull request, but GitHub no longer serves it
+                    gone.append(what)
+                    return
                 raise SystemExit("GitHub answered %d for %s. %s" % (e.code, url, e.reason if "authorization" in head else
                                  "Without a token in GITHUB_TOKEN it allows 60 requests an hour"))
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                raise SystemExit("GitHub could not be reached for %s: %s" % (url, e))
             with r:
                 yield from json.load(r)
                 url = next((m[1] for m in re.finditer(r'<([^>]+)>; rel="(\w+)"', r.headers.get("link") or "") if m[2] == "next"), None)
@@ -592,8 +634,9 @@ def fetch_record(full, path):
     for x in pages("issues?state=all"):
         threads[x["number"]] = {"at": x["created_at"], "pull": "pull_request" in x, "wrote": [who(x)]}
         named = names_of(x["body"] or "", full) if "pull_request" in x else []
-        if named:
-            threads[x["number"]]["names"] = named
+        if named:      # three items each, as v2 wrote them, so that a reader of v2 still reads them; which stood alone is apart
+            threads[x["number"]]["names"] = [[r, n, ids] for r, n, ids, _ in named]
+            threads[x["number"]]["alone"] = sorted({n for r, n, ids, lone in named if lone})
     for what, key in (("issues/comments", "issue_url"), ("pulls/comments", "pull_request_url")):
         for x in pages(what):
             t = threads.get(int(x[key].rsplit("/", 1)[1]))
@@ -602,17 +645,20 @@ def fetch_record(full, path):
     pulls = sorted(n for n, t in threads.items() if t["pull"])
     if "authorization" in head:                  # a review is in none of the lists above: one request for each pull request
         for n in pulls:
-            for x in pages("pulls/%d/reviews" % n):
+            for x in pages("pulls/%d/reviews" % n, gone_ok=True):
                 # GitHub makes a review around every comment on a line. One without words of its own says nothing more
                 if x.get("submitted_at") and (x["body"] or x["state"] != "COMMENTED"):
                     threads[n]["wrote"].append(dict(who(dict(x, created_at=x["submitted_at"])), id=x["id"], review=x["state"].lower()))
+    if gone:
+        print("note: GitHub no longer serves %d pull request(s) that its list of issues still shows, so their reviews are not in the record: %s"
+              % (len(gone), ", ".join("#" + w.split("/")[1] for w in gone)), file=sys.stderr)
     if pulls and "authorization" not in head:
         print("note: the reviews were not read, because that takes one request for each of the %d pull requests. Give a token in GITHUB_TOKEN to read them" % len(pulls), file=sys.stderr)
     save_record(full, threads, path, not pulls or "authorization" in head)
 
 
 def save_record(full, threads, path, reviews):
-    d = {"schema": "hs-thread-record-v3", "repository": full.lower(), "reviews": reviews, "threads": {str(n): threads[n] for n in sorted(threads)}}
+    d = {"schema": "hs-thread-record-v4", "repository": full.lower(), "reviews": reviews, "threads": {str(n): threads[n] for n in sorted(threads)}}
     with open(path, "w", encoding="ascii") as f:
         f.write(json.dumps(d, sort_keys=True, indent=0, ensure_ascii=True) + "\n")
 
@@ -842,6 +888,21 @@ def selftest():
               [("the text of pull request 46", 42, ["old/lib#42", "other/lib#42"]), ("the text of pull request 48", 44, ["other/lib#44"]), ("the message of commit", 44, ["other/lib#44"])])
         check("and no match is offered", {n: (rows[n]["verdict"], [t["pull"] for t in rows[n]["texts"]]) for n in (42, 43, 44, 45)},
               {42: ("changed", [49]), 43: ("changed", [46]), 44: ("no commit names it", []), 45: ("changed", [47])})
+        # D1: v4 keeps each name in three items, as v2 did, and which numbers stood alone apart. Read the same as v3's fourth item
+        def form(keep):
+            t = json.loads(json.dumps(record_threads))
+            for x in t.values():
+                if "names" in x:
+                    x["alone"] = sorted({e[1] for e in x["names"] if (e[3] if len(e) > 3 else True)})
+                    x["names"] = [e[:3] for e in x["names"]]
+                    if not keep:
+                        del x["alone"]
+            return {"repository": "acme/box", "reviews": True, "threads": t}
+        v4, v2 = form(True), form(False)
+        check("D1 v4 names have three items, as a reader of v2 unpacks them", all(len(e) == 3 for x in v4["threads"].values() for e in x.get("names", [])), True)
+        check("D1 a v4 record is read as the v3 one", (run(root, own, "main", v4)["asked"], run(root, own, "main", v4)["rows"]) == (out["asked"], out["rows"]), True)
+        check("D1 a v2 record: a number may have stood alone", [(re.sub(" [0-9a-f]{8}$", "", q["where"]), q["number"]) for q in run(root, own, "main", v2)["asked"]],
+              [("the text of pull request 46", 42), ("the text of pull request 46", 43), ("the text of pull request 48", 44), ("the message of commit", 44)])
         with contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(io.StringIO()):
             with open(os.path.join(root, ".git", "o"), "w", encoding="utf-8") as f:
                 json.dump({"repository": "acme/box", "accounts": ["acme"], "email_domains": ["acme.example"]}, f)
@@ -875,31 +936,111 @@ def selftest():
     class Answer(io.BytesIO):
         headers = {}
 
-    def fetched(token):
+    def fetched(token, fail=None):
+        """fail: {path: [an error to raise, ...]}, raised in turn before the answer is given."""
         asked, was, keep = [], urllib.request.urlopen, dict(os.environ)
-        urllib.request.urlopen = lambda q, timeout: asked.append(q.full_url.split("/Acme/Box/")[1]) or Answer(json.dumps(answers[asked[-1]]).encode())
+
+        def answer(q, timeout):
+            asked.append(q.full_url.split("/Acme/Box/")[1])
+            if (fail or {}).get(asked[-1]):
+                raise fail[asked[-1]].pop(0)
+            return Answer(json.dumps(answers[asked[-1]]).encode())
+        urllib.request.urlopen = answer
         os.environ.pop("GITHUB_TOKEN", None)
         os.environ.update({"GITHUB_TOKEN": "t"} if token else {})
         try:
             with tempfile.TemporaryDirectory() as d, contextlib.redirect_stderr(io.StringIO()) as err:
                 fetch_record("Acme/Box", os.path.join(d, "r"))
-                return json.load(open(os.path.join(d, "r"), encoding="utf-8")), len(asked), err.getvalue().split(",")[0]
+                return json.load(open(os.path.join(d, "r"), encoding="utf-8")), len(asked), err.getvalue().split(",")[0] if fail is None else err.getvalue()
         finally:
             urllib.request.urlopen = was
             os.environ.clear()
             os.environ.update(keep)
     got, asked, note = fetched(True)
     check("the record", (got["repository"], got["reviews"], asked, note, got["threads"]["1"], got["threads"]["2"].get("names"), got["threads"]["3"]["wrote"][0]["by"]),
-          ("acme/box", True, 5, "", {"at": at(0), "pull": False, "wrote": [{"by": "zed", "at": at(0)}, {"by": "zed", "at": at(2), "id": 9}]}, [["acme/box", 1, [], True]], "ghost"))
+          ("acme/box", True, 5, "", {"at": at(0), "pull": False, "wrote": [{"by": "zed", "at": at(0)}, {"by": "zed", "at": at(2), "id": 9}]}, [["acme/box", 1, []]], "ghost"))
+    check("D1 the record keeps alone apart", (got["threads"]["2"].get("alone"), got["schema"]), ([1], "hs-thread-record-v4"))
     check("its reviews", got["threads"]["2"]["wrote"][1:], [{"by": "zed", "at": "2026-01-03T00:00:00Z", "id": 11, "review": "commented"}, {"by": "zed", "at": "2026-01-03T00:00:00Z", "id": 13, "review": "approved"},
                                                             {"by": "helper", "at": "2026-01-03T00:00:00Z", "bot": True, "id": 15, "review": "changes_requested"}])
     got, asked, note = fetched(False)
     check("without a token", (got["reviews"], asked, note), (False, 3, "note: the reviews were not read"))
+    global WAITS
+    keep_waits, WAITS = WAITS, (0, 0, 0, 0)
+    try:
+        err = lambda code: urllib.error.HTTPError("u", code, "x", {}, None)
+        def tried(fail):
+            try:
+                return fetched(True, fail)
+            except SystemExit as e:
+                return {"threads": {}}, 0, "stopped: %s" % e
+        got, asked, note = tried({"pulls/3/reviews?per_page=100": [err(404)]})
+        check("D2 a pull request GitHub no longer serves is left out and said", (got["threads"].get("2", {}).get("wrote", [{}, {}])[1].get("id"), "#3" in note and "no longer serves" in note), (11, True))
+        got, asked, note = tried({"issues?state=all&per_page=100": [err(503), urllib.error.URLError("down"), err(429)]})
+        check("D5 busy or unreachable: asked again", (asked, note.count("asking again"), got["threads"].get("1", {}).get("wrote", [{}])[0].get("by")), (8, 3, "zed"))
+        try:
+            fetched(True, {"issues?state=all&per_page=100": [err(502)] * 5})
+            gave_up = None
+        except SystemExit as e:
+            gave_up = "502" in str(e)
+        check("D5 and gives up after five tries", gave_up, True)
+        try:
+            fetched(True, {"pulls/2/reviews?per_page=100": [err(404)], "issues/comments?per_page=100": [err(404)]})
+            stops = None
+        except SystemExit as e:
+            stops = "404" in str(e)
+        check("D2 a 404 elsewhere still stops", stops, True)
+    finally:
+        WAITS = keep_waits
     text = ("# I\n\n## 4 Rows\n\nhttps://github.com/acme/box/pull/2 and https://github.com/acme/box/issues/5#issuecomment-1\n\n### 4.5 Read and left out\n\n"
             "| Issues 8 and 9 | x |\n| https://github.com/acme/box/pull/50 | z |\n| Issues 34 and 75, and pull requests 36, 40 and 44 | y |\n\n### 4.6 What version 1 left out, and why\n\nWords about issue 77.\n")
     check("an inventory", tuple(map(sorted, listed(text, own))), ([2, 5], [8, 9, 34, 36, 40, 44, 50, 75]))
     check("own", [own.mail(m) for m in ("Us@acme.example", "7+acme@users.noreply.github.com", "zed@elsewhere.example", "acme@elsewhere.example")], [True, True, False, False])
     check("credits", credited("found by putting it there, reported by kuang-1 and written by Us; raised by Acme-Bot", own), ["kuang-1", "Us"])
+    with tempfile.TemporaryDirectory() as root:      # D3 and D4, in a repository of their own
+        def h(*args, n=0, us=True):
+            env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+            for k in ("AUTHOR", "COMMITTER"):
+                env.update({"GIT_%s_NAME" % k: "Us" if us else "Zed", "GIT_%s_EMAIL" % k: "us@acme.example" if us else "zed@elsewhere.example", "GIT_%s_DATE" % k: at(n)})
+            return subprocess.run(["git", "-C", root, "-c", "commit.gpgsign=false"] + list(args), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True)
+
+        def put(n, path, text, message, us=True):
+            with open(os.path.join(root, path), "a", encoding="utf-8") as f:
+                f.write(text)
+            h("add", path)
+            h("commit", "-q", "-m", message, n=n, us=us)
+        h("init", "-q", "-b", "main")
+        put(0, "A.md", "start\n", "start")
+        put(10, "A.md", "see https://github.com/old/box/issues/7\n", "take what #7 asks")                 # old/box is our former name
+        put(11, "A.md", "see https://github.com/other/lib/issues/8\n", "take what #8 asks")               # a real other repository
+        h("checkout", "-q", "--orphan", "lone")                                                           # D3: a pull request with no history in common
+        h("rm", "-q", "-r", "--cached", ".")
+        put(12, "B.md", "lone\n", "lone", us=False)
+        h("update-ref", "refs/pull/9/head", "HEAD")
+        h("checkout", "-q", "-f", "main")
+        rec = {"repository": "acme/box", "reviews": True, "threads": {str(n): {"at": at(1), "pull": n == 9, "wrote": [{"by": "acme", "at": at(1)}, {"by": "zed", "at": at(9), "id": n}]} for n in (7, 8, 9)}}
+        moved_own = Own({"repository": "acme/box", "accounts": ["acme"], "email_domains": ["acme.example"], "former": ["Old/Box"]})
+        try:
+            got = run(root, moved_own, "main", rec)
+        except SystemExit as e:
+            got = {"rows": [], "asked": [], "apart": str(e)}
+        rows = {r["thread"]: r["verdict"] for r in got["rows"]}
+        check("D3 no history in common: not a stop, and said", (got["apart"], rows.get("acme/box#9")), ([9], "no commit names it"))
+        with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+            with open(os.path.join(root, ".git", "o"), "w", encoding="utf-8") as f:
+                json.dump({"repository": "acme/box", "accounts": ["acme"], "email_domains": ["acme.example"], "former": ["old/box"]}, f)
+            with open(os.path.join(root, ".git", "r"), "w", encoding="utf-8") as f:
+                json.dump(rec, f)
+            main([root, "--own", os.path.join(root, ".git", "o"), "--record", os.path.join(root, ".git", "r")])
+        check("D3 and the note names it", "#9 share no history" in err.getvalue(), True)
+        check("D4 a link to a former name is ours", (rows.get("acme/box#7"), "old/box#7" in rows, [q["number"] for q in got["asked"]]), ("changed", False, [8]))
+        got = run(root, Own({"repository": "acme/box", "accounts": ["acme"]}), "main", rec)
+        check("D4 without former, the old name is another repository", [q["or"] for q in got["asked"]], [["old/box#7"], ["other/lib#8"]])
+    # D6: what is not asked, and the former names, are said where a reader looks
+    check("D6 the help says what is not asked", all(w in __doc__ for w in ("Not asked", "Merge pull request #52", "nobody outside wrote", '"former"')), True)
+    readme = os.path.join(HERE, "..", "..", "docs", "attribution", "README.md")
+    if os.path.exists(readme):
+        text = open(readme, encoding="utf-8").read()
+        check("D6 the README says it too", all(w in text for w in ("are not asked", "\"former\"", "hs-thread-record-v4", "no history in common")), True)
     print("find_contributions: %d of %d checks pass" % (count - bad, count))
     return 1 if bad else 0
 
@@ -937,6 +1078,9 @@ def main(argv):
         print("An address of yours that stands as outside: put its sha256 into \"emails_sha256\" of %s" % a.own)
         return 0
     out = run(a.repo, own, a.commit, record, a.skip)
+    if out["apart"]:
+        print("note: pull request(s) %s share no history with %s, so whether their bytes came in is not read. They are left out of \"merged\""
+              % (", ".join("#%d" % n for n in out["apart"]), a.commit), file=sys.stderr)
     rows = out["rows"]
     alike = sorted({r["pull"]["author"] for r in rows if r["pull"] and own.account(r["pull"]["author"])})
     if alike:
