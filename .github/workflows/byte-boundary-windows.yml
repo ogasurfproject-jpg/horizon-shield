@@ -6,8 +6,7 @@ name: byte boundary on Windows
 #   - a file that is not UTF-8 without a BOM ends with exit 4 ("could not read ... Nothing was checked") in both,
 #     with the same two lines, and a UTF-8 file without a BOM is read (a verdict, exit 0 or 1),
 #   - the PowerShell command the "fix:" line names, run as printed, writes the intended text as UTF-8 without a BOM.
-# The fix lines in read_json_file.mjs, read_json_file.py, readfile.go and ReadFile.java stay provisional until both jobs
-# of this workflow are green; the result table is in each job's summary.
+# The result table is in each job's summary.
 on:
   workflow_dispatch: {}
   pull_request:
@@ -28,7 +27,6 @@ jobs:
         powershell: [powershell, pwsh]
     runs-on: windows-latest
     timeout-minutes: 15
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,5 +50,5 @@ jobs:
           PS_EXE: ${{ matrix.powershell }}
         run: |
           $PSVersionTable.PSVersion | Out-String | Write-Host
-          & $env:PS_EXE -NoProfile -ExecutionPolicy Bypass -File tools/byte_boundary/windows_check.ps1 -Root $env:GITHUB_WORKSPACE -ReportOnly
+          & $env:PS_EXE -NoProfile -ExecutionPolicy Bypass -File tools/byte_boundary/windows_check.ps1 -Root $env:GITHUB_WORKSPACE
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -3,9 +3,10 @@ package nenrinverify
 // The one way every Go command reads a file it was given, as sdk/read_json_file.mjs and
 // sdk-python/src/nenrin_verify/read_json_file.py: the bytes must be one JSON text in UTF-8 with no byte order mark
 // and no NUL byte. Anything else (a file that is not there, is empty or was cut short, UTF-8 with a BOM, UTF-16 or UTF-32
-// with or without a BOM, bytes that are not UTF-8) is refused before a single check runs, and nothing is converted. A command prints the two lines of Lines and exits UnreadableExit (4):
-// 0 and 1 are the verdicts, 2 is a usage error, 3 is furui's not_yet. The texts are the JavaScript and Python ones,
-// byte for byte. The fix lines name PowerShell commands; they are PROVISIONAL until byte-boundary-windows.yml is green.
+// with or without a BOM, bytes that are not UTF-8) is refused before a single check runs, and nothing is converted. A
+// command prints the two lines of Lines and exits UnreadableExit (4): 0 and 1 are the verdicts, 2 is a usage error, 3 is
+// furui's not_yet. The texts are the JavaScript and Python ones, byte for byte. The fix lines name PowerShell commands;
+// byte-boundary-windows.yml runs them on Windows PowerShell 5.1 and PowerShell 7.
 
 import (
 	"bytes"

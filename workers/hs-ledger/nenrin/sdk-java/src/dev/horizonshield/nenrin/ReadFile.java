@@ -19,7 +19,7 @@ import java.util.Map;
  * refused before a single check runs, and nothing is converted.
  * The command prints the two lines of {@link Unreadable#lines} and exits {@link #UNREADABLE_EXIT} (4): 0 and 1 are the
  * verdicts, 2 is a usage error, 3 is furui's not_yet. The texts are the JavaScript and Python ones, byte for byte.
- * The fix lines name PowerShell commands; they are PROVISIONAL until byte-boundary-windows.yml is green.
+ * The fix lines name PowerShell commands; byte-boundary-windows.yml runs them on Windows PowerShell 5.1 and PowerShell 7.
  */
 final class ReadFile {
     static final int UNREADABLE_EXIT = 4;

@@ -1,19 +1,21 @@
 """The one way every nenrin-verify command reads a file it was given (nenrin-verify 0.13.0).
 
 A file is read when its bytes are one JSON text in UTF-8 with no byte order mark and no NUL byte. Anything else is refused
-before a single check runs: a file that is not there, that is empty or that was cut short, UTF-8 with a BOM (RFC 8259 section 8.1: a writer must not add one; a reader may ignore it, but these
-tools bind bytes, so they do not), UTF-16 or UTF-32 with or without a BOM (Windows PowerShell 5.1 writes UTF-16LE with
-> and Out-File), and bytes that are not UTF-8 (a legacy code page; PowerShell 5.1 Set-Content). Nothing is converted:
-reading UTF-16 as if it were UTF-8 text would check other bytes than the file's.
+before a single check runs: a file that is not there, that is empty or that was cut short, UTF-8 with a BOM (RFC 8259
+section 8.1: a writer must not add one; a reader may ignore it, but these tools bind bytes, so they do not), UTF-16 or
+UTF-32 with or without a BOM (Windows PowerShell 5.1 writes UTF-16LE with > and Out-File), and bytes that are not UTF-8
+(a legacy code page; PowerShell 5.1 Set-Content). Nothing is converted: reading UTF-16 as if it were UTF-8 text would
+check other bytes than the file's.
 
 json.loads(bytes) would read UTF-16 and UTF-32 and drop a UTF-8 BOM by itself; this module never hands it bytes.
 
 A refusal is the exception UnreadableFile. A command turns it into two lines on stderr and exit code 4 (UNREADABLE_EXIT):
 0 and 1 are the verdicts, 2 is a usage error, 3 is furui's not_yet, so 4 means "could not read the file; nothing was
-checked" in every command. The JavaScript twin is sdk/read_json_file.mjs in npm nenrin-verify 0.12.0; the two print the same lines.
+checked" in every command. The JavaScript twin is sdk/read_json_file.mjs in npm nenrin-verify 0.12.0; the two print the
+same lines.
 
-The fix lines name PowerShell commands. They are PROVISIONAL until the workflow byte-boundary-windows.yml has run them on
-windows-latest (Windows PowerShell 5.1 and PowerShell 7) and every step was green.
+The fix lines name PowerShell commands. The workflow byte-boundary-windows.yml runs each of them as printed, on
+windows-latest, with Windows PowerShell 5.1 and with PowerShell 7, and compares the bytes they write.
 """
 import json
 import os

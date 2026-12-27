@@ -8,7 +8,6 @@
 #   2. JavaScript and Python print the same two lines (after the program name),
 #   3. for a refused file, the PowerShell command in the "fix:" line, run here as printed, writes a file the readers
 #      accept, whose bytes are the intended text in UTF-8 without a BOM.
-# The fix lines in read_json_file.mjs and read_json_file.py are provisional until this script has passed on both.
 # This file is ASCII on purpose: Windows PowerShell 5.1 reads a script without a BOM in the ANSI code page.
 # With -ReportOnly it prints the same table and always ends with 0: that is for looking at a new runner image first.
 param([Parameter(Mandatory = $true)][string]$Root, [switch]$ReportOnly)

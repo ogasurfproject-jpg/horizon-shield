@@ -152,7 +152,7 @@ def build():
     case("chain: empty", [])
     case("chain: object without records", {"what": "no records"})
     case("chain: null (the JavaScript throws)", None, raw="null")
-    case("chain: not JSON (the JavaScript throws)", None, raw="{\"records\": [")
+    case("chain: not JSON (no report, exit 4: the file could not be read)", None, raw="{\"records\": [")
     case("chain: no drift", WEEK[3:])
     case("chain: bad order", [WEEK[0], WEEK[1], WEEK[2], WEEK[4], WEEK[3], WEEK[5], WEEK[6]])
     case("chain: too many records", WEEK + [WEEK[6]])
