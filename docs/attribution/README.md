@@ -85,6 +85,60 @@ git checkout -q 38a38863fe87a5c6002fa39fa871b98eb3bccfd4
 curl -s https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main/tools/attribution/github_refs.py | python3 -I - .
 ```
 
+## Who published these files
+
+The four files above say who wrote them, but that is only what the files say about themselves. Read on their own, they cannot establish who published them. Two checks from outside the files are given here. Neither changes a file: a declaration is never edited, and each check works on its sha256 as it stands.
+
+### 1. A GitHub artifact attestation
+
+[`attribution-attest.yml`](../../.github/workflows/attribution-attest.yml) attests each declaration and each inventory with [GitHub's artifact attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations) (`actions/attest`, Sigstore). No key and no secret are used: the workflow gets a short lived certificate for its run, and the signature goes into the public Rekor log. Each bundle is kept in `attestations/` under the name of its file with `.sigstore.jsonl` added, next to `trusted_root.jsonl`, the Sigstore trusted root used to check it.
+
+What a bundle that verifies establishes: these bytes (their sha256) were attested by a run of `.github/workflows/attribution-attest.yml` in the repository `ogasurfproject-jpg/horizon-shield`, whose numeric id is `1191488958`, at the commit the certificate names, on a runner hosted by GitHub, no later than the time recorded in the log.
+
+What it does not establish:
+
+- that this repository has the authority to speak for The HORIZONs Co., Ltd. No file can establish that. It rests on what the company says elsewhere about which repository is its own;
+- that the inventory is complete or true (the declaration lists the same limits);
+- when the bytes were first written. Versions 1 and 2 were declared before this workflow existed and were attested later, so their certificate is later than their declaration. The time of a declaration comes from the ledger entry below, not from the attestation;
+- who wrote the workflow. Anybody who can write to this repository can change the workflow and have it attest other bytes. The check shows which repository and which workflow file, not which person.
+
+With network (GitHub's attestation API):
+
+```
+gh attestation verify HS-ATTRIBUTION-DECLARATION-v2.json -R ogasurfproject-jpg/horizon-shield \
+  --signer-workflow ogasurfproject-jpg/horizon-shield/.github/workflows/attribution-attest.yml \
+  --format json --jq '.[].verificationResult.signature.certificate | [.sourceRepositoryIdentifier, .sourceRepositoryDigest, .runInvocationURI]'
+gh api repos/ogasurfproject-jpg/horizon-shield --jq .id     # the same id as the first value above
+```
+
+Without network, with only the files (the file, its bundle, `trusted_root.jsonl`, and the `gh` program):
+
+```
+gh attestation verify HS-ATTRIBUTION-DECLARATION-v2.json -R ogasurfproject-jpg/horizon-shield \
+  --bundle attestations/HS-ATTRIBUTION-DECLARATION-v2.json.sigstore.jsonl \
+  --custom-trusted-root attestations/trusted_root.jsonl \
+  --signer-workflow ogasurfproject-jpg/horizon-shield/.github/workflows/attribution-attest.yml \
+  --format json --jq '.[].verificationResult.signature.certificate.sourceRepositoryIdentifier'     # 1191488958
+```
+
+The same two commands work for the other three files. A changed byte, another repository or another workflow file makes the command fail. Offline, `-R` is compared only with the owner and the name written in the certificate, so a repository that was renamed, or made again under the same name, would still pass that part; compare the numeric id as well. The trusted root has no date after which it stops working, but it cannot tell you about keys revoked after it was taken. GitHub explains both in [Verifying attestations offline](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline). With network, `gh attestation download FILE -R ogasurfproject-jpg/horizon-shield` writes the same bundles to `sha256:<digest>.jsonl`, and `gh attestation trusted-root > trusted_root.jsonl` takes a fresh trusted root.
+
+### 2. The ledger
+
+The sha256 of each declaration is the `claim_sha256` of a JIDEC ledger entry, and each declaration carries the sha256 of its inventory:
+
+```
+shasum -a 256 HS-ATTRIBUTION-DECLARATION-v2.json
+curl -s 'https://ledger.horizonshield.dev/ledger/583?format=json' | jq -r .claim_sha256        # the same sha256
+jq -r .inventory.sha256 HS-ATTRIBUTION-DECLARATION-v2.json; shasum -a 256 HS-ATTRIBUTION-INVENTORY-v2.md
+```
+
+For version 1 the entry is 529. The entry is stamped to Bitcoin, so it bounds when the bytes existed. The ledger is run by the same company, so it adds a time, not a second authority.
+
+### Keep the bundles
+
+The workflow writes nothing to this repository. For each file, a run uploads its bundle and the trusted root as an artifact of the run (`attestation-<file>`). They come into `attestations/` by a pull request of their own, checked first with the offline command above. A new trusted root goes in with new bundles, and the workflow checks every kept bundle against it on its next run.
+
 ## Something is missing or wrong
 
 Open an issue on this repository with a link to the thread or the commit. If you reported something that changed this repository and it is not in the list, or it is described wrongly, that is a fault of the list, and the next version corrects it. People are not named in the inventory; if you want your name beside a row, say so in the issue and it is written here.

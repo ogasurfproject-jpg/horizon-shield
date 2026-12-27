@@ -1,0 +1,131 @@
+# Attest each attribution declaration and inventory in docs/attribution/ with GitHub's artifact attestation
+# (actions/attest, Sigstore: no key, no secret). The certificate in each attestation names this repository (owner,
+# name and numeric id), this workflow's file, the commit it ran at, and the run. docs/attribution/README.md, "Who
+# published these files", says what that establishes and what it does not.
+#
+#   list     checks every bundle already kept in docs/attribution/attestations/ against its file, offline (the
+#            kept trusted_root.jsonl, no network), and lists the files that have no bundle yet (with again: all)
+#   attest   one job per file: attests the file as it is at this commit, checks the new bundle offline the way a
+#            reader without network would, and uploads the bundle and the trusted root as an artifact of the run
+#
+# This workflow writes nothing to the repository. A person puts the bundles into docs/attribution/attestations/
+# with a pull request of its own (README, "Keep the bundles"). That pull request does not touch the paths below, so
+# it does not start this workflow again. A declaration or an inventory is never edited: attesting one does not
+# change its bytes, and the bundle is a separate file.
+name: attribution-attest
+
+on:
+  workflow_dispatch:
+    inputs:
+      again:
+        description: "Attest every version again, also those whose bundle is already kept"
+        type: boolean
+        required: false
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - "docs/attribution/HS-ATTRIBUTION-DECLARATION-v*.json"
+      - "docs/attribution/HS-ATTRIBUTION-INVENTORY-v*.md"
+
+permissions: {}
+
+concurrency:
+  group: attribution-attest
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      files: ${{ steps.l.outputs.files }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the kept bundles offline, and list the files still to attest
+        id: l
+        env:
+          AGAIN: ${{ inputs.again }}
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ github.repository }}/.github/workflows/attribution-attest.yml
+        run: |
+          set -euo pipefail
+          cd docs/attribution
+          shopt -s nullglob
+          todo=()
+          for f in HS-ATTRIBUTION-DECLARATION-v*.json HS-ATTRIBUTION-INVENTORY-v*.md; do
+            [[ "$f" =~ ^HS-ATTRIBUTION-(DECLARATION-v[0-9]+\.json|INVENTORY-v[0-9]+\.md)$ ]] || { echo "a name this workflow does not expect: $f"; exit 1; }
+            b="attestations/$f.sigstore.jsonl"
+            if [ -f "$b" ]; then
+              gh attestation verify "$f" -R "$GITHUB_REPOSITORY" --bundle "$b" \
+                --custom-trusted-root attestations/trusted_root.jsonl --signer-workflow "$WORKFLOW" > /dev/null
+              echo "kept, and verified offline: $f ($(sha256sum "$f" | cut -c1-64))" | tee -a "$GITHUB_STEP_SUMMARY"
+              [ "$AGAIN" = true ] || continue
+            fi
+            todo+=("$f")
+          done
+          files=$(printf '%s\n' ${todo[@]+"${todo[@]}"} | python3 -I -c 'import json, sys; print(json.dumps([l for l in sys.stdin.read().split("\n") if l]))')
+          echo "to attest: $files" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+
+  attest:
+    needs: list
+    if: needs.list.outputs.files != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # id-token and attestations: write, for actions/attest only. Nothing in this job writes to the repository.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJSON(needs.list.outputs.files) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The file, and its sha256
+        env:
+          F: docs/attribution/${{ matrix.file }}
+        run: |
+          set -euo pipefail
+          [ -f "$F" ] && [ ! -L "$F" ] || { echo "not a plain file: $F"; exit 1; }
+          echo "$(sha256sum "$F" | cut -c1-64)  $F  at $GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Attest the file (build provenance; the subject is the file's sha256)
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: docs/attribution/${{ matrix.file }}
+      - name: Check the bundle offline, as a reader with only the files would
+        env:
+          F: docs/attribution/${{ matrix.file }}
+          NAME: ${{ matrix.file }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ github.repository }}/.github/workflows/attribution-attest.yml
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out"
+          python3 -I -c 'import json, sys
+          b = json.load(open(sys.argv[1], encoding="utf-8"))
+          open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(b, separators=(",", ":")) + "\n")' "$BUNDLE" "$out/$NAME.sigstore.jsonl"
+          gh attestation trusted-root > "$out/trusted_root.jsonl"
+          gh attestation verify "$F" -R "$GITHUB_REPOSITORY" --bundle "$out/$NAME.sigstore.jsonl" \
+            --custom-trusted-root "$out/trusted_root.jsonl" --signer-workflow "$WORKFLOW" --source-digest "$GITHUB_SHA" \
+            --format json --jq '.[].verificationResult.signature.certificate | "repository id \(.sourceRepositoryIdentifier), commit \(.sourceRepositoryDigest), run \(.runInvocationURI)"' \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          (cd "$out" && sha256sum "$NAME.sigstore.jsonl" trusted_root.jsonl | tee -a "$GITHUB_STEP_SUMMARY")
+      - name: Keep the bundle and the trusted root with the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attestation-${{ matrix.file }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          retention-days: 90
