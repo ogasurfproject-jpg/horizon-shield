@@ -98,7 +98,7 @@ curl -s https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/main
 
 ## Who published these files
 
-The four files above say who wrote them, but that is only what the files say about themselves. Read on their own, they cannot establish who published them. Two checks from outside the files are given here. Neither changes a file: a declaration is never edited, and each check works on its sha256 as it stands.
+The four files above say who wrote them, but that is only what the files say about themselves. Read on their own, they cannot establish who published them. Two checks from outside the files are given here, and after them what somebody else found with the second. Neither changes a file: a declaration is never edited, and each check works on its sha256 as it stands.
 
 ### 1. A GitHub artifact attestation
 
@@ -145,6 +145,17 @@ jq -r .inventory.sha256 HS-ATTRIBUTION-DECLARATION-v2.json; shasum -a 256 HS-ATT
 ```
 
 For version 1 the entry is 529. The entry is stamped to Bitcoin, so it bounds when the bytes existed. The ledger is run by the same company, so it adds a time, not a second authority.
+
+### 3. A check of entry 583 by somebody else
+
+[b7n0de](https://github.com/b7n0de) recomputed entry 583 from outside and wrote down [what matched and what stayed open](https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20775081), and later [which readers were used](https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20792288):
+
+- The original check, on 26 December 2026: b7n0de's in-house OpenTimestamps reader.
+- A second check, on 27 December 2026: the `proofbundle` 7.0.1 package from PyPI with the `anchors` extra, offline, over the 2,008 bytes of the declaration. Blocks 981555 and 981559 were checked separately, and in each case the proof matched the Merkle root in the block header. Blockstream and mempool.space returned identical headers for each height.
+
+The limit, as b7n0de states it: the check did not assess the record's claims or the inventory.
+
+It found something on our side too. The proof reaches two Bitcoin blocks, and our ledger page named only the first. Since 27 December 2026 the page of every entry lists all the blocks that its proof reaches.
 
 ### Keep the bundles
 
