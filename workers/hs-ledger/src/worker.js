@@ -11,6 +11,7 @@ import { ed25519PointOk } from "./ed25519_point.mjs";
 import { servedKeyB64 } from "./ssh_ed25519.mjs";
 import { walkChain, exportRow, boundHeadRecord, markerSha, canon as chainCanon, HEAD_SCHEMA, CHAIN_SCHEMA, CHAIN_ROOT, CHAIN_FIELDS, CHAIN_RECIPE, HEAD_FIELDS, HEAD_RECIPE, HEAD_HOLD, HEAD_HOLD_WHY } from "./chain_v1.mjs";
 import { appendEntry, sequencerSeq, LEDGER_SEQUENCER } from "./ledger_append.mjs";
+import { bitcoinBlocksFields } from "./ots_blocks.mjs";
 import { assembleResume as assembleResumeV1, Reject as ResumeReject, checkMeasurement as resumeCheckMeasurement, admissionLine as resumeAdmissionLine } from "../nenrin/resume-v1/resume_v1.mjs";
 import { resumeToTrustSignal, toA2ATrustSignal } from "../nenrin/trust-signal-v1/trust_signal_v1.mjs";
 import { handleTaskWitness, handleTaskTrustSignal, anchorTaskWitnessPool, handleTaskEvidence } from "../nenrin/task-delegation-bind-v0/task_ledger_v0.mjs";
@@ -246,6 +247,15 @@ function b64ToBytes(b64) {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+// 2026-12-27. Every Bitcoin block the entry's proof reaches (src/ots_blocks.mjs, SPEC_BITCOIN_BLOCKS_v1.md), read
+// from the proof bytes /ledger/{n}/ots serves. bitcoin_block and block_time are not touched.
+async function entryBitcoinBlocks(env, e) {
+  const b64 = await env.LEDGER.get(`ots:${e.n}`);
+  let bytes = null;
+  if (b64) { try { bytes = b64ToBytes(b64); } catch { return { bitcoin_blocks: null, bitcoin_blocks_attestations: null, bitcoin_blocks_pending: null, bitcoin_blocks_error: "ots_base64" }; } }
+  return bitcoinBlocksFields(bytes, e.claim_sha256);
 }
 const getEntry = async (env, n) => { const r = await env.LEDGER.get(`entry:${n}`); return r ? JSON.parse(r) : null; };
 // 2026-12-02 (resume_fast_v1). GET /resume read its KV one key at a time: up to 400 entries, then one get for every record
@@ -856,7 +866,23 @@ function statusLabel(e, pv) {
   return pv && pv.stage === "stale" ? `recorded, stamping overdue (${age})` : "recorded, awaiting stamping";
 }
 
-function receiptHtml(e, origin, env) {
+function blocksHtml(bb, e) {
+  if (!bb) return "";
+  if (bb.bitcoin_blocks_error) return `<div class="sub" style="margin-top:.5rem">The proof could not be read for its Bitcoin blocks (${esc(bb.bitcoin_blocks_error)}).</div>`;
+  if (!Array.isArray(bb.bitcoin_blocks)) return "";
+  const list = bb.bitcoin_blocks.length ? bb.bitcoin_blocks.join(", ") : "none yet";
+  // bitcoin_block is the block the stamping run recorded. In most entries it is the earliest in the proof; where it
+  // is not (entries 9 to 87 have 18 such, read from the kept copy of the ledger on 2026-12-27), say so, change nothing.
+  const first = !bb.bitcoin_blocks.length || !e || !e.bitcoin_block ? ""
+    : bb.bitcoin_blocks[0] === e.bitcoin_block ? " The earliest is the one in the status."
+    : ` The status names block ${esc(e.bitcoin_block)}, the one recorded when the proof was stamped; the earliest the proof reaches is ${bb.bitcoin_blocks[0]}.`;
+  const more = bb.bitcoin_blocks_pending > 0
+    ? ` The proof also holds ${bb.bitcoin_blocks_pending} calendar (pending) ${bb.bitcoin_blocks_pending === 1 ? "attestation" : "attestations"}; upgrading it against those calendars can add blocks to this list, and the ledger does not promise that it will.`
+    : "";
+  return `<div class="k" style="margin-top:.8rem">Every Bitcoin block the proof reaches</div><div class="v">${list}</div><div class="sub" style="margin-top:.3rem">Read from the proof below (${bb.bitcoin_blocks_attestations} Bitcoin ${bb.bitcoin_blocks_attestations === 1 ? "attestation" : "attestations"}), smallest height first. Each one is a separate upper bound on the time.${first}${more} Check each with ots verify.</div>`;
+}
+
+function receiptHtml(e, origin, env, bb) {
   const s = e.ots_status || "unstamped";
   const pv = pendingView(e, env);
   const label = statusLabel(e, pv);
@@ -909,7 +935,7 @@ pre{background:#0a1628;border:1px solid #24344d;border-radius:6px;padding:.8rem;
 a{color:#7ab8e8}</style></head><body><div class="w">
 <h1>JIDEC Verification Ledger: Entry #${e.n}</h1>
 <div class="sub">HORIZON SHIELD · Pre-Transaction Knowledge Anchoring (PTKA) · anchored to Bitcoin via OpenTimestamps</div>
-<div class="card"><div class="k">Status</div><div class="v"><span class="badge ${badgeClass}">${label}</span>${schBadge}</div>${staleNote}</div>
+<div class="card"><div class="k">Status</div><div class="v"><span class="badge ${badgeClass}">${label}</span>${schBadge}</div>${staleNote}${blocksHtml(bb, e)}</div>
 ${verifyLink}
 <div class="card"><div class="k">Claim SHA-256</div><div class="v"><code>${e.claim_sha256}</code></div>
 ${e.work ? `<div class="k" style="margin-top:.8rem">Work</div><div class="v">${esc(e.work)}</div>` : ""}
@@ -920,7 +946,7 @@ ${e.work ? `<div class="k" style="margin-top:.8rem">Work</div><div class="v">${e
 <pre>curl -s "${origin}/ledger/${e.n}?format=raw" > claim_${e.n}.txt
 curl -s "${ots}" > claim_${e.n}.txt.ots
 # no Bitcoin node needed:
-ots info claim_${e.n}.txt.ots            # shows the Bitcoin block this is anchored in
+ots info claim_${e.n}.txt.ots            # shows every Bitcoin block this is anchored in
 # or drag both files into https://opentimestamps.org
 # with a full Bitcoin node:
 ots verify claim_${e.n}.txt.ots
@@ -1314,6 +1340,12 @@ ots info claim_5.txt.ots
 Or drop the two files into https://opentimestamps.org. A \`pending\` status is
 honest, not a failure: Bitcoin confirmation takes hours.
 
+A proof can reach more than one Bitcoin block (each calendar commits it in its
+own transaction). \`${origin}/ledger/{n}?format=json\` keeps \`bitcoin_block\`
+(the one recorded when the proof was stamped) and lists every one in
+\`bitcoin_blocks\`, smallest height first, read from the proof itself;
+\`ots info\` shows the same heights.
+
 ## 4. Reproduce the audit itself
 
 \`GET ${origin}/verify/{n}\` returns a recipe for any entry.
@@ -1652,6 +1684,7 @@ const recipeMarkdown = (r) => {
   L.push(`# How to verify JIDEC entry #${r.entry} without trusting HORIZON SHIELD`);
   L.push("");
   L.push(`Claim id \`${r.claim_sha256}\`. Bitcoin status: ${r.bitcoin_status}${r.bitcoin_block ? ` (block ${r.bitcoin_block})` : ""}.`);
+  if (Array.isArray(r.bitcoin_blocks) && r.bitcoin_blocks.length) { L.push(""); L.push(`Every Bitcoin block the proof reaches: ${r.bitcoin_blocks.join(", ")}.`); }
   L.push("");
   for (const s of r.recipe) {
     L.push(`## Step ${s.step}. ${s.action}`);
@@ -2222,6 +2255,8 @@ async function handle(request, env) {
       const e = await getEntry(env, n);
       if (!e) return json({ error: "not found" }, 404);
       const sch = parseClaimSchema(e.record_canonical);
+      const bb = await entryBitcoinBlocks(env, e);
+      const blocksStep = "the proof may hold more than one Bitcoin attestation; bitcoin_blocks lists the height of each, smallest first, and ots verify checks every one (each is a separate upper bound on the time)";
       if (sch.schema !== "v1") {
         // 2026-07-26: this used to return 400. That was wrong, and a blank third-party
         // agent found it: llms.txt section 4 and the correction notice anchored as entry #7
@@ -2233,6 +2268,7 @@ async function handle(request, env) {
           claim_sha256: e.claim_sha256,
           bitcoin_status: e.ots_status,
           bitcoin_block: e.bitcoin_block,
+          ...bb,
           record_kind: namedRecordSchema(e.record_canonical) || sch.schema,
           scope: namedRecordSchema(e.record_canonical)
             ? "Byte-level integrity and timestamp only. This entry is a " + namedRecordSchema(e.record_canonical) +
@@ -2254,7 +2290,7 @@ async function handle(request, env) {
           one_liner: `curl -s "${origin}/ledger/${n}?format=raw" | shasum -a 256   # must print ${e.claim_sha256}`,
           recipe: [
             { step: 1, action: "fetch the exact anchored bytes", url: `${origin}/ledger/${n}?format=raw`, verify: `shasum -a 256 => ${e.claim_sha256}` },
-            { step: 2, action: "fetch and check the Bitcoin proof", url: `${origin}/ledger/${n}/ots`, verify: e.ots_status === "unstamped" ? "not stamped yet, nothing to check" : "ots verify -f <bytes file> <proof>, or upload both at https://opentimestamps.org" },
+            { step: 2, action: "fetch and check the Bitcoin proof", url: `${origin}/ledger/${n}/ots`, verify: e.ots_status === "unstamped" ? "not stamped yet, nothing to check" : "ots verify -f <bytes file> <proof>, or upload both at https://opentimestamps.org", note: blocksStep },
             { step: 3, action: "read what this does and does not prove", url: `${origin}/health`, verify: "see the transparency object; the limits are stated there, not implied" },
           ],
           conclusion:
@@ -2267,9 +2303,10 @@ async function handle(request, env) {
         claim_sha256: e.claim_sha256,
         bitcoin_status: e.ots_status,
         bitcoin_block: e.bitcoin_block,
+        ...bb,
         recipe: [
           { step: 1, action: "fetch canonical record", url: `${origin}/ledger/${n}?format=raw`, verify: `shasum -a 256 => ${e.claim_sha256}` },
-          { step: 2, action: "fetch and verify Bitcoin proof", url: `${origin}/ledger/${n}/ots`, verify: "ots verify (needs opentimestamps-client) OR drop into https://opentimestamps.org" },
+          { step: 2, action: "fetch and verify Bitcoin proof", url: `${origin}/ledger/${n}/ots`, verify: "ots verify (needs opentimestamps-client) OR drop into https://opentimestamps.org", note: blocksStep },
           { step: 3, action: "fetch pinned reference bundle", url: `${origin}/reference/${c.reference_bundle_sha256}`, verify: `shasum -a 256 => ${c.reference_bundle_sha256}` },
           { step: 4, action: "checkout algorithm source at declared commit", url: c.algorithm_url, verify: `git rev-parse HEAD => ${c.algorithm_commit}` },
           { step: 5, action: "obtain the input estimate", verify: `shasum -a 256 => ${c.input_sha256}`, note: "input is user-private; obtain from the audited party" },
@@ -2775,11 +2812,12 @@ async function handle(request, env) {
       const FRESH = { "cache-control": "no-store", vary: "Accept" };
       const fmt = url.searchParams.get("format");
       if (fmt === "raw") return new Response(e.record_canonical || "", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS, "cache-control": "no-store" } });
+      const bb = await entryBitcoinBlocks(env, e);
       if (fmt === "json" || (request.headers.get("accept") || "").includes("application/json")) {
         const pv = pendingView(e, env);
-        return json(pv ? { ...e, pending_stage: pv.stage, pending_hours: pv.hours, pending_stale_after_hours: pv.stale_after } : e, 200, FRESH);
+        return json(pv ? { ...e, ...bb, pending_stage: pv.stage, pending_hours: pv.hours, pending_stale_after_hours: pv.stale_after } : { ...e, ...bb }, 200, FRESH);
       }
-      return new Response(receiptHtml(e, origin, env), { headers: { "content-type": "text/html; charset=utf-8", ...CORS, ...FRESH } });
+      return new Response(receiptHtml(e, origin, env, bb), { headers: { "content-type": "text/html; charset=utf-8", ...CORS, ...FRESH } });
     }
 
     return json({ error: "not found", routes: ["/ledger", "/ledger/head", "/ledger/head/{n}", "/ledger/export.jsonl", "/ledger/{n}", "/ledger/{n}/ots"] }, 404);
