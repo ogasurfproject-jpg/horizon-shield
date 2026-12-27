@@ -7,6 +7,27 @@
     "ok": 21,
     "red": 0
    },
+   "day": "2026-12-27",
+   "day_sha256": "4ec9e3f781729df6825c30e22beb2953a66bb63fb11e87ca31cae80eaa61f30b",
+   "facts": {
+    "anchored_ledger_days": 115,
+    "pypi_wheel": "no_release_wheel",
+    "red_zero_streak": 2
+   },
+   "path": "days/2026-12-27.json",
+   "result_sha256": "bd94c59600813b03bb26a8763f8b7ded02162bfe8c9c6f5f7071a7609bcb4b3a",
+   "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/52054456115",
+   "runs": 1,
+   "trigger": "schedule",
+   "verdict": "not_all_checked"
+  },
+  {
+   "counts": {
+    "not_yet": 1,
+    "notice": 3,
+    "ok": 21,
+    "red": 0
+   },
    "day": "2026-12-26",
    "day_sha256": "2038bffdc18d99b0c04b8aa106d72b7dcacd104657c1b4d5333b88c0ef97fa50",
    "facts": {
@@ -1079,7 +1100,7 @@
    "verdict": "not_all_checked"
   }
  ],
- "latest": "2026-12-26",
+ "latest": "2026-12-27",
  "recipe": "result_sha256 = sha256 of the UTF-8 bytes of result_canonical. day_sha256 = sha256 of the same JSON with checked_at and trigger removed, schema set to tooshi-day-view-v0 and day added, keys sorted, separators , and : without spaces, UTF-8 (tools/tooshi/tooshi_daily.py day_view). Any run of the same day after 03:47 UTC that reads the same answers gets the same day_sha256. notes, when present, are what that run saw at notes.observed_at; they are not in result_canonical, so neither sha covers them.",
  "schema": "tooshi-index-v0"
 }
