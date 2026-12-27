@@ -8,17 +8,17 @@
     "red": 0
    },
    "day": "2026-12-27",
-   "day_sha256": "4ec9e3f781729df6825c30e22beb2953a66bb63fb11e87ca31cae80eaa61f30b",
+   "day_sha256": "f96b70e67cc01aa706f9b503d0274addccb545db65c40259ed7c9fb1b43d49c9",
    "facts": {
     "anchored_ledger_days": 115,
     "pypi_wheel": "no_release_wheel",
     "red_zero_streak": 2
    },
    "path": "days/2026-12-27.json",
-   "result_sha256": "bd94c59600813b03bb26a8763f8b7ded02162bfe8c9c6f5f7071a7609bcb4b3a",
-   "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/52054456115",
-   "runs": 1,
-   "trigger": "schedule",
+   "result_sha256": "ed725e3c7db47b20dfee3e3d5deaab2e1e3e7f94b7209465165f7539239a2758",
+   "run_url": "https://github.com/ogasurfproject-jpg/horizon-shield/actions/runs/52057541767",
+   "runs": 2,
+   "trigger": "second",
    "verdict": "not_all_checked"
   },
   {
