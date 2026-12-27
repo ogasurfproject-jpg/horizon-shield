@@ -41,12 +41,12 @@ globalThis.fetch = async (url) => {
   return new Response("404: Not Found", { status: 404 });
 };
 
-const canon = (o) => JSON.stringify(sortKeys(o));
-function sortKeys(x) {
-  if (Array.isArray(x)) return x.map(sortKeys);
-  if (x && typeof x === "object") return Object.fromEntries(Object.keys(x).sort().map((k) => [k, sortKeys(x[k])]));
-  return x;
-}
+// Keys sorted at every level, written member by member (RFC 8785 section 3.2.3), as the ledger writes them. Sorting
+// the keys into a new object and calling JSON.stringify is not the same: a JavaScript object lists names like "2" and
+// "10" first and in number order, whatever order they were added in.
+const canon = (x) => Array.isArray(x) ? "[" + x.map(canon).join(",") + "]"
+  : x && typeof x === "object" ? "{" + Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => JSON.stringify(k) + ":" + canon(x[k])).join(",") + "}"
+  : JSON.stringify(x);
 const SHA = "a".repeat(64);
 function rec(keyUrl, over = {}) {
   return {

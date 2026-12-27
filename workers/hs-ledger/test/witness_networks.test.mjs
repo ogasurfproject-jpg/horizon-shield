@@ -17,7 +17,12 @@ globalThis.fetch = async () => { throw new Error("offline test: no network"); };
 
 const today = new Date().toISOString().slice(0, 10);
 const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-const canon = (o) => JSON.stringify(Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]])));
+// Keys sorted at every level, written member by member (RFC 8785 section 3.2.3), as the ledger writes them. Sorting
+// the keys into a new object and calling JSON.stringify is not the same: a JavaScript object lists names like "2" and
+// "10" first and in number order, whatever order they were added in.
+const canon = (x) => Array.isArray(x) ? "[" + x.map(canon).join(",") + "]"
+  : x && typeof x === "object" ? "{" + Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => JSON.stringify(k) + ":" + canon(x[k])).join(",") + "}"
+  : JSON.stringify(x);
 const SHA = "a".repeat(64);
 const walk = () => ({
   schema: "jidec-path-v1", purpose: "a2a-conduct-walk-v1: https://mcp.horizonshield.dev/mcp",
