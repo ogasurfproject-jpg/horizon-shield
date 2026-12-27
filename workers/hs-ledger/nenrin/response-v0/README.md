@@ -19,5 +19,5 @@ Bitcoin in v0: `responded_at` is the subject's own clock; the signature and the 
     curl -sS -X POST https://ledger.horizonshield.dev/response -H 'content-type: application/json' --data-binary @body.json
 
 Limits: 1 to 16 measurements per reply, 8192 bytes, 10 replies per subject per day, 200 per day in all.
-Tests: `node response_v0.test.mjs` (41 checks, including the reference signer) and `node ../../test/response.test.mjs`
+Tests: `node response_v0.test.mjs` (44 checks, including the reference signer) and `node ../../test/response.test.mjs`
 (the wiring in the real worker). 12 mutants of the gates, 12 caught.

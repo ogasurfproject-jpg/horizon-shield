@@ -12,17 +12,22 @@ import { readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";
 
-export function sortKeys(x) {
-  if (Array.isArray(x)) return x.map(sortKeys);
-  if (x && typeof x === "object") return Object.fromEntries(Object.keys(x).sort().map((k) => [k, sortKeys(x[k])]));
-  return x;
+// The canonical text the ledger checks (task-delegation-bind-v0/task_ledger_v0.mjs): keys sorted at every level, no
+// spaces, written member by member. Sorting the keys into a new object and calling JSON.stringify is not the same: a
+// JavaScript object lists names like "2" and "10" first and in number order, whatever order they were added in.
+export function canonical(x) {
+  if (Array.isArray(x)) return "[" + x.map(canonical).join(",") + "]";
+  if (x && typeof x === "object") {
+    return "{" + Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => JSON.stringify(k) + ":" + canonical(x[k])).join(",") + "}";
+  }
+  return JSON.stringify(x);
 }
 export function buildBody({ keyPem, subject, keyUrl, about, text, respondedAt }) {
   const priv = createPrivateKey(keyPem);
   const pub = Buffer.from(createPublicKey(priv).export({ format: "jwk" }).x, "base64url").toString("base64");
   const rec = { schema: "nenrin-response-v0", subject_origin: subject, about, text,
     responded_at: respondedAt || new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), key_url: keyUrl, public_key_ed25519_b64: pub };
-  const t = JSON.stringify(sortKeys(rec));
+  const t = canonical(rec);
   return { record_canonical: t, signature_ed25519_b64: sign(null, Buffer.from("nenrin-response-v0\n" + t, "utf8"), priv).toString("base64") };
 }
 

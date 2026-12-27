@@ -3,7 +3,7 @@
 import { generateKeyPairSync, sign as edSign, createHash } from "node:crypto";
 import { handleResponse, responsesAbout, responsesForHost, related, RESPONSE_TEXT_MAX } from "./response_v0.mjs";
 import { canonical } from "../task-delegation-bind-v0/task_ledger_v0.mjs";
-import { buildBody } from "./response_sign.mjs";
+import { buildBody, canonical as signerCanonical } from "./response_sign.mjs";
 
 const sha = (s) => createHash("sha256").update(s, "utf8").digest("hex");
 function kv() {
@@ -128,6 +128,14 @@ console.log("nenrin-response-v0 : selftest");
   const bb = buildBody({ keyPem: pem, subject: "https://api.agent.example", keyUrl: KEY_URL, about: [{ kind: "witness", sha256: WIT }], text: "signed with response_sign.mjs", respondedAt: "2026-09-28T07:59:00Z" });
   const r = await post(env, bb);
   ok("R21 response_sign.mjs output is accepted by the ledger", r.status === 201, JSON.stringify(r.body)); }
+
+{ // the signer writes the ledger's canonical text also where a JavaScript object reorders names that look like numbers
+  const v = { b: 1, 10: "ten", 2: "two", a: { 100: 1, 20: 2, 3: 3 }, l: [{ 9: 0, 11: 1 }] };
+  const want = '{"10":"ten","2":"two","a":{"100":1,"20":2,"3":3},"b":1,"l":[{"11":1,"9":0}]}';
+  ok("R22 names that look like numbers: the signer's text is the ledger's canonical", signerCanonical(v) === want && canonical(v) === want, signerCanonical(v));
+  const sorted = JSON.stringify(Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])));
+  ok("R22b sorting the keys into a new object would not be (it puts 2 before 10)", sorted !== want && sorted.startsWith('{"2":'));
+  ok("R22c a member whose value is undefined is left out, as JSON.stringify does", signerCanonical({ b: 1, a: undefined }) === '{"b":1}'); }
 
 console.log(fails ? ("\n" + fails + " FAILED") : "\nALL PASS (nenrin-response-v0)");
 process.exit(fails ? 1 : 0);
