@@ -115,12 +115,12 @@ globalThis.fetch = async (url) => {
   if (SERVED.has(u)) return new Response(SERVED.get(u), { status: 200, headers: { "content-type": u.endsWith(".json") ? "application/json" : "text/plain" } });
   return new Response("nope", { status: 404 });
 };
-const canon = (o) => JSON.stringify(sortKeys(o));
-function sortKeys(x) {
-  if (Array.isArray(x)) return x.map(sortKeys);
-  if (x && typeof x === "object") return Object.fromEntries(Object.keys(x).sort().map((q) => [q, sortKeys(x[q])]));
-  return x;
-}
+// Keys sorted at every level, written member by member (RFC 8785 section 3.2.3), as the ledger writes them. Sorting
+// the keys into a new object and calling JSON.stringify is not the same: a JavaScript object lists names like "2" and
+// "10" first and in number order, whatever order they were added in.
+const canon = (x) => Array.isArray(x) ? "[" + x.map(canon).join(",") + "]"
+  : x && typeof x === "object" ? "{" + Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => JSON.stringify(k) + ":" + canon(x[k])).join(",") + "}"
+  : JSON.stringify(x);
 const rec = (at, keyUrl) => ({
   schema: "jidec-path-v1", purpose: "a2a-conduct-walk-v1: https://mcp.horizonshield.dev/mcp", walked_at: at, base: "https://mcp.horizonshield.dev",
   witness: { name: "SSH Witness", vantage: "test", key_url: keyUrl },
