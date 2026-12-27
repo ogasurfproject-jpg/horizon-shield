@@ -2,6 +2,10 @@
 
 Started on 2026-10-30. Earlier changes are in the git history.
 
+## 2026-12-27
+
+- GET /ledger/{n}?format=json, the entry page and GET /verify/{n} list every Bitcoin block the entry's proof reaches (bitcoin_blocks_v1, SPEC_BITCOIN_BLOCKS_v1.md). A proof can hold more than one Bitcoin attestation (each calendar commits it in its own transaction), and the ledger showed one: entry 583's proof reaches block 981555 and block 981559, and only 981555 was named (found by an outside reader, NOSAI discussion #14). New fields, after the stored ones: bitcoin_blocks (each height once, smallest first; [] while pending; null with no proof), bitcoin_blocks_attestations, bitcoin_blocks_pending, and bitcoin_blocks_error when the proof cannot be read or is not a proof of claim_sha256. They are read from the proof bytes GET /ledger/{n}/ots serves, at request time (src/ots_blocks.mjs: the tree is walked, nothing is hashed, nothing stored is written). bitcoin_block and block_time are served as stored. In the kept copy of the ledger (entries 1 to 589), 151 proofs reach more than one block, and 18 confirmed entries between 9 and 87 record a later block than the earliest in their proof; the page names both there. nenrin_ledger_entry of hs-jidec-mcp passes the ledger's JSON through, so it carries the fields with no change. test/bitcoin_blocks.test.mjs.
+
 ## 2026-12-17
 
 - GET /ledger/head/{n}: the bound end marker over entries 1..n (schema, chain, root, n, head, prev_entry_sha256, entry_sha256), in the chain's canon (keys sorted, no spaces, ASCII), with no prose and no time of serving. Once n exists the bytes do not change, so a peer that signs them (MHW-0, the mutual head witness drafted with invinoveritas) can point anyone at the same bytes later; GET /ledger/head changes with every new entry and is left as it was. 404 not_yet above the newest entry, 409 chain_broken when an entry below n is missing; cache-control public, max-age=86400. /health routes are unchanged (its count is fixed by test/ledger.test.mjs); the 404 route list names it. test/head_at.test.mjs.
