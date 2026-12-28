@@ -25,10 +25,11 @@ from ._js import (UNDEF, JSTypeError, assign, OBJECT_PROTOTYPE_KEYS, CanonicalEr
                   date_parse, is_num, is_obj, node_b64decode, nullish, or_, prop, seq, sort_numeric, stringify,
                   truthy, uniq)
 
-VERIFIER_VERSION = "0.1.9"
+VERIFIER_VERSION = "0.2.0"
 CONSUME_VERSION = "0.1.1"
 CANDIDATE_EVIDENCE_VERSION = "0.1.0"
 LINK_PREFIX = "nenrin-exec://"
+DELEGATION_RULES = ["strict-1"]
 CANONICALIZATION = "musubi-canonical-v0"
 ACTION_PREIMAGE_PROFILE = "task-execution-bind-v0/action"
 
@@ -684,6 +685,58 @@ def chain_continuous_set(observations):
     return {"ok": True}
 
 
+def _nonempty_str(v):
+    return isinstance(v, str) and len(v) > 0
+
+
+def parties_named(o):
+    """strict-1 (a): witness_id, hop.from and hop.to are non-empty strings (provenance_verify.mjs partiesNamed)."""
+    return all(_nonempty_str(v) for v in (prop(o, "witness_id"), child_of(o, "hop", "from"), child_of(o, "hop", "to")))
+
+
+def party_continuous(observations):
+    """strict-1 (b): partyContinuous. Every observation at seq k > 0 continues, by hop.from, the hop.to of at least one
+    presented observation at seq k - 1 whose recomputed evidence_id equals its prev_evidence_id."""
+    by_seq = JSMap()
+    for o in observations:
+        s = child_of(o, "hop", "seq")
+        if not by_seq.has(s):
+            by_seq.set(s, [])
+        by_seq.get(s).append(o)
+    for s in sort_numeric(by_seq.keys):
+        if seq(s, 0):
+            continue
+        for o in by_seq.get(s):
+            frm = child_of(o, "hop", "from")
+            named = [p for p in by_seq.get(s - 1) if seq(evidence_id(p), prop(o, "prev_evidence_id"))]
+            if not (_nonempty_str(frm) and any(seq(child_of(p, "hop", "to"), frm) for p in named)):
+                return {"ok": False, "reason": "party_gap", "at": s}
+    return {"ok": True}
+
+
+def aggregate_verdict_canonical(observations_for_hop):
+    """strict-1 (c): aggregateVerdictCanonical. Object and array verdicts compare by canonical form; a value with no
+    canonical form differs from every other; the rest compare as in v0."""
+    prims, canon, uncanonical, first, any_ = [], set(), 0, None, False
+    for o in observations_for_hop:
+        v = child_of(o, "conduct", "verdict")
+        if not any_:
+            first, any_ = v, True
+        if is_obj(v) or isinstance(v, list):
+            try:
+                canon.add(canonical(v))
+            except CanonicalError:
+                uncanonical += 1
+        else:
+            prims.append(v)
+    distinct = len(uniq(prims)) + len(canon) + uncanonical
+    if distinct == 0:
+        return "no_evidence"
+    if distinct > 1:
+        return "disagreement"
+    return first
+
+
 DOES_NOT_ESTABLISH = [
     "that any executed action occurred in the world: E1 compares the provider's signed claim to the caller's signed authorization and has no side-effect oracle",
     "that the reconciled outcome is the real-world outcome: E2 proves recoverability and surfaces equivocation, it does not prove truth",
@@ -736,6 +789,10 @@ def verify_provenance(inp):
     resolve = prop(inp, "resolve") if callable(prop(inp, "resolve")) else (lambda _id: None)
     lookup = prop(inp, "lookup") if callable(prop(inp, "lookup")) else None
     require_sigs = not seq(prop(inp, "require_signatures"), False)
+    # delegation_rules: absent or null is v0; "strict-1" adds (a), (b), (c); any other value is unknown_delegation_rules
+    rules_asked = None if prop(inp, "delegation_rules") is UNDEF else prop(inp, "delegation_rules")
+    strict1 = isinstance(rules_asked, str) and rules_asked == "strict-1"
+    rules_applied = "strict-1" if strict1 else "v0"
     intent = slot("intent")
 
     refusals, findings = [], []
@@ -755,6 +812,8 @@ def verify_provenance(inp):
     for name in malformed_records:
         refuse("preflight_invalid" if name == "intent" else "execution_invalid", "the record slot " + name + " holds a value that is neither an object nor null/false; it is malformed and otherwise treated as not presented", {"record": name, "reason": "record_not_object"})
 
+    if rules_asked is not None and not strict1:
+        refuse("unknown_delegation_rules", "delegation_rules names rules this verifier does not know; it applied v0 and refuses, because a bundle that asked for stricter rules was not checked under them", {"requested": rules_asked, "known": list(DELEGATION_RULES)})
     layers = {"identity": None, "delegation": None, "execution": None, "preflight": None, "evidence": None, "linkage": None}
 
     # ---- 0. task identity across every presented record ----
@@ -781,7 +840,7 @@ def verify_provenance(inp):
     else:
         per = []
         for i, o in enumerate(observations):
-            v = verify_observation(o)
+            v = {"ok": False, "reason": "party_id_missing"} if strict1 and not parties_named(o) else verify_observation(o)
             s = verify_signed(o, resolve) if require_sigs else {"ok": True, "reason": "signatures_not_required"}
             per.append({"index": i, "seq": _hop_seq(o), "witness_id": prop(o, "witness_id"), "ok": v["ok"] and s["ok"],
                         "reason": (("ok" if s["ok"] else s["reason"]) if v["ok"] else v["reason"])})
@@ -789,6 +848,8 @@ def verify_provenance(inp):
             if not p["ok"]:
                 refuse("delegation_observation_invalid", "an observation failed R1/R2 or its signatures", {"index": p["index"], "seq": p["seq"], "reason": p["reason"]})
         chain = chain_continuous_set(observations)
+        if strict1 and chain["ok"]:
+            chain = party_continuous(observations)
         if not chain["ok"]:
             refuse("delegation_chain_broken", "hop continuity (R3) does not hold over the presented set", {"reason": chain["reason"], "at": chain["at"]})
         by_seq = JSMap()
@@ -797,7 +858,7 @@ def verify_provenance(inp):
             if not by_seq.has(s):
                 by_seq.set(s, [])
             by_seq.get(s).append(o)
-        hop_verdicts = [{"seq": s, "verdict": aggregate_verdict(by_seq.get(s)), "witnesses": [prop(o, "witness_id") for o in by_seq.get(s)]}
+        hop_verdicts = [{"seq": s, "verdict": (aggregate_verdict_canonical if strict1 else aggregate_verdict)(by_seq.get(s)), "witnesses": [prop(o, "witness_id") for o in by_seq.get(s)]}
                         for s in sort_numeric(by_seq.keys)]
         for h in hop_verdicts:
             if seq(h["verdict"], "disagreement"):
@@ -927,6 +988,8 @@ def verify_provenance(inp):
             est.append("per-hop verdicts are aggregated over the full witness set, fail-closed; any disagreement is surfaced in layers.delegation.hop_verdicts, never collapsed (R4)")
             if require_sigs:
                 est.append("each observation carries a valid witness signature and a valid delegator edge signature against the resolved keys")
+            if strict1:
+                est.append("under delegation_rules strict-1: every witness_id, hop.from and hop.to is a non-empty string, each hop.from continues the hop.to of an observation its prev_evidence_id names, and object or array verdicts were compared by canonical form")
         if layers["execution"]["present"]:
             est.append("the provider's signed executed_action equals the caller's signed authorization, byte for byte (E1)")
             est.append("the receipt hash-references this grant and comes from the executor the grant authorized (E3)")
@@ -982,7 +1045,7 @@ def verify_provenance(inp):
         "resolution": "identities are did:key or key_url; keys resolve offline from the identifier itself or from the resolve function the caller supplied",
     }
     return {
-        "schema": "nenrin-provenance-verify-v0", "verifier_version": VERIFIER_VERSION, "task_id": task_id, "verdict": verdict,
+        "schema": "nenrin-provenance-verify-v0", "verifier_version": VERIFIER_VERSION, "delegation_rules": rules_applied, "task_id": task_id, "verdict": verdict,
         "refusals": refusals, "findings": findings, "layers": layers, "establishes": est, "does_not_establish": list(DOES_NOT_ESTABLISH),
         "rules": rules, "signers": signers,
         "recompute": {

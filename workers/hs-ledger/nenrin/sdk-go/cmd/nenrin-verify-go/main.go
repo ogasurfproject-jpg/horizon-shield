@@ -47,11 +47,23 @@ func failRead(err error) int {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: nenrin-verify-go <bundle.json> | --corpus <dir> | --batch <in.json> <out.json> | --trace-batch intake|bind|span <in.json> <out.json> | --version")
+	fmt.Fprintln(os.Stderr, "usage: nenrin-verify-go <bundle.json> [--delegation-rules strict-1] | --corpus <dir> | --batch <in.json> <out.json> | --trace-batch intake|bind|span <in.json> <out.json> | --version")
 	os.Exit(2)
 }
 
 func main() {
+	// --delegation-rules <name>: the rules the caller asks for, whatever the bundle says (VERIFIER.md section 5)
+	rules, haveRules := "", false
+	for i := 1; i < len(os.Args); i++ {
+		if os.Args[i] == "--delegation-rules" {
+			if i+1 >= len(os.Args) {
+				usage()
+			}
+			rules, haveRules = os.Args[i+1], true
+			os.Args = append(os.Args[:i:i], os.Args[i+2:]...)
+			break
+		}
+	}
 	if len(os.Args) < 2 {
 		usage()
 	}
@@ -80,7 +92,12 @@ func main() {
 		if err != nil {
 			os.Exit(failRead(err))
 		}
-		rep, err := nv.VerifyBundle(v)
+		var rep *nv.Report
+		if haveRules {
+			rep, err = nv.VerifyBundleRules(v, rules)
+		} else {
+			rep, err = nv.VerifyBundle(v)
+		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "the reference verifier throws on this input:", err)
 			os.Exit(2)

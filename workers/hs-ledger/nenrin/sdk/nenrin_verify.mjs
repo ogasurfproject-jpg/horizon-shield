@@ -5,7 +5,8 @@
 // Zero external dependencies: only Node built-ins. Copy this one file into your project and verify a NENRIN
 // evidence bundle yourself, offline, with no trust in the operator:
 //
-//   node nenrin_verify.mjs bundle.json      # prints the provenance report, exit 0 if accepted, 1 if refused,
+//   node nenrin_verify.mjs bundle.json [--delegation-rules strict-1]
+//                                           # prints the provenance report, exit 0 if accepted, 1 if refused,
 //                                           # 4 if the file could not be read (nothing was checked)
 //   import { verifyProvenance, consumeEvidence, publicKeyFromDidKey } from "./nenrin_verify.mjs"
 //
@@ -786,7 +787,13 @@ export function preflightReport(input) {
 // never collapsed into the favorable outcome. The wall that no signature can cross (no side-effect oracle) is
 // written into does_not_establish on every report, accepted or refused.
 
-export const VERIFIER_VERSION = "0.1.9";
+export const VERIFIER_VERSION = "0.2.0";
+// 0.2.0 (nenrin-verify npm 0.13.0, PyPI 0.14.0, Go 0.8.0): delegation_rules, beside require_signatures. Absent or null,
+// nothing changes. "strict-1" closes the three known weaknesses of v0 for a bundle that asks for it: (a) R1 needs
+// witness_id, hop.from and hop.to to be non-empty strings (party_id_missing); (b) R3 needs hop.from to equal the hop.to of
+// an observation that prev_evidence_id names (party_gap); (c) R4 compares object and array verdicts by canonical form.
+// Any other value is refused (unknown_delegation_rules). Every report names the rules it applied (delegation_rules),
+// because a verifier from before 0.2.0 ignores the key and applies v0. Corpus: conformance-v0/strict-1.
 // 0.1.9 (nenrin-verify npm 0.12.1, PyPI 0.13.1, Go 0.7.1): hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref
 // are read one way in every rule (childOf): a hop or conduct that is missing or not an object has every child missing.
 // Before, a missing or null hop or conduct threw with no report (the observation {}), and R4 grouped an observation whose
@@ -799,6 +806,44 @@ export const VERIFIER_VERSION = "0.1.9";
 // non-derived field (section 2). The preimage copies used Object.assign, which does not copy that one own key, so a
 // record with "__proto__" added after signing recomputed to its stored id and was accepted. Corpus: interop-v0.3/own-proto.
 export const LINK_PREFIX = "nenrin-exec://";
+export const DELEGATION_RULES = ["strict-1"];
+
+// strict-1 (a): the three party identifiers of an observation are non-empty strings.
+export function partiesNamed(o) {
+  return [o.witness_id, childOf(o, "hop", "from"), childOf(o, "hop", "to")].every((v) => typeof v === "string" && v.length > 0);
+}
+
+// strict-1 (b): every observation at seq k > 0 continues, by hop.from, the hop.to of at least one presented observation
+// at seq k - 1 whose recomputed evidence_id equals its prev_evidence_id. Run only when chainContinuousSet holds.
+export function partyContinuous(observations) {
+  const bySeq = new Map();
+  for (const o of observations) { const s = childOf(o, "hop", "seq"); if (!bySeq.has(s)) bySeq.set(s, []); bySeq.get(s).push(o); }
+  for (const s of [...bySeq.keys()].sort((a, b) => a - b)) {
+    if (s === 0) continue;
+    for (const o of bySeq.get(s)) {
+      const from = childOf(o, "hop", "from");
+      const named = bySeq.get(s - 1).filter((p) => evidenceId(p) === o.prev_evidence_id);
+      if (!(typeof from === "string" && from.length > 0 && named.some((p) => childOf(p, "hop", "to") === from))) return { ok: false, reason: "party_gap", at: s };
+    }
+  }
+  return { ok: true };
+}
+
+// strict-1 (c): R4 with object and array verdicts compared by canonical form. Other values compare as in v0 (missing is one
+// value, null, booleans, numbers and strings by value); a value with no canonical form differs from every other.
+export function aggregateVerdictCanonical(observationsForHop) {
+  const prims = new Set(), canon = new Set(); let uncanonical = 0; let first; let any = false;
+  for (const o of observationsForHop) {
+    const v = childOf(o, "conduct", "verdict");
+    if (!any) { first = v; any = true; }
+    if (v !== null && typeof v === "object") { let c; try { c = canonical(v); } catch (_e) { c = null; } if (c === null) uncanonical++; else canon.add(c); }
+    else prims.add(v);
+  }
+  const distinct = prims.size + canon.size + uncanonical;
+  if (distinct === 0) return "no_evidence";
+  if (distinct > 1) return "disagreement";
+  return first;
+}
 
 // R3 generalized to a SET with possibly several witnesses per hop: seqs contiguous from 0, every root has a
 // null prev, and every non-root prev_evidence_id resolves to SOME presented observation of the prior hop.
@@ -855,6 +900,11 @@ export function verifyProvenance(input) {
   const resolve = typeof input.resolve === "function" ? input.resolve : () => null;
   const lookup = typeof input.lookup === "function" ? input.lookup : null;
   const requireSigs = input.require_signatures !== false;
+  // delegation_rules: absent or null is v0 (sections 3 and 5 of VERIFIER.md, unchanged); "strict-1" adds (a), (b), (c); any
+  // other value is refused with unknown_delegation_rules, and v0 is applied to the rest so the report is still complete.
+  const rulesAsked = input.delegation_rules === undefined ? null : input.delegation_rules;
+  const strict1 = rulesAsked === "strict-1";
+  const rulesApplied = strict1 ? "strict-1" : "v0";
   const intent = slot("intent");
 
   const refusals = [], findings = [];
@@ -862,6 +912,7 @@ export function verifyProvenance(input) {
   const note = (code, why, extra) => findings.push(Object.assign({ code, why }, extra || {}));
   for (const i of malformedObservations) refuse("delegation_observation_invalid", "an element of observations is not an object; it is not an observation and contributes nothing to steps 0, R3, R4 or linkage", { index: i, reason: "record_not_object" });
   for (const name of malformedRecords) refuse(name === "intent" ? "preflight_invalid" : "execution_invalid", "the record slot " + name + " holds a value that is neither an object nor null/false; it is malformed and otherwise treated as not presented", { record: name, reason: "record_not_object" });
+  if (rulesAsked !== null && !strict1) refuse("unknown_delegation_rules", "delegation_rules names rules this verifier does not know; it applied v0 and refuses, because a bundle that asked for stricter rules was not checked under them", { requested: rulesAsked, known: DELEGATION_RULES });
   const layers = { identity: null, delegation: null, execution: null, preflight: null, evidence: null, linkage: null };
 
   // ---- 0. task identity across every presented record ----
@@ -881,16 +932,17 @@ export function verifyProvenance(input) {
     note("no_delegation_observations", "no third-party observation of the delegation chain was presented; the execution layer is verified on its own");
   } else {
     const per = observations.map((o, i) => {
-      const v = verifyObservation(o);
+      const v = strict1 && !partiesNamed(o) ? { ok: false, reason: "party_id_missing" } : verifyObservation(o);
       const s = requireSigs ? verifyObservationSigned(o, resolve) : { ok: true, reason: "signatures_not_required" };
       return { index: i, seq: childOf(o, "hop", "seq"), witness_id: o.witness_id, ok: v.ok && s.ok, reason: v.ok ? (s.ok ? "ok" : s.reason) : v.reason };
     });
     per.filter((p) => !p.ok).forEach((p) => refuse("delegation_observation_invalid", "an observation failed R1/R2 or its signatures", { index: p.index, seq: p.seq, reason: p.reason }));
-    const chain = chainContinuousSet(observations);
+    let chain = chainContinuousSet(observations);
+    if (strict1 && chain.ok) chain = partyContinuous(observations);
     if (!chain.ok) refuse("delegation_chain_broken", "hop continuity (R3) does not hold over the presented set", { reason: chain.reason, at: chain.at });
     const bySeq = new Map();
     for (const o of observations) { const s = childOf(o, "hop", "seq"); if (!bySeq.has(s)) bySeq.set(s, []); bySeq.get(s).push(o); }
-    const hop_verdicts = [...bySeq.keys()].sort((a, b) => a - b).map((s) => ({ seq: s, verdict: aggregateVerdict(bySeq.get(s)), witnesses: bySeq.get(s).map((o) => o.witness_id) }));
+    const hop_verdicts = [...bySeq.keys()].sort((a, b) => a - b).map((s) => ({ seq: s, verdict: (strict1 ? aggregateVerdictCanonical : aggregateVerdict)(bySeq.get(s)), witnesses: bySeq.get(s).map((o) => o.witness_id) }));
     hop_verdicts.filter((h) => h.verdict === "disagreement").forEach((h) => note("witness_disagreement", "witnesses of one hop disagree; the aggregate is disagreement, not the favorable verdict (R4)", { seq: h.seq, witnesses: h.witnesses }));
     layers.delegation = { present: true, observations: per, chain, hop_verdicts };
   }
@@ -988,6 +1040,7 @@ export function verifyProvenance(input) {
       establishes.push("the hop chain is contiguous from seq 0 and every prev_evidence_id resolves to a presented prior-hop observation (R3)");
       establishes.push("per-hop verdicts are aggregated over the full witness set, fail-closed; any disagreement is surfaced in layers.delegation.hop_verdicts, never collapsed (R4)");
       if (requireSigs) establishes.push("each observation carries a valid witness signature and a valid delegator edge signature against the resolved keys");
+      if (strict1) establishes.push("under delegation_rules strict-1: every witness_id, hop.from and hop.to is a non-empty string, each hop.from continues the hop.to of an observation its prev_evidence_id names, and object or array verdicts were compared by canonical form");
     }
     if (layers.execution.present) {
       establishes.push("the provider's signed executed_action equals the caller's signed authorization, byte for byte (E1)");
@@ -1045,7 +1098,7 @@ export function verifyProvenance(input) {
     resolution: "identities are did:key or key_url; keys resolve offline from the identifier itself or from the resolve function the caller supplied",
   };
   return {
-    schema: "nenrin-provenance-verify-v0", verifier_version: VERIFIER_VERSION, task_id, verdict, refusals, findings, layers, establishes, does_not_establish,
+    schema: "nenrin-provenance-verify-v0", verifier_version: VERIFIER_VERSION, delegation_rules: rulesApplied, task_id, verdict, refusals, findings, layers, establishes, does_not_establish,
     rules, signers,
     recompute: {
       offline: "this verifier opens no socket and has no clock; run it yourself on the same records and do not take this operator's word",
@@ -1360,11 +1413,16 @@ async function nenrinMain() {
     const { furuiMain } = await import("./furui_day.mjs");
     process.exit(await furuiMain(process.argv.slice(2)));
   }
-  const path = process.argv[2];
-  if (!path) { console.error("usage: node nenrin_verify.mjs <bundle.json> | furui-day <YYYY-MM-DD> --leaf <i> | resume-admission <endpoint> <record_sha256>"); process.exit(2); }
+  // --delegation-rules <name>: the rules the caller asks for, whatever the bundle says (VERIFIER.md section 5, delegation_rules)
+  const args = process.argv.slice(2);
+  let rulesFlag;
+  const at = args.indexOf("--delegation-rules");
+  if (at >= 0) { rulesFlag = args[at + 1]; args.splice(at, 2); }
+  const path = args[0];
+  if (!path || (at >= 0 && rulesFlag === undefined)) { console.error("usage: node nenrin_verify.mjs <bundle.json> [--delegation-rules strict-1] | furui-day <YYYY-MM-DD> --leaf <i> | resume-admission <endpoint> <record_sha256>"); process.exit(2); }
   let bundle;
   try { bundle = readJsonFile(path); } catch (e) { process.exit(reportUnreadable("nenrin-verify", e)); }
-  const input = Object.assign({}, bundle, { resolve: didKeyResolver });
+  const input = Object.assign({}, bundle, { resolve: didKeyResolver }, rulesFlag === undefined ? {} : { delegation_rules: rulesFlag });
   const report = verifyProvenance(input);
   console.log(JSON.stringify(report, null, 2));
   process.exit(report.verdict === "accepted" ? 0 : 1);

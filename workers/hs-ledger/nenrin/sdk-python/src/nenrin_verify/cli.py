@@ -51,12 +51,19 @@ def main(argv=None):
     sha_only = False
     if argv and argv[0] == "--sha":
         sha_only, argv = True, argv[1:]
+    rules = None
+    if "--delegation-rules" in argv:
+        at = argv.index("--delegation-rules")
+        if at + 1 >= len(argv):
+            argv = []
+        else:
+            rules, argv = argv[at + 1], argv[:at] + argv[at + 2:]
     if len(argv) != 1 or argv[0].startswith("-"):
-        print("usage: nenrin-verify [--sha] <bundle.json> | --selftest | --version | furui-day <day> --leaf <i> | resume-admission <endpoint> <record_sha256> | tasuki <record_sha256> | drand-beacon <record> --chain-info <info.json> [--previous-signature <hex>] | drand-vectors <vectors.json>", file=sys.stderr)
+        print("usage: nenrin-verify [--sha] <bundle.json> [--delegation-rules strict-1] | --selftest | --version | furui-day <day> --leaf <i> | resume-admission <endpoint> <record_sha256> | tasuki <record_sha256> | drand-beacon <record> --chain-info <info.json> [--previous-signature <hex>] | drand-vectors <vectors.json>", file=sys.stderr)
         return 2
     try:
         bundle = loads(read_text_file(argv[0]))
-        report = verify_bundle(bundle)
+        report = verify_bundle(bundle, rules)
     except UnreadableFile as e:
         return report_unreadable("nenrin-verify", e)
     except RecursionError:

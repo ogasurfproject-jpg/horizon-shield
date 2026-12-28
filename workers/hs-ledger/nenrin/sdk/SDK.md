@@ -73,6 +73,24 @@ account, no token, no trust in HS. A mismatch exits 2 and prints the two trees t
 attestation (who built it, from which commit) and this script (what that commit builds, on your
 machine), the chain source to package is closed at both ends by the reader, not by the operator.
 
+## 0.13.0 (2026-12-28): rules a bundle can ask for, delegation_rules strict-1 (verifier_version 0.2.0)
+
+`delegation_rules`, beside `require_signatures`, lets a bundle ask for stricter rules, or the caller with
+`--delegation-rules strict-1` on the command (provenance-v0/VERIFIER.md section 5A). Absent or null, every code and
+every verdict signature is as before, and the report gains delegation_rules "v0". "strict-1" closes the three known
+weaknesses of v0: (a) witness_id, hop.from and hop.to must be non-empty strings (delegation_observation_invalid,
+reason party_id_missing); (b) each hop.from must equal the hop.to of an observation its prev_evidence_id names
+(delegation_chain_broken, reason party_gap); (c) object and array verdicts are compared by canonical form in R4. Any
+other value is refused with the new code unknown_delegation_rules.
+
+A verifier from before verifier_version 0.2.0 ignores the key and applies v0. A receiver that needs strict-1 must
+therefore read `delegation_rules` in the report, and treat a report without it as not checked under strict-1.
+
+All 160 published bundles (interop-v0 to v0.4, conformance-v0/pinned and pinned-s28) give the same signatures as
+before. Under strict-1 46 of them change, listed in conformance-v0/strict-1/README.md. That directory holds 26
+bundles of its own (TSUNAGI corpus nenrin-conformance-v0-strict-1). PyPI nenrin-verify 0.14.0 and Go v0.8.0 make the
+same change.
+
 ## 0.12.1 (2026-12-28): an observation whose hop or conduct is missing or not an object gets a report (verifier_version 0.1.9)
 
 `verifyProvenance` reads hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref one way in every rule (R1, R3,

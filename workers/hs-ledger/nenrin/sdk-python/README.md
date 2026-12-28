@@ -193,6 +193,20 @@ repository's main branch) and the relying party's `key_url`. The output carries 
 holds shows that each handoff left a record that names the one before it; it does not show that any judgment in it was
 right. The JavaScript twin comes next.
 
+## 0.14.0
+
+- `delegation_rules`, beside `require_signatures`, lets a bundle (or the caller, with `--delegation-rules strict-1`
+  on `nenrin-verify`, or `verify_bundle(bundle, "strict-1")`) ask for stricter rules (provenance-v0/VERIFIER.md section
+  5A). Absent or null, the checks and every verdict signature are as before; the report only gains delegation_rules "v0". "strict-1" closes the three known weaknesses of v0: (a) witness_id, hop.from
+  and hop.to must be non-empty strings (delegation_observation_invalid, reason party_id_missing); (b) each hop.from
+  must equal the hop.to of an observation its prev_evidence_id names (delegation_chain_broken, reason party_gap); (c)
+  object and array verdicts are compared by canonical form in R4. Any other value is refused with the new code
+  unknown_delegation_rules. Every report now carries `delegation_rules`, "v0" or "strict-1": a verifier from before
+  verifier_version 0.2.0 ignores the key and applies v0, so a receiver that needs strict-1 must read it.
+  verifier_version is 0.2.0. All 160 published bundles (interop-v0 to v0.4, conformance-v0/pinned and pinned-s28) give
+  the same signatures as before; under strict-1, 46 of them change, listed in conformance-v0/strict-1/README.md.
+  conformance-v0/strict-1 holds 26 bundles. npm nenrin-verify 0.13.0 and Go v0.8.0 do the same.
+
 ## 0.13.1
 
 - `verify_provenance` reads hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref one way in every rule

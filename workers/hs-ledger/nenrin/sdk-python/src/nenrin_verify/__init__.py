@@ -41,7 +41,7 @@ from . import agreement_verify, tsugi, musubi, policy, trace
 from .trace import (verify_trace_intake, verify_trace_bind, check_trace_record, span_attributes, annotate_span,
                     check_span_attributes)
 
-__version__ = "0.13.1"
+__version__ = "0.14.0"
 
 __all__ = ["verify_provenance", "consume_evidence", "posture_line", "candidate_evidence_set", "preflight_report",
            "public_key_from_did_key", "did_key_resolver", "evidence_id", "grant_ref", "receipt_id", "intent_id",
@@ -55,10 +55,14 @@ def report_sha256(report):
     return hashlib.sha256(_stringify(report, sort_keys=True).encode("utf-8")).hexdigest()
 
 
-def verify_bundle(bundle):
-    """What `nenrin-verify bundle.json` does: Object.assign({}, bundle, {resolve: didKeyResolver}), then verify,
-    offline. Any JSON value is accepted the way the JavaScript CLI accepts it (an array or null verifies as {})."""
-    return verify_provenance(_assign(bundle, {"resolve": did_key_resolver}))
+def verify_bundle(bundle, delegation_rules=None):
+    """What `nenrin-verify bundle.json [--delegation-rules NAME]` does: Object.assign({}, bundle, {resolve:
+    didKeyResolver}[, {delegation_rules: NAME}]), then verify, offline. Any JSON value is accepted the way the
+    JavaScript CLI accepts it (an array or null verifies as {}). delegation_rules, when given, overrides the bundle's."""
+    extra = {"resolve": did_key_resolver}
+    if delegation_rules is not None:
+        extra["delegation_rules"] = delegation_rules
+    return verify_provenance(_assign(bundle, extra))
 
 
 def report_json(report, indent=2):

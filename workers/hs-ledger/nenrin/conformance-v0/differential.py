@@ -16,7 +16,7 @@ import argparse, glob, importlib.util, json, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 CANONICAL_RULES = ("non_integer_number", "unsafe_number", "key_not_printable_ascii")
 NENRIN = os.path.dirname(HERE)
-PINNED = ("pinned", "pinned-s28")  # pinned/: the 45 published with TSUNAGI v0.1.0 to v0.3.0; pinned-s28/: the 2026-12-28 run
+PINNED = ("pinned", "pinned-s28", "strict-1")  # pinned/: the 45 published with TSUNAGI v0.1.0 to v0.3.0; pinned-s28/: the 2026-12-28 run
 
 
 def corpus():
