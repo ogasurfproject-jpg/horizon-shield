@@ -1,17 +1,17 @@
 {
   "answer": {
-    "at": "2026-12-27T03:28:51Z",
-    "body": "{\"id\":2814394,\"origin_url\":\"https://github.com/ogasurfproject-jpg/horizon-shield\",\"visit_type\":\"git\",\"save_request_date\":\"2026-12-27T03:28:51.035799+00:00\",\"save_request_status\":\"accepted\",\"save_task_status\":\"pending\",\"visit_status\":null,\"visit_date\":null,\"loading_task_id\":423147352,\"note\":\"\",\"from_webhook\":false,\"webhook_origin\":\"\",\"snapshot_swhid\":null,\"next_run\":\"2026-12-27T03:28:50.844990Z\",\"request_url\":\"https://archive.softwareheritage.org/api/1/origin/save/2814394/\"}",
-    "body_sha256": "f046c510500dda9d86c9047a374ced6557661a7c39df92e7c4de5df9ff70a3b4",
+    "at": "2026-12-28T03:26:45Z",
+    "body": "{\"id\":2817820,\"origin_url\":\"https://github.com/ogasurfproject-jpg/horizon-shield\",\"visit_type\":\"git\",\"save_request_date\":\"2026-12-28T03:26:45.129110+00:00\",\"save_request_status\":\"accepted\",\"save_task_status\":\"pending\",\"visit_status\":null,\"visit_date\":null,\"loading_task_id\":423169159,\"note\":\"\",\"from_webhook\":false,\"webhook_origin\":\"\",\"snapshot_swhid\":null,\"next_run\":\"2026-12-28T03:26:44.940728Z\",\"request_url\":\"https://archive.softwareheritage.org/api/1/origin/save/2817820/\"}",
+    "body_sha256": "cea1ec6ebcfed79fb89407d2cc1c15b53b368d006a4ac0a0b7ed3eeb431f5772",
     "http_status": 200,
     "method": "POST",
     "url": "https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/ogasurfproject-jpg/horizon-shield/"
   },
-  "asked_at": "2026-12-27T03:28:49Z",
-  "last_accepted_at": "2026-12-27T03:28:49Z",
+  "asked_at": "2026-12-28T03:26:44Z",
+  "last_accepted_at": "2026-12-28T03:26:44Z",
   "origin": "https://github.com/ogasurfproject-jpg/horizon-shield",
   "outcome": "accepted",
-  "save_request_id": 2814394,
+  "save_request_id": 2817820,
   "save_request_status": "accepted",
   "schema": "nenrin-survive-save-v0"
 }
