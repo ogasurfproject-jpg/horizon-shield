@@ -214,7 +214,7 @@ console.log("\n9) 通信が落ちても送信の関数は投げない(拾い直�
 console.log("\n10) /health の版");
 {
   const h = await (await W.fetch(new Request("https://x/health"), makeEnv(), { waitUntil: () => {} })).json();
-  check("version は v32-kept-20261225", h.version === "v32-kept-20261225", h.version);
+  check("version は v33-door-20261229", h.version === "v33-door-20261229", h.version);
   check("送れなかった記録が無ければ line_last_fail は null", h.line_last_fail === null, JSON.stringify(h.line_last_fail));
 }
 

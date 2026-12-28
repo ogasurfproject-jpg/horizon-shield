@@ -289,7 +289,7 @@ console.log("\n17) /health の版と欄");
 {
   const env = makeEnv();
   const h = await health(env);
-  check("version は v32-kept-20261225", h.version === "v32-kept-20261225", h.version);
+  check("version は v33-door-20261229", h.version === "v33-door-20261229", h.version);
   check("line_undelivered と owner_waiting と line_plan_drop がある", JSON.stringify(h.line_undelivered) === JSON.stringify({ items: 0, people: 0, oldest: null }) && h.owner_waiting && h.owner_waiting.items === 0 && h.line_plan_drop === null, JSON.stringify(h));
 }
 

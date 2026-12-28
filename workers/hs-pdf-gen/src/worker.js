@@ -19897,7 +19897,7 @@ var worker_default = {
         return json({
           ok: true,
           service: "hs-pdf-gen",
-          version: "11.0.1",
+          version: "11.0.2",
           engine: "Browser Rendering (Puppeteer + Chrome)",
           channels: {
             line: !!env.LINE_CHANNEL_TOKEN,
@@ -20566,33 +20566,9 @@ var worker_default = {
           return Response.json({ error: "Internal error", detail: e2.message }, { status: 500 });
         }
       }
-      if (pathname === "/webhook/paypay" && request.method === "POST") {
-        const body = await request.json();
-        const orderId = body.data?.merchant_payment_id || body.merchantPaymentId;
-        if (!orderId) return json({ error: "No orderId" }, 400);
-        const orderRaw = await env.ORDERS.get(`order:${orderId}`);
-        if (!orderRaw) return json({ error: "Order not found" }, 404);
-        const order = JSON.parse(orderRaw);
-        const { pdfBuffer, orderInfo, diagnosis } = await generatePlanPDFAuto({
-          orderId,
-          koji_type: order.kojiType || order.koji_type,
-          teiji_kingaku: Number(order.teijiKingaku || order.teiji_kingaku),
-          region: order.region,
-          customer_name: order.customerName || order.customer_name
-        }, env);
-        await env.PDFS_BUCKET.put(`pdfs/${orderId}.pdf`, pdfBuffer, {
-          httpMetadata: { contentType: "application/pdf" }
-        });
-        const pdfUrl = await hsSignedPdfUrl(url.origin, orderId, env);
-        const customerInfo = {
-          customer_name: order.customer_name,
-          line_user_id: order.line_user_id || null,
-          email: order.email || null
-        };
-        ctx.waitUntil(sendPDFToCustomer(customerInfo, pdfUrl, diagnosis, env));
-        ctx.waitUntil(notifyToshi(orderInfo, diagnosis, env));
-        return json({ ok: true, orderId });
-      }
+      // 2026-12-28: この受け口は閉じた。署名も、払い終わったかも確かめずに、注文の番号だけで PDF を作っていた。
+      // PayPay の支払いは、PayPay へ問い合わせて確かめる道(hs-kira-proxy の /checkout/paypay-status)だけを使う。
+      if (pathname === "/webhook/paypay") return json({ error: "closed", why: "this address is not used; a PayPay payment is confirmed by asking PayPay" }, 410);
       if (pathname.startsWith("/pdf/") && request.method === "GET") {
         const orderId = decodeURIComponent(pathname.replace("/pdf/", ""));
         // M9: require a valid HMAC signature (+ expiry). fail-closed. blocks IDOR enumeration.

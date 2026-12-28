@@ -31,6 +31,18 @@ import { pregateAnswer, pregateKeyDocument } from "./pregate.js";
 // 売り始める前に、戻り先のページ、capture、入金通知から加算までを試験で通すこと。
 function ticketSalesOpen(env) { return !!(env && env.TICKET_SALES === "open"); }
 
+// 2026-12-28: 支払いの通知に書かれた枚数を、そのまま信じない。注文は、買う人のブラウザからも作れるので、金額も custom_id も好きに書ける。
+// 販売中で、枚数が売っている束で、通貨が円で、払われた額がその束の値段とちょうど同じ時だけ付ける。付けない時は、わけを返す。
+function notCreditable(env, ticketsText, currency, value) {
+  if (!ticketSalesOpen(env)) return "sales_closed";
+  if (!/^[1-9][0-9]{0,6}$/.test(String(ticketsText))) return "not_a_pack";
+  var yen = packPrice(Number(ticketsText));
+  if (yen == null) return "not_a_pack";
+  if (String(currency || "").toUpperCase() !== "JPY") return "not_yen";
+  if (!/^[0-9]{1,9}(\.0{1,2})?$/.test(String(value)) || Number(value) !== yen) return "amount_differs";
+  return null;
+}
+
 var SERVER = { name: "hs-gateway", title: "HORIZON SHIELD Verifiable Gateway", version: "0.1.0-draft" };
 var SITE = "https://shield.the-horizons-innovation.com";
 var SUPPORTED_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -407,6 +419,10 @@ export default {
       for (var i = 0; cj.links && i < cj.links.length; i++) { if (cj.links[i].rel === "payer-action" || cj.links[i].rel === "approve") { capprove = cj.links[i].href; break; } }
       return new Response(JSON.stringify({ ok: true, order_id: cj.id, approve_url: capprove, store: cstore, tickets: ctickets, yen: cyen }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
     }
+    // 販売を止めている間は、代金も受け取らない(受け取ると、枚数を付けられない代金が残る)。
+    if (path === "/billing/capture" && !ticketSalesOpen(env)) {
+      return new Response(JSON.stringify({ ok: false, error: "sales_paused_pilot", message: "実証期間中のため、チケットは販売していません。代金は受け取っていません。" }), { status: 409, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
+    }
     if (path === "/billing/capture" && env && env.PAYPAL_CLIENT_ID) {
       var pbody = await request.json().catch(function () { return null; });
       var poid = String(pbody && pbody.order_id || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40);
@@ -435,9 +451,17 @@ export default {
         var pres = pevt.resource || {};
         var pparts = String(pres.custom_id || "").split(":");
         var pstore = String(pparts[0] || "").slice(0, 40);
-        var ptickets = Math.floor(Number(pparts[1]) || 0);
         var pevtId = String(pevt.id || "").slice(0, 80);
-        if (pstore && ptickets > 0) ctx.waitUntil(grantTickets(pstore, ptickets, pevtId, env));
+        var pamount = pres.amount || {};
+        var pwhy = !pstore || !/^[A-Za-z0-9._-]+$/.test(pstore) || pparts.length !== 2 ? "no_store"
+          : pres.status && pres.status !== "COMPLETED" ? "not_completed"
+          : notCreditable(env, pparts[1], pamount.currency_code, pamount.value);
+        if (pwhy) {
+          // 署名は本物なので、PayPal には受け取ったと返す(返さないと、同じ通知が何日も来る)。枚数は付けない。
+          console.error("[billing] paypal capture not credited: " + pwhy + " event " + pevtId);
+          return new Response(JSON.stringify({ received: true, credited: false, why: pwhy }), { headers: { "Content-Type": "application/json", ...CORS } });
+        }
+        ctx.waitUntil(grantTickets(pstore, Number(pparts[1]), pevtId, env));
       }
       return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json", ...CORS } });
     }
@@ -458,11 +482,14 @@ export default {
       // 支払い完了イベントでのみチケット加算。store と枚数はメタデータから取る。
       if (type === "checkout.session.completed" && obj.payment_status === "paid") {
         var store = String(obj.client_reference_id || (obj.metadata && obj.metadata.store_id) || "").slice(0, 40);
-        var tickets = Math.floor(Number(obj.metadata && obj.metadata.tickets) || 0);
+        var ticketsText = String((obj.metadata && obj.metadata.tickets) || "");
         var evtId = String(evt.id || "").slice(0, 80);
-        if (store && tickets > 0) {
-          ctx.waitUntil(grantTickets(store, tickets, evtId, env)); // evtId で冪等
+        var swhy = !store ? "no_store" : notCreditable(env, ticketsText, obj.currency, obj.amount_total);
+        if (swhy) {
+          console.error("[billing] stripe session not credited: " + swhy + " event " + evtId);
+          return new Response(JSON.stringify({ received: true, credited: false, why: swhy }), { headers: { "Content-Type": "application/json", ...CORS } });
         }
+        ctx.waitUntil(grantTickets(store, Number(ticketsText), evtId, env)); // evtId で冪等
       }
       return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json", ...CORS } });
     }
