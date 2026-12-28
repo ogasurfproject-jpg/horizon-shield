@@ -282,9 +282,19 @@ export function evidenceId(obs) {
   return sha256hex(canonical(preimage(obs)));
 }
 
+// childOf(rec, parent, key): the one reading of hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref that
+// every rule uses (provenance-v0/VERIFIER.md section 5, Missing fields inside a record). A parent that is missing or is
+// not a JSON object (null, an array, a string, a number, a boolean) has every child missing (undefined). Before
+// nenrin-verify 0.12.1 an observation whose hop or conduct was missing or null stopped the reference with a TypeError
+// and no report (the observation {} of the 2026-12-28 conformance run).
+export function childOf(rec, parent, key) {
+  const p = rec !== null && typeof rec === "object" ? rec[parent] : undefined;
+  return p !== null && typeof p === "object" && !Array.isArray(p) ? p[key] : undefined;
+}
+
 // R1 independence: the witness must not be either party of the hop it observes.
 export function witnessIndependent(obs) {
-  return obs.witness_id !== obs.hop.from && obs.witness_id !== obs.hop.to;
+  return obs.witness_id !== childOf(obs, "hop", "from") && obs.witness_id !== childOf(obs, "hop", "to");
 }
 
 // R2 recompute: stored evidence_id must equal the recomputed content hash (detects tamper and bind-swap).
@@ -302,10 +312,10 @@ export function verifyObservation(obs) {
 // R3 chain continuity: observations of one task, ordered by hop.seq, contiguous from 0, each linking the prior
 // hop's evidence_id via prev_evidence_id. A hidden or forged hop breaks the link.
 export function chainContinuous(observations) {
-  const ord = observations.slice().sort((a, b) => a.hop.seq - b.hop.seq);
+  const ord = observations.slice().sort((a, b) => childOf(a, "hop", "seq") - childOf(b, "hop", "seq"));
   for (let i = 0; i < ord.length; i++) {
     const o = ord[i];
-    if (o.hop.seq !== i) return { ok: false, reason: "seq_gap", at: i };
+    if (childOf(o, "hop", "seq") !== i) return { ok: false, reason: "seq_gap", at: i };
     if (i === 0) {
       if (o.prev_evidence_id !== null) return { ok: false, reason: "root_prev_not_null", at: i };
     } else if (o.prev_evidence_id !== evidenceId(ord[i - 1])) {
@@ -319,7 +329,7 @@ export function chainContinuous(observations) {
 // aggregate to "disagreement", never collapse to the favorable one. A trust-signal read MUST return the full set,
 // so a party cannot present a subset as consensus.
 export function aggregateVerdict(observationsForHop) {
-  const verdicts = [...new Set(observationsForHop.map((o) => o.conduct.verdict))];
+  const verdicts = [...new Set(observationsForHop.map((o) => childOf(o, "conduct", "verdict")))];
   if (verdicts.length === 0) return "no_evidence";
   if (verdicts.length > 1) return "disagreement";
   return verdicts[0];
@@ -364,7 +374,9 @@ export function verifyEdgeSig(obs, fromPub) {
 // signed verify: witness signature (attribution) + edge signature (party-attested edge). resolve: id -> publicKey.
 export function verifySigned(obs, resolve) {
   if (!verifyWitnessSig(obs, resolve(obs.witness_id))) return { ok: false, reason: "witness_sig_invalid" };
-  if (!verifyEdgeSig(obs, resolve(obs.hop.from))) return { ok: false, reason: "edge_sig_invalid" };
+  // a missing hop.from (hop missing or not an object included) is never resolved to a key: edge_sig does not verify
+  const from = childOf(obs, "hop", "from");
+  if (!verifyEdgeSig(obs, from === undefined ? null : resolve(from))) return { ok: false, reason: "edge_sig_invalid" };
   return { ok: true };
 }
 
@@ -774,7 +786,11 @@ export function preflightReport(input) {
 // never collapsed into the favorable outcome. The wall that no signature can cross (no side-effect oracle) is
 // written into does_not_establish on every report, accepted or refused.
 
-export const VERIFIER_VERSION = "0.1.8";
+export const VERIFIER_VERSION = "0.1.9";
+// 0.1.9 (nenrin-verify npm 0.12.1, PyPI 0.13.1, Go 0.7.1): hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref
+// are read one way in every rule (childOf): a hop or conduct that is missing or not an object has every child missing.
+// Before, a missing or null hop or conduct threw with no report (the observation {}), and R4 grouped an observation whose
+// hop is 0, "" or false under that value (0 joined seq 0), which could add witness_disagreement. Corpus: conformance-v0/pinned-s28.
 // 0.1.8 (nenrin-verify npm 0.10.1, PyPI 0.11.1, Go 0.6.1): without signatures, step 2d still needs a named provider.
 // With require_signatures false, a grant whose provider_id is null or absent was reconciled by any receipt for its
 // grant_ref, and so was a receipt from another provider (fail-open). Now an open grant is no_authorized_provider and
@@ -790,7 +806,7 @@ export const LINK_PREFIX = "nenrin-exec://";
 export function chainContinuousSet(observations) {
   const bySeq = new Map();
   for (const o of observations) {
-    const s = o && o.hop ? o.hop.seq : undefined;
+    const s = childOf(o, "hop", "seq");
     if (!bySeq.has(s)) bySeq.set(s, []);
     bySeq.get(s).push(o);
   }
@@ -867,13 +883,13 @@ export function verifyProvenance(input) {
     const per = observations.map((o, i) => {
       const v = verifyObservation(o);
       const s = requireSigs ? verifyObservationSigned(o, resolve) : { ok: true, reason: "signatures_not_required" };
-      return { index: i, seq: o.hop && o.hop.seq, witness_id: o.witness_id, ok: v.ok && s.ok, reason: v.ok ? (s.ok ? "ok" : s.reason) : v.reason };
+      return { index: i, seq: childOf(o, "hop", "seq"), witness_id: o.witness_id, ok: v.ok && s.ok, reason: v.ok ? (s.ok ? "ok" : s.reason) : v.reason };
     });
     per.filter((p) => !p.ok).forEach((p) => refuse("delegation_observation_invalid", "an observation failed R1/R2 or its signatures", { index: p.index, seq: p.seq, reason: p.reason }));
     const chain = chainContinuousSet(observations);
     if (!chain.ok) refuse("delegation_chain_broken", "hop continuity (R3) does not hold over the presented set", { reason: chain.reason, at: chain.at });
     const bySeq = new Map();
-    for (const o of observations) { const s = o.hop && o.hop.seq; if (!bySeq.has(s)) bySeq.set(s, []); bySeq.get(s).push(o); }
+    for (const o of observations) { const s = childOf(o, "hop", "seq"); if (!bySeq.has(s)) bySeq.set(s, []); bySeq.get(s).push(o); }
     const hop_verdicts = [...bySeq.keys()].sort((a, b) => a - b).map((s) => ({ seq: s, verdict: aggregateVerdict(bySeq.get(s)), witnesses: bySeq.get(s).map((o) => o.witness_id) }));
     hop_verdicts.filter((h) => h.verdict === "disagreement").forEach((h) => note("witness_disagreement", "witnesses of one hop disagree; the aggregate is disagreement, not the favorable verdict (R4)", { seq: h.seq, witnesses: h.witnesses }));
     layers.delegation = { present: true, observations: per, chain, hop_verdicts };
@@ -952,8 +968,8 @@ export function verifyProvenance(input) {
     const rid = receiptId(reconciledReceipt);
     let links = 0; const bad = [];
     observations.forEach((o, i) => {
-      const ref = o && o.conduct ? o.conduct.detail_ref : null;
-      if (typeof ref === "string" && ref.startsWith(LINK_PREFIX)) { links++; const named = ref.slice(LINK_PREFIX.length); if (named !== rid) bad.push({ index: i, seq: o.hop && o.hop.seq, named }); }
+      const ref = childOf(o, "conduct", "detail_ref");
+      if (typeof ref === "string" && ref.startsWith(LINK_PREFIX)) { links++; const named = ref.slice(LINK_PREFIX.length); if (named !== rid) bad.push({ index: i, seq: childOf(o, "hop", "seq"), named }); }
     });
     layers.linkage = { links, mismatched: bad.length };
     if (bad.length) refuse("linkage_receipt_mismatch", "an observation names an execution receipt by digest that is not the reconciled receipt", { records: bad });
@@ -1023,7 +1039,7 @@ export function verifyProvenance(input) {
   const signers = {
     signatures_required: requireSigs,
     witnesses: uniq(observations.map((o) => o && o.witness_id)),
-    delegators: uniq(observations.map((o) => o && o.hop && o.hop.from)),
+    delegators: uniq(observations.map((o) => childOf(o, "hop", "from"))),
     caller_id: grant && typeof grant.caller_id === "string" ? grant.caller_id : null,
     provider_id: grant && typeof grant.provider_id === "string" ? grant.provider_id : null,
     resolution: "identities are did:key or key_url; keys resolve offline from the identifier itself or from the resolve function the caller supplied",

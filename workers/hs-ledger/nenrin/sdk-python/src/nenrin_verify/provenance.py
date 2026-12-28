@@ -25,7 +25,7 @@ from ._js import (UNDEF, JSTypeError, assign, OBJECT_PROTOTYPE_KEYS, CanonicalEr
                   date_parse, is_num, is_obj, node_b64decode, nullish, or_, prop, seq, sort_numeric, stringify,
                   truthy, uniq)
 
-VERIFIER_VERSION = "0.1.8"
+VERIFIER_VERSION = "0.1.9"
 CONSUME_VERSION = "0.1.1"
 CANDIDATE_EVIDENCE_VERSION = "0.1.0"
 LINK_PREFIX = "nenrin-exec://"
@@ -61,9 +61,17 @@ def evidence_id(obs):
     return sha256hex(canonical(preimage(obs)))
 
 
+def child_of(rec, parent, key):
+    """bind.mjs childOf: the one reading of hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref that every
+    rule uses (VERIFIER.md section 5, Missing fields inside a record). A parent that is missing or is not a JSON object
+    (null, an array, a string, a number, a boolean) has every child missing. Before 0.13.1 an observation whose hop or
+    conduct was missing or null raised JSTypeError here, as the reference threw."""
+    p = prop(rec, parent) if is_obj(rec) else UNDEF
+    return prop(p, key) if is_obj(p) else UNDEF
+
+
 def witness_independent(obs):
-    hop = prop(obs, "hop")
-    return not seq(prop(obs, "witness_id"), prop(hop, "from")) and not seq(prop(obs, "witness_id"), prop(hop, "to"))
+    return not seq(prop(obs, "witness_id"), child_of(obs, "hop", "from")) and not seq(prop(obs, "witness_id"), child_of(obs, "hop", "to"))
 
 
 def recompute_ok(obs):
@@ -80,7 +88,7 @@ def verify_observation(obs):
 
 
 def aggregate_verdict(observations_for_hop):
-    verdicts = uniq([prop(prop(o, "conduct"), "verdict") for o in observations_for_hop])
+    verdicts = uniq([child_of(o, "conduct", "verdict") for o in observations_for_hop])
     if len(verdicts) == 0:
         return "no_evidence"
     if len(verdicts) > 1:
@@ -217,7 +225,9 @@ def verify_edge_sig(obs, pub):
 def verify_signed(obs, resolve):
     if not verify_witness_sig(obs, resolve(prop(obs, "witness_id"))):
         return {"ok": False, "reason": "witness_sig_invalid"}
-    if not verify_edge_sig(obs, resolve(prop(prop(obs, "hop"), "from"))):
+    # a missing hop.from (hop missing or not an object included) is never resolved to a key: edge_sig does not verify
+    frm = child_of(obs, "hop", "from")
+    if not verify_edge_sig(obs, None if frm is UNDEF else resolve(frm)):
         return {"ok": False, "reason": "edge_sig_invalid"}
     return {"ok": True}
 
@@ -654,7 +664,7 @@ def _str(v):
 def chain_continuous_set(observations):
     by_seq = JSMap()
     for o in observations:
-        s = prop(prop(o, "hop"), "seq") if (truthy(o) and truthy(prop(o, "hop"))) else UNDEF
+        s = child_of(o, "hop", "seq")
         if not by_seq.has(s):
             by_seq.set(s, [])
         by_seq.get(s).append(o)
@@ -685,8 +695,8 @@ DOES_NOT_ESTABLISH = [
 
 
 def _hop_seq(o):
-    """o.hop && o.hop.seq"""
-    return and_prop(prop(o, "hop"), "seq")
+    """childOf(o, "hop", "seq")"""
+    return child_of(o, "hop", "seq")
 
 
 def verify_provenance(inp):
@@ -892,8 +902,7 @@ def verify_provenance(inp):
         rid = receipt_id(reconciled)
         links, bad = 0, []
         for i, o in enumerate(observations):
-            conduct = and_prop(o, "conduct")
-            ref = prop(conduct, "detail_ref") if truthy(conduct) else None
+            ref = child_of(o, "conduct", "detail_ref")
             if isinstance(ref, str) and ref.startswith(LINK_PREFIX):
                 links += 1
                 named = ref[len(LINK_PREFIX):]
@@ -967,7 +976,7 @@ def verify_provenance(inp):
     signers = {
         "signatures_required": require_sigs,
         "witnesses": uq([and_prop(o, "witness_id") for o in observations]),
-        "delegators": uq([and_prop(and_prop(o, "hop"), "from") if truthy(o) else o for o in observations]),
+        "delegators": uq([child_of(o, "hop", "from") for o in observations]),
         "caller_id": prop(grant, "caller_id") if truthy(grant) and isinstance(prop(grant, "caller_id"), str) else None,
         "provider_id": prop(grant, "provider_id") if truthy(grant) and isinstance(prop(grant, "provider_id"), str) else None,
         "resolution": "identities are did:key or key_url; keys resolve offline from the identifier itself or from the resolve function the caller supplied",

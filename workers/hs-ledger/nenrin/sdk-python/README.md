@@ -193,6 +193,17 @@ repository's main branch) and the relying party's `key_url`. The output carries 
 holds shows that each handoff left a record that names the one before it; it does not show that any judgment in it was
 right. The JavaScript twin comes next.
 
+## 0.13.1
+
+- `verify_provenance` reads hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref one way in every rule
+  (R1, R3, R4, edge_sig, linkage): a hop or conduct that is missing or not a JSON object has every one of its fields
+  missing. Before, an observation whose hop or conduct was missing or null, such as `{}`, raised JSTypeError with no
+  report, as the JavaScript twin threw. Every bundle that had a report keeps its verdict signature, except that an
+  observation whose hop is 0, "" or false is now in R4's group of a missing seq and no longer makes witness_disagreement
+  at seq 0 (findings only; R3 already refused such a bundle). verifier_version is now 0.1.9. The vendored corpora
+  add conformance-v0/pinned-s28 (27 bundles); conformance-v0/pinned keeps its 45. npm nenrin-verify 0.12.1 and Go
+  v0.7.1 do the same.
+
 ## 0.13.0
 
 - A file a command is given is read through one function, `nenrin_verify.read_json_file`. The bytes must be one

@@ -6,8 +6,8 @@ Verifiers compared (verdict signature = verdict, set of refusal codes, set of fi
   py     ../sdk-python/src (the PyPI port)
   extra  any number of --impl path.py modules exposing verify(bundle) -> (signature, reasons) or signature,
          for example an implementation written from VERIFIER.md alone.
-Inputs: the frozen corpora (../interop-v0, ../interop-v0.1), the pinned edge bundles (pinned/), plus a generated
-file from gen_edge_bundles.mjs. Exit 1 when any verifier disagrees with js, or js disagrees with pinned/expected.json. A disagreement is a finding against the spec, the reference or the
+Inputs: the frozen corpora (../interop-v0, ../interop-v0.1), the pinned edge bundles (pinned/ and pinned-s28/), plus a generated
+file from gen_edge_bundles.mjs. Exit 1 when any verifier disagrees with js, or js disagrees with pinned/expected.json or pinned-s28/expected.json. A disagreement is a finding against the spec, the reference or the
 other implementation; the triage says which, never this script.
   python3 differential.py [--edge edge_bundles.json ...] [--impl path/to/verify.py ...]
 """
@@ -16,6 +16,7 @@ import argparse, glob, importlib.util, json, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 CANONICAL_RULES = ("non_integer_number", "unsafe_number", "key_not_printable_ascii")
 NENRIN = os.path.dirname(HERE)
+PINNED = ("pinned", "pinned-s28")  # pinned/: the 45 published with TSUNAGI v0.1.0 to v0.3.0; pinned-s28/: the 2026-12-28 run
 
 
 def corpus():
@@ -23,16 +24,19 @@ def corpus():
     for d in ("interop-v0", "interop-v0.1"):
         for f in sorted(glob.glob(os.path.join(NENRIN, d, "fixtures", "*.json"))):
             out.append({"name": d + "/" + os.path.basename(f)[:-5], "bundle": json.load(open(f))})
-    for f in sorted(glob.glob(os.path.join(HERE, "pinned", "fixtures", "*.json"))):
-        out.append({"name": "pinned/" + os.path.basename(f)[:-5], "bundle": json.load(open(f))})
+    for folder in PINNED:
+        for f in sorted(glob.glob(os.path.join(HERE, folder, "fixtures", "*.json"))):
+            out.append({"name": folder + "/" + os.path.basename(f)[:-5], "bundle": json.load(open(f))})
     return out
 
 
 def pinned_expected():
-    p = os.path.join(HERE, "pinned", "expected.json")
-    if not os.path.exists(p):
-        return {}
-    return {"pinned/" + k: v["expect"] for k, v in json.load(open(p))["cases"].items()}
+    out = {}
+    for folder in PINNED:
+        p = os.path.join(HERE, folder, "expected.json")
+        if os.path.exists(p):
+            out.update({folder + "/" + k: v["expect"] for k, v in json.load(open(p))["cases"].items()})
+    return out
 
 
 def sig(verdict, refusals, findings):

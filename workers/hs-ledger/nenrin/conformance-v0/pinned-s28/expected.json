@@ -1,0 +1,331 @@
+{
+  "schema": "nenrin-interop-expected-v0",
+  "version": "0.1.0",
+  "verifier": "nenrin-provenance-verify-v0 (sdk/nenrin_verify.mjs, npm: nenrin-verify; and the PyPI port)",
+  "note": "the 2026-12-28 conformance run (s28_*): hop and conduct read one way (the observation {} and its variants, no report before verifier_version 0.1.9), the edge-z candidates, Party continuity (accepted, a known weakness of v0), and the readings VERIFIER.md section 5 writes down (GAPS B4 to B14, a missing bundle task_id against records whose task_id is missing). Not part of the conformance condition at the top of VERIFIER.md; a check you can run.",
+  "cases": {
+    "s28_three_hop_ok": {
+      "intent": "edge-z: a valid three hop chain, h2.hop.from = h1.hop.to (R3)",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_h2_prev_h0": {
+      "intent": "edge-z: the seq 2 observation names h0, not an observation at seq 1: broken_link (R3)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_seq1_branch": {
+      "intent": "edge-z: two seq 1 observations B->C and B->A, both naming h0, same verdict: accepted (R3 takes a set; both hop.from are h0.hop.to)",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_seq0_prev_nonnull": {
+      "intent": "edge-z: the root's prev_evidence_id is a hex string, not null: root_prev_not_null (R3)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_seq1_prev_null": {
+      "intent": "edge-z: the seq 1 prev_evidence_id is null: broken_link (R3)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_at_feb30_no_window": {
+      "intent": "edge-z: no window, executed_at 2026-02-30 is not a timestamp: invalid_timestamp under execution_invalid (step 2)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_at_yesterday_no_window": {
+      "intent": "edge-z: no window, executed_at \"yesterday\": invalid_timestamp under execution_invalid (step 2)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_task_id_empty_all": {
+      "intent": "edge-z: bundle and every record carry task_id \"\", every record re-signed: task_id_missing alone (step 0; s13_g3 is the same reading with records not re-signed)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "task_id_missing"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_receipts_dup_identical": {
+      "intent": "edge-z: receipts holds the same receipt twice and receipt is null: one receipt after dedup, accepted (section 1)",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_actions_all_null": {
+      "intent": "edge-z: grant.action, receipt.executed_action and intent.proposed_action all null: execution_invalid, preflight_invalid, declared_executed_divergence",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid",
+          "preflight_invalid"
+        ],
+        "findings": [
+          "declared_executed_divergence",
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_observations_object": {
+      "intent": "edge-z: observations is an object keyed 0 and 1, not an array: no observation presented (no_delegation_observations), accepted",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "s28_receipt_empty_array": {
+      "intent": "edge-z: receipt is [] beside a grant: execution_invalid (record_not_object) and execution_incomplete_pair",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_incomplete_pair",
+          "execution_invalid"
+        ],
+        "findings": []
+      }
+    },
+    "s28_malformed_slots_link": {
+      "intent": "receipt 5, intent 5, observations [h0, h1, 5], h0 links the receipt that never entered the set: no receipt reconciles, so step 5 does not run (no linkage_receipt_mismatch)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_observation_invalid",
+          "execution_incomplete_pair",
+          "execution_invalid",
+          "preflight_invalid"
+        ],
+        "findings": []
+      }
+    },
+    "s28_malformed_receipt_no_link": {
+      "intent": "receipts is an object, receipt null, no observation links: no receipt reconciles, so step 5 does not run (no no_digest_link)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_incomplete_pair"
+        ],
+        "findings": []
+      }
+    },
+    "s28_r3_party_gap": {
+      "intent": "Party continuity (section 5, known weakness of v0): seq 1 holds B->C and C->A, both naming h0 (A->B); C has no hop delegating to it, and R3 accepts",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_obs_empty_object": {
+      "intent": "the observation {}: R1 (witness_id and hop.from both missing), R3 seq_gap (hop.seq missing), task_id_mismatch (record task_id missing); no report before nenrin-verify 0.12.1",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken",
+          "delegation_observation_invalid",
+          "task_id_mismatch"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_obs_empty_object_with_task_id": {
+      "intent": "the observation {task_id} with the bundle's task_id: the pair of s28_obs_empty_object without task_id_mismatch",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken",
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_obs_hop_missing": {
+      "intent": "a copy of h1 without hop: hop.seq, hop.from and hop.to all missing; R2 fails, edge_sig is not resolved, R3 seq_gap",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken",
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_obs_hop_null": {
+      "intent": "a copy of h1 with hop null: read as s28_obs_hop_missing",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken",
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_obs_conduct_null": {
+      "intent": "a copy of h1 with conduct null: R2 fails; its verdict is missing and differs from h1's at seq 1 (witness_disagreement); it is not a link",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "witness_disagreement"
+        ]
+      }
+    },
+    "s28_task_id_null_all": {
+      "intent": "B4: bundle task_id null and a grant whose task_id is null, nothing else: null equals null, so task_id_missing without task_id_mismatch",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_incomplete_pair",
+          "task_id_missing"
+        ],
+        "findings": [
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "s28_r4_seq_missing_vs_null": {
+      "intent": "B5: without signatures, one observation with hop.seq null (verdict fail) and one with hop.seq missing (verdict pass): two R4 groups, so no witness_disagreement",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken",
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_r4_object_verdict_dup": {
+      "intent": "B9: h0 with an object verdict presented twice: R4 compares object verdicts by identity, the two parsed copies differ, witness_disagreement",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked",
+          "witness_disagreement"
+        ]
+      }
+    },
+    "s28_2d_grant_ref_missing_both": {
+      "intent": "B8: without signatures, neither grant nor receipt has grant_ref (the receipt_id recomputes without it): a missing identifier equals a missing one, so the receipt reconciles in step 2d (no execution_unreconciled); the grant fails 2a",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_evidence_system_space": {
+      "intent": "B10: evidence.system is a single space, a non-empty string: evidence_bound_unchecked (step 4)",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "s28_task_id_missing_all": {
+      "intent": "step 0: the bundle has no task_id and neither has any record (grant and receipt, re-signed without it): a missing bundle task_id equals a record whose task_id is missing, so task_id_missing without task_id_mismatch",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "task_id_missing"
+        ],
+        "findings": [
+          "evidence_bound_unchecked",
+          "no_delegation_observations"
+        ]
+      }
+    },
+    "s28_malformed_grant_intent": {
+      "intent": "B14: grant 5 and a signed intent, no receipt: the malformed grant is as if null, so preflight_without_grant",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "execution_invalid",
+          "preflight_without_grant"
+        ],
+        "findings": [
+          "no_delegation_observations",
+          "no_execution_records"
+        ]
+      }
+    }
+  }
+}

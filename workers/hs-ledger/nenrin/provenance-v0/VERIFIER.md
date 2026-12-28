@@ -113,8 +113,11 @@ execution_invalid).
 
 **Step 0, identity.** If task_id is not a non-empty string: refusal task_id_missing. Then compare task_id with the
 task_id of every observation, the grant, the intent and every receipt in the receipt set. If any differs: one refusal task_id_mismatch. A missing bundle
-task_id differs from every record; an empty one is compared as a string, so it equals a record whose task_id is
-also "" (such a bundle is refused by task_id_missing alone).
+task_id differs from every record that carries a task_id (null included) and equals a record whose task_id is also
+missing (section 5, Identifier comparison); an empty one is compared as a string, so it equals a record whose task_id is
+also "" (such a bundle is refused by task_id_missing alone). A record whose task_id is missing differs from every
+bundle task_id that is present ("" and null included), so one such observation, grant, receipt or intent gives
+task_id_mismatch.
 
 **Step 1, delegation.** No observations: finding no_delegation_observations, go to step 2. Otherwise, for each
 observation, in order, stop at its first failure:
@@ -194,7 +197,7 @@ confirmed adds nothing. This step runs even when step 2 refused, which is why a 
 evidence_bound_unchecked.
 
 **Step 5, linkage.** Runs only when observations were presented AND a receipt reconciled in step 2; otherwise
-neither code below is emitted. A link is an observation whose conduct.detail_ref is a string beginning with exactly
+neither code below is emitted. A malformed record slot never reconciles (section 5, Malformed records). A link is an observation whose conduct.detail_ref is a string beginning with exactly
 `nenrin-exec://`. For each link, the rest of the string must equal the reconciled receipt's recomputed receipt_id;
 if any link names anything else (an id outside the presented set, or a presented receipt that did not reconcile):
 one refusal linkage_receipt_mismatch. Both comparisons are exact on the string. A detail_ref that begins with the
@@ -221,7 +224,10 @@ case, window edges, intent order, observation order, outcome shape, closed evide
 normalization, R4 distinctness) each have a bundle in ../conformance-v0/pinned/, with the signature the reference
 gives in its expected.json; reproducing those is a check you can run, not part of the conformance condition at the
 top of this file. The rules closed by the blind run of 2026-12-07 (GAPS G1 to G16 and the unsigned open grant)
-have their bundles there as s13_*. Non-canonical numbers (section 2) have no bundle there, since no verdict signature is defined for
+have their bundles there as s13_*. The readings written down after the conformance run of 2026-12-28 (hop and
+conduct read one way, a missing identifier, the R4 group of a missing seq, Party continuity) have theirs in
+../conformance-v0/pinned-s28/, apart from the 45 of pinned/.
+Non-canonical numbers (section 2) have no bundle there, since no verdict signature is defined for
 them.
 
 Every code named in this section keeps the kind section 3 gives it; no rule here turns a finding into a refusal or
@@ -242,8 +248,10 @@ witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence)
   string, an array) is read as the empty bundle {}: refused with task_id_missing, findings
   no_delegation_observations and no_execution_records. A null bundle has no report in the reference (JavaScript and
   Python stop with an error); it MUST NOT be accepted.
-- **Null and absent.** A bundle key whose value is null, false or absent is treated as not presented (grant, receipt,
-  intent). observations and receipts that are not arrays are treated as empty. grant.provider_id, not_before and
+- **Null and absent.** A bundle key whose value is null, false or absent is treated as not presented; this applies to
+  grant, receipt and intent only. A null bundle task_id is not missing: step 0 gives task_id_missing and then compares
+  it under Identifier comparison, so it equals a record whose task_id is null and differs from a record whose task_id
+  is missing or holds any other value. observations and receipts that are not arrays are treated as empty. grant.provider_id, not_before and
   not_after: null and absent mean the same (no provider named, no bound). prev_evidence_id at seq 0 must be exactly
   null; absent fails root_prev_not_null.
 - **Malformed records (settled 2026-10-04, interop-v0.2/edge).** A record slot (grant, receipt, intent) whose value
@@ -253,7 +261,11 @@ witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence)
   preflight_invalid. In every other respect it is not presented: it is not consulted by step 0, R3, R4 or linkage,
   it does not enter the receipt set, and the rest of the procedure runs as if the slot were null (so a grant with
   receipts [5] is also execution_incomplete_pair). A list that holds only malformed elements still counts as
-  presented for the purposes of step 1's no_delegation_observations finding and step 5's precondition. R3 and R4 run
+  presented for the purposes of step 1's no_delegation_observations finding and step 5's precondition (section 3,
+  step 5: observations were presented and a receipt reconciled in step 2). A malformed grant, receipt or receipts
+  element never enters the receipt set, so it never reconciles. When no receipt reconciles, step 5 does not run: a link
+  that names the receipt_id of a malformed receipt gives no linkage_receipt_mismatch, and observations without a link
+  give no no_digest_link. R3 and R4 run
   over the observations that are objects; when there are none, R3 adds nothing, so observations [5] with a reconciled
   receipt is refused by delegation_observation_invalid alone and gives the finding no_digest_link. The rule is
   fail-closed on purpose: malformed input never yields accepted, and a producer that emits receipt: 5 is told so.
@@ -268,8 +280,14 @@ witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence)
   declared_executed_divergence. The reference uses one equality for all three comparisons (actionsEqual).
   This holds even when both sides are the same degenerate value (null against null, 0 against 0). An empty object {}
   is not degenerate: it is an action like any other and is compared canonically, so {} against {} passes E1. An edge whose task_id or hop is
-  missing cannot be canonicalized, so edge_sig does not verify. hop.seq must be a JSON integer; any other JSON value
-  (a string such as "0", null, a boolean, an object) fails R3 with seq_gap. Since numbers are values, the token 0.0
+  missing cannot be canonicalized, so edge_sig does not verify. When hop is missing or is not an object (null, an
+  array, a string, a number, a boolean), hop.seq, hop.from and hop.to are all missing. hop.seq must be a JSON integer;
+  any other JSON value (a string such as "0", null, a boolean, an object), and a missing hop.seq, fails R3 with
+  seq_gap. A missing hop.from is never resolved to a key, so edge_sig does not verify. When conduct is missing or is
+  not an object, conduct.verdict and conduct.detail_ref are both missing: the verdict counts as a missing verdict in
+  R4, and the observation is not a link in step 5. Every rule reads these five fields this one way; the reference
+  does from verifier_version 0.1.9 (nenrin-verify 0.12.1 on npm, 0.13.1 on PyPI, Go v0.7.1). Before, an observation whose hop or conduct was
+  missing or null (the observation {}, for one) stopped the reference with an error and no report. Since numbers are values, the token 0.0
   is the integer 0 and passes. A non-integer number (1.5) or an integer beyond 2^53-1 cannot be canonicalized, so
   the record cannot be checked (section 2, canonical form).
 - **Missing fields in R1.** A missing witness_id, hop.from or hop.to is a value of its own: two missing fields are
@@ -282,7 +300,9 @@ witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence)
 - **Order and repetition of observations.** The order of observations changes no code: R3, R4 and linkage are
   computed over the set, and "in order" in step 1 only fixes the order reasons are listed in. Observations are not
   deduplicated. An observation presented twice is checked twice; being identical, it adds nothing the first did not
-  (same evidence_id, same verdict, so no witness_disagreement).
+  (same evidence_id, same verdict, so no witness_disagreement), except when its conduct.verdict is an object or an
+  array: R4 distinctness compares those by identity, the two parsed copies are distinct, and the pair gives
+  witness_disagreement. This is the same known weakness, with the same fix.
 - **R4 distinctness.** conduct.verdict is a string, and two verdicts are distinct when the strings differ. At one
   seq, all missing verdicts together count as one value, which differs from every present verdict, null included:
   two witnesses that both omit conduct.verdict do not disagree, and one that omits it disagrees with one that gives
@@ -290,6 +310,12 @@ witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence)
   value (1 and 1 agree, 1 and "1" differ) and objects and arrays by identity, so two equal object or array verdicts
   still count as distinct and give witness_disagreement. That last point is a known weakness; the fix, comparing
   canonical forms, would change findings and needs a new verifier_version.
+- **Party continuity.** R3 checks only that each observation's prev_evidence_id names an observation at the seq
+  below; it does not check that its hop.from equals the hop.to of that observation. So with h0 from A to B and two
+  seq 1 observations, one from B to C and one from C to X, both naming h0, the chain is accepted, although the hop
+  from C continues h0, which delegates to B, not to C. This is a known weakness of v0. The fix, requiring hop.from to equal the hop.to
+  of the observation that prev_evidence_id names, would change verdicts and needs a new verifier_version. Corpus:
+  ../conformance-v0/pinned-s28/fixtures/s28_r3_party_gap.json.
 - **Empty task_id.** task_id_mismatch needs at least one record; an empty task_id with no records gives
   task_id_missing only.
 - **Evidence presence.** E is absent when it is missing, null, false, 0 or "" (no_evidence_bound). An empty object or
@@ -324,14 +350,20 @@ witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence)
   their signatures do not verify.
 - **require_signatures.** Only the literal false disables signature checks. It disables nothing else: recompute,
   the provider check and reconciliation by provider_id run as with signatures (step 2d).
-- **Identifier comparison.** Every equality between identifiers (task_id in step 0, grant.provider_id against a
-  receipt's or the intent's provider_id and against grant.caller_id, provider_id in step 2d, witness_id against
-  hop.from and hop.to in R1) is strict: strings by code points, numbers by value, null equals only null, a boolean
-  never equals a number, and an object or array never equals anything, even one with the same members. With
+- **Identifier comparison.** Every equality between identifiers (task_id in step 0, grant_ref in steps 2a, 2d and
+  3, grant.provider_id against a receipt's or the intent's provider_id and against grant.caller_id, provider_id in
+  step 2d, witness_id against hop.from and hop.to in R1) is strict: strings by code points, numbers by value, null
+  equals only null, a boolean never equals a number, and an object or array never equals anything, even one with the
+  same members. A missing identifier equals only another missing identifier, except that for grant.provider_id null
+  and absent mean the same (Null and absent). So a missing bundle task_id equals a record whose task_id is missing
+  (step 0), and in step 2d a grant and a receipt that both lack grant_ref match on grant_ref; such a grant fails
+  step 2a with grant_recompute_mismatch, so the bundle is refused either way. With
   signatures required a non-string identifier never resolves, so this decides only bundles with require_signatures
   false: provider_id objects with the same members fail the provider check and do not reconcile.
 - **R4 grouping.** R4 groups observations by hop.seq as a JSON value of its own type: the string "0" is not seq 0,
-  so an observation with seq "0" (which fails R3 with seq_gap) never makes witness_disagreement at seq 0.
+  so an observation with seq "0" (which fails R3 with seq_gap) never makes witness_disagreement at seq 0. All
+  observations whose hop.seq is missing (hop missing or not an object included) form one group of their own, apart
+  from null and every other value.
 - **Unknown bundle keys** are ignored.
 
 ## 6. What this does not cover

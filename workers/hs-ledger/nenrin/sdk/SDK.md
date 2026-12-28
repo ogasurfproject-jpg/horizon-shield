@@ -73,7 +73,22 @@ account, no token, no trust in HS. A mismatch exits 2 and prints the two trees t
 attestation (who built it, from which commit) and this script (what that commit builds, on your
 machine), the chain source to package is closed at both ends by the reader, not by the operator.
 
-## 0.12.0 (unreleased): a file that cannot be read is said to be unreadable, with exit 4
+## 0.12.1 (2026-12-28): an observation whose hop or conduct is missing or not an object gets a report (verifier_version 0.1.9)
+
+`verifyProvenance` reads hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref one way in every rule (R1, R3,
+R4, edge_sig, linkage): a hop or conduct that is missing or not a JSON object (null, an array, a string, a number, a
+boolean) has every one of its fields missing. Before, an observation whose hop or conduct was missing or null, such as
+`{}`, stopped the verifier with a TypeError and no report. Now `{}` beside a valid chain is refused with
+delegation_observation_invalid, delegation_chain_broken and task_id_mismatch, as provenance-v0/VERIFIER.md section 5
+says. A missing hop.from is no longer passed to the resolver. Every bundle that had a report before keeps its verdict
+signature, with one exception that changes a finding only: an observation whose hop is 0, "" or false was grouped by
+R4 under that value (0 joined seq 0) and is now in the group of a missing seq, so it no longer makes witness_disagreement
+at seq 0; such a bundle was already refused by R3. Because a finding can change, verifier_version is now 0.1.9
+(VERIFIER.md section 5 asks a new verifier_version for that). The 27 bundles of the 2026-12-28 run are in
+conformance-v0/pinned-s28 (TSUNAGI corpus nenrin-conformance-v0-pinned-s28); conformance-v0/pinned keeps its 45.
+PyPI nenrin-verify 0.13.1 and Go v0.7.1 make the same change.
+
+## 0.12.0 (2026-12-27): a file that cannot be read is said to be unreadable, with exit 4
 
 Every command (`nenrin-verify`, `nenrin-verify furui-vectors`, `tsugi-verify` and its `--pool`, `nenrin-agreement-verify`
 and its `--keys`, `nenrin-tsunagi score`, `nenrin-trace-verify`, `nenrin-trace-pin`, `nenrin-drand-beacon`) now reads a

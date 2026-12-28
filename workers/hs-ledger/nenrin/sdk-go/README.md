@@ -1,6 +1,6 @@
 # nenrin-verify-go: the NENRIN provenance verifier in Go
 
-A Go port of the provenance verifier in npm and PyPI `nenrin-verify` (verifier_version 0.1.8). Standard library
+A Go port of the provenance verifier in npm and PyPI `nenrin-verify` (verifier_version 0.1.9). Standard library
 only, no network, no clock. It reads a NENRIN provenance bundle and returns the verdict signature the reference
 returns: the verdict, the set of refusal codes and the set of finding codes, with each refusal's reason.
 
@@ -116,7 +116,16 @@ Bitcoin) → Résumé. TOOSHI checks the whole chain every day, and TSUGI (継) 
 `furui-day` checks one FURUI leaf up to the NENRIN ledger and its Bitcoin anchor; `resume-admission` checks one SEKI
 admission as the Résumé lists it, back to the ledger.
 
-## 0.7.0 (unreleased)
+## 0.7.1 (2026-12-28)
+
+`Verify` reads hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref one way in every rule (R1, R3, R4,
+edge_sig, linkage): a hop or conduct that is missing or not a JSON object has every one of its fields missing. Before,
+an observation whose hop or conduct was missing or null, such as `{}`, stopped with a TypeError, as the reference did.
+Every bundle that had a report keeps its verdict signature, except that an observation whose hop is 0, "" or false no
+longer makes witness_disagreement at seq 0 (findings only). VerifierVersion is now 0.1.9. `go test` now also runs
+`conformance-v0/pinned` (45 bundles) and `conformance-v0/pinned-s28` (27). npm 0.12.1 and PyPI 0.13.1 do the same.
+
+## 0.7.0 (2026-12-27)
 
 A file the commands are given (`nenrin-verify-go <bundle.json>`, `--batch`, `--trace-batch`, `--corpus <dir>`'s
 expected.json, `nenrin-verify furui-vectors`) is read through one function, `nenrinverify.ReadCheckedFile`: the bytes must
@@ -126,7 +135,7 @@ BOM or UTF-16 was a JSON error with exit 2, the usage code, and a byte that was 
 and checked, with a verdict. `go test` runs the 19 byte forms and the 31 forms of JSON text
 of testdata/byte_boundary_refusals.json.
 
-## 0.6.2 (2026-12-10)
+## 0.6.2 (2026-12-10, not tagged: there is no sdk-go/v0.6.2 tag, so the Go proxy has no v0.6.2)
 
 `resume-admission` tells "no record" from "not read". When the record is in neither admissions[] nor not_counted, step 2 says `not_listed` only if the Résumé read admissions in every ledger entry: `scan.seq` an integer of 0 or more, and either `scan.agreements_read` an object with `from_n` 1 and `to_n` equal to `scan.seq`, or (a ledger from before that field, `agreements_read` not an object) `scan.entries_read` an integer of `scan.seq` or more. Otherwise step 2 fails with `not_listed_not_every_entry_read`: the record may be in an entry the Résumé did not read. Before, a ledger past the Résumé's 400-entry ceiling gave `not_listed` for a record in an entry it never read. The verdict stays fail either way. The shared vectors (furui-check-day-v0/verify_vectors.json) hold 14 new cases (99 in all); the Python, JavaScript, Go and Java ports give the same answer to each. npm 0.10.2, PyPI 0.11.2 and Java 0.3.1 do the same.
 
