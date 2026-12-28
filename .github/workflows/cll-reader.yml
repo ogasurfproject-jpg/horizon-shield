@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      CLL: 010c264513c6088fc828afcd3c9c1830befa7410
+      CLL: 41f585041cb61c959cb25e6137732aa3e092a97a
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,5 +46,5 @@ jobs:
           for wait in 5 20 60 0; do git fetch -q --depth 1 --filter=blob:none origin "$CLL" && break; [ "$wait" != 0 ] || exit 1; sleep "$wait"; done
           git checkout -q --detach FETCH_HEAD
           git log -1 --format=%H | grep -qx "$CLL"
-      - name: Every case of four sets, and the tests of each -06 rule
+      - name: Every case of five sets, and the tests of each -06 rule
         run: python -I tools/cll_signed_checkpoint_reader/v06/test_v06.py "$RUNNER_TEMP/cll"

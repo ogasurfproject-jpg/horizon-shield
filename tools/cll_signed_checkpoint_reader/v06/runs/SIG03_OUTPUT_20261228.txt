@@ -1,0 +1,42 @@
+vectors.json sha256 f8c8bee620956e05304d7cc455e92ed0a8f7b0e5f950ce05f5ad17b1044d981b | draft draft-mih-scitt-checkpointed-local-log-03 | section Signature Algorithms and Key Identifiers
+ payload cp1: kind cll-checkpoint, log_size 11, prev_size 0, consistency_proof absent, re-encodes to the same bytes True
+ payload cp2: kind cll-checkpoint, log_size 39, prev_size 11, consistency_proof present, re-encodes to the same bytes True
+ payload cp1-sha384: kind cll-checkpoint, log_size 11, prev_size 0, consistency_proof absent, re-encodes to the same bytes True
+ payload cp2-sha384: kind cll-checkpoint, log_size 39, prev_size 11, consistency_proof present, re-encodes to the same bytes True
+ payload cp2-mixed: kind cll-checkpoint, log_size 39, prev_size 11, consistency_proof present, re-encodes to the same bytes True
+ payload cp2-not-deterministic: not deterministic CBOR (an integer argument is not in its shortest form)
+ ml-dsa-65-cp1                          default  alg  -49 sig 3309  ours valid              expect valid              same
+ ml-dsa-87-cp1                          default  alg  -50 sig 4627  ours valid              expect valid              same
+ cnsa2-ml-dsa-87-cp1                    cnsa2    alg  -50 sig 4627  ours valid              expect valid              same
+ ed25519-19-cp1                         default  alg  -19 sig   64  ours valid              expect valid              same
+ ed25519-8-cp1                          default  alg   -8 sig   64  ours valid              expect valid              same
+ ml-dsa-65-cp2                          default  alg  -49 sig 3309  ours valid              expect valid              same
+ ml-dsa-87-cp2                          default  alg  -50 sig 4627  ours valid              expect valid              same
+ cnsa2-ml-dsa-87-cp2                    cnsa2    alg  -50 sig 4627  ours valid              expect valid              same
+ ed25519-19-cp2                         default  alg  -19 sig   64  ours valid              expect valid              same
+ ed25519-8-cp2                          default  alg   -8 sig   64  ours valid              expect valid              same
+ fail-ml-dsa-65-with-okp-key            default  alg  -49 sig   64  ours alg-key-mismatch   expect alg-key-mismatch   same
+ fail-ed25519-with-akp-key              default  alg  -19 sig 3309  ours alg-key-mismatch   expect alg-key-mismatch   same
+ fail-ml-dsa-level-mismatch             default  alg  -49 sig 4627  ours alg-key-mismatch   expect alg-key-mismatch   same
+ fail-akp-key-alg-label                 default  alg  -49 sig 3309  ours alg-key-mismatch   expect alg-key-mismatch   same
+ fail-ml-dsa-65-truncated-signature     default  alg  -49 sig 3308  ours signature-length   expect signature-length   same
+ fail-ml-dsa-87-truncated-signature     default  alg  -50 sig 4626  ours signature-length   expect signature-length   same
+ fail-ml-dsa-65-extended-signature      default  alg  -49 sig 3310  ours signature-length   expect signature-length   same
+ fail-ml-dsa-65-tampered-signature      default  alg  -49 sig 3309  ours signature-invalid  expect signature-invalid  same
+ fail-ed25519-tampered-signature        default  alg  -19 sig   64  ours signature-invalid  expect signature-invalid  same
+ fail-ml-dsa-65-nonempty-context        default  alg  -49 sig 3309  ours signature-invalid  expect signature-invalid  same
+ fail-ml-dsa-44-not-accepted            default  alg  -48 sig 2420  ours alg-not-accepted   expect alg-not-accepted   same
+ fail-akp-kid-raw-key                   default  alg  -49 sig 3309  ours kid-mismatch       expect kid-mismatch       same
+ fail-default-kid-sha384                default  alg  -50 sig 4627  ours kid-mismatch       expect kid-mismatch       same
+ fail-cnsa2-kid-sha256                  cnsa2    alg  -50 sig 4627  ours kid-mismatch       expect kid-mismatch       same
+ fail-cnsa2-ml-dsa-65                   cnsa2    alg  -49 sig 3309  ours alg-not-accepted   expect alg-not-accepted   same
+ fail-cnsa2-ed25519                     cnsa2    alg  -19 sig   64  ours alg-not-accepted   expect alg-not-accepted   same
+ fail-cnsa2-sha256-log                  cnsa2    alg  -50 sig 4627  ours commitment-length  expect commitment-length  same
+ fail-default-sha384-log                default  alg  -50 sig 4627  ours commitment-length  expect commitment-length  same
+ fail-cnsa2-mixed-hashes                cnsa2    alg  -50 sig 4627  ours commitment-length  expect commitment-length  same
+ fail-cwt-claims-missing                default  alg  -19 sig   64  ours claims-missing     expect claims-missing     same  notes: protected header members: [1, 4]
+ fail-payload-not-deterministic         default  alg  -19 sig   64  ours payload-not-deterministic expect payload-not-deterministic same  notes: payload: an integer argument is not in its shortest form
+conclusions the same as expect: 31 of 31 | stated fields recomputed the same: 31 of 31
+ RFC 9964 A.2 alg -48: kid from a key made here same as the vector | two key generations agree: True
+ RFC 9964 A.2 alg -49: kid from a key made here same as the vector | two key generations agree: True
+ RFC 9964 A.2 alg -50: kid from a key made here same as the vector | two key generations agree: True
