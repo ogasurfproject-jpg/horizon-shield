@@ -7,6 +7,7 @@ name: registry witness
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "workers/hs-ledger/nenrin/registry-witness-v0/**"
       - ".github/workflows/registry-witness.yml"

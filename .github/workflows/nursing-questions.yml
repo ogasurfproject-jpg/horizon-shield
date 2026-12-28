@@ -9,6 +9,7 @@ name: nursing-questions
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "data/nursing/**"
       - "workers/hs-hearing/src/industry.js"

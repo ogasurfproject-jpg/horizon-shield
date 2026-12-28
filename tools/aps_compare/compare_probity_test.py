@@ -2,7 +2,7 @@
 """compare_probity_test: the comparison on a report built here from our own results (no network), and the ways it must
 refuse: a case that disagrees, a declared difference that is not as declared, a missing case, other vectors; and the
 same for the revision 2 results, where nothing is declared."""
-import copy, json, os, sys
+import contextlib, copy, io, json, os, sys, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -66,6 +66,33 @@ t("revision 2: results over revision 1 are refused as revision 2", any("e061462"
 t("revision 2: our results name the reader commit, the file sha and the superseded vectors", ours2["reader"]["commit"] and len(ours2["reader"]["file_sha256"]) == 64
   and ours2["vectors"]["supersedes_sha256"] == C.VECTORS_SHA256 and ours2["summary"] == {"cases": 20, "agree_with_sdk_on_state_and_code": 20})
 t("our results name the closed reader, its commit and file sha, and the vectors", ours["reader"]["commit"] and len(ours["reader"]["file_sha256"]) == 64 and ours["summary"] == {"cases": 20, "agree_with_sdk_on_state_and_code": 20})
+
+
+def asked(answers):
+    """What C.fetch makes of a server that gives these answers one after the other: (bytes or the error's code, tries)."""
+    left, tries = list(answers), []
+
+    def urlopen(req, timeout):
+        tries.append(req.full_url)
+        x = left.pop(0)
+        if isinstance(x, int):
+            raise urllib.error.HTTPError(req.full_url, x, "no", {}, None)
+        if x is None:
+            raise urllib.error.URLError("no route")
+        return io.BytesIO(x)
+
+    was, C.urllib.request.urlopen, slept, C.time.sleep = C.urllib.request.urlopen, urlopen, C.time.sleep, lambda s: None
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            return C.fetch("https://x.invalid/r"), len(tries)
+    except OSError as e:
+        return getattr(e, "code", "no route"), len(tries)
+    finally:
+        C.urllib.request.urlopen, C.time.sleep = was, slept
+
+
+t("a busy server is asked again, four times at the most", asked([503, 429, None, b"r"]) == (b"r", 4) and asked([503] * 5) == (503, 4) and asked([None] * 5) == ("no route", 4))
+t("a page that is not there is not asked for again", asked([404, b"r"]) == (404, 1) and asked([b"r"]) == (b"r", 1))
 
 bad = [n for n, ok in results if not ok]
 for n, ok in results:

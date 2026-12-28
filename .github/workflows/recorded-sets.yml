@@ -13,6 +13,7 @@ name: recorded sets (agent-evidence-vectors)
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "workers/hs-ledger/nenrin/seki-heartbeat/recorded/**"
       - "workers/hs-gateway/**"

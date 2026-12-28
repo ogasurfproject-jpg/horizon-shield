@@ -11,6 +11,7 @@ name: nenrin-verify furui-day, four languages, one verdict
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "workers/hs-ledger/nenrin/furui-check-day-v0/**"
       - "workers/hs-ledger/nenrin/sdk-python/src/nenrin_verify/furui_day.py"

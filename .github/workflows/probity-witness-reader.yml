@@ -19,6 +19,7 @@ on:
       - .github/workflows/probity-witness-reader.yml
       - tests/test_probity_witness_ledger.py
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - .github/workflows/probity-witness-reader.yml
       - tests/test_probity_witness_ledger.py

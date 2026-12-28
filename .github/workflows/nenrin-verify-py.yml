@@ -12,6 +12,7 @@ name: nenrin-verify (Python) parity
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "workers/hs-ledger/nenrin/sdk-python/**"
       - "workers/hs-ledger/nenrin/sdk/**"

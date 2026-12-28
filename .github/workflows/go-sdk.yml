@@ -17,6 +17,7 @@ name: Go SDK nenrin-verify-go (test, and tag a release)
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "workers/hs-ledger/nenrin/sdk-go/**"
       - "workers/hs-ledger/nenrin/interop-v0/**"
