@@ -44,7 +44,7 @@ export { SweepLeaseDO };
 
 // 仕様確定までの暫定値。名称や閾値はここだけ直せば全体に効く。
 const CONFIG = {
-  version: "0.4.24",  // 2026-11-06. 0.4.24: MCP の呼び方を Streamable HTTP の仕様に合わせる。0.4.22 までは Accept に text/event-stream が無く、text/event-stream の答えを読めず、initialize に capabilities と clientInfo を渡さず、Mcp-Session-Id を持ち回らず、notifications/initialized も MCP-Protocol-Version も送らなかった。そのため仕様どおりの server の一部を「MCP endpoint が通らない」と書いていた (こちらの照らしで見つけた)。(1) すべての POST に Accept: application/json, text/event-stream。(2) initialize に protocolVersion (話せる一番新しい版 2025-11-25)、capabilities {}、clientInfo を渡す。server が返した版が話せる版なら、以後はその版を MCP-Protocol-Version で送る。(3) 答えに Mcp-Session-Id があれば以後の要求に付け、測り終えたら DELETE で閉じる。閉じられなくても判定に入れない。中継の道では閉じる呼びを出さない。(4) initialize の後に notifications/initialized を送る。status は記録に書くだけ。(5) text/event-stream の答えは event を読み、要求の id に合う答えを取る。上限は 2 MiB と timeout_ms で、超えたら読み切れなかったと書き、通ったとは書かない。(6) 理由の文に扉がどう呼んだか (Accept、版、session の有無) を足し、checks.mcp_endpoint.detail.client に記録する (session の値は書かない)。(7) 1 行の fetch の見込み SUBREQUEST_PER_ENDPOINT を 6 から 8 に。1 回の席の数 (40) は替わらない。判定の規則、status、条件、record_sha256 の再計算の規則は替えない。記録の形は detail.client の分だけ変わる。過去の記録は消さず、掃引で測り直す。/spec に mcp_client を足す。card の version 行が変わるので card は署名し直す。2026-11-05. 0.4.23: 同じコードを別の置き場 (Azure Functions の写し) でも動かせるようにし、Marketplace の客の行は写しが毎日測り、扉はその結果を確かめてから公開の登録簿に載せる。(1) 記録 (record_sha256 の対象のバイト) に measured_from {platform, origin} を足す。どこで測ったかを記録自身が持つ。値は env の GATE_PLATFORM と GATE_PUBLIC_ORIGIN で、既定は cloudflare と https://gate.horizonshield.dev。(2) GATE_PUBLIC_ORIGIN で、履歴・記録・lookup・知らせの URL と、窓の塩の commitment の base と witness を上書きできる。/check、/watch の案内、/register、/e/、拡張の識別子は上書きしない (写しは出さない口)。(3) OWN_ROWS=off で自前の行 (DEFAULT_WATCHLIST と watch:endpoints) を測らない。(4) GATE_PATHS=replica で出す path を絞る (一覧は REPLICA_ROUTES、他は 404)。POST /watch は運営の鍵が要る。(5) 写し (GATE_PATHS=replica) は掃引の初めに MARKETPLACE_DAILY_URL (hs-ms-marketplace の GET /admin/daily) を MARKETPLACE_DAILY_TOKEN で読み、載っている endpoint を source marketplace の有料の行として足す。一覧から外れた行は消さずに marketplace_unlisted の印を付け、写しはその行を測らない (戻れば印を外す)。一覧が読めない回は何も変えない。(6) 写しも GET /register を出す。返すのは source marketplace の行だけで、形は扉の /register と同じ。(7) 扉は REPLICA_ORIGIN がある時だけ、掃引の初めに写しの /register を読み、行ごとに写しの /record/<sha> を取り、そのバイトの SHA-256 が path と一致し、measured_from が REPLICA_PLATFORM (既定 azure) と REPLICA_ORIGIN で、記録の endpoint・status・checked_at が写しの一覧と同じ物だけを、その行の replica.record_url として付ける。合わない行も隠さず replica.note「replica record does not recompute」と理由を付けて出す。読んだ結果は replica:import の 1 鍵に置き、扉の登録簿の行は書き換えない。(8) 写しが 48 時間以内に測り、扉が確かめられた endpoint は、扉の掃引では測らない (excused measured_by_replica)。確かめられない時や写しが答えない時は扉が今までどおり測る。(9) /health に measured_from を足す。(10) 扉も MARKETPLACE_DAILY_URL と MARKETPLACE_DAILY_TOKEN がある時は、cron の掃引の初めに同じ一覧を読み、まだ扉に無い endpoint を source marketplace の有料の行として足す。有料の席 (paidCapacity、自前の行も数える) に数え、席が無ければ足さずに refused に書く。source の無い既存の行は書き換えない。HTTP から始めた掃引 (POST /sweep) では読まない。普段は (8) のとおり写しに任せ、写しの記録が 48 時間を超えて無い、合わない、古い時に扉が測る。一覧から外れた行は写しと同じく印を付けて測らない。/register の行に source と marketplace_unlisted を出す。既定の var では、記録のバイトは measured_from の 1 欄が増えるだけで、ほかは 0.4.22 と同じ。記録の形が変わるので、同じ測定でも record_sha256 は 0.4.22 と違う値になる。古い記録 (measured_from が無い物) はそのまま読める。判定規則も status も条件も動かさない。check の outputSchema に measured_from を足す。card の version 行が変わるので card は署名し直す。2026-11-05. 0.4.22: probed_via の文脈 (http か cron) と掃引の fetch の数を、module の変わる値 (GATE_CONTEXT と sweepBudget) ではなく呼びごとに渡す (pc)。0.4.21 までは、cron の掃引の途中に HTTP の入口が走ると GATE_CONTEXT が "http" に書き換わり、その後に測った行の記録の probed_via が "(http context)" (自ゾーンの行は中継の文) になり得た。同じ間に HTTP の /check が使った fetch は掃引の予算に数えられ、扉自身を測る呼びには掃引の印 x-hs-own-sweep が付き得た。直した事: 掃引は自分の pc ({ via, budget }) を持ち、cron の入口なら cron、POST /sweep なら http (0.4.21 までと同じ文)。HTTP の入口は既定の HTTP_PROBE (http、数えない)。判定の規則、status、条件、記録の形は動かさない (既定の var で、記録のバイトは版の文字のほかは 0.4.21 と同じ)。card の version 行が変わるので card は署名し直す (再署名が要る)。2026-10-23. 0.4.21: 掃引がその日の due を全部測り切る形にする。0.4.20 までは 18:00Z の 1 回だけで、MAX_PER_SWEEP 8 と予算 50 (Workers Free の上限の写し) に当たり、2026-10-22 は due 18 行のうち 7 行しか測れず、自前 9 行は全部 over MAX_PER_SWEEP やった。変えた事: その UTC 日に既に測った行は due から外す (force を除く)。並べ方は 有料 → 自前 → 無料、層の中は一番長く測っていない物から。cron は 18:00, 19:00, 20:00, 21:00 UTC の 4 回で、後の回は前の回の続きを測る。席と予算は Workers Paid の上限から決め直し、一か所 (掃引の席と予算) に置く: MAX_PER_SWEEP 40、fetch の予算 1000、1 回の wall は 10 分まで。日ごとの記録 sweep:day:<日> に全部の回を積み、GET /sweep/day が complete と missing を返す (読めなければ 503、空とは言わない)。有料の行が毎日測れる数を超える登録は 409。掃引だけを頼める鍵 SWEEP_ONLY_TOKEN を足す (POST /sweep だけ、force は不可、記録には鍵の種類だけを書く)。自分の掃引が扉自身の /mcp を測った呼び出しは、鍵で作る短命の印 x-hs-own-sweep で見分けて /usage に数えない。判定規則・status・条件は動かさん。card の version 行が変わるので card は署名し直す。2026-09-29. 0.4.20: /usage に requesters を足す(頼んだ側の軸)。external_checks は測る相手が自ゾーンの外かで数えとって、うちが外のサーバーを測った回も「外の誰かが使った」に入っとった。MCP の tools/call は網の数しか無く、道具ごとの回数が無かった。新しい計数 usage:req:<日> は face|道具|頼んだ側の種類|相手の種類 の回数だけ(種類は閉じた一覧、IP も UA の文字列も書かん)。x-hs-requester: operator の名乗りは認証せん(偽っても外の数が減る向きにしか動かん)。見出しは outside_measurements_of_external_endpoints。うちの定期の呼び出しは known_own_schedules に書く。既存の欄は 1 つも変えん。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。2026-09-29. 0.4.19: 表面の指紋に extras を足す (extras_covers = annotations, _meta, outputSchema, title の閉じた一覧、extras_manifest_hash、道具ごとの extras_hashes)。0.4.18 までの tool_hashes と manifest_hash は name / description / inputSchema しか覆わんので、destructiveHint を黙って外した版も outputSchema の差し替えも見えんかった (Arthur Teboul, DokuTrak, 2026-09-28)。既存の欄は 1 バイトも変えん (過去の記録の指紋と今の指紋を比べられるまま)。差分は surface_change.extras_changed に書く。extras を持たん前回との比較では extras を比べん (配った直後に全道具が変わったと誤報せん)。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。2026-09-28. 0.4.18: 鍵の履歴 key-history-v1 を /.well-known/key-history.json で配る(4 本の公開鍵: card hs-2026-09、agreement、witness、operator。いつからか、今の状態、盗まれた疑いの時刻)。失効した鍵の署名は、盗まれ得た時刻より前にそのバイトが在ったと運営者の外の時計(Bitcoin 錨など)で示せる時だけ運営者に帰属する。JWKS は履歴の active と retired の card 鍵から作る(revoked は配らん)、今は 1 本なので配信バイトは不変。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。仕様 ext/KEY_HISTORY_v1.md。0.4.17: MCP tool preflight_agent (相手の A2A agent を任せる前に 1 回で確かめる: card、誰が払うか、登録簿の読み、証人の出し先)。0.4.16: /a2a の応答が「/mcp が応えた」と書いとった(仕様 3 節の /endpoint を定数で埋めとった)。外からの歩き 1 本で発覚。conduct-v1.4 (仕様 14 節) で /served_by を足し、/endpoint は「記録が当たる測定対象」に意味を絞る。下の 0.4.16 の段を見よ。 2026-09-20. 0.4.14: 扉を TSUGI v2 籤の被証人側にする。/a2a が witness_request (nenrin-witness-request-v1) を受けたら、相手の公開 9 表面を自分の vantage で測り、Ed25519 で署名した nenrin-witness-observation-v1 を返す (src/witness.js、Node 参照 recovery-v0/witness_reply.mjs と byte 一致を test/witness_parity.test.mjs が守る)。署名鍵は運営者鍵とも card 鍵とも別の証人鍵 (env.WITNESS_PRIVKEY_B64、公開鍵は /keys/witness.json と env.WITNESS_PUBKEY_B64)。self_witness と非公開 target は断る、鍵未設定は witness_not_configured で正直に断る。card の conduct params に witness_policy.reciprocal と witness_reply の宣言を足す (池入りの条件、宣言と実装の差は残さん)。判定規則も status も条件も動かさん。card 本体が変わるので再署名要。0.4.13: card に Security declaration を足す(securitySchemes.operator = x-sweep-token の apiKeySecurityScheme、securityRequirements [{}] = 匿名で呼べる)。/a2a も /mcp も無認証のまま、動きは 1 バイトも変わらん。同時に、相手の card を読む写し(cardProject)が securitySchemes / securityRequirements を公式 SDK と同じ bytes に写すようになった(map、oneof、StringList、scopes)。0.4.12 までは持っとるだけで「検証できん」と言うとった。今「検証できん」と言うのは公式 SDK 自身が投げる形(null の要素)だけ。写しの粗も揃えた(String()/Boolean() の型変換、camel と snake の両置きは camel が勝つ)。canon_equiv.test.mjs に全部固定。判定規則も status も条件も動かさん。card の本体が変わるので再署名要。0.4.12: card に did:web:gate.horizonshield.dev の identity を足す。/.well-known/did.json で DID document を配り(card 署名鍵 kid hs-2026-09 と、在れば運営者鍵を registry 非依存でドメインに縛る。両方この扉が既に配る公開鍵、秘密鍵は Worker に無い)、card の conduct params に identity {kind:did, ref} で参照を足す(仕様 11.5 が params の identity を許す)。Agenstry の identity 3/10「no registry identifier」への手当。判定規則も status も条件も動かさん。card の本体が変わるので再署名要。0.4.11: card を 1.0 主体に。root protocolVersion を 0.3.0 から 1.0 に上げ(0.3 は supportedInterfaces に残す)、provider に url(shield.the-horizons-innovation.com)を足す。判定規則も status も条件も 1 つも動かさん。A2A を喋る動きも 1 バイト変わらん。外部 discovery が root の 0.3.0 を pre-1.0 と読んで減点し、provider が名前だけで url 無しやったのへの手当。card の本体が変わるので再署名要(incident 2 と同じ規律)。0.4.10: TSUGI の隔離の口 POST /register/quarantine (運営のみ、提案 hash 必須、解除も記録)。隔離中の行は掃引で測らん、lookup と /register は quarantined と言う。判定規則も status の意味も条件も動かさん: 隔離は停止であって所見やない。0.4.9: /keys/operator.json の説明文を柱の新名 TSUGI に (旧称 Proof-of-Recovery)。判定規則も status も条件も 1 つも動かさん。0.4.8: 運営者の許可鍵を配る口 /keys/operator.json を足す。判定規則も status も条件も 1 つも動かさん。この口は判定に一切関わらん。Proof-of-Recovery の Policy Gate (nenrin-authorization-v1) は運営者の Ed25519 鍵で署名される。読む側は recovery_verify の strict モードにこの公開鍵を渡し、署名の無い / 信用してない鍵 / 期限切れの許可の後に実行された修復を弾く。agreement.json / witness.json と同じ規律: 未設定なら 404 で「無い」と言う、空を 200 で返さん。秘密鍵はこの Worker に無い、署名は手元 (recovery-v0/authorize.mjs)。発端は 2026-09-19 の Agenstry の指摘から回った最初の回復一周 (recovery_fixture_20260920.json)。あの許可はチャットの「approved」で鍵で署名しとらんかった。v1 の検証器はそれを authorization_unsigned と言う。以後は鍵で閉じ、その鍵をここで配る。 2026-09-11. 0.4.7: conduct-v1.3 を配る。判定規則も status も条件も 1 つも動かさん。この扉は歩く側やないから、動きは 1 バイトも変わっとらん。変わるんは「配っとる仕様の本文」と「公開しとる assertion の一覧」の 2 つだけや。中身は 2 点。(1) 402 Payment Required は答えであって沈黙やない。v1 の 4 節は measured_endpoint_answered を「status 200」だけで定義しとったから、自分の card の宣言どおりに金を要求した endpoint が、壊れた endpoint と同じ 1 つの結果に落ちとった。設計上の判断と故障が、記録の上で区別が付かん。歩きは絶対に払たらあかん(払た witness は歩いた相手と金銭関係を持つ = この層が開示させる当のもの)ので、402 は n/a にして、新しい主張 payment_required_as_declared が起きた事を書く。宣言せずに課金しとったら FAIL や。この行が無かったら「全部 402 で返せば二度と測られん」が成立する。(2) compensation_well_formed が拡張の話をやめる。今までは拡張が無いだけで「宣言が壊れとる」と書き、証拠として capabilities.extensions の文を貼っとった。違う 2 つの問いに 1 つの答えを出しとった。どっちの穴も fixture では永遠に出ん。手元の偽 agent が全部 無料で全部 宣言済みやったからで、実在の agent(api.babyblueviper.com)を 1 枚歩いて初めて出た。新 spec sha 25f3e3efaf2e3cf208537d1d1fb4dd4559c90b8c379e679b4fd1eec9faa086a1。仕様・扉の一覧・歩きの実装の 3 箇所がこの一覧を持っとるのに、一致を見張る物が 1 つも無かった。walk_selftest の d01/d02/d03 がそれや。d03 は名前やのうて定義を突き合わせる。今回の本体は定義のズレやったから、名前だけ見る見張りは緑のまま通り抜けとった。 0.4.6: 合意記録の署名鍵を配る口 /keys/agreement.json を足す。判定規則も status も条件も 1 つも動かさん。この口は判定に一切関わらん。a2a-agreement-v1.1 の記録は鍵を署名バイトの中に持つから、検証にこの URL は要らん。効くのは「その鍵はその当事者が自分のドメインで配っとる鍵か」という帰属の主張だけや。鍵が未設定なら 404 で「無い」と言う。空の値を 200 で返したら、読む側は「鍵が違う」と判断してまう。「無い」と「空」は違う。秘密鍵はこの Worker に無い。署名は手元でやる。 2026-09-10. 0.4.5: 帰属の行に「鍵が相手のドメインの下にあること」を要求する。0.4.4 は署名が verify しさえすれば「運営者に帰属する」と書いとった。jku が他所のホストでも書いとった。それは嘘や。この行の存在理由は「TLS は取った瞬間しか押さえん、署名が効くのは持ち出した時と時間が経った時」やのに、鍵が第三者のサーバにあったら、その第三者が鍵を消せば帰属は消えるし、運営者はいつでも否認できる。転送に耐える著者性という肝心の性質が立っとらん。さらに悪いのは、自ドメインの署名が verify せんかった card でも、他所の署名が 1 本 verify すれば帰属しとった(実測で確認)。同じ日に合意記録層では key_url が自分のドメインの下に無ければ拒否しとる。片方で拒否して片方で帰属させとった。直しは 3 状態: 自ドメインの鍵で verify = 帰属、自ドメインの署名が false = 帰属せん(理由を書く)、他所の鍵でだけ verify = 帰属せん(鍵の場所を名指しして書く)。判定も status も条件も 1 つも動かさん。動くのは「この記録が何を証明するか」だけ。この穴は test/attributability.test.mjs の 1 本を control(正しい振る舞い)として固定してしもとった。attack に直した。0.4.4: 署名の有無を establishes / does_not_establish に効かせる。合否は動かさん(条件も赤も増えん)。動かすのは「この記録が何を証明するか」。無署名の card = その宣言は持ち出せん = 登録簿の行は相手の言葉やなく この扉の観測に帰属するだけで、相手はいつでも否認できる。うちの看板は「信用が要らん」やのに、無署名の相手の行は読む側が うちを信用するしかない状態やった。その差を記録に書いてなかったのは相手の穴やなく うちの穴。署名が verify したら宣言は運営者に帰属する = この扉が消えても意味が残る。0.4.3: 拡張の永続識別子(w3id.org)を読む側で認める。perma-id/w3id.org#6653 が merge され https://w3id.org/horizonshield/conduct/v1 が 302 で扉の URI に解決するようになった。A2A 本家の拡張ガイダンスが perma-id を推しとるので、それに従って書かれた card を黙って「宣言無し」に落とすわけにいかん。識別子は 1 本のまま(v1 は今までの文字列)、綴りは閉じた 2 本の一覧で完全一致、どっちで宣言されたかは判定のバイトに必ず書く。check の最中に redirect は叩かん。判定規則の変更はこれ 1 点(読む場所が 1 つ増える。求める形は 5 鍵のまま)。0.4.2: 判定に number_safety を入れる(判定自身のバイトの中の数値が全部 RFC 7493 の安全域の整数か。条件07 が測る相手の表面に課しとる規則を、扉自身の出力に課す。Federico Blanco Sanchez-Llanos が 2026-09-09 に payments 側から公開した同じ型: 精度はパースの時点で失われるので散文では間に合わん)。欄は数値を 1 つも持たんので、足しても答えは変わらん。hash の手順は不変。0.4.1: 掃引の判定は hash 対象のバイトそのものを KV に保存し、GET /record/<record_sha256> でそのまま配る(SEP-1913 で vaaraio が /is-verified の投影を 1024 通り直列化しても再現できんかった件。公開しとった sha のバイトは掃引では保存しとらんかった。recompute_url は /history を指しとった)。判定規則と hash の手順は不変。0.4.0 (conduct-v1.1): 判定と /self に establishes / does_not_establish を入れて hash に含める(Federico の 2026-09-07 の指摘: 「正しさは判定しとらん」の断りが落とせて conformance は通っとった)。塩の commitment を掃引ごとに台帳の witness intake へ commitment 型記録で錨打ち(窓ごとに 1 回、/nenrin/window に commitment_filed)。GET /register/lookup(verified/pending/declined/unknown + 先月の輪の数 + 証明せん物、24h cache)。well-known の notify / identity / witness_policy を読む(掃引後に notify へ POST、1 時間 1 回、/check からは飛ばさん)。判定規則は 0.3.0 のまま。0.3.5 (2026-09-06): 時刻座標の本番と設計のズレを直す(履歴に coordinate_derivation を残す、次の窓の salt を先に作り beacon は salt より後の block に限る、基準高さは quorum 番目の tip - 6 で hash の一致だけを要求、窓ごとに規則を固定、GET /nenrin/window で commitment を公開。判定規則は 0.3.0 のまま)。0.3.4: 相手の card の A2A 署名(§8.4)を読んで detail に書く(判定不変)。扉自身の card も署名可(署名は Mac で作る、鍵は Worker に無い)。0.3.2: A2A Conduct Extension v1(条件3 を capabilities.extensions[].params.compensation からも読む、両方あれば一致必須、/ext/conduct/v1 で仕様を配る)。0.3.3: 扉自身が A2A を喋る(/a2a に SendMessage と message/send、両綴りの拡張ヘッダ、1.0 と 0.3 の両線)。判定規則は 0.3.0 のまま。
+  version: "0.4.25",  // 2026-12-28. 0.4.25: 記録の最上位に item_capture を足す。項目の url (既定は A2A の agent card、POST /check の mcp_server_card_url があれば MCP の server card、同じ origin の時だけ) を 1 回だけ GET し、byte の sha256 と長さと status と時刻を書く。取れない時は not-measured と理由 (中継の故障は gate-side failure と書く)。上限は 1 MiB と 10 秒、リダイレクトは同じ origin の中だけ (今の probeFetch のまま)。中身は持たん。判定の規則、status、条件、record_sha256 の再計算の規則は替えない。過去の記録の bytes と sha256 は替わらない (新しい欄は 0.4.25 からの記録にだけある)。A2A の agent card は条件 2 と同じ 1 回の GET の byte から取り、GET は足さない (掃引の 1 行の本数は替わらない)。MCP の server card は渡された時だけ 1 回 GET する。表面の指紋 (checks.mcp_endpoint.detail.surface) に manifest_sha256 を足す。manifest_hash (16 字) の元の sha256 の全長 64 字で、manifest_hash の隣に置く。manifest_hash は替えん。manifest_sha256 の無い前の表面と比べても変化とは言わない。webhook の説明 (/openapi.json) と GET /watch の note の「条件が替わった時だけ」を、実際の動き (表面の移動と 3 回続けて答えない時も送る) に合わせた。動きは替えない。card の version 行が変わるので card は署名し直す。2026-11-06. 0.4.24: MCP の呼び方を Streamable HTTP の仕様に合わせる。0.4.22 までは Accept に text/event-stream が無く、text/event-stream の答えを読めず、initialize に capabilities と clientInfo を渡さず、Mcp-Session-Id を持ち回らず、notifications/initialized も MCP-Protocol-Version も送らなかった。そのため仕様どおりの server の一部を「MCP endpoint が通らない」と書いていた (こちらの照らしで見つけた)。(1) すべての POST に Accept: application/json, text/event-stream。(2) initialize に protocolVersion (話せる一番新しい版 2025-11-25)、capabilities {}、clientInfo を渡す。server が返した版が話せる版なら、以後はその版を MCP-Protocol-Version で送る。(3) 答えに Mcp-Session-Id があれば以後の要求に付け、測り終えたら DELETE で閉じる。閉じられなくても判定に入れない。中継の道では閉じる呼びを出さない。(4) initialize の後に notifications/initialized を送る。status は記録に書くだけ。(5) text/event-stream の答えは event を読み、要求の id に合う答えを取る。上限は 2 MiB と timeout_ms で、超えたら読み切れなかったと書き、通ったとは書かない。(6) 理由の文に扉がどう呼んだか (Accept、版、session の有無) を足し、checks.mcp_endpoint.detail.client に記録する (session の値は書かない)。(7) 1 行の fetch の見込み SUBREQUEST_PER_ENDPOINT を 6 から 8 に。1 回の席の数 (40) は替わらない。判定の規則、status、条件、record_sha256 の再計算の規則は替えない。記録の形は detail.client の分だけ変わる。過去の記録は消さず、掃引で測り直す。/spec に mcp_client を足す。card の version 行が変わるので card は署名し直す。2026-11-05. 0.4.23: 同じコードを別の置き場 (Azure Functions の写し) でも動かせるようにし、Marketplace の客の行は写しが毎日測り、扉はその結果を確かめてから公開の登録簿に載せる。(1) 記録 (record_sha256 の対象のバイト) に measured_from {platform, origin} を足す。どこで測ったかを記録自身が持つ。値は env の GATE_PLATFORM と GATE_PUBLIC_ORIGIN で、既定は cloudflare と https://gate.horizonshield.dev。(2) GATE_PUBLIC_ORIGIN で、履歴・記録・lookup・知らせの URL と、窓の塩の commitment の base と witness を上書きできる。/check、/watch の案内、/register、/e/、拡張の識別子は上書きしない (写しは出さない口)。(3) OWN_ROWS=off で自前の行 (DEFAULT_WATCHLIST と watch:endpoints) を測らない。(4) GATE_PATHS=replica で出す path を絞る (一覧は REPLICA_ROUTES、他は 404)。POST /watch は運営の鍵が要る。(5) 写し (GATE_PATHS=replica) は掃引の初めに MARKETPLACE_DAILY_URL (hs-ms-marketplace の GET /admin/daily) を MARKETPLACE_DAILY_TOKEN で読み、載っている endpoint を source marketplace の有料の行として足す。一覧から外れた行は消さずに marketplace_unlisted の印を付け、写しはその行を測らない (戻れば印を外す)。一覧が読めない回は何も変えない。(6) 写しも GET /register を出す。返すのは source marketplace の行だけで、形は扉の /register と同じ。(7) 扉は REPLICA_ORIGIN がある時だけ、掃引の初めに写しの /register を読み、行ごとに写しの /record/<sha> を取り、そのバイトの SHA-256 が path と一致し、measured_from が REPLICA_PLATFORM (既定 azure) と REPLICA_ORIGIN で、記録の endpoint・status・checked_at が写しの一覧と同じ物だけを、その行の replica.record_url として付ける。合わない行も隠さず replica.note「replica record does not recompute」と理由を付けて出す。読んだ結果は replica:import の 1 鍵に置き、扉の登録簿の行は書き換えない。(8) 写しが 48 時間以内に測り、扉が確かめられた endpoint は、扉の掃引では測らない (excused measured_by_replica)。確かめられない時や写しが答えない時は扉が今までどおり測る。(9) /health に measured_from を足す。(10) 扉も MARKETPLACE_DAILY_URL と MARKETPLACE_DAILY_TOKEN がある時は、cron の掃引の初めに同じ一覧を読み、まだ扉に無い endpoint を source marketplace の有料の行として足す。有料の席 (paidCapacity、自前の行も数える) に数え、席が無ければ足さずに refused に書く。source の無い既存の行は書き換えない。HTTP から始めた掃引 (POST /sweep) では読まない。普段は (8) のとおり写しに任せ、写しの記録が 48 時間を超えて無い、合わない、古い時に扉が測る。一覧から外れた行は写しと同じく印を付けて測らない。/register の行に source と marketplace_unlisted を出す。既定の var では、記録のバイトは measured_from の 1 欄が増えるだけで、ほかは 0.4.22 と同じ。記録の形が変わるので、同じ測定でも record_sha256 は 0.4.22 と違う値になる。古い記録 (measured_from が無い物) はそのまま読める。判定規則も status も条件も動かさない。check の outputSchema に measured_from を足す。card の version 行が変わるので card は署名し直す。2026-11-05. 0.4.22: probed_via の文脈 (http か cron) と掃引の fetch の数を、module の変わる値 (GATE_CONTEXT と sweepBudget) ではなく呼びごとに渡す (pc)。0.4.21 までは、cron の掃引の途中に HTTP の入口が走ると GATE_CONTEXT が "http" に書き換わり、その後に測った行の記録の probed_via が "(http context)" (自ゾーンの行は中継の文) になり得た。同じ間に HTTP の /check が使った fetch は掃引の予算に数えられ、扉自身を測る呼びには掃引の印 x-hs-own-sweep が付き得た。直した事: 掃引は自分の pc ({ via, budget }) を持ち、cron の入口なら cron、POST /sweep なら http (0.4.21 までと同じ文)。HTTP の入口は既定の HTTP_PROBE (http、数えない)。判定の規則、status、条件、記録の形は動かさない (既定の var で、記録のバイトは版の文字のほかは 0.4.21 と同じ)。card の version 行が変わるので card は署名し直す (再署名が要る)。2026-10-23. 0.4.21: 掃引がその日の due を全部測り切る形にする。0.4.20 までは 18:00Z の 1 回だけで、MAX_PER_SWEEP 8 と予算 50 (Workers Free の上限の写し) に当たり、2026-10-22 は due 18 行のうち 7 行しか測れず、自前 9 行は全部 over MAX_PER_SWEEP やった。変えた事: その UTC 日に既に測った行は due から外す (force を除く)。並べ方は 有料 → 自前 → 無料、層の中は一番長く測っていない物から。cron は 18:00, 19:00, 20:00, 21:00 UTC の 4 回で、後の回は前の回の続きを測る。席と予算は Workers Paid の上限から決め直し、一か所 (掃引の席と予算) に置く: MAX_PER_SWEEP 40、fetch の予算 1000、1 回の wall は 10 分まで。日ごとの記録 sweep:day:<日> に全部の回を積み、GET /sweep/day が complete と missing を返す (読めなければ 503、空とは言わない)。有料の行が毎日測れる数を超える登録は 409。掃引だけを頼める鍵 SWEEP_ONLY_TOKEN を足す (POST /sweep だけ、force は不可、記録には鍵の種類だけを書く)。自分の掃引が扉自身の /mcp を測った呼び出しは、鍵で作る短命の印 x-hs-own-sweep で見分けて /usage に数えない。判定規則・status・条件は動かさん。card の version 行が変わるので card は署名し直す。2026-09-29. 0.4.20: /usage に requesters を足す(頼んだ側の軸)。external_checks は測る相手が自ゾーンの外かで数えとって、うちが外のサーバーを測った回も「外の誰かが使った」に入っとった。MCP の tools/call は網の数しか無く、道具ごとの回数が無かった。新しい計数 usage:req:<日> は face|道具|頼んだ側の種類|相手の種類 の回数だけ(種類は閉じた一覧、IP も UA の文字列も書かん)。x-hs-requester: operator の名乗りは認証せん(偽っても外の数が減る向きにしか動かん)。見出しは outside_measurements_of_external_endpoints。うちの定期の呼び出しは known_own_schedules に書く。既存の欄は 1 つも変えん。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。2026-09-29. 0.4.19: 表面の指紋に extras を足す (extras_covers = annotations, _meta, outputSchema, title の閉じた一覧、extras_manifest_hash、道具ごとの extras_hashes)。0.4.18 までの tool_hashes と manifest_hash は name / description / inputSchema しか覆わんので、destructiveHint を黙って外した版も outputSchema の差し替えも見えんかった (Arthur Teboul, DokuTrak, 2026-09-28)。既存の欄は 1 バイトも変えん (過去の記録の指紋と今の指紋を比べられるまま)。差分は surface_change.extras_changed に書く。extras を持たん前回との比較では extras を比べん (配った直後に全道具が変わったと誤報せん)。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。2026-09-28. 0.4.18: 鍵の履歴 key-history-v1 を /.well-known/key-history.json で配る(4 本の公開鍵: card hs-2026-09、agreement、witness、operator。いつからか、今の状態、盗まれた疑いの時刻)。失効した鍵の署名は、盗まれ得た時刻より前にそのバイトが在ったと運営者の外の時計(Bitcoin 錨など)で示せる時だけ運営者に帰属する。JWKS は履歴の active と retired の card 鍵から作る(revoked は配らん)、今は 1 本なので配信バイトは不変。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。仕様 ext/KEY_HISTORY_v1.md。0.4.17: MCP tool preflight_agent (相手の A2A agent を任せる前に 1 回で確かめる: card、誰が払うか、登録簿の読み、証人の出し先)。0.4.16: /a2a の応答が「/mcp が応えた」と書いとった(仕様 3 節の /endpoint を定数で埋めとった)。外からの歩き 1 本で発覚。conduct-v1.4 (仕様 14 節) で /served_by を足し、/endpoint は「記録が当たる測定対象」に意味を絞る。下の 0.4.16 の段を見よ。 2026-09-20. 0.4.14: 扉を TSUGI v2 籤の被証人側にする。/a2a が witness_request (nenrin-witness-request-v1) を受けたら、相手の公開 9 表面を自分の vantage で測り、Ed25519 で署名した nenrin-witness-observation-v1 を返す (src/witness.js、Node 参照 recovery-v0/witness_reply.mjs と byte 一致を test/witness_parity.test.mjs が守る)。署名鍵は運営者鍵とも card 鍵とも別の証人鍵 (env.WITNESS_PRIVKEY_B64、公開鍵は /keys/witness.json と env.WITNESS_PUBKEY_B64)。self_witness と非公開 target は断る、鍵未設定は witness_not_configured で正直に断る。card の conduct params に witness_policy.reciprocal と witness_reply の宣言を足す (池入りの条件、宣言と実装の差は残さん)。判定規則も status も条件も動かさん。card 本体が変わるので再署名要。0.4.13: card に Security declaration を足す(securitySchemes.operator = x-sweep-token の apiKeySecurityScheme、securityRequirements [{}] = 匿名で呼べる)。/a2a も /mcp も無認証のまま、動きは 1 バイトも変わらん。同時に、相手の card を読む写し(cardProject)が securitySchemes / securityRequirements を公式 SDK と同じ bytes に写すようになった(map、oneof、StringList、scopes)。0.4.12 までは持っとるだけで「検証できん」と言うとった。今「検証できん」と言うのは公式 SDK 自身が投げる形(null の要素)だけ。写しの粗も揃えた(String()/Boolean() の型変換、camel と snake の両置きは camel が勝つ)。canon_equiv.test.mjs に全部固定。判定規則も status も条件も動かさん。card の本体が変わるので再署名要。0.4.12: card に did:web:gate.horizonshield.dev の identity を足す。/.well-known/did.json で DID document を配り(card 署名鍵 kid hs-2026-09 と、在れば運営者鍵を registry 非依存でドメインに縛る。両方この扉が既に配る公開鍵、秘密鍵は Worker に無い)、card の conduct params に identity {kind:did, ref} で参照を足す(仕様 11.5 が params の identity を許す)。Agenstry の identity 3/10「no registry identifier」への手当。判定規則も status も条件も動かさん。card の本体が変わるので再署名要。0.4.11: card を 1.0 主体に。root protocolVersion を 0.3.0 から 1.0 に上げ(0.3 は supportedInterfaces に残す)、provider に url(shield.the-horizons-innovation.com)を足す。判定規則も status も条件も 1 つも動かさん。A2A を喋る動きも 1 バイト変わらん。外部 discovery が root の 0.3.0 を pre-1.0 と読んで減点し、provider が名前だけで url 無しやったのへの手当。card の本体が変わるので再署名要(incident 2 と同じ規律)。0.4.10: TSUGI の隔離の口 POST /register/quarantine (運営のみ、提案 hash 必須、解除も記録)。隔離中の行は掃引で測らん、lookup と /register は quarantined と言う。判定規則も status の意味も条件も動かさん: 隔離は停止であって所見やない。0.4.9: /keys/operator.json の説明文を柱の新名 TSUGI に (旧称 Proof-of-Recovery)。判定規則も status も条件も 1 つも動かさん。0.4.8: 運営者の許可鍵を配る口 /keys/operator.json を足す。判定規則も status も条件も 1 つも動かさん。この口は判定に一切関わらん。Proof-of-Recovery の Policy Gate (nenrin-authorization-v1) は運営者の Ed25519 鍵で署名される。読む側は recovery_verify の strict モードにこの公開鍵を渡し、署名の無い / 信用してない鍵 / 期限切れの許可の後に実行された修復を弾く。agreement.json / witness.json と同じ規律: 未設定なら 404 で「無い」と言う、空を 200 で返さん。秘密鍵はこの Worker に無い、署名は手元 (recovery-v0/authorize.mjs)。発端は 2026-09-19 の Agenstry の指摘から回った最初の回復一周 (recovery_fixture_20260920.json)。あの許可はチャットの「approved」で鍵で署名しとらんかった。v1 の検証器はそれを authorization_unsigned と言う。以後は鍵で閉じ、その鍵をここで配る。 2026-09-11. 0.4.7: conduct-v1.3 を配る。判定規則も status も条件も 1 つも動かさん。この扉は歩く側やないから、動きは 1 バイトも変わっとらん。変わるんは「配っとる仕様の本文」と「公開しとる assertion の一覧」の 2 つだけや。中身は 2 点。(1) 402 Payment Required は答えであって沈黙やない。v1 の 4 節は measured_endpoint_answered を「status 200」だけで定義しとったから、自分の card の宣言どおりに金を要求した endpoint が、壊れた endpoint と同じ 1 つの結果に落ちとった。設計上の判断と故障が、記録の上で区別が付かん。歩きは絶対に払たらあかん(払た witness は歩いた相手と金銭関係を持つ = この層が開示させる当のもの)ので、402 は n/a にして、新しい主張 payment_required_as_declared が起きた事を書く。宣言せずに課金しとったら FAIL や。この行が無かったら「全部 402 で返せば二度と測られん」が成立する。(2) compensation_well_formed が拡張の話をやめる。今までは拡張が無いだけで「宣言が壊れとる」と書き、証拠として capabilities.extensions の文を貼っとった。違う 2 つの問いに 1 つの答えを出しとった。どっちの穴も fixture では永遠に出ん。手元の偽 agent が全部 無料で全部 宣言済みやったからで、実在の agent(api.babyblueviper.com)を 1 枚歩いて初めて出た。新 spec sha 25f3e3efaf2e3cf208537d1d1fb4dd4559c90b8c379e679b4fd1eec9faa086a1。仕様・扉の一覧・歩きの実装の 3 箇所がこの一覧を持っとるのに、一致を見張る物が 1 つも無かった。walk_selftest の d01/d02/d03 がそれや。d03 は名前やのうて定義を突き合わせる。今回の本体は定義のズレやったから、名前だけ見る見張りは緑のまま通り抜けとった。 0.4.6: 合意記録の署名鍵を配る口 /keys/agreement.json を足す。判定規則も status も条件も 1 つも動かさん。この口は判定に一切関わらん。a2a-agreement-v1.1 の記録は鍵を署名バイトの中に持つから、検証にこの URL は要らん。効くのは「その鍵はその当事者が自分のドメインで配っとる鍵か」という帰属の主張だけや。鍵が未設定なら 404 で「無い」と言う。空の値を 200 で返したら、読む側は「鍵が違う」と判断してまう。「無い」と「空」は違う。秘密鍵はこの Worker に無い。署名は手元でやる。 2026-09-10. 0.4.5: 帰属の行に「鍵が相手のドメインの下にあること」を要求する。0.4.4 は署名が verify しさえすれば「運営者に帰属する」と書いとった。jku が他所のホストでも書いとった。それは嘘や。この行の存在理由は「TLS は取った瞬間しか押さえん、署名が効くのは持ち出した時と時間が経った時」やのに、鍵が第三者のサーバにあったら、その第三者が鍵を消せば帰属は消えるし、運営者はいつでも否認できる。転送に耐える著者性という肝心の性質が立っとらん。さらに悪いのは、自ドメインの署名が verify せんかった card でも、他所の署名が 1 本 verify すれば帰属しとった(実測で確認)。同じ日に合意記録層では key_url が自分のドメインの下に無ければ拒否しとる。片方で拒否して片方で帰属させとった。直しは 3 状態: 自ドメインの鍵で verify = 帰属、自ドメインの署名が false = 帰属せん(理由を書く)、他所の鍵でだけ verify = 帰属せん(鍵の場所を名指しして書く)。判定も status も条件も 1 つも動かさん。動くのは「この記録が何を証明するか」だけ。この穴は test/attributability.test.mjs の 1 本を control(正しい振る舞い)として固定してしもとった。attack に直した。0.4.4: 署名の有無を establishes / does_not_establish に効かせる。合否は動かさん(条件も赤も増えん)。動かすのは「この記録が何を証明するか」。無署名の card = その宣言は持ち出せん = 登録簿の行は相手の言葉やなく この扉の観測に帰属するだけで、相手はいつでも否認できる。うちの看板は「信用が要らん」やのに、無署名の相手の行は読む側が うちを信用するしかない状態やった。その差を記録に書いてなかったのは相手の穴やなく うちの穴。署名が verify したら宣言は運営者に帰属する = この扉が消えても意味が残る。0.4.3: 拡張の永続識別子(w3id.org)を読む側で認める。perma-id/w3id.org#6653 が merge され https://w3id.org/horizonshield/conduct/v1 が 302 で扉の URI に解決するようになった。A2A 本家の拡張ガイダンスが perma-id を推しとるので、それに従って書かれた card を黙って「宣言無し」に落とすわけにいかん。識別子は 1 本のまま(v1 は今までの文字列)、綴りは閉じた 2 本の一覧で完全一致、どっちで宣言されたかは判定のバイトに必ず書く。check の最中に redirect は叩かん。判定規則の変更はこれ 1 点(読む場所が 1 つ増える。求める形は 5 鍵のまま)。0.4.2: 判定に number_safety を入れる(判定自身のバイトの中の数値が全部 RFC 7493 の安全域の整数か。条件07 が測る相手の表面に課しとる規則を、扉自身の出力に課す。Federico Blanco Sanchez-Llanos が 2026-09-09 に payments 側から公開した同じ型: 精度はパースの時点で失われるので散文では間に合わん)。欄は数値を 1 つも持たんので、足しても答えは変わらん。hash の手順は不変。0.4.1: 掃引の判定は hash 対象のバイトそのものを KV に保存し、GET /record/<record_sha256> でそのまま配る(SEP-1913 で vaaraio が /is-verified の投影を 1024 通り直列化しても再現できんかった件。公開しとった sha のバイトは掃引では保存しとらんかった。recompute_url は /history を指しとった)。判定規則と hash の手順は不変。0.4.0 (conduct-v1.1): 判定と /self に establishes / does_not_establish を入れて hash に含める(Federico の 2026-09-07 の指摘: 「正しさは判定しとらん」の断りが落とせて conformance は通っとった)。塩の commitment を掃引ごとに台帳の witness intake へ commitment 型記録で錨打ち(窓ごとに 1 回、/nenrin/window に commitment_filed)。GET /register/lookup(verified/pending/declined/unknown + 先月の輪の数 + 証明せん物、24h cache)。well-known の notify / identity / witness_policy を読む(掃引後に notify へ POST、1 時間 1 回、/check からは飛ばさん)。判定規則は 0.3.0 のまま。0.3.5 (2026-09-06): 時刻座標の本番と設計のズレを直す(履歴に coordinate_derivation を残す、次の窓の salt を先に作り beacon は salt より後の block に限る、基準高さは quorum 番目の tip - 6 で hash の一致だけを要求、窓ごとに規則を固定、GET /nenrin/window で commitment を公開。判定規則は 0.3.0 のまま)。0.3.4: 相手の card の A2A 署名(§8.4)を読んで detail に書く(判定不変)。扉自身の card も署名可(署名は Mac で作る、鍵は Worker に無い)。0.3.2: A2A Conduct Extension v1(条件3 を capabilities.extensions[].params.compensation からも読む、両方あれば一致必須、/ext/conduct/v1 で仕様を配る)。0.3.3: 扉自身が A2A を喋る(/a2a に SendMessage と message/send、両綴りの拡張ヘッダ、1.0 と 0.3 の両線)。判定規則は 0.3.0 のまま。
   tier_pass: "verified",        // 通過時の称号(暫定)
   tier_fail: "pending",         // 未通過(不合格とは呼ばない)
   tier_held: "held",            // 到達できず測れなかった。不適合とは別の状態
@@ -217,10 +217,10 @@ const CARD_SIGNATURE = {
   "jku": "https://gate.horizonshield.dev/.well-known/jwks.json",
   "alg": "ES256",
   "protected": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJocy0yMDI2LTA5Iiwiamt1IjoiaHR0cHM6Ly9nYXRlLmhvcml6b25zaGllbGQuZGV2Ly53ZWxsLWtub3duL2p3a3MuanNvbiJ9",
-  "signature": "IBw9JhIrN4NQp9xSoYiXWBj5OmIwby8Sd3iYmT2cGUM0rK6Rpq00IafpQ__LUY7AP50KCFqQ9NdZJJFkMLoBUA",
+  "signature": "7mQXbLBDzzB4SH7Do2NhMofDV1CoBkn9qtnMDKZO_BdXYIf9J8Ne9xINiy_KwJmcZ5fDUds4vUFKLTl-r4mtXw",
   "plain": {
     "protected": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJocy0yMDI2LTA5Iiwiamt1IjoiaHR0cHM6Ly9nYXRlLmhvcml6b25zaGllbGQuZGV2Ly53ZWxsLWtub3duL2p3a3MuanNvbiJ9",
-    "signature": "7SLWUwpV0uN-ON3V2kveyVWvglqWHPpdWvHw_P0srDPqQJYCkTDtyfMbn18x399AtBG1kZo8awyQhtxXdXUIJA"
+    "signature": "pMbxo1HwxLnhM6b3f0OclJQxK9dfdUl2JS6q-7ihDSC8W4mT8gNpqzLGDEbVEv2FnhqtVltcu5OR7uTa-7I8Ag"
   },
   "jwk": {
     "kty": "EC",
@@ -231,8 +231,8 @@ const CARD_SIGNATURE = {
     "alg": "ES256",
     "use": "sig"
   },
-  "canonical_sha256": "a07bee5c859246394ed929085a625913156ac8aa025f6cd751cc332b1dc1082b",
-  "jcs_sha256": "269d54eeded4ed58aa09e6da06738008a72cfb07443b179f1bf8174b683dbee8"
+  "canonical_sha256": "4d4d39a63835c0814d3faf2c5ada1fa886db8957df5a2e96301225779cbc2f64",
+  "jcs_sha256": "8259c2662a0022cad898cf51aef49424f4656243f7c342e89af08e5a7c9f26fd"
 };
 /* @@CARD_SIGNATURE_END */
 // GCP twin は別ドメインで動くので、entrypoint が globalThis.CARD_ORIGIN_OVERRIDE を先に立てて上書きできる。
@@ -1803,9 +1803,11 @@ const SUBREQUEST_PER_ENDPOINT = 8;   // init + tools/list + card + jwks(署名�
 function countSubrequest(pc) { if (pc && pc.budget) pc.budget.used += 1; }
 async function countingFetch(u, init, pc) { countSubrequest(pc); return fetch(u, init); }
 
-async function fetchSameOriginOnly(url, opts, pc) {
+async function fetchSameOriginOnly(url, opts, pc, trace) {
   let cur = url;
   for (let hop = 0; hop < 4; hop++) {
+    // 0.4.25. trace (配列) を渡された時だけ、実際に GET した URL を順に積む (item_capture が辿った先を書くため)。他の呼びは渡さん。
+    if (Array.isArray(trace)) trace.push(cur);
     const res = await countingFetch(cur, { ...opts, redirect: "manual" }, pc);
     if (res.status < 300 || res.status >= 400) return res;
     const loc = res.headers.get("location");
@@ -1827,7 +1829,7 @@ async function fetchSameOriginOnly(url, opts, pc) {
   return await countingFetch(cur, opts, pc);
 }
 
-async function probeFetch(url, init, pcIn) {
+async function probeFetch(url, init, pcIn, trace) {
   const pc = pcIn || HTTP_PROBE;
   const opts = init ? { ...init } : {};
   opts.headers = { ...(opts.headers || {}), "user-agent": PROBE_UA };
@@ -1845,7 +1847,7 @@ async function probeFetch(url, init, pcIn) {
     if (isSelf(url)) {
       throw new Error("relay unavailable (self-probe has no relay path): gate-side failure, not a statement about the target");
     }
-    return await fetchSameOriginOnly(url, opts, pc);
+    return await fetchSameOriginOnly(url, opts, pc, trace);
   }
   // 2026-08-19 patch53. ここは patch52 の取りこぼし。
   // 中継が「返した」場合しか見ていなかった。fetch that throws は素通りして、
@@ -2320,6 +2322,17 @@ async function surfaceHashes(tools, initResult, pages, complete, parseNotes) {
       return null;
     }
   };
+  // 0.4.25. manifest_hash の元の全長 (64 字)。同じ正規化の同じ byte の sha256 で、先頭 16 字が manifest_hash。
+  // manifest_hash は替えん (過去の記録と比べられるまま)。拒んだ時は manifest_hash と同じく null。
+  const hashFull = async (v) => {
+    if (refused) return null;
+    try {
+      return await sha256hex(canonicalJson(v));
+    } catch (e) {
+      if (!refused) refused = String((e && e.message) || e);
+      return null;
+    }
+  };
 
   const perTool = {};
   const perToolExtras = {};
@@ -2332,6 +2345,7 @@ async function surfaceHashes(tools, initResult, pages, complete, parseNotes) {
     pages_followed: pages,
     names_hash: (await sha256hex(JSON.stringify(sorted.map((t) => String(t.name))))).slice(0, 16),
     manifest_hash: await hash(sorted.map(strip)),
+    manifest_sha256: await hashFull(sorted.map(strip)),
     server_info_hash: initResult ? await hash(initResult) : null,
     tool_hashes: perTool,
     extras_covers: SURFACE_EXTRAS_COVERS.slice(),
@@ -2521,8 +2535,33 @@ async function checkMcp(endpoint, pc, clientIn) {
 async function checkAgentCard(endpoint, pc) {
   const origin = new URL(endpoint).origin;
   const url = origin + "/.well-known/agent-card.json";
+  // 0.4.25. item_capture は条件 2 と同じ 1 回の GET の byte から取る (下の agentCardJudge)。GET は足さん。
+  const startedMs = Date.now();
+  const trace = [];
+  const cap = (reason, status) => itemNotMeasured(ITEM_TYPE_A2A, url, reason, status);
   try {
-    const res = await withTimeout(probeFetch(url, undefined, pc), CONFIG.timeout_ms);
+    return await agentCardJudge(url, origin, pc, startedMs, trace);
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    if (/gate-side failure/.test(m)) {
+      return { pass: false, gate_side: true, measured: false, reason: "not measured: " + e.message, detail: { url }, capture: cap("gate-side failure (the gate's own instrument, not a statement about the target): " + m) };
+    }
+    if (e && e.answered === true) {
+      return { pass: false, reason: "agent-card not usable: " + e.message, detail: { url }, capture: cap("target: " + m) };
+    }
+    return { pass: false, transport: true, reason: "agent-card fetch failed: " + e.message, detail: { url }, capture: cap(m === "timeout" ? "target: no answer within the time limit of " + CONFIG.timeout_ms + " ms" : "target: fetch failed: " + m) };
+  }
+}
+
+// 0.4.25. 0.4.24 の checkAgentCard の本体。判定の文と枝は 0.4.24 のまま。違いは 2 つだけ: res.json() を「byte を読んでから
+// 同じ UTF-8 の読みで JSON.parse」に分けた事 (Fetch の決まりで res.json() はこの 2 段と同じ: UTF-8 で読み、BOM を外し、JSON として解く)、
+// 各枝の答えに capture (item_capture の値) を添える事。読む量と時間は 0.4.24 と同じ (上限なし、頭だけ CONFIG.timeout_ms)。
+// item_capture の上限 (1 MiB、10 秒) は、超えたら digest を記録に書かない事に効き、読むのを止める事には効かん
+// (ここで止めると条件 2 の判定が替わる)。
+async function agentCardJudge(url, origin, pc, startedMs, trace) {
+  const cap = (reason, status) => itemNotMeasured(ITEM_TYPE_A2A, url, reason, status);
+  {
+    const res = await withTimeout(probeFetch(url, undefined, pc, trace), CONFIG.timeout_ms);
     if (!res.ok) {
       // An HTTP status IS an answer from the far side. 404 means "reached,
       // and no card is published there": a failed condition, not
@@ -2530,23 +2569,28 @@ async function checkAgentCard(endpoint, pc) {
       // Only gateway-shaped statuses (502-504 and Cloudflare's 52x edge
       // codes) mean the origin behind the URL did not actually answer.
       const gatewayish = (res.status >= 502 && res.status <= 504) || (res.status >= 520 && res.status <= 530);
-      if (gatewayish) return { pass: false, transport: true, reason: "agent-card not reachable (http " + res.status + ")", detail: { url } };
-      return { pass: false, reason: "agent-card not published (http " + res.status + ": the server answered; no card lives at this path)", detail: { url } };
+      const capNo = cap("target: the server answered http " + res.status + ", so there were no item bytes to digest", res.status);
+      if (gatewayish) return { pass: false, transport: true, reason: "agent-card not reachable (http " + res.status + ")", detail: { url }, capture: capNo };
+      return { pass: false, reason: "agent-card not published (http " + res.status + ": the server answered; no card lives at this path)", detail: { url }, capture: capNo };
     }
-    let card;
-    try { card = await res.json(); }
+    let card, capture = null;
+    try {
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      capture = await captureFromBytes(ITEM_TYPE_A2A, url, res.status, bytes, startedMs, trace);
+      card = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+    }
     catch (_e) {
       // 0.2.2. 200 で JSON でないものは「届いたがカードではない」。到達不能ではない(redteam: card_is_html)。
-      return { pass: false, reason: "agent-card is not JSON (the server answered; what lives at this path is not a card)", detail: { url } };
+      return { pass: false, reason: "agent-card is not JSON (the server answered; what lives at this path is not a card)", detail: { url }, capture: capture || cap("target: the body broke off before it was read to the end; nothing was digested", res.status) };
     }
     // 0.2.2. カードは JSON オブジェクトで、name / description は空でない文字列(redteam: card_is_array /
     // card_name_whitespace / card_name_boolean / card_description_object)。真偽値や空白で条件2を通していた。
     if (!card || typeof card !== "object" || Array.isArray(card)) {
-      return { pass: false, reason: "agent-card is not a JSON object", detail: { url } };
+      return { pass: false, reason: "agent-card is not a JSON object", detail: { url }, capture };
     }
     const missing = ["name", "description"].filter((k) => typeof card[k] !== "string" || !card[k].trim());
     if (missing.length) {
-      return { pass: false, reason: "agent-card missing or empty (must be non-empty strings): " + missing.join(", "), detail: { url } };
+      return { pass: false, reason: "agent-card missing or empty (must be non-empty strings): " + missing.join(", "), detail: { url }, capture };
     }
     // 0.3.4. 署名があれば読む。判定には効かん(条件2は「公開されとる、形が整うとる」のまま)。detail.signature に verified true / false / null(読めん)を書く。
     // 無効な署名で条件 2 を落とすかどうかは判定規則の変更で、ここでは決めん(記録には残る)。
@@ -2555,17 +2599,142 @@ async function checkAgentCard(endpoint, pc) {
       pass: true,
       reason: "agent-card published and well-formed" + (signature.verified === true ? "; signature verifies" : signature.verified === false ? "; a signature is present but does not verify" : ""),
       detail: { url, name: card.name, skills: (card.skills || []).length, signature },
-      card: card
+      card: card,
+      capture
     };
-  } catch (e) {
-    if (/gate-side failure/.test(String(e && e.message))) {
-      return { pass: false, gate_side: true, measured: false, reason: "not measured: " + e.message, detail: { url } };
-    }
-    if (e && e.answered === true) {
-      return { pass: false, reason: "agent-card not usable: " + e.message, detail: { url } };
-    }
-    return { pass: false, transport: true, reason: "agent-card fetch failed: " + e.message, detail: { url } };
   }
+}
+
+// ---- 0.4.25 (2026-12-27): item_capture. 項目の url の byte の sha256 と長さと status と時刻を記録に入れる ----
+// AI Catalog の項目 (MCP の server card、A2A の agent card) の attestation に写す時、「測った時に項目の url から取った byte の
+// sha256」(subject.artifactDigest) が要る。0.4.24 までの扉は、agent card を条件 2 のために読むが byte の指紋を残さず
+// (記録にあるのは署名の canonical の sha だけ)、MCP の server card はどこからも取らん。そこで判定の外に 1 つ欄を足す。
+// 判定 (checks、status、reachable、passed) には効かん。
+// どの url か、どの GET か:
+//   A2A agent card = endpoint の origin + /.well-known/agent-card.json。条件 2 が読む所と同じ (A2A の決まりの置き場)。
+//     GET は足さん。条件 2 の 1 回の GET の byte から取る (checkAgentCard)。条件 2 が判じた byte と digest の byte は同じ物。
+//   MCP server card = 決まった置き場が無い (ai-catalog は項目の url を項目ごとに書かせ、path を決めとらん)。扉は推測せん。
+//     POST /check の mcp_server_card_url で渡された時だけ、それを 1 回 GET する (captureItem)。https で、endpoint と同じ origin の
+//     時だけ (よその host を扉に取らせる口にはせん)。渡されたら item_capture はそれ、渡されんかったら A2A の agent card。
+// 1 回の記録に 1 つ。再試行はせん。道は probeFetch (中継、pc、予算の数え、同じ origin の中だけのリダイレクト、最大 3 回)。
+// 中継の故障 (gate-side) と相手の故障は reason の頭 ("gate-side failure" と "target:") で分ける。
+// 上限は 1 MiB と 10 秒 (GET の始めから中身の終わりまで)。MCP の server card では超えたら読むのを止める。A2A の agent card では、
+// 条件 2 の読み方 (0.4.24 のまま、上限なし) を替えると条件 2 の判定が替わるので読むのは止めず、digest を書かんだけ。
+// 取った中身は持たん: 残すのは type、url、status、sha256、length、fetched_at (辿った時は redirected_to) だけ。
+// 値は ASCII の字と整数だけ (小数なし、真偽なし、null は試す url が無い時の url だけ)。
+const ITEM_CAPTURE_MAX_BYTES = 1048576;   // 1 MiB
+const ITEM_CAPTURE_TIMEOUT_MS = 10000;    // 10 秒 (CONFIG.timeout_ms と同じ値)
+const ITEM_TYPE_A2A = "application/a2a-agent-card+json";
+const ITEM_TYPE_MCP = "application/mcp-server-card+json";
+
+function asciiOnly(s, max) {
+  const t = String(s == null ? "" : s).replace(/[^\x20-\x7e]/g, "?");
+  return t.length > (max || 300) ? t.slice(0, max || 300) : t;
+}
+
+function itemNotMeasured(type, url, reason, status) {
+  return { result: "not-measured", type, url: url ? asciiOnly(url, 2000) : null, ...(Number.isInteger(status) ? { status } : {}), reason: asciiOnly(reason, 300) };
+}
+
+// 読み終えた byte から欄を作る。上限を超えた byte は digest を書かん。
+async function captureFromBytes(type, url, status, bytes, startedMs, trace) {
+  if (bytes.byteLength > ITEM_CAPTURE_MAX_BYTES) {
+    return itemNotMeasured(type, url, "target: the body is larger than the size limit of " + ITEM_CAPTURE_MAX_BYTES + " bytes; nothing was digested", status);
+  }
+  if (Date.now() - startedMs > ITEM_CAPTURE_TIMEOUT_MS) {
+    return itemNotMeasured(type, url, "target: the body did not finish within the time limit of " + ITEM_CAPTURE_TIMEOUT_MS + " ms; nothing was digested", status);
+  }
+  const finalUrl = Array.isArray(trace) && trace.length ? trace[trace.length - 1] : url;
+  return {
+    result: "measured",
+    type,
+    url: asciiOnly(url, 2000),
+    ...(finalUrl !== url ? { redirected_to: asciiOnly(finalUrl, 2000) } : {}),
+    status,
+    sha256: await sha256hexBytes(bytes),
+    length: bytes.byteLength,
+    fetched_at: new Date(startedMs).toISOString()
+  };
+}
+
+// 渡された server card の url を確かめる。合わなければ理由の文 (ASCII)、合えば正規の href (fragment は外す)。
+function itemUrlProblem(raw, endpoint) {
+  if (typeof raw !== "string" || !raw) return { problem: "mcp_server_card_url must be a non-empty string" };
+  let u;
+  try { u = new URL(raw); } catch (_e) { return { problem: "mcp_server_card_url is not a URL" }; }
+  if (u.protocol !== "https:") return { problem: "mcp_server_card_url must be https" };
+  if (u.username || u.password) return { problem: "mcp_server_card_url must not carry credentials" };
+  let epOrigin = null;
+  try { epOrigin = new URL(endpoint).origin; } catch (_e) { epOrigin = null; }
+  if (u.origin !== epOrigin) return { problem: "mcp_server_card_url must be on the same origin as the endpoint (" + asciiOnly(epOrigin, 200) + ")" };
+  u.hash = "";
+  return { href: u.href };
+}
+
+// 中身を上限まで読む。超えたら止める (残りは読まん)。時間は deadline まで。
+async function readItemBytes(res, deadline) {
+  const cl = res.headers.get("content-length");
+  if (cl && /^\d+$/.test(cl) && Number(cl) > ITEM_CAPTURE_MAX_BYTES) {
+    try { if (res.body) await res.body.cancel(); } catch (_e) {}
+    return { over: "size" };
+  }
+  if (!res.body) return { bytes: new Uint8Array(0) };
+  const reader = res.body.getReader();
+  const parts = [];
+  let n = 0;
+  try {
+    for (;;) {
+      const left = deadline - Date.now();
+      if (left <= 0) return { over: "time" };
+      let r;
+      try { r = await withTimeout(reader.read(), left); }
+      catch (e) {
+        if (String(e && e.message) === "timeout") return { over: "time" };
+        return { broke: asciiOnly((e && e.message) || e, 120) };
+      }
+      if (r.done) break;
+      n += r.value.byteLength;
+      if (n > ITEM_CAPTURE_MAX_BYTES) return { over: "size" };
+      parts.push(r.value);
+    }
+  } finally {
+    try { await reader.cancel(); } catch (_e) {}
+  }
+  const out = new Uint8Array(n);
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.byteLength; }
+  return { bytes: out };
+}
+
+// MCP の server card (渡された url) を 1 回だけ GET する。
+async function captureItem(endpoint, pc, itemUrl) {
+  const type = ITEM_TYPE_MCP;
+  const url = itemUrl || null;
+  const no = (reason, status) => itemNotMeasured(type, url, reason, status);
+  if (!url) return no("target: no MCP server card url was given; AI Catalog does not fix a path for it and this gate does not guess one");
+  const startedMs = Date.now();
+  const deadline = startedMs + ITEM_CAPTURE_TIMEOUT_MS;
+  const trace = [];
+  let res;
+  try {
+    res = await withTimeout(probeFetch(url, { method: "GET" }, pc, trace), ITEM_CAPTURE_TIMEOUT_MS);
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    if (/gate-side failure/.test(m)) return no("gate-side failure (the gate's own instrument, not a statement about the target): " + m);
+    if (m === "timeout") return no("target: no answer within the time limit of " + ITEM_CAPTURE_TIMEOUT_MS + " ms");
+    if (e && e.answered === true) return no("target: " + m);
+    return no("target: fetch failed: " + m);
+  }
+  const status = res.status;
+  if (status < 200 || status > 299) {
+    try { if (res.body) await res.body.cancel(); } catch (_e) {}
+    return no("target: the server answered http " + status + ", so there were no item bytes to digest", status);
+  }
+  const got = await readItemBytes(res, deadline);
+  if (got.over === "size") return no("target: the body is larger than the size limit of " + ITEM_CAPTURE_MAX_BYTES + " bytes; reading stopped and nothing was digested", status);
+  if (got.over === "time") return no("target: the body did not finish within the time limit of " + ITEM_CAPTURE_TIMEOUT_MS + " ms; nothing was digested", status);
+  if (got.broke) return no("target: the body broke off (" + got.broke + "); nothing was digested", status);
+  return await captureFromBytes(type, url, status, got.bytes, startedMs, trace);
 }
 
 // ---- 相手の card の署名を読む (0.3.4、判定には効かん、detail だけ) ----
@@ -2940,8 +3109,9 @@ async function checkDeterminism(endpoint, toolNames, allowToolCall, coord, pc, c
 
 // ---- 判定の組み立て ----
 // 0.4.22. pc は測る呼びの文脈 (上の HTTP_PROBE の注)。HTTP の入口からは省いてよい (http)、掃引は自分の pc を渡す。
-async function runCheck(endpoint, allowToolCall, consentBasis, consentSource, consentLookup, coord, pcIn) {
+async function runCheck(endpoint, allowToolCall, consentBasis, consentSource, consentLookup, coord, pcIn, opts) {
   const pc = pcIn || HTTP_PROBE;
+  // 0.4.25. opts.mcp_server_card_url は POST /check から来る (確かめ済みの href)。掃引は渡さん。
   const started = new Date().toISOString();
   const results = {};
 
@@ -2954,6 +3124,11 @@ async function runCheck(endpoint, allowToolCall, consentBasis, consentSource, co
   results.compensation_disclosure = cardRes.gate_side === true
     ? { pass: false, gate_side: true, measured: false, reason: "not measured: the agent card could not be fetched because the gate's relay path was unavailable, so whether compensation is disclosed is unknown" }
     : checkCompensation(cardRes.card);
+  // 0.4.25. 項目の url の byte (判定には効かん、上の item_capture の注)。MCP の server card の url が渡された時だけ、それを 1 回 GET する。
+  // 渡されん時 (掃引は常にこれ) は、条件 2 が agent card を取った同じ 1 回の GET の byte から取る。
+  const itemCapture = (opts && opts.mcp_server_card_url)
+    ? await captureItem(endpoint, pc, opts.mcp_server_card_url)
+    : (cardRes.capture || itemNotMeasured(ITEM_TYPE_A2A, null, "target: no capture was made"));
 
   // 0.2.2. 決定論性は「呼べるツール」の列から測る(殻のツールは除外済み)。
   const firstTool = results.mcp_endpoint.detail && Array.isArray(results.mcp_endpoint.detail.callable_tools)
@@ -3013,6 +3188,8 @@ async function runCheck(endpoint, allowToolCall, consentBasis, consentSource, co
     probed_via: probeVia(endpoint, pc),
     // 0.4.23. どこで測ったか。hash を取るバイトの中に置く (後から付け替えられない)。platform と origin は env から、既定は cloudflare と扉の origin。
     measured_from: measuredFrom(),
+    // 0.4.25. 項目の url の byte の sha256 と長さと時刻。0.4.25 からの記録にだけある。hash を取るバイトの中に置く。
+    item_capture: itemCapture,
     ...(gateSide ? {
       measurement_note:
         "This measurement did not happen. The gate's own relay path was unavailable, so nothing in " +
@@ -3856,13 +4033,13 @@ async function notifyMeasured(env, endpoint, target, payload, nowMs, fetchImpl) 
 }
 
 // /check と MCP の check ツールの共通入口。証明された同意が申告に勝つ。どちらも無ければ tool は呼ばん。
-async function checkWithConsent(endpoint, asserted) {
+async function checkWithConsent(endpoint, asserted, opts) {
   const c = await resolveConsent(endpoint);
-  if (c.consent) return await runCheck(endpoint, true, c.basis, c.source);
+  if (c.consent) return await runCheck(endpoint, true, c.basis, c.source, undefined, undefined, undefined, opts);
   // 2026-10-08 (FIX_LIST 6). 申告(allow_tool_call)だけでは tool を呼ばん。誰でも他人の endpoint を名指しして
   // 申告できるので、扉が見知らぬサーバーの先頭の tool(破壊的かもしれん)を叩く口になっとった。呼ぶのは証明された同意
   // (扉のソースの同意リストか、origin の well-known)がある時だけ。申告があった事実は判定に書く。
-  const r = await runCheck(endpoint, false, null, "none", c);
+  const r = await runCheck(endpoint, false, null, "none", c, undefined, undefined, opts);
   if (asserted === true && r && typeof r === "object") {
     r.consent_assertion_ignored = {
       asserted: "allow_tool_call: true",
@@ -4276,8 +4453,8 @@ function openapiDoc(origin) {
   };
   doc.webhooks = {
     conformance_change: { post: {
-      summary: "A condition flipped on a watched endpoint",
-      description: "Sent after a scheduled measurement to the webhook given on POST /watch, only when a condition flipped. No retry.",
+      summary: "A condition flipped or the declared surface moved on a watched endpoint",
+      description: "Sent after a scheduled measurement to the webhook given on POST /watch, only when a condition flips or the declared surface moves (a tool added, removed or redefined), and once when the endpoint has not answered three times in a row. Never otherwise. No retry.",
       requestBody: { content: { "application/json": { schema: { type: "object", required: ["event", "endpoint", "at", "status"], properties: {
         event: { const: "conformance_change" }, endpoint: { type: "string", format: "uri" }, at: { type: "string", format: "date-time" },
         status: { type: "string", description: "The verdict status as defined by /spec, for example verified or pending." }, reachable: { type: ["boolean", "null"] },
@@ -5490,6 +5667,7 @@ const GATE_CHECK_SCHEMA = {
     consent_assertion_ignored: outProp("object", "Present when the request set allow_tool_call true without proven consent: the assertion was recorded and no tool was called."),
     probed_via: outProp("string", "The network path the probe took (relay or direct)."),
     measured_from: outProp("object", "Where this measurement was taken, inside the hashed bytes: platform (cloudflare, azure, ...) and origin, the public origin that serves this record and its history. Absent on records before 0.4.23."),
+    item_capture: outProp("object", "One GET of the catalog item url, inside the hashed bytes: result measured with type, url, status, sha256 (lowercase hex of the bytes), length and fetched_at, or result not-measured with type, url and reason (a reason starting gate-side failure is the gate's own instrument, not the target). The bytes are not kept. Not a verdict. Absent on records before 0.4.25."),
     measurement_note: outProp("string", "Present only when the gate's own relay failed, so that nothing here is read as a statement about the target."),
     checks: outProp("object", "One entry per condition, each with whether it was measured, whether it passed, and the detail."),
     absence_vs_failure: outProp("object", "Condition 06, disclosed and never a verdict: whether the server's tools can tell a failed lookup from an empty one."),
@@ -7113,7 +7291,7 @@ export default {
         count: Object.keys(reg).length,
         max: REGISTRY_MAX,
         usage: 'POST /watch with {"endpoint":"https://your-server/mcp","webhook":"https://your-endpoint-for-alerts"}',
-        note: "Registering changes nothing about the verdict. It changes how often we re-measure, and whether you are told when a condition flips."
+        note: "Registering changes nothing about the verdict. It changes how often we re-measure, and whether you are told when a condition flips or the declared surface moves."
       });
     }
 
@@ -7564,8 +7742,15 @@ export default {
       bumpUsage(env, ctx, own ? "own_checks" : "external_checks", own ? null : parsed.hostname);
       bumpRequests(env, ctx, "check", "-", requesterClass(request), own ? "own" : "external");
       noteRequesterNetwork(env, ctx, request, "check");
+      // 0.4.25. 任意の mcp_server_card_url。https、資格情報なし、endpoint と同じ origin の時だけ受ける。合わなければ 400 (黙って捨てん)。
+      let checkOpts;
+      if (body && body.mcp_server_card_url !== undefined && body.mcp_server_card_url !== null) {
+        const iu = itemUrlProblem(body.mcp_server_card_url, endpoint);
+        if (iu.problem) return json({ error: "mcp_server_card_url_rejected", reason: iu.problem }, 400);
+        checkOpts = { mcp_server_card_url: iu.href };
+      }
       try {
-        return json(await checkWithConsent(endpoint, body && body.allow_tool_call === true));
+        return json(await checkWithConsent(endpoint, body && body.allow_tool_call === true, checkOpts));
       } catch (e) {
         return json({ error: "check_failed", message: String(e && e.message || e) }, 500);
       }
@@ -7590,3 +7775,5 @@ export const _numberSafety = { scanNumbers, numberSafety, IJSON_MAX_SAFE };
 export const _surface = { surfaceHashes, surfaceChange, SURFACE_EXTRAS_COVERS };
 export const _sweepStage2 = { SWEEP_CRONS, SWEEP_RUNS_PER_DAY, MAX_PER_SWEEP, SUBREQUEST_BUDGET_DEFAULT, SUBREQUEST_PER_ENDPOINT, SUBREQUEST_WINDOW_OVERHEAD, SWEEP_WALL_BUDGET_MS, PAID_SPARE_RUNS, FREE_DAY_PEAK_FACTOR, OWN_SWEEP_HEADER, paidCapacity, sweepSeatsPerRun, ownSweepMark, isOwnSweepRequest, summarizeSweepDay, SWEEP_DAY_PREFIX };
 export const _recordBytes = { canonicalOf, storeRecordBytes, readRecordBytes, recordBytesUrl, RECORD_KEY_PREFIX, RECORD_BYTES_SINCE };
+// 0.4.25 test hook (no behaviour). test/item_capture.test.mjs calls the capture step directly for the size, time and redirect limits.
+export const _itemCapture = { captureItem, captureFromBytes, itemUrlProblem, ITEM_CAPTURE_MAX_BYTES, ITEM_CAPTURE_TIMEOUT_MS, ITEM_TYPE_A2A, ITEM_TYPE_MCP };
