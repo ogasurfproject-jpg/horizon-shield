@@ -808,16 +808,28 @@ export default {
       //   2026-08-19 line63: ただし KV は結果整合なので、削除が全拠点に伝わるまでの短い間、
       //   同じ鍵がもう一度通る可能性がある。「使い回しは通らない」ではなく
       //   「通常は通らないが、削除の伝播中は通りうる」が正確。/update-db は冪等なので実害は小さい。
+      // 2026-12-28: LINE はトークに貼られたリンクの中身を、プレビューを作るために自分のサーバーから先に GET する。
+      //   GET で鍵を使い切ると、プレビューの係が DB 反映を走らせて鍵を消し、本人が押した時には 401 になっていた
+      //   （12/28 9:17、LINE のプレビューに {"ok":true,"updated":0}、本人の Safari に unauthorized）。
+      //   今は GET では何も走らせず鍵も消さない。確かめの頁を返し、頁の「DB に反映する」ボタン（POST）で初めて鍵を使う。
+      //   プレビューの係はボタンを押さないので、鍵は本人の分として残る。
       if (!authorized && url.pathname === '/update-db') {
         const otp = url.searchParams.get('otp') || '';
+        const html = (status, body) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>資材DBの反映</title><body style="font-family:sans-serif;max-width:32em;margin:2em auto;padding:0 1em;line-height:1.7">' + body + '</body>', { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
         if (/^[0-9a-fA-F-]{36}$/.test(otp)) {
           const otpKey = 'otp:update-db:' + otp;
           const hit = await env.SEEN_STORE.get(otpKey);
-          if (hit) {
+          if (hit && request.method === 'GET') {
+            return html(200, '<h1 style="font-size:1.2em">資材ニュースを DB に反映しますか</h1><p>ニュースの取得: ' + String(hit).replace(/[<>&"']/g, '') + '</p><form method="post"><button type="submit" style="font-size:1.1em;padding:.6em 1.4em">DB に反映する</button></form><p style="color:#666;font-size:.9em">このリンクは 1 回だけ使えます。押すと鍵は消えます。</p>');
+          }
+          if (hit && request.method === 'POST') {
             await env.SEEN_STORE.delete(otpKey);
             authorized = true;
             console.log('update-db: ワンタイム鍵で認証。発行時刻 ' + hit);
           }
+        }
+        if (!authorized && request.method === 'GET' && otp) {
+          return html(401, '<h1 style="font-size:1.2em">このリンクはもう使えません</h1><p>使用済みか、25 時間の期限が切れています。次の朝の資材ニュースで新しいリンクが届きます。</p>');
         }
       }
       if (!authorized) {
@@ -890,6 +902,9 @@ export default {
         const ghHeaders = {'Authorization':`token ${env.GITHUB_PAT}`,'Accept':'application/vnd.github.v3+json','Content-Type':'application/json'};
         const dbRes = await fetch('https://api.github.com/repos/ogasurfproject-jpg/horizon-shield/contents/data/zaisai-db9.json',{headers:ghHeaders});
         let updatedCount = 0;
+        // 2026-12-28: GitHub の読み書きが失敗しても「更新: 0件」としか言わず、失敗が見えなかった
+        //   （data/zaisai-db9.json は 4/30 から一度も自動更新されていない）。失敗は失敗として LINE と応答に出す。
+        let dbError = dbRes.ok ? '' : ('GitHub の読み取りに失敗 ' + dbRes.status);
         if (dbRes.ok) {
           const dbData = await dbRes.json();
           const dbContent = JSON.parse(atob(dbData.content.replace(/\n/g,'')));
@@ -901,10 +916,14 @@ export default {
           }
           dbContent.categories['品薄・高騰警告_自動更新'] = dbContent.categories['品薄・高騰警告_自動更新'].slice(-20);
           const newContent = btoa(unescape(encodeURIComponent(JSON.stringify(dbContent,null,2))));
-          await fetch('https://api.github.com/repos/ogasurfproject-jpg/horizon-shield/contents/data/zaisai-db9.json',{method:'PUT',headers:ghHeaders,body:JSON.stringify({message:`Auto-update: 資材価格DB自動更新 ${now2026}`,content:newContent,sha:dbData.sha,branch:'main'})});
+          const putRes = await fetch('https://api.github.com/repos/ogasurfproject-jpg/horizon-shield/contents/data/zaisai-db9.json',{method:'PUT',headers:ghHeaders,body:JSON.stringify({message:`Auto-update: 資材価格DB自動更新 ${now2026}`,content:newContent,sha:dbData.sha,branch:'main'})});
+          if (!putRes.ok) { dbError = 'GitHub への書き込みに失敗 ' + putRes.status; updatedCount = 0; }
         }
-        const doneMsg = `✅【DB自動更新完了】\n${parsed.summary}\n更新: ${updatedCount}件\n${(parsed.updates||[]).map(u=>`・${u.item}: ${u.change} ${u.percent}`).join('\n')}`;
+        const doneMsg = dbError
+          ? `⚠️【DB反映に失敗】\n${dbError}\nDB は変わっていません（GITHUB_PAT の期限か権限を確かめてください）\n${(parsed.updates||[]).map(u=>`・${u.item}: ${u.change} ${u.percent}`).join('\n')}`
+          : `✅【DB自動更新完了】\n${parsed.summary}\n更新: ${updatedCount}件\n${(parsed.updates||[]).map(u=>`・${u.item}: ${u.change} ${u.percent}`).join('\n')}`;
         await fetch('https://api.line.me/v2/bot/message/push',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${env.LINE_CHANNEL_TOKEN}`},body:JSON.stringify({to:env.LINE_USER_ID,messages:[{type:'text',text:doneMsg}]})});
+        if (dbError) return new Response(JSON.stringify({ok:false,updated:0,error:dbError}),{status:502,headers:{'Content-Type':'application/json'}});
         return new Response(JSON.stringify({ok:true,updated:updatedCount}),{headers:{'Content-Type':'application/json'}});
       } catch(e) {
         return new Response(JSON.stringify({ok:false,error:e.message}),{status:500});
