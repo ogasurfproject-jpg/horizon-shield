@@ -1,0 +1,18 @@
+{
+  "n": 596,
+  "work": "NENRIN witness batch (3 records)",
+  "claim_sha256": "a7bcb2ab445ec87cbfd1c152feda124544ea15fb4955a0913fba510ff573d598",
+  "record_canonical": "{\"schema\":\"nenrin-witness-batch-v1\",\"anchored_at\":\"2026-12-28T00:30:30.800Z\",\"count\":3,\"ledger_head\":{\"chain\":\"jidec-chain-v1\",\"n\":595,\"entry_sha256\":\"2526b52c2fc8af98aa76396d118fcf1490cc19ce826a2d02b017150e1d9adcdc\"},\"records\":[{\"sha\":\"6a90c115b4f4fc04ef87cb5b700593e7d3459b10da43ba47b3ac5cd6d3673401\",\"purpose\":\"a2a-conduct-walk-v1: https://mcp.horizonshield.dev/mcp\",\"witness_name\":\"kuangmi-bit\",\"vantage\":\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\",\"signed\":true,\"signed_domain\":\"kuangmi-bit.github.io\"},{\"sha\":\"6ee315fe567defcece3fd61a52f446a7bc1aa88e658ec58a07223c276e70612f\",\"purpose\":\"a2a-conduct-walk-v1: https://gate.horizonshield.dev/mcp\",\"witness_name\":\"kuangmi-bit\",\"vantage\":\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\",\"signed\":true,\"signed_domain\":\"kuangmi-bit.github.io\"},{\"sha\":\"d4fc632ee09d764640e0591874164ad6817d32b3278380fb207136002e9b94a6\",\"purpose\":\"furui-day-v0: 2026-12-25\",\"witness_name\":\"invinoveritas.dev\",\"vantage\":\"invinoveritas.dev server (Hetzner, Linux); automated run of the published reader and helper; prior collaboration with HORIZON SHIELD disclosed\",\"signed\":true,\"signed_domain\":\"invinoveritas.dev\",\"mode\":\"commitment\"}]}",
+  "schema": "v0-plain",
+  "created_at": "2026-12-28T00:30:30.921Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 981916,
+  "block_time": "2026-12-28 01:32 UTC",
+  "stamped_at": "2026-12-28T02:12:03.044Z",
+  "anchored_by": "schedule",
+  "bitcoin_blocks": [
+    981916
+  ],
+  "bitcoin_blocks_attestations": 1,
+  "bitcoin_blocks_pending": 4
+}
