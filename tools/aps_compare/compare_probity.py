@@ -23,7 +23,7 @@ no difference: all twenty must agree. Probity's revision 2 report is the same re
 the e061462 file. The first comparison stays as it was, over results-407ca2d5.json (the published output of the reader
 at 270502b) beside Probity's revision 1 report. By default both run, each against its own pinned report.
 """
-import argparse, hashlib, json, os, sys, urllib.request
+import argparse, hashlib, json, os, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -47,8 +47,15 @@ DECLARED = {
 
 def fetch(url):
     req = urllib.request.Request(url, headers={"user-agent": "hs-aps-compare/0 (+https://github.com/ogasurfproject-jpg/horizon-shield)"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read()
+    for pause in (5, 20, 60, None):   # the bytes are pinned by sha256, so another try cannot change what is compared
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read()
+        except OSError as e:   # URLError and HTTPError are OSErrors; a 4xx other than 429 will not get better
+            if pause is None or 400 <= getattr(e, "code", 500) < 500 and e.code != 429:
+                raise
+            print("%s: %s; asking again in %d s" % (url, e, pause), file=sys.stderr)
+            time.sleep(pause)
 
 
 def compare(ours, probity, declared=None, revision=1):

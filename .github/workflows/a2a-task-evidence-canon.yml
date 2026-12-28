@@ -16,6 +16,7 @@ name: a2a task evidence canon vectors
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "workers/a2a-task-evidence/**"
       - ".github/workflows/a2a-task-evidence-canon.yml"

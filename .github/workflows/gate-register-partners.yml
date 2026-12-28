@@ -15,6 +15,7 @@
 name: Gate register partners
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - data/yakumo-contractors.json
   schedule:

@@ -7,6 +7,7 @@ name: aps-reader-comparison
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "verify-directory/admission/aps-v2/**"
       - "tools/aps_compare/**"

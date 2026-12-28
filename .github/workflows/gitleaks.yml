@@ -54,7 +54,7 @@ jobs:
       - name: gitleaks 8.24.3 を入れる(sha256 を照らす)
         run: |
           set -euo pipefail
-          curl -sSfL --max-time 120 -o "$RUNNER_TEMP/gl.tgz" https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          curl -sSfL --retry 5 --retry-all-errors --max-time 120 -o "$RUNNER_TEMP/gl.tgz" https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
           echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  $RUNNER_TEMP/gl.tgz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/gl"
           tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP/gl" gitleaks

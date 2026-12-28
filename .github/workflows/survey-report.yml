@@ -12,6 +12,7 @@ name: survey-report
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "verify-directory/survey/**"
       - "tools/survey1_report.py"

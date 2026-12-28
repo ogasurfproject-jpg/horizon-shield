@@ -5,6 +5,7 @@ name: slot-witness
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "workers/hs-ledger/nenrin/slot-witness-v0/**"
       - "workers/hs-ledger/nenrin/trace-pin-v0/trace_pin_v0.mjs"

@@ -16,6 +16,7 @@ name: occurrence binding (#51)
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "workers/hs-ledger/nenrin/musubi-v0/ca2a-companion-v0/rehearsal/**"
       - "workers/hs-ledger/nenrin/musubi-v0/ca2a-companion-v0/occurrence_pins_check.py"

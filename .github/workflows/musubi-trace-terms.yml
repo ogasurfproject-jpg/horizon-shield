@@ -6,6 +6,7 @@ name: musubi trace-terms
 
 on:
   push:
+    branches: ["**"]   # not on a tag: a release tag changes no file
     paths:
       - "workers/hs-ledger/nenrin/trace-terms-v0/**"
       - "workers/hs-ledger/nenrin/musubi-v0/contract_v0.py"
