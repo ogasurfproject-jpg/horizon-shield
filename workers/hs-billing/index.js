@@ -46,21 +46,21 @@ async function verifyStripeSig(rawBody, sigHeader, secret, toleranceSec) {
 
 async function handleEvent(evt, env) {
   try {
-    if (!env.BILLING_KV || !evt) return;
+    if (!evt || typeof evt !== "object") return true;   // 中身が無い通知は、送り直してもらっても同じ
     // L12: 本番は livemode のみ処理（テストモードのイベントで本番entを動かさない）。
-    if (evt.livemode !== true) return;
+    if (evt.livemode !== true) return true;
+    if (!env.BILLING_KV) throw new Error("BILLING_KV is not bound");
     // L2: event.id で冪等化（重複配信・再送を無視）。
     const evtId = String(evt.id || "").slice(0, 80);
     if (evtId) {
-      if (await env.BILLING_KV.get("evt:" + evtId)) return;
-      await env.BILLING_KV.put("evt:" + evtId, "1", { expirationTtl: 60 * 60 * 24 * 3 });
+      if (await env.BILLING_KV.get("evt:" + evtId)) return true;
     }
     const type = evt.type;
     const obj = (evt.data && evt.data.object) || {};
     if (type === "checkout.session.completed") {
       // M5: 実際に支払われた場合のみ有効化（無決済 / 100%オフでの有効化を防ぐ）。
       // トライアルを提供する場合はここに "no_payment_required" を明示的に足すこと。
-      if (obj.payment_status !== "paid") return;
+      if (obj.payment_status !== "paid") return true;
       // 決済成立: client_reference_id(推奨) か metadata.store_id で店を特定して有効化。
       const store = safeStore(obj.client_reference_id || (obj.metadata && obj.metadata.store_id) || "");
       const sub = String(obj.subscription || "").slice(0, 80);
@@ -83,7 +83,14 @@ async function handleEvent(evt, env) {
       const terminal = type === "customer.subscription.deleted" || obj.status === "canceled" || obj.status === "incomplete_expired";
       if (sub && terminal) await env.BILLING_KV.delete("sub:" + sub);
     }
-  } catch (e) { /* fail-open on processing; signature already verified */ }
+    // 2026-12-28: 済みの印は、結果を書き終えた後に付ける。先に付けると、途中で書けなかった時に、再送が「済み」として捨てられ、払った店が止まったままになる。
+    // 同じ通知が 2 回同時に来ても、書く内容は同じなので困らない。
+    if (evtId) await env.BILLING_KV.put("evt:" + evtId, "1", { expirationTtl: 60 * 60 * 24 * 3 });
+    return true;
+  } catch (e) {
+    console.error("[hs-billing] event not stored: " + String((e && e.message) || e));
+    return false;   // 呼んだ側が 500 を返し、Stripe が後で送り直す
+  }
 }
 
 export default {
@@ -91,7 +98,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
-    if (url.pathname === "/health") return json({ ok: true, service: "hs-billing", kv: !!env.BILLING_KV });
+    if (url.pathname === "/health") return json({ ok: true, service: "hs-billing", version: "2026-12-29", kv: !!env.BILLING_KV });
 
     // hs-webmcp のゲートが叩く: 店が課金でライブ有効化されているか(active のみ true、それ以外は false=fail-closed)。
     if (url.pathname === "/entitlement" && request.method === "GET") {
@@ -101,7 +108,7 @@ export default {
       return json({ store, active: v === "active" }, 200, { "Cache-Control": "public, max-age=30" });
     }
 
-    // Stripe webhook 受け口。署名検証してから非同期で処理し、即 200 を返す。
+    // Stripe webhook 受け口。署名を確かめ、書き終えてから 200 を返す。書けなかった時は 500 を返し、Stripe に送り直してもらう。
     if (url.pathname === "/stripe/webhook" && request.method === "POST") {
       const raw = await request.text();
       const sig = request.headers.get("Stripe-Signature");
@@ -109,7 +116,7 @@ export default {
       if (!ok) return new Response("invalid signature", { status: 400, headers: cors });
       let evt;
       try { evt = JSON.parse(raw); } catch (e) { return new Response("invalid json", { status: 400, headers: cors }); }
-      ctx.waitUntil(handleEvent(evt, env));
+      if (!(await handleEvent(evt, env))) return json({ received: false, error: "not_stored" }, 500);
       return json({ received: true });
     }
 

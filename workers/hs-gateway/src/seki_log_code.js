@@ -2,7 +2,7 @@
 // (src/seki_log.js). Written by tools/seki_log_code.mjs --write; test/seki_log.test.mjs fails when a file no longer matches.
 export const SEKI_LOG_CODE = Object.freeze({
   "src/adapter.js": "ffd10a6492043d5466c6444a4f7b9741bc121a0b7e07a54e74541f9730dad8e4",
-  "src/index.js": "def2c8cbe430ca927237cc8bdb38fef9b57cd5c50f42d2b7cd6f608faa8c4b4e",
+  "src/index.js": "9091ab96d3260e68dee05a3c2e5732069ba0c6e0f9704f6e8b7e5a6c402cfc95",
   "src/pregate.js": "da2fc4d5b089a0dec0deb51d0f4106f1df0f536d4acf863031b806dc1cf546b8",
   "src/registry.js": "7168cd43dd8cb7806a199b84f2f1c0a6bccb737cbc152dbe2d13abcdb3ff1a4d",
   "src/router.js": "920d071372ecc793dc57f5a2a5d9332f981d229157921e4252570f8421b49bfa",

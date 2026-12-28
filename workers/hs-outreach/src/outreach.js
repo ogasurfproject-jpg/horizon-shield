@@ -186,7 +186,9 @@ export default {
 
     // Resend webhook(bounce/complaint → 抑制 + 率で自動停止)
     if (p === "/webhook/resend" && request.method === "POST") {
-      if (env.WEBHOOK_SECRET && url.searchParams.get("s") !== env.WEBHOOK_SECRET) return j({ error: "unauthorized" }, 401);
+      // 2026-12-28: 鍵が置かれていない時も開けない。前は、鍵が無いと誰でも抑制の一覧に足せて、配信を止められた。
+      if (!env.WEBHOOK_SECRET) return j({ error: "WEBHOOK_SECRET unset" }, 503);
+      if (!(await ctEq(url.searchParams.get("s") || "", env.WEBHOOK_SECRET))) return j({ error: "unauthorized" }, 401);
       const ev = await request.json().catch(() => ({}));
       const type = ev.type || "";
       const addr = ev.data?.to?.[0] || ev.data?.email || "";
@@ -228,6 +230,6 @@ export default {
     if (p === "/drain" && request.method === "POST") return j(await drain(env, null)); // 手動掃き出し(検証用)
     if (p === "/suppress" && request.method === "POST") { const e = url.searchParams.get("e"); if (validEmail(e)) { await suppress(env, e, "manual"); return j({ ok: true }); } return j({ error: "email" }, 400); }
 
-    return j({ service: "hs-outreach", routes: ["/unsubscribe", "/webhook/resend", "/status", "/pause", "/enqueue", "/drain", "/suppress"] });
+    return j({ service: "hs-outreach", version: "2026-12-29", routes: ["/unsubscribe", "/webhook/resend", "/status", "/pause", "/enqueue", "/drain", "/suppress"] });
   },
 };

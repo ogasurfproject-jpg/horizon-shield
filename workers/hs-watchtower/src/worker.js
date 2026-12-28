@@ -243,13 +243,15 @@ export default {
     });
     if (url.pathname === "/latest") return json(await latest(env));
     if (url.pathname === "/run-now") {
-      if (env.RUN_NOW_TOKEN && (request.headers.get("X-Run-Now-Token") || "") !== env.RUN_NOW_TOKEN) {
+      // 2026-12-28: 鍵が置かれていない時も開けない(定時の見張りは scheduled で動くので、この口が閉じても止まらない)。
+      if (!env.RUN_NOW_TOKEN) return json({ ok: false, note: "RUN_NOW_TOKEN unset; run-now is closed" }, 503);
+      if ((request.headers.get("X-Run-Now-Token") || "") !== env.RUN_NOW_TOKEN) {
         return json({ ok: false, note: "run-now requires the X-Run-Now-Token header" }, 403);
       }
       return json(await runProbes(env));
     }
     if (url.pathname === "/health" || url.pathname === "/") {
-      return json({ ok: true, service: "hs-watchtower", purpose: "external-vantage billboard self-probe -> D1", read: "/latest" });
+      return json({ ok: true, service: "hs-watchtower", version: "2026-12-29", purpose: "external-vantage billboard self-probe -> D1", read: "/latest" });
     }
     return json({ ok: false, note: "not found", routes: ["/latest", "/health", "/run-now"] }, 404);
   },

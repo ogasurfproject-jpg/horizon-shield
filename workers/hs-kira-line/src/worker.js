@@ -313,9 +313,10 @@ var worker_default = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/health") {
-      return json({ status: "ok", version: "v32-kept-20261225", service: "hs-kira-line", lessons: "per-key-20261013", line_last_fail: await kiraLineLastFail(env), line_quota: await kiraLineQuota(env), line_undelivered: await kiraHealthKept(env), owner_waiting: await kiraHealthOwnerQueue(env), line_plan_drop: await kiraHealthPlanDrop(env) });
+      return json({ status: "ok", version: "v33-door-20261229", service: "hs-kira-line", lessons: "per-key-20261013", line_last_fail: await kiraLineLastFail(env), line_quota: await kiraLineQuota(env), line_undelivered: await kiraHealthKept(env), owner_waiting: await kiraHealthOwnerQueue(env), line_plan_drop: await kiraHealthPlanDrop(env) });
     }
-    if (url.pathname === "/diagnosis" && request.method === "POST") {
+    // 2026-12-28: ブラウザは、よその頁から JSON を送る前に OPTIONS で許可を聞く。ここまで通さないと 404 になり、本文が送られない。
+    if (url.pathname === "/diagnosis" && (request.method === "POST" || request.method === "OPTIONS")) {
       return handleDiagnosis(request, env, ctx);
     }
     if (url.pathname === "/webhook" && request.method === "POST") {
@@ -333,12 +334,22 @@ async function handleDiagnosis(request, env, ctx) {
   if (request.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  // 2026-12-28: 鍵の無い受け口なので、同じ所からの回数と長さに上限を付ける(hs-gyosha-check と同じやり方)。
+  if (env.DIAG_RL) {
+    const rl = await env.DIAG_RL.limit({ key: "diagnosis:" + (request.headers.get("cf-connecting-ip") || "anon") });
+    if (!rl.success) return new Response(JSON.stringify({ ok: false, error: "too_many" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "60" } });
+  }
   let data;
   try {
-    data = await request.json();
+    const raw = await request.text();
+    if (raw.length > 20000) return new Response(JSON.stringify({ ok: false, error: "too_long" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    data = JSON.parse(raw);
   } catch {
     return new Response(JSON.stringify({ ok: false }), { headers: corsHeaders });
   }
+  if (!data || typeof data !== "object") return new Response(JSON.stringify({ ok: false }), { headers: corsHeaders });
+  const cut = (v, n) => String(v ?? "").slice(0, n);
+  data = { ...data, kouji_type: cut(data.kouji_type || "\u672A\u8A18\u5165", 60), prefecture: cut(data.prefecture || "\u672A\u8A18\u5165", 20), amount: /^\d{1,12}$/.test(cut(data.amount, 20)) ? cut(data.amount, 20) : "", content: cut(data.content, 3000), phone: cut(data.phone, 30), timestamp: cut(data.timestamp, 40) };
   const { kouji_type = "\u672A\u8A18\u5165", prefecture = "\u672A\u8A18\u5165", amount = "\u672A\u8A18\u5165", content = "", phone = "", timestamp = "" } = data;
   const amountFormatted = amount ? parseInt(amount).toLocaleString("ja-JP") + "\u5186" : "\u672A\u8A18\u5165";
   const msg = `\u{1F195}\u3010\u8A3A\u65AD\u30D5\u30A9\u30FC\u30E0\u554F\u3044\u5408\u308F\u305B\u3011

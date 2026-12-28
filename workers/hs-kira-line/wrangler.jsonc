@@ -18,6 +18,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-03-28",
   "compatibility_flags": ["nodejs_compat"],
+  // 2026-12-28: 診断の申し込み(/diagnosis)は鍵の無い受け口なので、同じ所から 60 秒に 5 件までにする。
+  "ratelimits": [{ "name": "DIAG_RL", "namespace_id": "2002", "simple": { "limit": 5, "period": 60 } }],
   "triggers": { "crons": ["0 * * * *", "*/5 * * * *"] },
   "kv_namespaces": [
     { "binding": "SEEN_STORE", "id": "a67d53a8777f4952bb81440d60287e91" }

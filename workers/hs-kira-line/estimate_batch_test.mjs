@@ -423,7 +423,7 @@ console.log("\n15) /health の版");
 {
   const res = await W.fetch(new Request("https://x/health"), makeEnv(), { waitUntil: () => {} });
   const j = await res.json();
-  check("version は v32-kept-20261225", j.version === "v32-kept-20261225", j.version);
+  check("version は v33-door-20261229", j.version === "v33-door-20261229", j.version);
 }
 
 console.log("\n確かめた数: " + checks);
