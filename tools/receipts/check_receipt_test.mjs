@@ -12,7 +12,7 @@ const sha = (s) => createHash("sha256").update(Buffer.from(s, "utf8")).digest("h
 
 const index = J("ops/receipts/index.json");
 const days = Object.keys(index.days).sort();
-let recs = 0, linkok = 0, blocks = [];
+let recs = 0, linkok = 0, blocks = [], waiting = 0, last = null;
 const good = { v1: 0, v2: 0 };
 for (const day of days) {
   const copy = J("ops/receipts/" + day + ".json");
@@ -24,11 +24,15 @@ for (const day of days) {
     const l = checkLink(x.record, index, entry);
     if (l.ok) linkok++;
     if (l.block !== null) blocks.push(l.block);
+    else if (entry.ots_status === "pending" && entry.bitcoin_block === null) waiting++; // the day's entry waits for its first Bitcoin block, for some hours after 10:38 JST
+    last = { record: x.record, entry };
   }
 }
 ok(recs > 0 && good.v1 + good.v2 === recs, "every published receipt is a v1 or v2 record that passes every check of its version (v1 " + good.v1 + ", v2 " + good.v2 + ", of " + recs + ")");
 ok(linkok === recs, "every published receipt is listed by the ledger entry that index.json names for its day (" + linkok + "/" + recs + ")");
-ok(blocks.length === recs && blocks.every((b) => b !== PTKA_DECLARATION_BLOCK), "no published receipt's own anchor block is " + PTKA_DECLARATION_BLOCK);
+ok(blocks.length > 0 && blocks.length + waiting === recs && blocks.every((b) => b !== PTKA_DECLARATION_BLOCK), "no published receipt's own anchor block is " + PTKA_DECLARATION_BLOCK + " (" + blocks.length + " have a block, " + waiting + " wait for theirs)");
+const link = (more) => checkLink(last.record, index, { ...last.entry, ...more });
+ok(link({ ots_status: "pending", bitcoin_block: 981916 }).block === null && link({ ots_status: "confirmed", bitcoin_block: null }).block === null && link({ ots_status: "confirmed", bitcoin_block: 981916 }).block === 981916, "a block is read only from an entry that is confirmed and names one");
 
 const claim = { work: "w", unit: "u", fair_min: 1, fair_avg: 2, fair_max: 3, source: "HORIZON SHIELD souba-db", issued_at: "2026-12-20T00:00:00.000Z" };
 const h = sha(JSON.stringify(claim));

@@ -1,0 +1,18 @@
+{
+  "task_id": "task_pinned",
+  "grant": 5,
+  "intent": {
+    "schema": "task-execution-bind-v0/intent",
+    "task_id": "task_pinned",
+    "grant_ref": "01f0b9b286a48ba5befdc87fe5a2dfaf56db1ae2f76568d6d0cd1c668794153b",
+    "proposed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "provider_id": "did:key:z6Mkkvrdo61AkDT6iS5A7Ao7Cyztu8fz6njq2duoJRWgdZnt",
+    "declared_at": "2026-10-04T00:20:00Z",
+    "intent_id": "9bbd759b778f4ab57e9297589ed293fd7dfddad50465e77e74e618ccdcf3aaf7",
+    "intent_sig": "6b+ZuMK2M5LAT3JIc/rRvQsyTlGk+1pEc244xG3GIdWJIb6cpOOutZu6gGyazqda1AQd5sglsuBEVNoVl6wSDQ=="
+  }
+}

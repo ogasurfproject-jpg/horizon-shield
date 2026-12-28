@@ -1,0 +1,39 @@
+{
+  "grant": {
+    "schema": "task-execution-bind-v0/grant",
+    "action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "caller_id": "did:key:z6MkvEuGY9THoSzTFkEWm1Lwe5UYGMEcAnxVPbBq6Rq11q8G",
+    "provider_id": "did:key:z6Mkkvrdo61AkDT6iS5A7Ao7Cyztu8fz6njq2duoJRWgdZnt",
+    "nonce": "n",
+    "not_before": "2026-10-04T00:00:00Z",
+    "not_after": "2026-10-04T01:00:00Z",
+    "grant_ref": "843829abaaef8a489c96442b164d85da529b35ab7e69215d3c5a46c8e147c02b",
+    "caller_sig": "EDTj52lgwK0CNpuGPR1+Zzmo2N2qK85Z7Fi1humRM57za8idJdHQIvLukvqmuyScXDAUVovfo6f9GMb6p2q7Dw=="
+  },
+  "receipt": {
+    "schema": "task-execution-bind-v0/receipt",
+    "grant_ref": "843829abaaef8a489c96442b164d85da529b35ab7e69215d3c5a46c8e147c02b",
+    "executed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "outcome": {
+      "status": "completed",
+      "result_sha256": "r",
+      "evidence": {
+        "kind": "ledger_record",
+        "ref": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "system": "s"
+      }
+    },
+    "provider_id": "did:key:z6Mkkvrdo61AkDT6iS5A7Ao7Cyztu8fz6njq2duoJRWgdZnt",
+    "executed_at": "2026-10-04T00:30:00Z",
+    "receipt_id": "9a68a213a13053383eb69dc63a8bacc8762bc0089bf2d67e30830ad607b259dd",
+    "provider_sig": "HHyefkZVEiVdNZz/p/guSzHzEinIBaMOEuMOLnKa51yV9zIPfid2MideEwGfJHOc8p+rskVb/iDzKOlTPqLGDw=="
+  }
+}

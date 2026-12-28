@@ -12,14 +12,18 @@
 // Fail-closed for readers: a refused report establishes nothing; disagreement and equivocation are surfaced,
 // never collapsed into the favorable outcome. The wall that no signature can cross (no side-effect oracle) is
 // written into does_not_establish on every report, accepted or refused.
-import { evidenceId, verifyObservation, chainContinuous, aggregateVerdict, canonical } from "../task-delegation-bind-v0/bind.mjs";
+import { evidenceId, verifyObservation, chainContinuous, aggregateVerdict, canonical, childOf } from "../task-delegation-bind-v0/bind.mjs";
 import { verifySigned as verifyObservationSigned } from "../task-delegation-bind-v0/sign.mjs";
 import { receiptId, verifyExecution, reconcileOutcome } from "../task-execution-bind-v0/bind_exec.mjs";
 import { verifySignedExecution, reconcileSigned } from "../task-execution-bind-v0/sign_exec.mjs";
 import { verifyEvidence } from "../task-execution-bind-v0/outcome_evidence.mjs";
 import { verifyPreflight, verifyIntentSig, intentMatchesReceipt } from "../task-execution-bind-v0/preflight.mjs";
 
-export const VERIFIER_VERSION = "0.1.8";
+export const VERIFIER_VERSION = "0.1.9";
+// 0.1.9 (nenrin-verify npm 0.12.1, PyPI 0.13.1, Go 0.7.1): hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref
+// are read one way in every rule (childOf): a hop or conduct that is missing or not an object has every child missing.
+// Before, a missing or null hop or conduct threw with no report (the observation {}), and R4 grouped an observation whose
+// hop is 0, "" or false under that value (0 joined seq 0), which could add witness_disagreement. Corpus: conformance-v0/pinned-s28.
 // 0.1.8 (nenrin-verify npm 0.10.1, PyPI 0.11.1, Go 0.6.1): without signatures, step 2d still needs a named provider.
 // With require_signatures false, a grant whose provider_id is null or absent was reconciled by any receipt for its
 // grant_ref, and so was a receipt from another provider (fail-open). Now an open grant is no_authorized_provider and
@@ -35,7 +39,7 @@ export const LINK_PREFIX = "nenrin-exec://";
 export function chainContinuousSet(observations) {
   const bySeq = new Map();
   for (const o of observations) {
-    const s = o && o.hop ? o.hop.seq : undefined;
+    const s = childOf(o, "hop", "seq");
     if (!bySeq.has(s)) bySeq.set(s, []);
     bySeq.get(s).push(o);
   }
@@ -112,13 +116,13 @@ export function verifyProvenance(input) {
     const per = observations.map((o, i) => {
       const v = verifyObservation(o);
       const s = requireSigs ? verifyObservationSigned(o, resolve) : { ok: true, reason: "signatures_not_required" };
-      return { index: i, seq: o.hop && o.hop.seq, witness_id: o.witness_id, ok: v.ok && s.ok, reason: v.ok ? (s.ok ? "ok" : s.reason) : v.reason };
+      return { index: i, seq: childOf(o, "hop", "seq"), witness_id: o.witness_id, ok: v.ok && s.ok, reason: v.ok ? (s.ok ? "ok" : s.reason) : v.reason };
     });
     per.filter((p) => !p.ok).forEach((p) => refuse("delegation_observation_invalid", "an observation failed R1/R2 or its signatures", { index: p.index, seq: p.seq, reason: p.reason }));
     const chain = chainContinuousSet(observations);
     if (!chain.ok) refuse("delegation_chain_broken", "hop continuity (R3) does not hold over the presented set", { reason: chain.reason, at: chain.at });
     const bySeq = new Map();
-    for (const o of observations) { const s = o.hop && o.hop.seq; if (!bySeq.has(s)) bySeq.set(s, []); bySeq.get(s).push(o); }
+    for (const o of observations) { const s = childOf(o, "hop", "seq"); if (!bySeq.has(s)) bySeq.set(s, []); bySeq.get(s).push(o); }
     const hop_verdicts = [...bySeq.keys()].sort((a, b) => a - b).map((s) => ({ seq: s, verdict: aggregateVerdict(bySeq.get(s)), witnesses: bySeq.get(s).map((o) => o.witness_id) }));
     hop_verdicts.filter((h) => h.verdict === "disagreement").forEach((h) => note("witness_disagreement", "witnesses of one hop disagree; the aggregate is disagreement, not the favorable verdict (R4)", { seq: h.seq, witnesses: h.witnesses }));
     layers.delegation = { present: true, observations: per, chain, hop_verdicts };
@@ -197,8 +201,8 @@ export function verifyProvenance(input) {
     const rid = receiptId(reconciledReceipt);
     let links = 0; const bad = [];
     observations.forEach((o, i) => {
-      const ref = o && o.conduct ? o.conduct.detail_ref : null;
-      if (typeof ref === "string" && ref.startsWith(LINK_PREFIX)) { links++; const named = ref.slice(LINK_PREFIX.length); if (named !== rid) bad.push({ index: i, seq: o.hop && o.hop.seq, named }); }
+      const ref = childOf(o, "conduct", "detail_ref");
+      if (typeof ref === "string" && ref.startsWith(LINK_PREFIX)) { links++; const named = ref.slice(LINK_PREFIX.length); if (named !== rid) bad.push({ index: i, seq: childOf(o, "hop", "seq"), named }); }
     });
     layers.linkage = { links, mismatched: bad.length };
     if (bad.length) refuse("linkage_receipt_mismatch", "an observation names an execution receipt by digest that is not the reconciled receipt", { records: bad });
@@ -268,7 +272,7 @@ export function verifyProvenance(input) {
   const signers = {
     signatures_required: requireSigs,
     witnesses: uniq(observations.map((o) => o && o.witness_id)),
-    delegators: uniq(observations.map((o) => o && o.hop && o.hop.from)),
+    delegators: uniq(observations.map((o) => childOf(o, "hop", "from"))),
     caller_id: grant && typeof grant.caller_id === "string" ? grant.caller_id : null,
     provider_id: grant && typeof grant.provider_id === "string" ? grant.provider_id : null,
     resolution: "identities are did:key or key_url; keys resolve offline from the identifier itself or from the resolve function the caller supplied",

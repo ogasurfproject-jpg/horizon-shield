@@ -11,6 +11,7 @@ import { verifyProvenance as repoVP } from "../provenance-v0/provenance_verify.m
 import { consumeEvidence as repoConsume } from "../provenance-v0/consume.mjs";
 import { didKeyEncode, rawFromKeyObject } from "../task-delegation-bind-v0/verify_fixture.mjs";
 import { verifyProvenance as sdkVP, consumeEvidence as sdkConsume, evidenceId as sdkEid, grantRef as sdkGref, publicKeyFromDidKey, didKeyResolver } from "./nenrin_verify.mjs";
+import { childOf, witnessIndependent, chainContinuous, aggregateVerdict, verifySigned as sdkVerifySigned } from "./nenrin_verify.mjs";
 
 const DASH = new RegExp("[" + String.fromCharCode(0x2012, 0x2013, 0x2014, 0x2015, 0x2212, 0xFF0D) + "]");
 let fail = 0;
@@ -56,6 +57,60 @@ catch (e) { cliCode = e.status || 1; cliOut = String(e.stdout || "") + String(e.
 chk("CLI verifies the bundle offline, exit 0, verdict accepted", cliCode === 0 && /"verdict":\s*"accepted"/.test(cliOut), "code=" + cliCode);
 
 chk("no em/en/bar dashes in SDK report", !DASH.test(JSON.stringify(rSdk)));
+
+// ---- 0.12.1: hop and conduct are read one way (provenance-v0/VERIFIER.md section 5, Missing fields inside a record) ----
+// A hop or conduct that is missing or not an object has every child missing. Before 0.12.1 a missing or null hop or
+// conduct threw a TypeError with no report (the observation {} of the 2026-12-28 conformance run).
+{
+  const sigOf = (r) => r.verdict + "|" + [...new Set(r.refusals.map((x) => x.code))].sort().join(",") + "|" + [...new Set(r.findings.map((x) => x.code))].sort().join(",");
+  const run = (b) => { try { return { sdk: sdkVP(b), repo: repoVP(b) }; } catch (e) { return { error: String(e && e.message) }; } };
+  const cp = (v) => JSON.parse(JSON.stringify(v));
+  const r0 = run({ task_id: T, observations: [h0, h1, {}], grant, receipt, resolve });
+  chk("an observation {} gets a report (no TypeError)", !r0.error, r0.error);
+  chk("{} beside a valid chain: refused, delegation_chain_broken + delegation_observation_invalid + task_id_mismatch, evidence_bound_unchecked",
+    !r0.error && sigOf(r0.sdk) === "refused|delegation_chain_broken,delegation_observation_invalid,task_id_mismatch|evidence_bound_unchecked", r0.error || sigOf(r0.sdk));
+  const VALUES = [["missing", undefined], ["null", null], ["0", 0], ["1", 1], ['""', ""], ['"x"', "x"], ["true", true], ["false", false], ["[]", []], ["[1]", [1]], ["{}", {}]];
+  let stops = [], differs = [];
+  for (const parent of ["hop", "conduct"]) for (const [vn, v] of VALUES) for (const mode of ["append", "replace"]) {
+    const o = cp(h1); if (v === undefined) delete o[parent]; else o[parent] = cp(v);
+    const obs = mode === "append" ? [h0, h1, o] : [h0, o];
+    for (const rs of [true, false]) {
+      const r = run({ task_id: T, observations: obs, grant, receipt, resolve, require_signatures: rs });
+      const name = parent + "=" + vn + " " + mode + (rs ? "" : " nosig");
+      if (r.error) stops.push(name + ": " + r.error); else if (JSON.stringify(r.sdk) !== JSON.stringify(r.repo)) differs.push(name);
+    }
+  }
+  chk("hop and conduct of every JSON type (missing, null, 0, 1, \"\", \"x\", true, false, [], [1], {}), appended or replacing h1, with and without signatures: 88 reports, none stops", stops.length === 0, stops.join("; "));
+  chk("the same 88 bundles: SDK report == repo report", differs.length === 0, differs.join("; "));
+  chk("childOf: a non-object parent has every child missing", [undefined, null, 0, "x", "", true, false, [], [1]].every((p) => childOf({ hop: p }, "hop", "seq") === undefined) && childOf({ hop: { seq: 0 } }, "hop", "seq") === 0 && childOf({}, "conduct", "verdict") === undefined);
+  chk("R1 reads hop.from and hop.to through childOf (hop null: no TypeError, witness differs from both missing fields)", (() => { try { return witnessIndependent({ witness_id: "w", hop: null }) === true && witnessIndependent({ hop: "x" }) === false; } catch (e) { return false; } })());
+  chk("R3 single-witness chain: hop null is seq_gap, not a TypeError", (() => { try { const c = chainContinuous([{ hop: null, prev_evidence_id: null }]); return c.ok === false && c.reason === "seq_gap"; } catch (e) { return false; } })());
+  chk("R4 verdict: conduct null and conduct 5 are both a missing verdict (one value); missing against pass disagrees", (() => { try { return aggregateVerdict([{ conduct: null }, { conduct: 5 }]) === undefined && aggregateVerdict([{ conduct: null }, { conduct: { verdict: "pass" } }]) === "disagreement"; } catch (e) { return false; } })());
+  // edge_sig: a missing hop.from is never handed to the resolver
+  { const calls = []; const rec = (id) => { calls.push(id); return resolve(id); };
+    let ok = true;
+    for (const [vn, v] of VALUES.filter(([n]) => ["missing", "null", "0", '"x"', "[]"].includes(n))) {
+      const q = cp(h1); delete q.witness_sig; delete q.edge_sig; if (v === undefined) delete q.hop; else q.hop = cp(v);
+      const signed = Object.assign(signObservation(q, K.W2.privateKey), { edge_sig: h1.edge_sig });
+      let res; try { res = sdkVerifySigned(signed, rec); } catch (e) { res = { ok: true, reason: "threw " + e.message }; }
+      if (res.ok || res.reason !== "edge_sig_invalid") ok = false;
+    }
+    chk("edge_sig: hop missing or not an object, witness_sig valid: edge_sig_invalid, and the resolver is never called with a missing hop.from", ok && !calls.includes(undefined), JSON.stringify(calls.map(String))); }
+  // R4 grouping: a missing seq (hop missing or not an object) is one group, apart from null and from seq 0
+  { const fail0 = cp(h0); fail0.hop = 0; fail0.conduct = { verdict: "fail", detail_ref: null };
+    const r = run({ task_id: T, observations: [h0, h1, fail0], grant, receipt, resolve, require_signatures: false });
+    chk("R4: an observation whose hop is 0 is not in seq 0's group (no witness_disagreement with h0)", !r.error && !r.sdk.findings.some((f) => f.code === "witness_disagreement"), r.error || sigOf(r.sdk));
+    chk("report: layers.delegation.observations[].seq is missing for hop 0", !r.error && r.sdk.layers.delegation.observations[2].seq === undefined, r.error || JSON.stringify(r.sdk.layers.delegation.observations[2])); }
+  { const a = cp(h1); a.hop = null; a.conduct = { verdict: "a", detail_ref: null };
+    const b2 = cp(h1); delete b2.hop; b2.conduct = { verdict: "b", detail_ref: null };
+    const r = run({ task_id: T, observations: [h0, h1, a, b2], grant, receipt, resolve, require_signatures: false });
+    chk("R4: hop null and hop missing are the same missing seq, so their verdicts a and b disagree", !r.error && r.sdk.findings.some((f) => f.code === "witness_disagreement"), r.error || sigOf(r.sdk)); }
+  // linkage: the reported seq of a wrong link from an observation whose hop is not an object is missing
+  { const w = cp(h1); w.hop = 0; w.conduct = { verdict: "pass", detail_ref: "nenrin-exec://" + "0".repeat(64) };
+    const r = run({ task_id: T, observations: [h0, h1, w], grant, receipt, resolve, require_signatures: false });
+    const lm = !r.error && r.sdk.refusals.find((x) => x.code === "linkage_receipt_mismatch");
+    chk("linkage: a wrong link from an observation whose hop is 0 is linkage_receipt_mismatch, its seq missing", !!lm && lm.records.length === 1 && lm.records[0].seq === undefined, r.error || JSON.stringify(lm)); }
+}
 
 console.log(fail ? ("\n" + fail + " FAILED") : "\nALL PASS (nenrin_verify.mjs: single-file SDK is a faithful copy and verifies offline)");
 process.exit(fail ? 1 : 0);

@@ -58,9 +58,19 @@ export function evidenceId(obs) {
   return sha256hex(canonical(preimage(obs)));
 }
 
+// childOf(rec, parent, key): the one reading of hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref that
+// every rule uses (provenance-v0/VERIFIER.md section 5, Missing fields inside a record). A parent that is missing or is
+// not a JSON object (null, an array, a string, a number, a boolean) has every child missing (undefined). Before
+// nenrin-verify 0.12.1 an observation whose hop or conduct was missing or null stopped the reference with a TypeError
+// and no report (the observation {} of the 2026-12-28 conformance run).
+export function childOf(rec, parent, key) {
+  const p = rec !== null && typeof rec === "object" ? rec[parent] : undefined;
+  return p !== null && typeof p === "object" && !Array.isArray(p) ? p[key] : undefined;
+}
+
 // R1 independence: the witness must not be either party of the hop it observes.
 export function witnessIndependent(obs) {
-  return obs.witness_id !== obs.hop.from && obs.witness_id !== obs.hop.to;
+  return obs.witness_id !== childOf(obs, "hop", "from") && obs.witness_id !== childOf(obs, "hop", "to");
 }
 
 // R2 recompute: stored evidence_id must equal the recomputed content hash (detects tamper and bind-swap).
@@ -78,10 +88,10 @@ export function verifyObservation(obs) {
 // R3 chain continuity: observations of one task, ordered by hop.seq, contiguous from 0, each linking the prior
 // hop's evidence_id via prev_evidence_id. A hidden or forged hop breaks the link.
 export function chainContinuous(observations) {
-  const ord = observations.slice().sort((a, b) => a.hop.seq - b.hop.seq);
+  const ord = observations.slice().sort((a, b) => childOf(a, "hop", "seq") - childOf(b, "hop", "seq"));
   for (let i = 0; i < ord.length; i++) {
     const o = ord[i];
-    if (o.hop.seq !== i) return { ok: false, reason: "seq_gap", at: i };
+    if (childOf(o, "hop", "seq") !== i) return { ok: false, reason: "seq_gap", at: i };
     if (i === 0) {
       if (o.prev_evidence_id !== null) return { ok: false, reason: "root_prev_not_null", at: i };
     } else if (o.prev_evidence_id !== evidenceId(ord[i - 1])) {
@@ -95,7 +105,7 @@ export function chainContinuous(observations) {
 // aggregate to "disagreement", never collapse to the favorable one. A trust-signal read MUST return the full set,
 // so a party cannot present a subset as consensus.
 export function aggregateVerdict(observationsForHop) {
-  const verdicts = [...new Set(observationsForHop.map((o) => o.conduct.verdict))];
+  const verdicts = [...new Set(observationsForHop.map((o) => childOf(o, "conduct", "verdict")))];
   if (verdicts.length === 0) return "no_evidence";
   if (verdicts.length > 1) return "disagreement";
   return verdicts[0];

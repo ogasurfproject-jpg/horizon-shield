@@ -15,6 +15,16 @@ blind reimplementations (one from the specs as they stood, one from provenance-v
   G16) and the unsigned open grant, frozen as that run's probes wrote them; some are malformed on purpose (a bundle that is a
   number, a timestamp bound of false). The JS reference, the PyPI port and the Go port give all 45 signatures from
   verifier_version 0.1.8.
+- pinned-s28/ (27 bundles, its own expected.json, TSUNAGI corpus nenrin-conformance-v0-pinned-s28): the conformance run
+  of 2026-12-28. The observation {} and its variants (hop or conduct missing or null), on which the reference stopped
+  with no report before verifier_version 0.1.9; the edge-z candidates the three implementations already agreed on; the
+  readings VERIFIER.md section 5 now writes down (GAPS B4 to B14, and a missing bundle task_id against records whose
+  task_id is missing); and s28_r3_party_gap, accepted, which freezes the known weakness Party continuity. They are kept
+  apart from pinned/ so that a "45/45" written against pinned/ stays true. make_pinned_s28.mjs builds them with fixed
+  keys (each from a named seed) and fixed times, so it writes the same bytes on every run; those that only add or break
+  an element start from the frozen pinned/fixtures/s00_base.json. The JS reference (npm 0.12.1), the PyPI port (0.13.1),
+  the Go port (v0.7.1) and the blind implementation of 2026-12-28 give all 27 the same signature. pin_expected.py
+  writes the expected.json of both folders; differential.py runs both.
   Not part of the conformance condition at the top of VERIFIER.md: a check you can run, and a place to send us
   a disagreement.
 - differential.py (the judge): runs the frozen corpora, the pinned bundles and the generated bundles through the published JS verifier,

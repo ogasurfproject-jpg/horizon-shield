@@ -15,10 +15,10 @@ import (
 )
 
 // VerifierVersion is the reference verifier_version this port reproduces.
-const VerifierVersion = "0.1.8"
+const VerifierVersion = "0.1.9"
 
 // PortVersion is the version of this Go port.
-const PortVersion = "0.7.0"
+const PortVersion = "0.7.1"
 
 const (
 	linkPrefix           = "nenrin-exec://"
@@ -284,9 +284,21 @@ type result struct {
 	record string
 }
 
+// childOf is bind.mjs childOf: the one reading of hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref
+// that every rule uses (VERIFIER.md section 5, Missing fields inside a record). A parent that is missing or is not a
+// JSON object (null, an array, a string, a number, a boolean) has every child missing. Before v0.7.1 an observation
+// whose hop or conduct was missing or null stopped this port with a TypeError, as the reference threw.
+func childOf(rec Value, parent, key string) Value {
+	if r, ok := rec.(*Object); ok {
+		if p, ok := prop(r, parent).(*Object); ok {
+			return prop(p, key)
+		}
+	}
+	return Undefined
+}
+
 func verifyObservation(o Value) result {
-	hop := prop(o, "hop")
-	if seq(prop(o, "witness_id"), prop(hop, "from")) || seq(prop(o, "witness_id"), prop(hop, "to")) {
+	if seq(prop(o, "witness_id"), childOf(o, "hop", "from")) || seq(prop(o, "witness_id"), childOf(o, "hop", "to")) {
 		return result{reason: "witness_not_independent"}
 	}
 	if !strEq(prop(o, "evidence_id"), func() string { return evidenceID(o) }) {
@@ -299,7 +311,12 @@ func verifySignedObservation(o Value, resolve Resolver) result {
 	if !verifyDetached(prop(o, "witness_sig"), resolve(prop(o, "witness_id")), func() Value { return preimageObs(o) }) {
 		return result{reason: "witness_sig_invalid"}
 	}
-	if !verifyDetached(prop(o, "edge_sig"), resolve(prop(prop(o, "hop"), "from")), func() Value { return edgeOf(o) }) {
+	// a missing hop.from (hop missing or not an object included) is never resolved to a key: edge_sig does not verify
+	var fromPub ed25519.PublicKey
+	if from := childOf(o, "hop", "from"); from != Undefined {
+		fromPub = resolve(from)
+	}
+	if !verifyDetached(prop(o, "edge_sig"), fromPub, func() Value { return edgeOf(o) }) {
 		return result{reason: "edge_sig_invalid"}
 	}
 	return result{ok: true}
@@ -308,7 +325,7 @@ func verifySignedObservation(o Value, resolve Resolver) result {
 func aggregateVerdict(obs []*Object) Value {
 	vs := make([]Value, len(obs))
 	for i, o := range obs {
-		vs[i] = prop(prop(o, "conduct"), "verdict")
+		vs[i] = childOf(o, "conduct", "verdict")
 	}
 	u := uniq(vs)
 	switch {
@@ -824,7 +841,7 @@ func Verify(input *Object, resolve Resolver) (rep *Report, err error) {
 		}
 		bySeq := &jsMap{}
 		for _, o := range observations {
-			bySeq.push(andProp(prop(o, "hop"), "seq"), o)
+			bySeq.push(childOf(o, "hop", "seq"), o)
 		}
 		for _, s := range sortNumeric(bySeq.keys) {
 			if seq(aggregateVerdict(bySeq.get(s)), "disagreement") {
@@ -939,10 +956,7 @@ func Verify(input *Object, resolve Resolver) (rep *Report, err error) {
 		rid := receiptID(reconciled)
 		links, bad := 0, 0
 		for _, o := range observations {
-			var ref Value
-			if c := andProp(o, "conduct"); truthy(c) {
-				ref = prop(c, "detail_ref")
-			}
+			ref := childOf(o, "conduct", "detail_ref")
 			if s, ok := ref.(string); ok && strings.HasPrefix(s, linkPrefix) {
 				links++
 				if s[len(linkPrefix):] != rid {
@@ -969,11 +983,7 @@ func Verify(input *Object, resolve Resolver) (rep *Report, err error) {
 func chainContinuousSet(observations []*Object) (bool, string) {
 	bySeq := &jsMap{}
 	for _, o := range observations {
-		var s Value = Undefined
-		if h := prop(o, "hop"); truthy(h) {
-			s = prop(h, "seq")
-		}
-		bySeq.push(s, o)
+		bySeq.push(childOf(o, "hop", "seq"), o)
 	}
 	seqs := sortNumeric(bySeq.keys)
 	for i, s := range seqs {

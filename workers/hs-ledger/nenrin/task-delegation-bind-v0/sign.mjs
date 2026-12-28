@@ -10,7 +10,7 @@
 // Honest line: signatures prove WHO asserted, not that the assertion is TRUE. Combined with R1 (independent
 // witness) and R4 (disagreement surfaced) you get attributable + independent + non-suppressible observations.
 import { sign as nodeSign, verify as nodeVerify, generateKeyPairSync } from "node:crypto";
-import { canonical, preimage, sigBytes } from "./bind.mjs";
+import { canonical, preimage, sigBytes, childOf } from "./bind.mjs";
 
 export function newAgentKey() { return generateKeyPairSync("ed25519"); } // { publicKey, privateKey } KeyObjects
 
@@ -37,6 +37,8 @@ export function verifyEdgeSig(obs, fromPub) {
 // signed verify: witness signature (attribution) + edge signature (party-attested edge). resolve: id -> publicKey.
 export function verifySigned(obs, resolve) {
   if (!verifyWitnessSig(obs, resolve(obs.witness_id))) return { ok: false, reason: "witness_sig_invalid" };
-  if (!verifyEdgeSig(obs, resolve(obs.hop.from))) return { ok: false, reason: "edge_sig_invalid" };
+  // a missing hop.from (hop missing or not an object included) is never resolved to a key: edge_sig does not verify
+  const from = childOf(obs, "hop", "from");
+  if (!verifyEdgeSig(obs, from === undefined ? null : resolve(from))) return { ok: false, reason: "edge_sig_invalid" };
   return { ok: true };
 }
