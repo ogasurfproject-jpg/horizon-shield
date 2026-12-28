@@ -164,7 +164,9 @@ document.getElementById('diagnosisForm').addEventListener('submit', async functi
   try {
     const res = await fetch('https://hs-kira-line.oga-surf-project.workers.dev/diagnosis', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      // 2026-12-28: 'application/json' だと、ブラウザは送る前に受け口へ許可を聞く(OPTIONS)。受け口はそれに答えないので、本文が送られない。
+      // 'text/plain' なら聞かずにそのまま届く。受け口は中身を JSON として読む。確かめ: workers/hs-kira-line/diagnosis_form_test.mjs
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify(data)
     });
     if (!res.ok) throw new Error('diagnosis ' + res.status);
