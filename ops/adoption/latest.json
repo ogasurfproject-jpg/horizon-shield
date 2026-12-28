@@ -1,6 +1,6 @@
 {
   "schema": "hs-adoption-count-v1",
-  "measured_at": "2026-12-21T05:40:56Z",
+  "measured_at": "2026-12-28T06:33:38Z",
   "metrics": {
     "independent_implementations": {
       "count": 19,
@@ -315,11 +315,11 @@
       ]
     },
     "independent_witnesses": {
-      "count": 7,
+      "count": 8,
       "ledger": {
-        "ledger_n": 556,
-        "ledger_head": "9346574f31a7bb0953a37fdfc1e8b687d4ab3300b47582ba05b759f2aca61633",
-        "witness_batches": 88,
+        "ledger_n": 602,
+        "ledger_head": "e69aff39ab77d922eeeb1912c9a1e9c7f76a4d46daa31223b4012225915536b2",
+        "witness_batches": 95,
         "unreadable_entries": [],
         "refused_shared_host": [],
         "signed_domains": {
@@ -346,7 +346,8 @@
             298,
             406,
             440,
-            447
+            447,
+            596
           ],
           "kuangmi-bit.github.io": [
             71,
@@ -422,7 +423,14 @@
             531,
             538,
             544,
-            550
+            550,
+            557,
+            564,
+            571,
+            577,
+            584,
+            590,
+            596
           ],
           "pipavlo82.github.io": [
             65,
@@ -431,6 +439,9 @@
           ],
           "sencor.ai": [
             273
+          ],
+          "vate-witness.pages.dev": [
+            584
           ]
         },
         "related_domains": {
@@ -777,7 +788,7 @@
       }
     },
     "external_evidence_producers": {
-      "count": 7,
+      "count": 8,
       "identities": [
         {
           "id": "agent-passport.org",
@@ -824,6 +835,12 @@
           "via": [
             "ledger witness walk"
           ]
+        },
+        {
+          "id": "vate-witness.pages.dev",
+          "via": [
+            "ledger witness walk"
+          ]
         }
       ],
       "agreements_signed_by_both": [
@@ -858,7 +875,7 @@
           "repo": "kuangmi-bit/conduct-witness",
           "created_from_template": true,
           "reproduce_success_last_30_days": true,
-          "last_success": "2026-12-14T23:27:52Z"
+          "last_success": "2026-12-21T13:32:44Z"
         }
       ],
       "method": "GitHub search for repositories named like conduct-witness, kept when template_repository is ogasurfproject-jpg/conduct-witness-template and reproduce.yml has a successful run in the last 30 days"
