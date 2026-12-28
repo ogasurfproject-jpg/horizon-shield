@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""HORIZON SHIELD, 2026-12-27 (v06; v1 of 2026-12-12 is ../oc_check.py, unchanged). checkpoint-conformance-vectors/
-outcome-vectors.json read by our own code.
+"""HORIZON SHIELD, 2026-12-28 (v06; v1 of 2026-12-12 is ../oc_check.py, unchanged). checkpoint-conformance-vectors/
+outcome-vectors.json and encoding-vectors.json read by our own code.
 Sources: draft-mih-scitt-checkpointed-local-log-06 (The Checkpoint, Signature Algorithms and Key Identifiers, Commitment
 Encoding, Consistency Proof, Checking a Checkpoint, Checkpoint Registration), draft-ietf-scitt-receipts-mmr-profile-01
 (mmr06.py), the rule table of the set's README where -06 says nothing, RFC 8949, RFC 9052, RFC 3339. Nothing imported from
@@ -24,9 +24,13 @@ Changes from v1:
     which -06 does not make a check of (the README: a known claim takes no tag).
   - The unprotected header is not covered by the signature: any well-formed value is read there (tags, simple values,
     undefined, integers past int64), under the map key rule and the limits.
+  - A checkpoint is in definite lengths and preferred serialization all through, the unprotected header and the CBOR that
+    `consistency_proof` carries included; an integer that major type 0 or 1 can carry is not a bignum, and a bignum has no
+    leading zero byte. The rule does not reach inside any other byte string. `iss` and `sub` are not empty. (-06 as of
+    2026-12-28.)
   - `claims-not-deterministic` (the set's README): the claims map is out of key order and that is the only fault, and the
     signature holds under a covering key. -06 requires deterministic CBOR, so it is never `verified`.
-    python3 -I oc_check.py <path to outcome-vectors.json> [-v]
+    python3 -I oc_check.py <path to outcome-vectors.json or encoding-vectors.json> [-v]
 """
 import hashlib, json, os, re, struct, sys, importlib.util, collections
 here = os.path.dirname(os.path.abspath(__file__))
@@ -127,6 +131,9 @@ def item(b, i, depth, P):
             last = kb; v, j = item(b, j, depth + 1, P); out[k] = v
         return out, j
     v, j = item(b, j, depth + 1, P)      # mt 6: a tag, its content one level deeper
+    if n in (2, 3) and isinstance(v, bytes):                         # a bignum, RFC 8949 section 3.4.3
+        if v[:1] == b"\x00": raise Mal("bignum with a leading zero byte")
+        if len(v) <= 8: raise Mal("bignum that major type 0 or 1 can carry")
     return Tag(n, v), j
 
 def whole(b, P):
@@ -197,22 +204,9 @@ def form06(cl, ls, ps):
     try: mmr.check8(mmr.SHA256, N, ps, ls, pc, c, whole(cp, {}))
     except mmr.Bad as e: raise Mal("check 8: %s" % e)
 
-DT = re.compile(r"^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(\.\d+)?(Z|[+-]\d\d:\d\d)$")
 def issued_at(s):
-    if not isinstance(s, str): raise Mal("issued_at type")
-    m = DT.match(s)
-    if not m or s != m.group(0): raise Mal("issued_at form")
-    y, mo, d, h, mi, se = (int(m.group(k)) for k in range(1, 7))
-    dim = [31, 29 if (y % 4 == 0 and (y % 100 or y % 400 == 0)) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-    if not (1 <= mo <= 12 and 1 <= d <= dim[mo - 1] and h <= 23 and mi <= 59 and se <= 59): raise Mal("issued_at value")
-    off = 0
-    if m.group(8) != "Z":
-        oh, om = int(m.group(8)[1:3]), int(m.group(8)[4:6])
-        if oh > 23 or om > 59: raise Mal("issued_at offset")
-        off = (oh * 60 + om) * (1 if m.group(8)[0] == "+" else -1)
-    days = d + sum(dim[:mo - 1]); minutes = h * 60 + mi - off
-    if y == 0 and days == 1 and minutes < 0: raise Mal("UTC year below 0000")
-    if y == 9999 and mo == 12 and d == 31 and minutes >= 24 * 60: raise Mal("UTC year above 9999")
+    try: s3.issued_at(s)                                            # one rule, kept in sig03_check.py
+    except ValueError as e: raise Mal(str(e))
 
 MEDIA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$")
 SIGLEN = {-8: 64, -19: 64, -49: 3309, -50: 4627}
@@ -243,6 +237,7 @@ def read(st, order_ok):
     if 3 in prot and (not isinstance(prot[3], str) or prot[3].startswith("\ufeff")): raise Mal("content type")
     cwt = prot.get(15)
     if not isinstance(cwt, dict) or not isinstance(cwt.get(1), str) or not isinstance(cwt.get(2), str): raise Mal("CWT claims")
+    if not cwt[1] or not cwt[2]: raise Mal("check 1: iss or sub is empty")
     for bad in (5, 6, 7, 9, 11, 12):
         if bad in prot: raise Mal("IV or countersignature header")
     if 16 in prot:
@@ -314,9 +309,24 @@ def outcome(st, keys):
         return got, "the form of -01"
     return got, "under kid" if keys is None else "key list"
 
+def encoding(v, verbose=False):
+    """encoding-vectors.json: one checkpoint in other encodings, read with no key list. returns (same, differences)"""
+    same, bad = 0, []
+    for c in v["cases"]:
+        got, why = outcome(bytes.fromhex(c["statement_hex"]), None)
+        same += got == c["expected"]
+        if got != c["expected"]: bad.append((c["name"], c["expected"], got, why))
+        if verbose: print(" %-50s expect %-10s ours %-10s %s  %s" % (c["name"][:50], c["expected"], got, "same" if got == c["expected"] else "DIFFERENT", why))
+    return same, bad
+
 if __name__ == "__main__":
     raw = open(sys.argv[1], "rb").read(); v = json.loads(raw); verbose = "-v" in sys.argv
-    print("outcome-vectors.json sha256", hashlib.sha256(raw).hexdigest())
+    print(os.path.basename(sys.argv[1]), "sha256", hashlib.sha256(raw).hexdigest())
+    if "statements" not in v:
+        same, bad = encoding(v, verbose)
+        print("cases the same as expected: %d of %d" % (same, len(v["cases"])))
+        for x in bad: print("  %s: expected %s, ours %s (%s)" % x)
+        sys.exit(1 if bad else 0)
     same = 0; bad = collections.OrderedDict()
     for c in v["cases"]:
         ks = None if c["keys"] is None else [v["keys"][k] for k in c["keys"]]

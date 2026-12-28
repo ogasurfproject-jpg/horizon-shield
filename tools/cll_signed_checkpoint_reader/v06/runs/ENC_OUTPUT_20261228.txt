@@ -1,0 +1,64 @@
+encoding-vectors.json sha256 34a043257fa38f4798b863271af7993365ba0c05c8b3f0fdcdbe2ae0bee292fd
+ unchanged                                          expect verified   ours verified   same  under kid
+ protected keys in another order                    expect verified   ours verified   same  under kid
+ unprotected half-precision 1.5                     expect verified   ours verified   same  under kid
+ protected half-precision 1.0                       expect verified   ours verified   same  under kid
+ payload half-precision 1.0                         expect verified   ours verified   same  under kid
+ unprotected bignum no integer holds                expect verified   ours verified   same  under kid
+ consistency proof                                  expect verified   ours verified   same  under kid
+ payload bignum no integer holds                    expect verified   ours verified   same  under kid
+ unprotected bignum tag around an integer           expect verified   ours verified   same  under kid
+ unprotected byte string holding a wide integer     expect verified   ours verified   same  under kid
+ payload integer -2^64                              expect verified   ours verified   same  under kid
+ payload integer -2^64 in an array                  expect verified   ours verified   same  under kid
+ payload integer -2^64 in a tag                     expect verified   ours verified   same  under kid
+ 22 claims, one unknown holding a tag               expect verified   ours verified   same  under kid
+ 22 claims, one unknown holding -2^64               expect verified   ours verified   same  under kid
+ 23 claims, one unknown holding a tag               expect verified   ours verified   same  under kid
+ 23 claims, one unknown holding -2^64               expect verified   ours verified   same  under kid
+ 24 claims, one unknown holding a tag               expect verified   ours verified   same  under kid
+ 24 claims, one unknown holding -2^64               expect verified   ours verified   same  under kid
+ 24 claims beside one holding a tag                 expect verified   ours verified   same  under kid
+ 255 claims beside one holding a tag                expect verified   ours verified   same  under kid
+ 256 claims beside one holding a tag                expect verified   ours verified   same  under kid
+ claim holding an integer-keyed map                 expect verified   ours verified   same  under kid
+ iss and sub of spaces                              expect verified   ours verified   same  under kid
+ empty iss and sub                                  expect malformed  ours malformed  same  check 1: iss or sub is empty
+ empty iss                                          expect malformed  ours malformed  same  check 1: iss or sub is empty
+ empty sub                                          expect malformed  ours malformed  same  check 1: iss or sub is empty
+ integer claim name                                 expect malformed  ours malformed  same  claims are not a map with text names
+ wide tag head                                      expect malformed  ours malformed  same  not shortest form
+ wide array head                                    expect malformed  ours malformed  same  not shortest form
+ indefinite array                                   expect malformed  ours malformed  same  indefinite length or reserved
+ wide protected string head                         expect malformed  ours malformed  same  not shortest form
+ wide payload string head                           expect malformed  ours malformed  same  not shortest form
+ wide signature string head                         expect malformed  ours malformed  same  not shortest form
+ indefinite signature string                        expect malformed  ours malformed  same  indefinite length or reserved
+ wide protected map head                            expect malformed  ours malformed  same  not shortest form
+ indefinite protected map                           expect malformed  ours malformed  same  indefinite length or reserved
+ wide protected integer                             expect malformed  ours malformed  same  not shortest form
+ protected double 1.0                               expect malformed  ours malformed  same  float fits fewer bytes
+ protected single 1.0                               expect malformed  ours malformed  same  float fits fewer bytes
+ wide unprotected map head                          expect malformed  ours malformed  same  not shortest form
+ indefinite unprotected map                         expect malformed  ours malformed  same  indefinite length or reserved
+ wide unprotected key                               expect malformed  ours malformed  same  not shortest form
+ wide unprotected integer                           expect malformed  ours malformed  same  not shortest form
+ indefinite unprotected array                       expect malformed  ours malformed  same  indefinite length or reserved
+ unprotected double 1.0                             expect malformed  ours malformed  same  float fits fewer bytes
+ unprotected bignum 1                               expect malformed  ours malformed  same  bignum that major type 0 or 1 can carry
+ unprotected bignum with a leading zero             expect malformed  ours malformed  same  bignum with a leading zero byte
+ unprotected large bignum with a leading zero       expect malformed  ours malformed  same  bignum with a leading zero byte
+ unprotected bignum 1 inside a tag                  expect malformed  ours malformed  same  bignum that major type 0 or 1 can carry
+ unprotected bignum with an indefinite string       expect malformed  ours malformed  same  indefinite length or reserved
+ payload large bignum with a leading zero           expect malformed  ours malformed  same  bignum with a leading zero byte
+ unprotected bignum with a truncated length         expect malformed  ours malformed  same  payload
+ unprotected bignum with truncated content          expect malformed  ours malformed  same  payload
+ wide payload map head                              expect malformed  ours malformed  same  not shortest form
+ indefinite payload map                             expect malformed  ours malformed  same  indefinite length or reserved
+ wide log_size                                      expect malformed  ours malformed  same  not shortest form
+ payload double 1.0                                 expect malformed  ours malformed  same  float fits fewer bytes
+ payload single 1.0                                 expect malformed  ours malformed  same  float fits fewer bytes
+ payload bignum 1                                   expect malformed  ours malformed  same  bignum that major type 0 or 1 can carry
+ wide consistency proof head                        expect malformed  ours malformed  same  not shortest form
+ indefinite consistency proof                       expect malformed  ours malformed  same  indefinite length or reserved
+cases the same as expected: 62 of 62

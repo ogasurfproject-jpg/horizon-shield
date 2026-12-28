@@ -1,0 +1,5 @@
+tag counts as a level: 0 | leaf rule rfc9162  | same as the vector: 95 of 95
+tag counts as a level: 0 | leaf rule entry    | same as the vector: 81 of 95
+tag counts as a level: 1 | leaf rule rfc9162  | same as the vector: 94 of 95
+tag counts as a level: 1 | leaf rule entry    | same as the vector: 81 of 95
+entry_hash_hex = sha256(checkpoint statement): False

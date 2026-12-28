@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HORIZON SHIELD, 2026-12-27 (v06; v1 of 2026-12-11 is ../sig03_check.py, unchanged). A reader of
+"""HORIZON SHIELD, 2026-12-28 (v06; v1 of 2026-12-11 is ../sig03_check.py, unchanged). A reader of
 cll-03-signature-vectors written from the text of draft-mih-scitt-checkpointed-local-log-06, sections "Signature Algorithms
 and Key Identifiers" and "Checking a Checkpoint", and from RFC 9052 (COSE_Sign1), RFC 8949 section 4.2.1 (deterministic
 CBOR), RFC 9679 (COSE Key Thumbprint), RFC 9964 (ML-DSA in COSE) and draft-ietf-scitt-receipts-mmr-profile-01 (mmr06.py).
@@ -7,8 +7,8 @@ It imports nothing from the checkpointed-local-log repository and runs none of i
 Changes from v1:
   - Ed25519 (-19 and -8) is verified by the strict rule of -06 ("Ed25519 verification"), ed_check.verify(..., True), and no
     longer by OpenSSL, which accepts a small-order public key and so a signature anyone can make without a private key.
-  - After the five signature rules, checks 1, 2, 4 and 8 of "Checking a Checkpoint": CWT_Claims with text iss and sub
-    (claims-missing), a deterministically encoded payload (payload-not-deterministic), commitment lengths of N bytes per peak,
+  - After the five signature rules, checks 1, 2, 4 and 8 of "Checking a Checkpoint": CWT_Claims with non-empty text iss and
+    sub (claims-missing), issued_at in the form of "The Checkpoint" (claims-invalid), a deterministically encoded payload (payload-not-deterministic), commitment lengths of N bytes per peak,
     N = 32, or 48 under the CNSA 2.0 profile (commitment-length), and the consistency proof; codes of our own for checks 2, 3 and 6 to 8 (claims-invalid,
     sizes-invalid, consistency-proof) that no case of the set expects.
   - A payload that is not deterministic no longer stops main().
@@ -16,7 +16,7 @@ ML-DSA is verified twice, by dilithium-py (pure Python) and by OpenSSL through p
 
     python3 -I sig03_check.py <path to cll-03-signature-vectors/vectors.json>
 """
-import hashlib, json, sys
+import hashlib, json, re, sys
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric import mldsa
 from dilithium_py.ml_dsa import ML_DSA_44, ML_DSA_65, ML_DSA_87
@@ -115,10 +115,29 @@ def verify(case, payloads):
     if not ok: return "signature-invalid", notes
     return checkpoint_checks(prot, payload, profile, notes), notes
 
+DT = re.compile(r"^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(\.\d+)?(Z|[+-]\d\d:\d\d)$", re.ASCII)   # without re.ASCII \d takes the digits of every script
+def issued_at(s):
+    """-06, The Checkpoint: a date-time of RFC 3339 5.6 with upper-case T and Z, seconds 00 to 59, a UTC year 0000 to 9999"""
+    if not isinstance(s, str): raise ValueError("issued_at type")
+    m = DT.match(s)
+    if not m or s != m.group(0): raise ValueError("issued_at form")
+    y, mo, d, h, mi, se = (int(m.group(k)) for k in range(1, 7))
+    dim = [31, 29 if (y % 4 == 0 and (y % 100 or y % 400 == 0)) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    if not (1 <= mo <= 12 and 1 <= d <= dim[mo - 1] and h <= 23 and mi <= 59 and se <= 59): raise ValueError("issued_at value")
+    off = 0
+    if m.group(8) != "Z":
+        oh, om = int(m.group(8)[1:3]), int(m.group(8)[4:6])
+        if oh > 23 or om > 59: raise ValueError("issued_at offset")
+        off = (oh * 60 + om) * (1 if m.group(8)[0] == "+" else -1)
+    days = d + sum(dim[:mo - 1]); minutes = h * 60 + mi - off
+    if y == 0 and days == 1 and minutes < 0: raise ValueError("UTC year below 0000")
+    if y == 9999 and mo == 12 and d == 31 and minutes >= 24 * 60: raise ValueError("UTC year above 9999")
+
 def checkpoint_checks(prot, payload, profile, notes):
     """checks 1, 2, 4 and 8 of -06 "Checking a Checkpoint", after the signature rules; the first broken, or 'valid'"""
     cwt = prot.get(15)
     if not (isinstance(cwt, dict) and isinstance(cwt.get(1), str) and isinstance(cwt.get(2), str)): return "claims-missing"
+    if not cwt[1] or not cwt[2]: notes.append("check 1: iss or sub is empty"); return "claims-missing"
     try:
         cl, e = dec(payload)
         if e != len(payload) or enc(cl) != payload: raise ValueError("does not re-encode to the same bytes")
@@ -129,6 +148,8 @@ def checkpoint_checks(prot, payload, profile, notes):
     ls, ps, c, pc = cl.get("log_size"), cl.get("prev_size"), cl.get("commitment"), cl.get("prev_commitment")
     if not (isinstance(cl, dict) and cl.get("kind") == "cll-checkpoint" and isu(ls) and isu(ps) and isinstance(c, bytes) and isinstance(pc, bytes)):
         notes.append("check 2: claims"); return "claims-invalid"
+    try: issued_at(cl.get("issued_at"))
+    except ValueError as x: notes.append("check 2: %s" % x); return "claims-invalid"
     if not (mmr.complete(ls) and mmr.complete(ps) and ps <= ls): notes.append("check 3"); return "sizes-invalid"
     if len(c) != N * mmr.peak_count(ls) or len(pc) != N * mmr.peak_count(ps): return "commitment-length"
     if 0 < ps < ls:

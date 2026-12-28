@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HORIZON SHIELD, 2026-12-27. Tests of the v06 reader against draft-mih-scitt-checkpointed-local-log-06.
+"""HORIZON SHIELD, 2026-12-28. Tests of the v06 reader against draft-mih-scitt-checkpointed-local-log-06.
 Each test names the -06 text it holds the reader to. A test marked MAY checks our own choice where -06 lets a verifier
 reject (past the limits of "The Checkpoint"); every other test is a MUST or MUST NOT of -06, or a whole vector set.
 The statements built here are signed with a fixture seed (0x11 repeated), not a credential. Signing uses pyca/cryptography;
@@ -93,6 +93,9 @@ def set_runs():
         ks = None if c["keys"] is None else [v["keys"][k] for k in c["keys"]]
         n += oc.outcome(bytes.fromhex(v["statements"][c["statement"]]), ks)[0] == c["expected"]
     check("set: outcome-vectors", n == len(v["cases"]), "%d/%d" % (n, len(v["cases"])))
+    v = json.load(open(os.path.join(V, "checkpoint-conformance-vectors/encoding-vectors.json")))
+    n, bad = oc.encoding(v)
+    check("set: encoding-vectors", n == len(v["cases"]) and not bad, "%d/%d" % (n, len(v["cases"])))
     s, t, _, _ = rc.run(os.path.join(V, "checkpoint-conformance-vectors/receipt-vectors.json"), 0, "rfc9162", False)
     check("set: receipt-vectors (tag not a level, RFC 9162 leaf)", s == t, "%d/%d" % (s, t))
     # check 8 on the set's own consistency proof, and two tamperings of it
@@ -235,6 +238,48 @@ def v1_holes():
     g, why = ocv1.outcome(statement(claims=dict(c01, x=tags(15))), None)
     check("v1 oc_check refuses a tag inside the limits (-06: MUST accept)", g == "malformed" and why == "tag", why)
 
-set_runs(); forgery(); iss_sub(); limits(); forms(); v1_holes()
+# ---------- 7. the encoding, issued_at, and iss and sub that are not empty (-06 as of 2026-12-28)
+def s3case(claims=None, iss="test-log", sub=None):
+    """the same statement given to sig03_check: (answer, notes)"""
+    cl = dict(BASE); cl.update(claims or {})
+    return s3.verify({"id": "x", "profile": "default", "payload": "p", "cose_hex": statement(claims=claims, iss=iss, sub=sub).hex(),
+                      "key": {"kty": 1, "crv": 6, "pub": PUB.hex()}}, {"p": E(cl).hex()})[0]
+def encoding_rules():
+    big, neg = 1 << 64, bytes([1]) + bytes(8)
+    parts = (("payload", lambda v: statement(claims={"x": v})), ("protected header", lambda v: statement(prot_extra={100: v})),
+             ("unprotected header", lambda v: statement(unprot={100: v})))
+    for where, make in parts:
+        for word, v in (("2(h'01'), the integer 1", TagV(2, b"\x01")), ("2(h'ffffffffffffffff'), the largest major type 0 carries", TagV(2, b"\xff" * 8)),
+                        ("3(h'ffffffffffffffff'), -2^64, the last major type 1 carries", TagV(3, b"\xff" * 8)), ("2(h''), zero", TagV(2, b"")),
+                        ("2(h'00' and nine bytes), a leading zero", TagV(2, b"\x00" + neg)), ("3(h'00' and nine bytes), a leading zero", TagV(3, b"\x00" + neg)),
+                        ("2(h'01') inside another tag", TagV(100, TagV(2, b"\x01"))), ("2(h'01') in an array in a map", {"a": [0, TagV(2, b"\x01")]})):
+            st = make(v); check("-06 The Checkpoint: %s, %s is malformed" % (where, word), out(st) == "malformed", out(st))
+        for word, v in (("2^64 as a bignum", TagV(2, neg)), ("-2^64 - 1 as a bignum", TagV(3, neg)), ("tag 2 around an integer (no bignum)", TagV(2, 1)),
+                        ("a byte string that holds the bytes of 2(h'01')", E(TagV(2, b"\x01"))), ("a byte string that holds a wide integer", b"\x18\x01")):
+            st = make(v); check("-06 The Checkpoint: %s, %s is not a reason to refuse" % (where, word), out(st) == "verified", out(st))
+    # the CBOR that consistency_proof carries: cp2 of cll-03 with one more bignum beside it is not the proof's shape, so the rule is
+    # shown on the reader's own decoder with the call form06 makes
+    for word, b, ok in (("2(h'01')", E([TagV(2, b"\x01")]), False), ("2^64", E([TagV(2, neg)]), True)):
+        try: oc.whole(b, {}); got = True
+        except oc.Mal: got = False
+        check("-06 The Checkpoint: inside consistency_proof, %s is %s" % (word, "read" if ok else "refused"), got == ok)
+    for word, kw in (("iss and sub", {"iss": ""}), ("iss", {"iss": "", "sub": "a"}), ("sub", {"iss": "a", "sub": ""})):
+        g, why = oc.outcome(statement(**kw), None)
+        check("-06 check 1: empty %s is malformed, for that reason" % word, g == "malformed" and "empty" in why, why)
+        check("-06 check 1: empty %s, sig03_check answers claims-missing" % word, s3case(**kw) == "claims-missing", s3case(**kw))
+    st = statement(iss=" ")
+    check("control: iss and sub of one space verify", out(st) == "verified" and s3case(iss=" ") == "valid", out(st))
+    for s in ("2026-12-28T00:00:00Z", "2026-12-28T00:00:00.123456789+09:00", "0000-01-01T00:00:00Z", "9999-12-31T23:59:59Z", "2024-02-29T00:00:00Z"):
+        g, a = out(statement(claims={"issued_at": s})), s3case({"issued_at": s})
+        check("-06 The Checkpoint: issued_at %s is read" % s, (g, a) == ("verified", "valid"), "%s, %s" % (g, a))
+    for word, s in (("a lower-case t", "2026-12-28t00:00:00Z"), ("a lower-case z", "2026-12-28T00:00:00z"), ("a space for T", "2026-12-28 00:00:00Z"),
+                    ("a leap second", "2016-12-31T23:59:60Z"), ("no offset", "2026-12-28T00:00:00"), ("a UTC year below 0000", "0000-01-01T00:00:00+00:01"),
+                    ("a UTC year above 9999", "9999-12-31T23:59:59-00:01"), ("29 February of 2026", "2026-02-29T00:00:00Z"), ("a newline after it", "2026-12-28T00:00:00Z\n"),
+                    ("digits of another script", "\uff12\uff10\uff12\uff16-12-28T00:00:00Z"), ("an empty fraction", "2026-12-28T00:00:00.Z"), ("an integer", 1798416000)):
+        g, a = out(statement(claims={"issued_at": s})), s3case({"issued_at": s})
+        check("-06 The Checkpoint: issued_at with %s is malformed" % word if isinstance(s, str) else "-06 check 2: issued_at as an integer is malformed",
+              (g, a) == ("malformed", "claims-invalid"), "%s, %s" % (g, a))
+
+set_runs(); forgery(); iss_sub(); limits(); forms(); v1_holes(); encoding_rules()
 print("tests passed: %d of %d" % (sum(results), len(results)))
 sys.exit(0 if all(results) else 1)
