@@ -34,24 +34,27 @@ var (
 	trackHex64       = regexp.MustCompile(`\A[0-9a-f]{64}\z`)
 )
 
-type trackUnreadable struct{}
-
-func (trackUnreadable) Error() string { return "unreadable" }
-
-// trackParse reads bytes as track.py's parse does: UTF-8, JSON.parse semantics (a repeated key: the last wins), every
-// number an integer within 2^53, printable ASCII keys, no lone surrogate.
-func trackParse(b []byte) (Value, error) {
+// trackParse reads bytes as track.py's parse does: UTF-8, JSON.parse semantics, no object that names a member twice, every
+// number an integer within 2^53, printable ASCII keys, no lone surrogate. what is "" for a value that was read,
+// "not_json", "too_deep", "name_twice", or "outside" for a value outside these limits, which v then is.
+func trackParse(b []byte) (v Value, what string) {
+	if TooDeep(b) {
+		return nil, "too_deep"
+	}
 	if !utf8.Valid(b) {
-		return nil, trackUnreadable{}
+		return nil, "not_json"
 	}
 	v, err := ParseJSON(b)
 	if err != nil {
-		return nil, trackUnreadable{}
+		return nil, "not_json"
+	}
+	if _, twice := RepeatedName(b); twice {
+		return nil, "name_twice"
 	}
 	if !trackOK(v) {
-		return nil, trackUnreadable{}
+		return v, "outside"
 	}
-	return v, nil
+	return v, ""
 }
 
 func trackOK(v Value) bool {
@@ -118,12 +121,12 @@ type trackAnchor struct {
 	ok bool // bb is known
 }
 
-func trackAnchors(dir string) map[string]trackAnchor {
-	out := map[string]trackAnchor{}
+func trackAnchors(dir string) (map[string]trackAnchor, *Array) {
+	out, bad := map[string]trackAnchor{}, &Array{}
 	ld := filepath.Join(dir, "ledger")
 	ents, err := os.ReadDir(ld)
 	if err != nil {
-		return out
+		return out, bad
 	}
 	var ns []int64
 	for _, e := range ents {
@@ -139,8 +142,9 @@ func trackAnchors(dir string) map[string]trackAnchor {
 		if err != nil {
 			continue
 		}
-		ev, err := trackParse(raw)
-		if err != nil {
+		ev, what := trackParse(raw)
+		if what != "" { // an admission only this entry names would be missing without a word
+			bad.Items = append(bad.Items, obj("ledger_entry", num(n), "what", "entry_"+what))
 			continue
 		}
 		e, ok := ev.(*Object)
@@ -151,8 +155,11 @@ func trackAnchors(dir string) map[string]trackAnchor {
 		if !ok {
 			continue
 		}
-		bv, err := trackParse([]byte(rc))
-		if err != nil {
+		bv, what := trackParse([]byte(rc))
+		if what != "" { // a record of another kind may be any text or hold any value
+			if o, _ := bv.(*Object); what == "name_twice" || (o != nil && Get(o, "schema") == "nenrin-agreement-batch-v1") {
+				bad.Items = append(bad.Items, obj("ledger_entry", num(n), "what", "record_"+what))
+			}
 			continue
 		}
 		batch, ok := bv.(*Object)
@@ -181,7 +188,7 @@ func trackAnchors(dir string) map[string]trackAnchor {
 			}
 		}
 	}
-	return out
+	return out, bad
 }
 
 type trackItem struct {
@@ -215,7 +222,7 @@ func strs(xs []string) *Array {
 
 // Track reads the mirror at dir under pins (domain -> 32 byte Ed25519 key) and returns the report.
 func Track(dir string, pins map[string][]byte, lateBlocks int64) (*TrackReport, error) {
-	anch := trackAnchors(dir)
+	anch, problems := trackAnchors(dir)
 	var shas []string
 	for s := range anch {
 		shas = append(shas, s)
@@ -232,7 +239,6 @@ func Track(dir string, pins map[string][]byte, lateBlocks int64) (*TrackReport, 
 		held[s] = b
 		heldShas = append(heldShas, s)
 	}
-	problems := &Array{}
 	unpinned := map[string]int64{}
 	type looseItem struct {
 		sha string
@@ -443,8 +449,8 @@ func trackRead(sha string, b []byte, pins map[string][]byte) (why, ku string, ms
 	if trackSha(b) != sha {
 		return "bytes_mismatch", "", nil, nil
 	}
-	v, err := trackParse(b)
-	if err != nil {
+	v, what := trackParse(b)
+	if what != "" {
 		return "not_canonical", "", nil, nil
 	}
 	r, ok := v.(*Object)

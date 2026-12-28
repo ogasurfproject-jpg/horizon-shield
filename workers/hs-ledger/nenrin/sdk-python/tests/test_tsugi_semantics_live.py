@@ -50,6 +50,11 @@ def _urls(rnd):
            "", " https://a ", "\x00https://a\x1f", "https://\ud800.example", "foo://\ud800", "foo://a\\b",
            "https://a:b@", "https://@x", "foo://:80", "foo://a:80", "HTTP://A:80/", "wss://h:443", "ftp://h:21",
            "https://gate.horizonshield.dev/keys/witness.json", "https://witness-a.example/.well-known/hs-witness-key.json"]
+    # int() stops at 4,300 digits (0.14.0): an address, a port and their leading zeros of 5,000
+    d, z = "9" * 5000, "0" * 5000
+    out += ["https://" + d, "https://" + z, "https://" + z + "17", "https://1." + d, "https://0x" + d, "https://0x" + z + "7f000001",
+            "https://" + d + ".example", "https://a:" + d, "https://a:" + z + "443/x", "https://a:" + z + "80", "https://a:" + z, "foo://a:" + z + "65535",
+            "foo://a:" + z + "65536", "https://2130706433", "https://" + "2" * 21, "https://4294967295", "https://4294967296"]
     for _ in range(6000):
         s = rnd.choice(SCHEMES) + rnd.choice(SEPS) + rnd.choice(USERS) + rnd.choice(HOSTS) + rnd.choice(PORTS) + rnd.choice(TAILS)
         if rnd.random() < 0.1:

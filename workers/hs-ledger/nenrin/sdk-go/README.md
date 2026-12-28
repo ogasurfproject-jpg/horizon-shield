@@ -132,6 +132,25 @@ verifier_version 0.2.0 ignores the key and applies v0, so a receiver that needs 
 published bundles give the same signatures as before; under strict-1 46 of them change, listed in
 conformance-v0/strict-1/README.md. npm 0.13.0 and PyPI 0.14.0 make the same change.
 
+`nenrin-verify-go <bundle.json>` refuses a file in which one object names a member twice, before any check (exit 4: "one
+object in it has two members named "verdict", and another program may read the other one. Nothing was checked."). ParseJSON
+keeps the last of the two, as JSON.parse does, so a bundle whose text said "fail" and then "pass" was accepted.
+`ReadCheckedFile` holds this check for every file a command is given (`--batch`, `--corpus` and `furui-vectors` as well),
+and `RepeatedName` is the check alone. Matthew Moore closed the same hole in his own checker (vlc-1 1.4.22-draft) and told
+us of it.
+
+A file nested more than 200 deep is refused in the same way ("it is nested more than 200 deep"), as in Python and
+JavaScript. ParseJSON, which was the same as JSON.parse here, returns an error past 10,000: a text of 12 MB, nested
+2,000,000 deep, ended the program with a stack overflow, and `recover` does not see one. So is a file that holds a number
+with more than 640 digits in a row (`LongNumber`): every Python reads an integer up to there, and not every one a longer.
+
+The file {"__proto__": <a good bundle>} was accepted, as the npm command accepted it, although nothing outside that member says
+what was accepted. A member of that name is a member like any other now (`Object` has no `Proto` any more), and the file is
+refused.
+
+`nenrin-track-go` lists a ledger entry of your copy that is not one JSON text, is nested too deep, names a member twice or
+holds a value it does not take under `problems` (track-v0/README.md). It passed such an entry over without a word, or read the last of the two members.
+
 ## 0.7.1 (2026-12-28)
 
 `Verify` reads hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref one way in every rule (R1, R3, R4,

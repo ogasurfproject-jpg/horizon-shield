@@ -27,7 +27,7 @@ What is checked, in order (nothing is skipped silently; a check that cannot be m
 The BLS arithmetic is py_ecc's (pip install 'nenrin-verify[drand]'). Without it, steps 1 to 4 still run and the
 report says the signature was not checked; it never says it held.
 """
-import hashlib, json, struct, sys
+import hashlib, json, re, struct, sys
 
 SCHEMA = "nenrin-drand-beacon-v0"
 SCHEME = "pedersen-bls-chained"
@@ -67,7 +67,7 @@ def chain_hash(info):
     h.update(bytes.fromhex(info["groupHash"]))
     bid = info.get("beaconID")
     if bid not in (None, "", "default"):
-        h.update(bid.encode("utf-8"))
+        h.update(re.sub("[\ud800-\udfff]", "\ufffd", bid).encode("utf-8"))   # as TextEncoder writes a lone surrogate
     return h.hexdigest()
 
 
@@ -286,7 +286,8 @@ def main(argv):
     rep = check(beacon, info, prev, "py_ecc")
     if why:
         rep["problems"].insert(0, why)
-    print(json.dumps(rep, indent=2, sort_keys=True, ensure_ascii=False))
+    text = json.dumps(rep, indent=2, sort_keys=True, ensure_ascii=False)
+    print(re.sub("[\ud800-\udfff]", lambda m: "\\u%04x" % ord(m.group()), text))   # as JSON.stringify writes a lone surrogate
     if not rep["signature_checked"] and not why and "signature_not_checked:install nenrin-verify[drand]" in rep["problems"]:
         return 3
     return 0 if rep["ok"] else 1

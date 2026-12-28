@@ -507,7 +507,8 @@ def _key_of(v):
         return num_str(v)
     if isinstance(v, list):
         return ",".join("" if (x is None or x is UNDEF) else _key_of(x) if not isinstance(x, str) else x for x in v)
-    return "[object Object]"
+    from ._js import to_string
+    return to_string(v)   # "[object Object]", or the TypeError of an object with a member named toString
 
 
 def verify_evidence(receipt, lookup=None):

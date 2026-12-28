@@ -1,8 +1,10 @@
 // Faithfulness + CLI test for the single-file SDK nenrin_verify.mjs.
 // Runs identical inputs through the SDK and the pinned repo modules and asserts byte-identical outputs, then
 // runs the CLI on a real did:key bundle offline. If these pass, the bundle is a faithful copy of the sources.
-import { execFileSync } from "node:child_process";
-import { writeFileSync, readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { evidenceId as repoEid } from "../task-delegation-bind-v0/bind.mjs";
 import { newAgentKey, signObservation, signEdge } from "../task-delegation-bind-v0/sign.mjs";
 import { grantRef as repoGref, receiptId } from "../task-execution-bind-v0/bind_exec.mjs";
@@ -55,6 +57,19 @@ let cliOut = "", cliCode = 0;
 try { cliOut = execFileSync("node", [new URL("./nenrin_verify.mjs", import.meta.url).pathname, bpath.pathname], { encoding: "utf8" }); }
 catch (e) { cliCode = e.status || 1; cliOut = String(e.stdout || "") + String(e.stderr || ""); }
 chk("CLI verifies the bundle offline, exit 0, verdict accepted", cliCode === 0 && /"verdict":\s*"accepted"/.test(cliOut), "code=" + cliCode);
+// ---- 0.13.0: the same bundle with one text changed. A verdict twice is not read at all; a number the canonical form does not
+// take has no report, which is not the verdict "refused" (1) ----
+for (const [what, to, code, line] of [
+  ["a verdict named twice, the good one last", '"conduct":{"verdict":"fail",', 4, /two members named "verdict"/],
+  ["a verdict named twice, the good one first", '"conduct":{"verdict":"ok","verdict":"fail","x":1,', 4, /two members named "verdict"/],
+  ["1e999 in the conduct", '"conduct":{"n":1e999,', 2, /^nenrin-verify: no report for this input \(Error: non_integer_number at /],
+]) {
+  const text = JSON.stringify(bundle), dir = mkdtempSync(join(tmpdir(), "nvt-")), f = join(dir, "bundle.json");
+  if (!text.includes('"conduct":{')) throw new Error("the smoke bundle has no conduct");
+  writeFileSync(f, text.replace('"conduct":{', to));
+  const p = spawnSync(process.execPath, [new URL("./nenrin_verify.mjs", import.meta.url).pathname, f], { encoding: "utf8" });
+  chk("CLI: " + what + ": exit " + code, p.status === code && p.stdout === "" && line.test(p.stderr) && !/\n\s+at /.test(p.stderr), "code=" + p.status + " " + p.stderr.slice(0, 160));
+}
 
 chk("no em/en/bar dashes in SDK report", !DASH.test(JSON.stringify(rSdk)));
 

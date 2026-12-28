@@ -135,6 +135,17 @@ export function strUtf8(s) {
   return out + '"';
 }
 
+// A member of an object from the wire. o["__proto__"] = v would not add a member: it changes what o inherits, so a record
+// with that name in it lost it here, and python kept it (found 2026-12-28: one record, accepted there and refused here).
+export function put(o, k, v) {
+  if (k === "__proto__") Object.defineProperty(o, k, { value: v, writable: true, enumerable: true, configurable: true });
+  else o[k] = v;
+}
+
+// The member names in the order of the text, as python's dict has them. Object.keys puts names like "10" first.
+const TEXT_ORDER = Symbol("order of the text");
+export const names = (o) => o[TEXT_ORDER] || Object.keys(o);
+
 function build(v, q) {
   if (v === null) return "null";
   const t = typeof v;
@@ -349,6 +360,7 @@ function scan(text, opts) {
       i++;
       const o = {};
       const seen = dupLastWins ? null : new Set();
+      let indexed = false;
       ws();
       if (text.charCodeAt(i) === 0x7d) { i++; return o; }
       for (;;) {
@@ -359,16 +371,21 @@ function scan(text, opts) {
           // agreement_verify.py の parse_strict と同じ所で、同じ名前で断る。
           if (seen.has(k)) err("duplicate_json_key", "duplicate key in JSON object: " + k);
           seen.add(k);
+          indexed = indexed || isDigit(k.charCodeAt(0));
         }
         ws();
         if (text.charCodeAt(i) !== 0x3a) err("bad_json", "鍵の後に : が無い");
         i++;
         // 緩い側は後勝ち。python の json.loads がそうやから、そう写す。
-        o[k] = value();
+        put(o, k, value());
         ws();
         const d = text.charCodeAt(i);
         if (d === 0x2c) { i++; continue; }
-        if (d === 0x7d) { i++; return o; }
+        if (d === 0x7d) {
+          i++;
+          if (indexed) Object.defineProperty(o, TEXT_ORDER, { value: [...seen] });   // not enumerable: no copy, no byte form sees it
+          return o;
+        }
         err("bad_json", "object に , か } が無い");
       }
     }

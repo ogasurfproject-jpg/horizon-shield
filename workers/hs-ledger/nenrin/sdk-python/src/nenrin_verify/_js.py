@@ -29,19 +29,10 @@ def is_obj(v):
     return isinstance(v, dict)
 
 
-class JSObject(dict):
-    """An object made by Object.assign, which can carry a prototype: when a source has an own "__proto__" key,
-    Object.assign does not copy it, it calls the __proto__ setter, and every property the target lacks is then
-    read from that object. Own keys (what Object.keys, canonical and JSON.stringify see) are the dict itself."""
-
-    def __init__(self, *a, **k):
-        dict.__init__(self, *a, **k)
-        self.proto = None
-
-
 def assign(*sources):
-    """Object.assign({}, ...sources)."""
-    out = JSObject()
+    """{...a, ...b}: own members only, one named "__proto__" included. Up to 0.13.1 this was Object.assign, which takes that
+    member for what the object inherits: a file whose text had no grant outside "__proto__" was read as if it had one."""
+    out = {}
     for src in sources:
         if src is None or src is UNDEF or isinstance(src, (bool, int, float)):
             continue
@@ -52,12 +43,6 @@ def assign(*sources):
         else:
             items = list(src.items())
         for k, v in items:
-            if k == "__proto__":
-                if isinstance(v, dict):
-                    out.proto = v
-                elif v is None:
-                    out.proto = None
-                continue
             out[k] = v
     return out
 
@@ -69,8 +54,6 @@ def prop(o, k):
     if isinstance(o, dict):
         if k in o:
             return o[k]
-        if isinstance(o, JSObject) and o.proto is not None:
-            return o.proto.get(k, UNDEF)
         return UNDEF
     if isinstance(o, (str, list)) and k == "length":
         return len(o) if isinstance(o, list) else utf16_len(o)
@@ -211,6 +194,8 @@ def to_number(v):
         return float("nan")
     if isinstance(v, list):
         return to_number(",".join("" if (x is None or x is UNDEF) else (x if isinstance(x, str) else _prim_str(x)) for x in v))
+    if isinstance(v, dict):
+        to_string(v)   # throws where JavaScript does: a member named toString is not a function
     return float("nan")
 
 
@@ -223,7 +208,7 @@ def _prim_str(v):
         return num_str(v)
     if isinstance(v, list):
         return ",".join("" if (x is None or x is UNDEF) else (x if isinstance(x, str) else _prim_str(x)) for x in v)
-    return "[object Object]"
+    return to_string(v)
 
 
 def _sub(a, b):
@@ -420,7 +405,8 @@ def stringify(v, indent=None, sort_keys=False, _level=0):
 
 
 # fullmatch: with match and "$", the key "1\n" would count as an array index; in JavaScript it is not one
-_INDEX = re.compile(r"0|[1-9][0-9]*")
+# (up to ten digits: 4294967294 is the last one, and int() refuses a name of more than 4,300)
+_INDEX = re.compile(r"0|[1-9][0-9]{0,9}")
 
 
 def _js_key_order(keys):

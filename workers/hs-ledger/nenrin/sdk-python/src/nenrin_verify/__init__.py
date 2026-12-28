@@ -56,8 +56,8 @@ def report_sha256(report):
 
 
 def verify_bundle(bundle, delegation_rules=None):
-    """What `nenrin-verify bundle.json [--delegation-rules NAME]` does: Object.assign({}, bundle, {resolve:
-    didKeyResolver}[, {delegation_rules: NAME}]), then verify, offline. Any JSON value is accepted the way the
+    """What `nenrin-verify bundle.json [--delegation-rules NAME]` does: {...bundle, resolve: didKeyResolver
+    [, delegation_rules: NAME]}, then verify, offline. Any JSON value is accepted the way the
     JavaScript CLI accepts it (an array or null verifies as {}). delegation_rules, when given, overrides the bundle's."""
     extra = {"resolve": did_key_resolver}
     if delegation_rules is not None:

@@ -110,7 +110,6 @@ if (!existsSync(join(PYMOD, "tsunagi.py")) || py.status !== 0) {
       for (let i = 0; i < 23; i++) m["extra-" + String(i).padStart(2, "0") + "-\u00fc" + "y".repeat(130)] = { verdict: "accepted", refusals: [], findings: [] };
       outs.push([n, "mutated", JSON.stringify(m)]);
       outs.push([n, "a NaN timing field beside every signature", JSON.stringify(good).replace(/"findings":/g, '"ms":NaN,"findings":')]);
-      outs.push([n, "a key twice, the last one counts", JSON.stringify(good).replace(/^\{/, "{" + JSON.stringify(names[0]) + ':{"error":"first"},')]);
       outs.push([n, "not an object", "[1,2,3]"]);
       outs.push([n, "string", '"nope"']);
     }
@@ -132,6 +131,8 @@ if (!existsSync(join(PYMOD, "tsunagi.py")) || py.status !== 0) {
       ["writes nothing", [process.execPath, "-e", "0", "{in}", "{out}"], 900],
       ["exits 3 after writing the right answers", [process.execPath, "-e", "require('child_process').execFileSync(process.execPath, [" + JSON.stringify(join(HERE, "tsunagi_reference_batch.mjs")) + ", process.argv[1], process.argv[2]]); process.exit(3)", "{in}", "{out}"], 900],
       ["invalid UTF-8", W("Buffer.from([0x7b, 0x22, 0xff, 0x22, 0x3a, 0x31, 0x7d])"), 900],
+      ["a case named twice", W("'{\"a\":1,\"a\":{\"verdict\":\"accepted\",\"refusals\":[],\"findings\":[]}}'"), 900],
+      ["a number of 641 digits beside the answers", W("'{\"a\":{\"verdict\":\"accepted\",\"refusals\":[],\"findings\":[],\"ms\":' + '9'.repeat(641) + '}}'"), 900],
       ["a UTF-8 byte order mark", W("'\\ufeff{}'"), 900],
       ["nested 100000 deep", W("'{\"a\":'.repeat(100000) + '1' + '}'.repeat(100000)"), 900],
       ["larger than 16 MB", W("'[' + '0,'.repeat(8400000) + '0]'"), 900],

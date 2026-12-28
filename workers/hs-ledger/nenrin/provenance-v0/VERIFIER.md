@@ -242,8 +242,11 @@ witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence)
 - **Input.** The verifier receives the bundle as a parsed JSON value (RFC 8259). Numbers are values, so the token 1.0
   is the integer 1 and -0 is 0; a duplicate key keeps the last value. Refusing duplicate keys and non-integer number
   tokens before parsing is the ledger's ingress rule (strict JSON: duplicate_key, non_integer_number, unsafe_number,
-  key_not_printable_ascii, bad_json), not part of the offline verdict signature. An implementation whose JSON parser
-  returns a floating-point value for some number tokens (Python json.loads returns 0.0 for the token 0.0) reads a
+  key_not_printable_ascii, bad_json), not part of the offline verdict signature. A program that reads the bundle from a
+  file SHOULD refuse a file in which one object names a member twice, before any check: two parsers read two bundles from
+  it, and a verdict holds for one of them. The commands of npm nenrin-verify 0.13.0, PyPI 0.14.0 and Go v0.8.0 do (exit 4,
+  nothing was checked), and they refuse a file nested more than 200 deep, which some parsers read and others do not. An
+  implementation whose JSON parser returns a floating-point value for some number tokens (Python json.loads returns 0.0 for the token 0.0) reads a
   finite whole value within the safe integer range as that integer (the PyPI port does), and any other such value
   as a number the canonical form refuses. A bundle that is a JSON value other than an object or null (a number, a
   string, an array) is read as the empty bundle {}: refused with task_id_missing, findings

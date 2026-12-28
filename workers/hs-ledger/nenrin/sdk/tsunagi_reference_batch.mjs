@@ -17,7 +17,7 @@ let cases;
 try { cases = readJsonFile(inp); } catch (e) { process.exit(reportUnreadable("tsunagi_reference_batch", e)); }
 for (const c of cases) {
   try {
-    const p = verifyProvenance(Object.assign({}, c.bundle, { resolve: didKeyResolver }));
+    const p = verifyProvenance({ ...c.bundle, resolve: didKeyResolver });
     out[c.name] = { verdict: p.verdict, refusals: p.refusals.map((r) => r.code), findings: p.findings.map((f) => f.code) };
   } catch (e) { out[c.name] = { error: String((e && e.message) || e) }; }
 }

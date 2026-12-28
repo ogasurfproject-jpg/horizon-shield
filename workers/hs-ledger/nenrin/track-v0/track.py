@@ -19,6 +19,11 @@ admission's signed bytes>", as SHIKEN's door and SEKI write them):
                 UUID): counted, and judged for anchored_late only.
   bad_signature, unsigned, not_canonical, bytes_mismatch, bad_chain_view: an admission this copy holds that cannot
                 be read as signed by the pinned key with a chain height. It is listed and left out.
+  entry_not_json, entry_too_deep, entry_name_twice, entry_outside: a ledger entry this copy holds that is not one JSON
+                text, is nested deeper than 200, names a member twice, which two parsers read as two entries, or holds a
+                value this file does not take (a number that is not an integer within 2^53, a key outside printable
+                ASCII, a lone surrogate). record_name_twice, record_outside: the same of the batch in it. Listed and
+                left out.
 
 Keys are pinned by you (--pin <base64 Ed25519 public key>@<key_url the admissions name>), never fetched: the point is to need nothing from the
 operator. A key_url you did not pin is listed as unpinned and not judged. A chain is one key_url and one admission_id name.
@@ -46,14 +51,27 @@ MAX_SAFE = 9007199254740991
 ADMISSION_ID = re.compile(r"\A([^\x00-\x20:][^\x00-\x20]*):seq=([1-9][0-9]{0,14}):prev=([0-9a-f]{64})\Z")
 DIGITS = re.compile(r"\A[0-9]{1,15}\Z")
 HEX64 = re.compile(r"\A[0-9a-f]{64}\Z")
+MAX_DEPTH = 200
+BRACKET = re.compile(rb'"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?\Z)|[\[\]{}]', re.S)     # a string (skipped), or a bracket
 
 
 class Unreadable(ValueError):
-    pass
+    """what is the problem to list for a ledger entry of the mirror: not_json, too_deep, name_twice (two parsers read two
+    values), or outside (one JSON text with a value this file does not take, which value then holds as json.loads read it)."""
+
+    def __init__(self, what, value=None):
+        super().__init__(what)
+        self.what, self.value = what, value
 
 
 def _reject(s):
-    raise Unreadable("NaN or Infinity")
+    raise Unreadable("not_json")
+
+
+def _int(s):
+    """An integer of any length: int() stops at 4,300 digits and float(int) near 1e308. A long one is a double here, as
+    JSON.parse reads it, and _norm does not take it."""
+    return int(s) if len(s) < 20 else float(s)
 
 
 def _norm(v):
@@ -65,32 +83,48 @@ def _norm(v):
     if isinstance(v, (int, float)):
         f = float(v) if isinstance(v, int) else v
         if isinstance(v, int) and abs(v) > MAX_SAFE:
-            raise Unreadable("an integer beyond 2^53")
+            raise Unreadable("outside")     # an integer beyond 2^53
         if f != f or f in (float("inf"), float("-inf")) or f != int(f) or abs(f) > MAX_SAFE:
-            raise Unreadable("a number that is not an integer within 2^53")
+            raise Unreadable("outside")     # not an integer within 2^53
         return int(f)
     if isinstance(v, str):
         if any(0xD800 <= ord(ch) <= 0xDFFF for ch in v):
-            raise Unreadable("a lone surrogate")
+            raise Unreadable("outside")     # a lone surrogate
         return v
     if isinstance(v, list):
         return [_norm(x) for x in v]
     if isinstance(v, dict):
         if not all(all(0x20 <= ord(c) <= 0x7E for c in k) for k in v):
-            raise Unreadable("a key outside printable ASCII")
+            raise Unreadable("outside")     # a key outside printable ASCII
         return {k: _norm(x) for k, x in v.items()}
-    raise Unreadable("unknown value")
+    raise Unreadable("outside")
 
 
 def parse(b):
-    """A JSON value from UTF-8 bytes, read as JSON.parse reads it (a repeated key: the last wins), or Unreadable."""
+    """A JSON value from UTF-8 bytes, read as JSON.parse reads it, or Unreadable. An object that names a member twice is
+    not read: JSON.parse keeps the last of the two, other parsers the first."""
+    depth = 0
+    for t in BRACKET.findall(b):    # counted before parsing: how deep a parser gets depends on the parser
+        depth += (t in b"[{") - (t in b"]}")
+        if depth > MAX_DEPTH:
+            raise Unreadable("too_deep")
+    twice = []
+
+    def obj(pairs):
+        d = dict(pairs)
+        if len(d) != len(pairs):
+            twice.append(1)
+        return d
     try:
-        v = json.loads(b.decode("utf-8"), parse_constant=_reject)
+        v = json.loads(b.decode("utf-8"), parse_constant=_reject, parse_int=_int, object_pairs_hook=obj)
+    except Exception:  # noqa: BLE001
+        raise Unreadable("not_json") from None
+    if twice:
+        raise Unreadable("name_twice")
+    try:
+        return _norm(v)
     except Unreadable:
-        raise
-    except Exception as e:  # noqa: BLE001
-        raise Unreadable(str(e)[:80])
-    return _norm(v)
+        raise Unreadable("outside", v) from None
 
 
 def canonical(obj):
@@ -127,19 +161,26 @@ def _load_json_file(p):
 
 
 def anchors(d):
-    """{admission sha: (ledger entry n, bitcoin_block or None)} from the batch entries this mirror holds, the earliest
-    entry first. Entries are read from <dir>/ledger/<n>.json; the batch is the entry's record_canonical."""
-    out = {}
+    """({admission sha: (ledger entry n, bitcoin_block or None)}, problems) from the batch entries this mirror holds, the
+    earliest entry first. Entries are read from <dir>/ledger/<n>.json; the batch is the entry's record_canonical. An entry
+    or a batch that parse does not take is a problem: an admission only it names would be missing here without a word."""
+    out, bad = {}, []
     ld = os.path.join(d, "ledger")
     if not os.path.isdir(ld):
-        return out
+        return out, bad
     ns = sorted(int(f[:-5]) for f in os.listdir(ld) if f.endswith(".json") and DIGITS.match(f[:-5]))
     for n in ns:
         try:
             e = _load_json_file(os.path.join(ld, "%d.json" % n))
-            rc = e.get("record_canonical") if isinstance(e, dict) else None
+        except Unreadable as x:
+            bad.append({"ledger_entry": n, "what": "entry_" + x.what})
+            continue
+        rc = e.get("record_canonical") if isinstance(e, dict) else None
+        try:
             batch = parse(rc.encode("utf-8")) if isinstance(rc, str) else None
-        except Unreadable:
+        except Unreadable as x:     # a record of another kind may be any text or hold any value
+            if x.what == "name_twice" or (isinstance(x.value, dict) and x.value.get("schema") == BATCH_SCHEMA):
+                bad.append({"ledger_entry": n, "what": "record_" + x.what})
             continue
         if not isinstance(batch, dict) or batch.get("schema") != BATCH_SCHEMA:
             continue
@@ -152,7 +193,7 @@ def anchors(d):
             if isinstance(it, dict) and it.get("record_schema") == ADMISSION_SCHEMA and isinstance(it.get("canonical_sha256"), str) \
                     and HEX64.match(it["canonical_sha256"]) and it["canonical_sha256"] not in out:
                 out[it["canonical_sha256"]] = (n, bb)
-    return out
+    return out, bad
 
 
 def read_admission(sha, b, pins):
@@ -189,7 +230,7 @@ def read_admission(sha, b, pins):
 def track(d, pins, late_blocks=LATE_BLOCKS):
     """The report (a dict) for the mirror at d under pins ({key_url: 32 key bytes}). A chain is one key_url and one
     admission_id name: two doors that share a domain (as SHIKEN's and SEKI's do) are two chains."""
-    anch = anchors(d)
+    anch, problems = anchors(d)
     od = os.path.join(d, "objects")
     held = {}
     for sha in sorted(anch):
@@ -197,7 +238,7 @@ def track(d, pins, late_blocks=LATE_BLOCKS):
         if os.path.isfile(p):
             with open(p, "rb") as f:
                 held[sha] = f.read()
-    problems, unpinned, loose = [], {}, {}
+    unpinned, loose = {}, {}
     chains = {}                     # (key_url, name) -> seq -> [(asha, prev, sha, height)]
     for sha in sorted(held):
         rec, why, ku, msg = read_admission(sha, held[sha], pins)
@@ -303,7 +344,7 @@ def main(argv=None):
             print("  %s: %d signed admissions with no seq and prev (judged for lateness only)%s" % (x["key_url"], x["admissions"],
                   ", anchored late: %s" % json.dumps(x["anchored_late"]) if x["anchored_late"] else ""))
         for p in rep["problems"]:
-            print("  problem %s %s" % (p["what"], p["sha256"][:16]))
+            print("  problem %s %s" % (p["what"], p["sha256"][:16] if "sha256" in p else "ledger entry %d" % p["ledger_entry"]))
         for u in rep["unpinned"]:
             print("  unpinned %s (%d admissions, not judged)" % (u["key_url"], u["admissions"]))
         if rep["named_not_held"]:

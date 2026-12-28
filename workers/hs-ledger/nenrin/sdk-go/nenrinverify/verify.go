@@ -708,8 +708,8 @@ func (r *Report) Signature() Signature {
 	return Signature{Verdict: r.Verdict, Refusals: codeSet(r.Refusals), Findings: codeSet(r.Findings)}
 }
 
-// VerifyBundle verifies a parsed bundle the way the reference CLI does (Object.assign({}, bundle, {resolve:
-// didKeyResolver}); verifyProvenance(input)). An error stands for an input on which the reference throws.
+// VerifyBundle verifies a parsed bundle the way the reference CLI does (verifyProvenance({...bundle, resolve:
+// didKeyResolver})). An error stands for an input on which the reference throws.
 func VerifyBundle(bundle Value) (*Report, error) {
 	return Verify(assign(bundle), DidKeyResolver)
 }

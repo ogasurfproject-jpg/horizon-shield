@@ -13,7 +13,7 @@ for (const line of readFileSync(0, "utf8").split("\n")) {
   let out;
   try {
     const bundle = JSON.parse(line);
-    const input = Object.assign({}, bundle, { resolve: N.didKeyResolver });
+    const input = { ...bundle, resolve: N.didKeyResolver };   // a copy that keeps a member named "__proto__", as the CLI does since 0.13.0
     const rep = N.verifyProvenance(input);
     const con = N.consumeEvidence(input);
     out = { threw: false, report: jsCanon(rep), consume: jsCanon(con) };
