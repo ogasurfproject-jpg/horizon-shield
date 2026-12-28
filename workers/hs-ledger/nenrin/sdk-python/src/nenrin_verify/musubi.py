@@ -242,10 +242,24 @@ def main(argv=None):
     from .read_json_file import UnreadableFile, check_file, report_unreadable
     try:
         # The MUSUBI modules are the repository's files, byte for byte (correction_v0 fingerprints them), so the JSON
-        # files a command line names are checked here before the module reads them.
+        # files a command line names are checked here before the module reads them: --verify's, and every other file
+        # named .json or .jsonl. A file of another name is refused only when it is one JSON text in which an object names
+        # a member twice or a number is too long for some Pythons. --option=PATH names a file as --option PATH does; what follows --out is written, not read.
         for i, x in enumerate(argv[1:], 1):
-            if argv[i - 1] == "--verify" or (x.lower().endswith((".json", ".jsonl")) and os.path.isfile(x)):
-                check_file(x, "lines" if x.lower().endswith(".jsonl") else "text")
+            option, eq, path = x.partition("=")
+            if not (x.startswith("--") and eq):
+                option, path = argv[i - 1], x
+            if len(option) > 2 and "--out".startswith(option):   # argparse takes --ou and --o as well
+                continue
+            low = path.lower()
+            if option == "--verify" or (low.endswith((".json", ".jsonl")) and os.path.isfile(path)):
+                check_file(path, "lines" if low.endswith(".jsonl") else "text")
+            elif os.path.isfile(path):
+                try:
+                    check_file(path)
+                except UnreadableFile as e:
+                    if e.kind in ("repeated_name", "long_number"):
+                        raise
     except UnreadableFile as e:
         return report_unreadable("musubi-verify", e)
     try:

@@ -1,12 +1,12 @@
 // Package nenrinverify is a Go port of the NENRIN provenance verifier (npm and PyPI nenrin-verify,
-// verifier_version 0.1.9). The JavaScript file sdk/nenrin_verify.mjs is the reference; this port is held to it by
+// verifier_version 0.2.0). The JavaScript file sdk/nenrin_verify.mjs is the reference; this port is held to it by
 // the frozen corpora (interop-v0, interop-v0.1, interop-v0.2/edge) and by conformance-v0/differential.py, which
 // runs JavaScript, Python and this port on the same bundles and prints every verdict signature that differs.
 //
 // This file holds the JavaScript semantics the verifier depends on, so the port can be read against the original
 // line by line: JSON.parse into JavaScript values (every number a double, strings that may hold lone surrogates,
 // duplicate keys last-wins), property reads that throw on null and undefined, strict equality, SameValueZero,
-// truthiness, Object.assign's __proto__ rule, Number::toString, and the numeric sort as V8 runs it.
+// truthiness, the object copy, Number::toString, and the numeric sort as V8 runs it.
 package nenrinverify
 
 import (
@@ -39,12 +39,11 @@ var Undefined Value = undefinedType{}
 // Array is a JavaScript array. Identity matters (=== compares objects by reference), so arrays are pointers.
 type Array struct{ Items []Value }
 
-// Object is a JavaScript object with own keys in insertion order. Proto is set only on objects made by
-// Object.assign from a source carrying an own "__proto__" key whose value is an object.
+// Object is a JavaScript object with own keys in insertion order. It inherits nothing: a member named "__proto__" is a member
+// like any other, as JSON.parse makes it.
 type Object struct {
-	keys  []string
-	vals  map[string]Value
-	Proto *Object
+	keys []string
+	vals map[string]Value
 }
 
 func newObject() *Object { return &Object{vals: map[string]Value{}} }
@@ -133,7 +132,8 @@ func catch(errp *error) {
 
 // ParseJSON is JSON.parse(text) over the bytes as Node's readFileSync(path, "utf8") decodes them (an invalid
 // UTF-8 sequence becomes U+FFFD per maximal subpart). Every number is a double, duplicate keys keep the first
-// position and the last value, and a \u escape of a lone surrogate is kept.
+// position and the last value, and a \u escape of a lone surrogate is kept. A text nested more than 10,000 deep is an
+// error, as in encoding/json: a stack that overflows ends a Go program, and recover does not see it.
 func ParseJSON(b []byte) (v Value, err error) {
 	p := &parser{s: decodeUTF8Lossy(b)}
 	defer func() {
@@ -157,8 +157,10 @@ func ParseJSON(b []byte) (v Value, err error) {
 type parseError string
 
 type parser struct {
-	s string
-	i int
+	s        string
+	i        int
+	depth    int
+	repeated *string // the member name whose second place in one object comes first in the text, when there is one
 }
 
 func (p *parser) fail(msg string) {
@@ -181,9 +183,14 @@ func (p *parser) value() Value {
 		p.fail("unexpected end")
 	}
 	switch c := p.s[p.i]; {
-	case c == '{':
-		return p.object()
-	case c == '[':
+	case c == '{' || c == '[':
+		if p.depth++; p.depth > 10000 {
+			p.fail("nested more than 10000 deep")
+		}
+		defer func() { p.depth-- }()
+		if c == '{' {
+			return p.object()
+		}
 		return p.array()
 	case c == '"':
 		return p.str()
@@ -361,6 +368,9 @@ func (p *parser) object() Value {
 			p.fail("expected key")
 		}
 		k := p.str()
+		if _, twice := o.vals[k]; twice && p.repeated == nil {
+			p.repeated = &k
+		}
 		p.ws()
 		if p.i >= len(p.s) || p.s[p.i] != ':' {
 			p.fail("expected :")
@@ -455,11 +465,6 @@ func prop(o Value, k string) Value {
 	case *Object:
 		if v, ok := x.own(k); ok {
 			return v
-		}
-		if x.Proto != nil {
-			if v, ok := x.Proto.own(k); ok {
-				return v
-			}
 		}
 		return Undefined
 	case *Array:
@@ -600,24 +605,15 @@ func (m *jsMap) get(k Value) []*Object {
 	return nil
 }
 
-// assign is Object.assign({}, ...sources): a source's own "__proto__" key is not copied; when its value is an
-// object it becomes the target's prototype.
+// assign is {...a, ...b}: own members only, one named "__proto__" included. Up to v0.7.1 this was Object.assign, which takes
+// that member for what the object inherits: a file whose text had no grant outside "__proto__" was read as if it had one.
 func assign(sources ...Value) *Object {
 	out := newObject()
 	for _, src := range sources {
 		switch s := src.(type) {
 		case *Object:
 			for _, k := range s.Keys() {
-				v := s.vals[k]
-				if k == "__proto__" {
-					if po, ok := v.(*Object); ok {
-						out.Proto = po
-					} else if v == nil {
-						out.Proto = nil
-					}
-					continue
-				}
-				out.set(k, v)
+				out.set(k, s.vals[k])
 			}
 		case *Array:
 			for i, v := range s.Items {
@@ -768,6 +764,10 @@ func primStr(v Value) string {
 			}
 		}
 		return strings.Join(parts, ",")
+	case *Object:
+		if _, ok := x.own("toString"); ok { // not a function, and valueOf answers the object itself
+			raise(&JSTypeError{"Cannot convert object to primitive value"})
+		}
 	}
 	return "[object Object]"
 }
@@ -827,6 +827,8 @@ func toNumber(v Value) float64 {
 		return math.NaN()
 	case *Array:
 		return toNumber(primStr(x))
+	case *Object:
+		primStr(x) // throws where JavaScript does
 	}
 	return math.NaN()
 }

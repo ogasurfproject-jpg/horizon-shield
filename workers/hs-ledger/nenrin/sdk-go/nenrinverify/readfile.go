@@ -35,6 +35,10 @@ var unreadableFix = map[string]string{
 	"no_file":   "check the path.",
 	"empty":     "the program that was to write it may have stopped early; write it again.",
 	"not_json":  "it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.",
+
+	"repeated_name": "write each member once; ask whoever made the file which of the two is meant.",
+	"too_deep":      "a record is nested a few levels deep, so this may be another file than the one you meant.",
+	"long_number":   "write the number with the digits it needs; ask whoever made the file what it is.",
 }
 
 // UnreadableFile is the error for a file that is not there, or whose bytes are not one JSON text in UTF-8 without a BOM.
@@ -100,6 +104,87 @@ func JSONForm(b []byte) (string, string) {
 	return "", ""
 }
 
+// MaxDepth is how deep a file a command reads may be nested.
+const MaxDepth = 200
+
+// TooDeep says whether brackets outside strings are ever more than MaxDepth deep. Counted before parsing, because how
+// deep a parser gets depends on the parser: Python's stops near 1,000, encoding/json at 10,000, and JSON.parse at none.
+func TooDeep(b []byte) bool {
+	depth, in := 0, false
+	for i := 0; i < len(b); i++ {
+		switch c := b[i]; {
+		case in && c == '\\':
+			i++
+		case c == '"':
+			in = !in
+		case in:
+		case c == '{' || c == '[':
+			if depth++; depth > MaxDepth {
+				return true
+			}
+		case c == '}' || c == ']':
+			depth--
+		}
+	}
+	return false
+}
+
+// MaxDigits is how many digits in a row a number may have. 640 is the lowest limit a Python can be given for the integers it
+// reads; Go and JavaScript read an integer of any length, so one file had two answers.
+const MaxDigits = 640
+
+// LongNumber says whether a JSON text holds a number with more than MaxDigits digits in a row.
+func LongNumber(b []byte) bool {
+	run, in := 0, false
+	for i := 0; i < len(b); i++ {
+		c := b[i]
+		if !in && '0' <= c && c <= '9' {
+			if run++; run > MaxDigits {
+				return true
+			}
+			continue
+		}
+		run = 0
+		switch {
+		case in && c == '\\':
+			i++
+		case c == '"':
+			in = !in
+		}
+	}
+	return false
+}
+
+// RepeatedName returns the first member name, in the order of the text, that one object of a JSON text holds twice.
+// Names are compared as they are read: "\u0061" is "a".
+func RepeatedName(b []byte) (string, bool) {
+	p := &parser{s: decodeUTF8Lossy(b)}
+	func() {
+		defer func() { _ = recover() }() // not one JSON text: JSONForm says so
+		p.ws()
+		p.value()
+	}()
+	if p.repeated == nil {
+		return "", false
+	}
+	return *p.repeated, true
+}
+
+// RepeatedForm returns the words for it. A name is printed only when it is short and plain.
+func RepeatedForm(name string) string {
+	plain := len(name) > 0 && len(name) <= 64
+	for i := 0; i < len(name); i++ {
+		if c := name[i]; c < ' ' || c > '~' || c == '"' || c == '\\' {
+			plain = false
+		}
+	}
+	which := "of one name"
+	if plain {
+		which = `named "` + name + `"`
+	}
+	return "one object in it has two members " + which + ", and another program may read the other one"
+}
+
 // cannotOpen says of a path that could not be opened why, in the same words on every system.
 func cannotOpen(path string) string {
 	st, err := os.Stat(path)
@@ -112,15 +197,29 @@ func cannotOpen(path string) string {
 	return "it could not be opened"
 }
 
-// ReadCheckedFile returns the bytes of path after the checks, or an *UnreadableFile.
+// ReadCheckedFile returns the bytes of path after the checks, or an *UnreadableFile. A file in which one object names a
+// member twice is refused as well (0.8.0): ParseJSON keeps the last of the two and says nothing, other parsers keep the
+// first, so such a file is two records, and a person or another program may read the one that was not checked. So is a
+// file nested more than MaxDepth deep, which some parsers read and others do not.
 func ReadCheckedFile(path string) ([]byte, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, &UnreadableFile{Path: path, Kind: "no_file", Form: cannotOpen(path)}
 	}
 	kind, form := SniffBytes(b)
+	if kind == "" && TooDeep(b) {
+		kind, form = "too_deep", fmt.Sprintf("it is nested more than %d deep", MaxDepth)
+	}
 	if kind == "" {
 		kind, form = JSONForm(b)
+	}
+	if kind == "" {
+		if name, twice := RepeatedName(b); twice {
+			kind, form = "repeated_name", RepeatedForm(name)
+		}
+	}
+	if kind == "" && LongNumber(b) {
+		kind, form = "long_number", fmt.Sprintf("it holds a number with more than %d digits in a row, which not every program reads", MaxDigits)
 	}
 	if kind != "" {
 		return nil, &UnreadableFile{Path: path, Kind: kind, Form: form}

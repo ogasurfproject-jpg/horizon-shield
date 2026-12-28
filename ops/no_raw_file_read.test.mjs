@@ -102,7 +102,14 @@ chk("the fixture holds 19 byte forms and 31 JSON forms", fx.cases.length === 19 
   if (c.readable && b.length) {
     const f = path.join(t, "r" + i + ".json");
     writeFileSync(f, b);
-    chk("javascript: " + c.name + " text is the bytes decoded exactly", Buffer.from(R.readTextFile(f), "utf8").equals(b));
+    // The table is about the form of one JSON text. The reader checks three more things: how deep the text goes, that a member
+    // stands once, and that no number is longer than every Python reads. The verifier behind nenrin-agreement-verify answers the
+    // first two by itself (once = false).
+    const kind = (once) => { try { return Buffer.from(R.readTextFile(f, once), "utf8").equals(b) ? null : "other bytes"; } catch (x) { return x instanceof R.UnreadableFile ? x.kind : String(x); } };
+    const long = c.name === "number_of_5000_digits" ? "long_number" : null;
+    const want = { repeated_name: "repeated_name", nested_900: "too_deep" }[c.name] || long;
+    chk("javascript: " + c.name + (long ? " is refused as " + long : " text is the bytes decoded exactly"), kind(false) === long, String(kind(false)));
+    chk("javascript: " + c.name + (want ? " is refused as " + want : " is read") + " by every other command", kind(true) === want, String(kind(true)));
   }
 });
 for (const [p, want] of [[path.join(t, "none.json"), "there is no such file"], [t, "it is a directory"]]) {

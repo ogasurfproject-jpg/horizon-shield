@@ -145,8 +145,7 @@ export function envelopeProblem(e, rid = "runner-1") {
 
 export const envelopeMessage = (e) => enc.encode("furui-check-signed-v1\n" + canonical({ schema: e.schema, check: e.check, signer: e.signer }));
 export function dayMessage(r) {
-  const o = {};
-  for (const k of Object.keys(r)) if (k !== "signatures") o[k] = r[k];
+  const { signatures: _signatures, ...o } = r;   // not o[k] = r[k]: that one drops a member named "__proto__", and the rest verified without it
   return enc.encode("furui-check-day-v0\n" + canonical(o));
 }
 
@@ -453,7 +452,7 @@ export async function resumeAdmission(endpoint, recordSha, getf = httpGet, opts 
   if (r.schema !== "nenrin-resume-v1") { run.put("fail", "resume_schema"); return done(); }
   if (get(r, "measured_endpoint") !== endpoint) { run.put("fail", "resume_is_another_endpoint"); return done(); }
   let body = null;
-  try { const o = {}; for (const k of Object.keys(r)) if (!RESUME_ENVELOPE_KEYS.includes(k)) o[k] = r[k]; body = canonical(o); } catch (x) { body = null; }
+  try { body = canonical(Object.fromEntries(Object.entries(r).filter(([k]) => !RESUME_ENVELOPE_KEYS.includes(k)))); } catch (x) { body = null; }
   if (body === null || get(r, "resume_sha256") !== sha(body)) { run.put("fail", "resume_sha256_does_not_recompute"); return done(); }
   run.facts.resume_sha256 = r.resume_sha256;
   run.put("ok");
@@ -583,6 +582,6 @@ export async function furuiMain(argv) {
 }
 function sortDeep(v) {
   if (Array.isArray(v)) return v.map(sortDeep);
-  if (isObj(v)) { const o = {}; for (const k of Object.keys(v).sort()) o[k] = sortDeep(v[k]); return o; }
+  if (isObj(v)) return Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortDeep(v[k])]));
   return v;
 }

@@ -61,7 +61,8 @@ try {
 // 4. the in-repo verifier gives the recorded outcomes (the actual ones, recorded in runs/RUNS.md)
 const VERSION_LINE = /^  "verifier_version": "\d+\.\d+\.\d+",$/;
 const RUN_VERSION = '  "verifier_version": "0.1.6",'; // what npm 0.5.1 and PyPI 0.5.3 both printed
-const withoutVersion = (text) => text.split("\n").filter((l) => !VERSION_LINE.test(l)).join("\n");
+const RULES_LINE = '  "delegation_rules": "v0",'; // every report since verifier_version 0.2.0 names the rules it applied
+const withoutVersion = (text) => text.split("\n").filter((l) => !VERSION_LINE.test(l) && l !== RULES_LINE).join("\n");
 const EXPECT = {
   match: { verdict: "accepted", refusals: [], findings: ["evidence_bound_unchecked", "no_delegation_observations"] },
   target_mismatch: { verdict: "refused", refusals: ["execution_invalid:action_diverged"], findings: ["evidence_bound_unchecked", "no_delegation_observations"] },
@@ -74,12 +75,14 @@ for (const [name, want] of Object.entries(EXPECT)) {
   t(name + " verdict and codes", JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
   t(name + " caller_sig verifies against the caller did:key", verifyGrantSig(bundle.grant, didKeyResolver(bundle.grant.caller_id)) && bundle.grant.caller_id === manifest.keys.caller.did);
   if (bundle.receipt) t(name + " provider_sig verifies against the provider did:key", verifyReceiptSig(bundle.receipt, didKeyResolver(bundle.receipt.provider_id)) && bundle.receipt.provider_id === manifest.keys.provider.did);
-  // the published reports in runs/ are what the in-repo verifier prints today, apart from the one line that names the
-  // version that wrote the report: runs/ keeps the output of 2026-10-13, and the in-repo verifier has moved on since
+  t(name + " the in-repo report names the default rules", p.delegation_rules === "v0");
+  // the published reports in runs/ are what the in-repo verifier prints today, apart from the line that names the
+  // version that wrote the report and the line that names the rules, which came with verifier_version 0.2.0: runs/ keeps
+  // the output of 2026-10-13, and the in-repo verifier has moved on since
   for (const build of ["npm", "pypi"]) {
     const stored = readFileSync(join(HERE, "runs", build + "-" + name + ".out"), "utf8");
-    t(name + " runs/" + build + " report names the version of its run", stored.split("\n").filter((l) => VERSION_LINE.test(l)).join() === RUN_VERSION);
-    t(name + " runs/" + build + " report equals the in-repo report, apart from verifier_version", withoutVersion(stored) === withoutVersion(JSON.stringify(p, null, 2) + "\n"));
+    t(name + " runs/" + build + " report names the version of its run", stored.split("\n").filter((l) => VERSION_LINE.test(l)).join() === RUN_VERSION && !stored.includes("delegation_rules"));
+    t(name + " runs/" + build + " report equals the in-repo report, apart from the version and the rules line", withoutVersion(stored) === withoutVersion(JSON.stringify(p, null, 2) + "\n"));
   }
 }
 

@@ -73,6 +73,52 @@ account, no token, no trust in HS. A mismatch exits 2 and prints the two trees t
 attestation (who built it, from which commit) and this script (what that commit builds, on your
 machine), the chain source to package is closed at both ends by the reader, not by the operator.
 
+## 0.13.0 (2026-12-28): rules a bundle can ask for, delegation_rules strict-1 (verifier_version 0.2.0)
+
+`delegation_rules`, beside `require_signatures`, lets a bundle ask for stricter rules, or the caller with
+`--delegation-rules strict-1` on the command (provenance-v0/VERIFIER.md section 5A). Absent or null, every code and
+every verdict signature is as before, and the report gains delegation_rules "v0". "strict-1" closes the three known
+weaknesses of v0: (a) witness_id, hop.from and hop.to must be non-empty strings (delegation_observation_invalid,
+reason party_id_missing); (b) each hop.from must equal the hop.to of an observation its prev_evidence_id names
+(delegation_chain_broken, reason party_gap); (c) object and array verdicts are compared by canonical form in R4. Any
+other value is refused with the new code unknown_delegation_rules.
+
+A verifier from before verifier_version 0.2.0 ignores the key and applies v0. A receiver that needs strict-1 must
+therefore read `delegation_rules` in the report, and treat a report without it as not checked under strict-1.
+
+All 160 published bundles (interop-v0 to v0.4, conformance-v0/pinned and pinned-s28) give the same signatures as
+before. Under strict-1 46 of them change, listed in conformance-v0/strict-1/README.md. That directory holds 26
+bundles of its own (TSUNAGI corpus nenrin-conformance-v0-strict-1). PyPI nenrin-verify 0.14.0 and Go v0.8.0 make the
+same change.
+
+A file in which one object names a member twice is refused before any check (exit 4: "one object in it has two members
+named "verdict", and another program may read the other one. Nothing was checked."). JSON.parse and Python's json keep
+the last of the two and say nothing, other parsers keep the first. So a bundle whose text said "fail" and then "pass"
+was accepted, and a person who read it saw both. The
+functions take a parsed value as before (VERIFIER.md, Input), so code that parses a file itself has to look for this
+itself. nenrin-agreement-verify gives its verdict duplicate_json_key as before; a --keys file is refused like the others,
+and takes the form `--keys=PATH` too. A file of many cases (`--batch`, `nenrin-tsunagi score`) is refused as well, and
+`nenrin-tsunagi run` counts an output that names a case twice as no output. A file nested more than 200 deep is refused in
+the same way ("it is nested more than 200 deep"): Python's parser stops near 1,000, Go's at 10,000 and JSON.parse at none,
+so the same file had three answers. So is a file that holds a number with more than 640 digits in a row: Python reads an
+integer of up to 4,300 digits, or of as few as 640 where it is set so, and JavaScript one of any length. The Python
+nenrin-agreement-verify called such a record bad_json and this one unsafe_number, both refused. Digits in a string or in a
+name are read as before. Where a command takes JSON lines, every line has to be a JSON text; before, a line that was none was
+passed over. Matthew Moore closed the hole of the name written twice in his own checker (vlc-1 1.4.22-draft) and told us of it.
+
+A member named "__proto__" is a member like any other now, in every command. Up to 0.12.1 JavaScript took it for what the
+object inherits, in three places. `nenrin-trace-verify intake` called a signed TRACE record pinnable after that member had been
+added to it (the Python package refused it: signature_invalid). `nenrin-agreement-verify` lost the member, so its report had
+other hashes than the Python one. And `nenrin-verify` accepted the file {"__proto__": <a good bundle>}, in which nothing
+outside that member says what was accepted; Python and Go did the same, because they followed it.
+
+A report of more than 64 KB was cut off when it went to another program through a pipe. Every command waits now until its
+output has been taken.
+
+A bundle that has no report, because it holds a number that the canonical form does not take (1e999, 0.5), ends with one
+line on stderr and exit 2, as in the Python and Go commands. Before, Node printed a stack trace and exited with 1,
+which is the verdict "refused".
+
 ## 0.12.1 (2026-12-28): an observation whose hop or conduct is missing or not an object gets a report (verifier_version 0.1.9)
 
 `verifyProvenance` reads hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref one way in every rule (R1, R3,

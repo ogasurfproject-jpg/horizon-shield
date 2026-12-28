@@ -158,6 +158,17 @@ export function strUtf8(s) {
   return out + '"';
 }
 
+// A member of an object from the wire. o["__proto__"] = v would not add a member: it changes what o inherits, so a record
+// with that name in it lost it here, and python kept it (found 2026-12-28: one record, accepted there and refused here).
+export function put(o, k, v) {
+  if (k === "__proto__") Object.defineProperty(o, k, { value: v, writable: true, enumerable: true, configurable: true });
+  else o[k] = v;
+}
+
+// The member names in the order of the text, as python's dict has them. Object.keys puts names like "10" first.
+const TEXT_ORDER = Symbol("order of the text");
+export const names = (o) => o[TEXT_ORDER] || Object.keys(o);
+
 function build(v, q) {
   if (v === null) return "null";
   const t = typeof v;
@@ -372,6 +383,7 @@ function scan(text, opts) {
       i++;
       const o = {};
       const seen = dupLastWins ? null : new Set();
+      let indexed = false;
       ws();
       if (text.charCodeAt(i) === 0x7d) { i++; return o; }
       for (;;) {
@@ -382,16 +394,21 @@ function scan(text, opts) {
           // agreement_verify.py の parse_strict と同じ所で、同じ名前で断る。
           if (seen.has(k)) err("duplicate_json_key", "duplicate key in JSON object: " + k);
           seen.add(k);
+          indexed = indexed || isDigit(k.charCodeAt(0));
         }
         ws();
         if (text.charCodeAt(i) !== 0x3a) err("bad_json", "鍵の後に : が無い");
         i++;
         // 緩い側は後勝ち。python の json.loads がそうやから、そう写す。
-        o[k] = value();
+        put(o, k, value());
         ws();
         const d = text.charCodeAt(i);
         if (d === 0x2c) { i++; continue; }
-        if (d === 0x7d) { i++; return o; }
+        if (d === 0x7d) {
+          i++;
+          if (indexed) Object.defineProperty(o, TEXT_ORDER, { value: [...seen] });   // not enumerable: no copy, no byte form sees it
+          return o;
+        }
         err("bad_json", "object に , か } が無い");
       }
     }
@@ -1239,6 +1256,15 @@ export async function fetchOperatorKeys(origin) {
 // Nothing is converted: reading UTF-16 as if it were UTF-8 text would check other bytes than the file's, and the
 // sha256 a report gives for its input would not be the file's.
 //
+// A file in which one object names a member twice is refused as well (0.13.0). JSON.parse keeps the last of the two and
+// says nothing, other parsers keep the first, so such a file is two records: a person or another program may read the
+// one that was not checked. So is a file nested more than 200 deep, which some parsers read and others do not. One command
+// reads such a record on: nenrin-agreement-verify, whose verdict on it is duplicate_json_key, or what the record earns.
+//
+// A number with more than 640 digits in a row is refused by every command (0.13.0). Python reads an integer of up to 4,300
+// digits, or of as few as 640 where PYTHONINTMAXSTRDIGITS says so, and JavaScript reads it at any length, so one file had
+// two answers. Digits inside a string or a name are text and are read.
+//
 // A refusal is the exception UnreadableFile. A command turns it into two lines on stderr and exit code 4
 // (UNREADABLE_EXIT): 0 and 1 are the verdicts, 2 is a usage error (and agreement-verify's "incomplete"), 3 is
 // furui's not_yet, so 4 means "could not read the file; nothing was checked" in every command.
@@ -1262,6 +1288,9 @@ const FIX = {
   no_file: "check the path.",
   empty: "the program that was to write it may have stopped early; write it again.",
   not_json: "it may be cut short, or it may be another file than the one you meant; write it again as one JSON text.",
+  repeated_name: "write each member once; ask whoever made the file which of the two is meant.",
+  too_deep: "a record is nested a few levels deep, so this may be another file than the one you meant.",
+  long_number: "write the number with the digits it needs; ask whoever made the file what it is.",
 };
 
 export class UnreadableFile extends Error {
@@ -1340,24 +1369,117 @@ function cannotOpen(path) {
   return st.isDirectory() ? "it is a directory" : "it could not be opened";
 }
 
+// The strings of a JSON text, with their quotes, and { } [ ] and the comma, in the order of the text. A string that never
+// ends runs to the end of the text. Not a regular expression: one that skips a string's escapes uses V8's stack for each.
+function* tokens(text) {
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c === 34) {
+      const from = i++;
+      while (i < text.length && text.charCodeAt(i) !== 34) i += text.charCodeAt(i) === 92 ? 2 : 1;
+      yield text.slice(from, i + 1);
+    } else if (c === 123 || c === 125 || c === 91 || c === 93 || c === 44) yield text[i];
+  }
+}
+
+// Whether brackets outside strings are ever more than MAX_DEPTH deep. Counted before parsing, because how deep a parser
+// gets depends on the parser: Python's stops near 1,000, Go's encoding/json at 10,000, and JSON.parse at none.
+export const MAX_DEPTH = 200;
+export function tooDeep(text) {
+  let depth = 0;
+  for (const t of tokens(text)) {
+    if (t === "{" || t === "[") { if (++depth > MAX_DEPTH) return true; } else if (t === "}" || t === "]") depth--;
+  }
+  return false;
+}
+
+// The first member name, in the order of the text, that one object of a JSON text holds twice, or null. Names are
+// compared as they are read: "\\u0061" is "a".
+export function repeatedName(text) {
+  const open = [];   // for each open object the names so far and whether a name comes next; for an array null
+  for (const t of tokens(text)) {
+    const top = open.length ? open[open.length - 1] : null;
+    if (t === "{") open.push({ names: new Set(), next: true });
+    else if (t === "[") open.push(null);
+    else if (t === "}" || t === "]") open.pop();
+    else if (top === null) continue;
+    else if (t === ",") top.next = true;
+    else if (top.next) {
+      const name = JSON.parse(t);
+      if (top.names.has(name)) return name;
+      top.names.add(name);
+      top.next = false;
+    }
+  }
+  return null;
+}
+
+// The words for it. A name is printed only when it is short and plain.
+export function repeatedForm(name) {
+  return "one object in it has two members " + (/^[ !#-[\]-~]{1,64}$/.test(name) ? 'named "' + name + '"' : "of one name")
+    + ", and another program may read the other one";
+}
+
+// Whether a JSON text holds a number with more than MAX_DIGITS digits in a row. 640 is the lowest limit a Python can be given
+// for the integers it reads (sys.int_info.str_digits_check_threshold), so up to there every Python reads them.
+export const MAX_DIGITS = 640;
+export function longNumber(text) {
+  let run = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c >= 48 && c <= 57) { if (++run > MAX_DIGITS) return true; continue; }
+    run = 0;
+    if (c === 34) for (i++; i < text.length && text.charCodeAt(i) !== 34;) i += text.charCodeAt(i) === 92 ? 2 : 1;
+  }
+  return false;
+}
+
+const isJson = (t) => { try { JSON.parse(t); return true; } catch (e) { return false; } };
+const blank = (t) => /^[ \t\r]*$/.test(t);
+
+// What is wrong with a text that one program should read as another does, [kind, form], or null.
+function oneReading(text, lines) {
+  if (tooDeep(text)) return ["too_deep", "it is nested more than " + MAX_DEPTH + " deep"];
+  if (lines && !isJson(text)) {
+    const all = text.split("\n");
+    for (let i = 0; i < all.length; i++) {
+      if (blank(all[i])) continue;
+      if (!isJson(all[i])) return ["not_json", "it is UTF-8 text but not JSON" + (i ? ": line " + (i + 1) + " is not a JSON text" : "")];
+      const name = repeatedName(all[i]);
+      if (name !== null) return ["repeated_name", repeatedForm(name)];
+    }
+    return null;
+  }
+  if (!isJson(text)) return null;   // jsonForm says so
+  const name = repeatedName(text);
+  return name === null ? null : ["repeated_name", repeatedForm(name)];
+}
+
 // The bytes a file holds, after the checks above (throws UnreadableFile). syntax is "text" for one JSON text, "lines" for
-// that or JSON lines, "bytes" for a file whose syntax the command looks at itself.
-export function readCheckedBytes(path, syntax = "text") {
+// that or JSON lines, "bytes" for a file whose syntax the command looks at itself. once = false is for
+// nenrin-agreement-verify, which has its own answer for a member named twice.
+export function readCheckedBytes(path, syntax = "text", once = true) {
   let b;
   try { b = readFileSync(path); } catch (e) { throw new UnreadableFile(String(path), "no_file", cannotOpen(path)); }
-  const s = sniff(b) || (syntax === "bytes" ? null : jsonForm(b, syntax === "lines"));
+  let s = sniff(b);
+  if (!s && syntax !== "bytes") {
+    const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(b);
+    if (once && b.length) s = oneReading(text, syntax === "lines");
+    s = s || jsonForm(b, syntax === "lines");
+    if (!s && longNumber(text)) s = ["long_number", "it holds a number with more than " + MAX_DIGITS + " digits in a row, which not every program reads"];
+  }
   if (s) throw new UnreadableFile(String(path), s[0], s[1]);
   return b;
 }
 
 // The text of a JSON file: its bytes decoded as UTF-8, exactly, after the check.
-export function readTextFile(path) {
-  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(readCheckedBytes(path));
+export function readTextFile(path, once = true) {
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(readCheckedBytes(path, "text", once));
 }
 
 // A JSON file: readTextFile, then parse (JSON.parse unless the command has its own strict parser).
-export function readJsonFile(path, parse = JSON.parse) {
-  return parse(readTextFile(path));
+export function readJsonFile(path, parse = JSON.parse, once = true) {
+  return parse(readTextFile(path, once));
 }
 
 // The two lines a command prints for UnreadableFile; returns UNREADABLE_EXIT. Anything else is thrown on.
@@ -1365,6 +1487,14 @@ export function reportUnreadable(prog, e) {
   if (!(e instanceof UnreadableFile)) throw e;
   process.stderr.write(prog + ": " + e.message + "\n" + prog + ": fix: " + e.fix + "\n");
   return UNREADABLE_EXIT;
+}
+
+// Ends a command once everything it printed has been taken. process.exit() alone drops what a pipe has not taken yet: a report
+// of more than 64 KB was cut off there when it went to another program, and the exit code said nothing of it.
+export async function leaveWith(code) {
+  process.stdout.on("error", () => process.exit(code));   // the other program has closed the pipe
+  await new Promise((taken) => process.stdout.write("", taken));
+  process.exit(code);
 }
 
 
@@ -1408,7 +1538,7 @@ async function tsugiMain() {
     note: opts.operatorKeys ? undefined : "lenient: no operator key given, so a chat-approved (unsigned) authorization passes; pass --operator-key or --fetch-operator-key <origin> for strict",
     does_not_establish: ["that any record is true: hashes and signatures prove who wrote what and in which order, not that the observation was correct", "that the repair was the right one: that is the proposal's own does_not_establish", "operator independence of the witness that wrote the drift records: read witness.vantage"] };
   console.log(JSON.stringify(out, null, 2));
-  process.exit(report.ok ? 0 : 1);
+  await leaveWith(report.ok ? 0 : 1);
 }
 let tsugiIsMain = false;
 try { tsugiIsMain = process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch (e) { tsugiIsMain = false; }

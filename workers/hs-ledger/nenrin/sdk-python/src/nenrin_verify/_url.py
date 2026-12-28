@@ -62,7 +62,7 @@ def _ipv4_number(s):
     ok = {10: "0123456789", 8: "01234567", 16: _HEX}[radix]
     if any(c not in ok for c in s):
         return None
-    return int(s, radix)
+    return int(s, radix) if radix != 10 or len(s) <= 20 else 10 ** 20   # past every address; int() stops at 4,300 digits
 
 
 def _ends_in_number(domain):
@@ -177,7 +177,7 @@ def url_host(s):
     if port_s:
         if not all(c in "0123456789" for c in port_s):
             raise URLFailure("port is not digits")
-        port = int(port_s)
+        port = int((port_s.lstrip("0") or "0")[:6])   # six digits are past 65535 already; int() stops at 4,300
         if port > 65535:
             raise URLFailure("port out of range")
         if special and port == _SPECIAL_PORT[scheme]:

@@ -1,6 +1,6 @@
 # nenrin-verify-go: the NENRIN provenance verifier in Go
 
-A Go port of the provenance verifier in npm and PyPI `nenrin-verify` (verifier_version 0.1.9). Standard library
+A Go port of the provenance verifier in npm and PyPI `nenrin-verify` (verifier_version 0.2.0). Standard library
 only, no network, no clock. It reads a NENRIN provenance bundle and returns the verdict signature the reference
 returns: the verdict, the set of refusal codes and the set of finding codes, with each refusal's reason.
 
@@ -115,6 +115,41 @@ signs an admission) → MUSUBI settle (結の精算, the settlement of a contrac
 Bitcoin) → Résumé. TOOSHI checks the whole chain every day, and TSUGI (継) calls outside witnesses by a public draw.
 `furui-day` checks one FURUI leaf up to the NENRIN ledger and its Bitcoin anchor; `resume-admission` checks one SEKI
 admission as the Résumé lists it, back to the ledger.
+
+## 0.8.0 (2026-12-28)
+
+`delegation_rules`, beside `require_signatures`, lets a bundle ask for stricter rules, or the caller with
+`--delegation-rules strict-1` on `nenrin-verify-go` or `VerifyBundleRules(bundle, "strict-1")`
+(provenance-v0/VERIFIER.md section 5A). Absent or null, every code and every verdict signature is as before, and the
+report gains delegation_rules "v0". "strict-1" closes the three known weaknesses of v0: (a) witness_id, hop.from and
+hop.to must be non-empty strings (delegation_observation_invalid, reason party_id_missing); (b) each hop.from must
+equal the hop.to of an observation its prev_evidence_id names (delegation_chain_broken, reason party_gap); (c) object
+and array verdicts are compared by canonical form in R4. Any other value is refused with the new code
+unknown_delegation_rules.
+
+Every report carries `delegation_rules` (Report.DelegationRules), "v0" or "strict-1". A verifier from before
+verifier_version 0.2.0 ignores the key and applies v0, so a receiver that needs strict-1 must read it. All 160
+published bundles give the same signatures as before; under strict-1 46 of them change, listed in
+conformance-v0/strict-1/README.md. npm 0.13.0 and PyPI 0.14.0 make the same change.
+
+`nenrin-verify-go <bundle.json>` refuses a file in which one object names a member twice, before any check (exit 4: "one
+object in it has two members named "verdict", and another program may read the other one. Nothing was checked."). ParseJSON
+keeps the last of the two, as JSON.parse does, so a bundle whose text said "fail" and then "pass" was accepted.
+`ReadCheckedFile` holds this check for every file a command is given (`--batch`, `--corpus` and `furui-vectors` as well),
+and `RepeatedName` is the check alone. Matthew Moore closed the same hole in his own checker (vlc-1 1.4.22-draft) and told
+us of it.
+
+A file nested more than 200 deep is refused in the same way ("it is nested more than 200 deep"), as in Python and
+JavaScript. ParseJSON, which was the same as JSON.parse here, returns an error past 10,000: a text of 12 MB, nested
+2,000,000 deep, ended the program with a stack overflow, and `recover` does not see one. So is a file that holds a number
+with more than 640 digits in a row (`LongNumber`): every Python reads an integer up to there, and not every one a longer.
+
+The file {"__proto__": <a good bundle>} was accepted, as the npm command accepted it, although nothing outside that member says
+what was accepted. A member of that name is a member like any other now (`Object` has no `Proto` any more), and the file is
+refused.
+
+`nenrin-track-go` lists a ledger entry of your copy that is not one JSON text, is nested too deep, names a member twice or
+holds a value it does not take under `problems` (track-v0/README.md). It passed such an entry over without a word, or read the last of the two members.
 
 ## 0.7.1 (2026-12-28)
 

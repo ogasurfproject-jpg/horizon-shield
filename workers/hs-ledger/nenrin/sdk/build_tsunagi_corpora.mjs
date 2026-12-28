@@ -26,6 +26,7 @@ export const SOURCES = {
   "nenrin-conformance-v0-pinned": "conformance-v0/pinned",
   "nenrin-interop-v0.4-second-kill": "interop-v0.4/second-kill",
   "nenrin-conformance-v0-pinned-s28": "conformance-v0/pinned-s28",
+  "nenrin-conformance-v0-strict-1": "conformance-v0/strict-1",
 };
 const sha = (s) => createHash("sha256").update(s, "utf8").digest("hex");
 

@@ -71,7 +71,7 @@ export const MUTANTS = [
   ["b64Raw が書き戻しの照合をやめる", "if (btoa(back) !== str) return null;", ""],
   // 署名するバイト
   ["署名するバイトから前置きを落とす", '(CONTEXT[sc] === undefined ? "" : CONTEXT[sc]) + canonicalUtf8(body)', "canonicalUtf8(body)"],
-  ["署名するバイトに signatures を残す", 'if (k !== "signatures") body[k] = record[k];', "body[k] = record[k];"],
+  ["署名するバイトに signatures を残す", 'if (k !== "signatures") put(body, k, record[k]);', "put(body, k, record[k]);"],
   // 暗号
   ["部分群の検査を外す", "else if (!extIsIdentity(scalarmult(point, L25519)))", "else if (false)"],
   ["恒等元の検査を外す", "else if (point[0] === 0n && point[1] === 1n)", "else if (false)"],

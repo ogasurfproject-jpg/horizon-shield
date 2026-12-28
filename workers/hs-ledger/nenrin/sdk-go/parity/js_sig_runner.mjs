@@ -11,7 +11,7 @@ for (const line of readFileSync(0, "utf8").split("\n")) {
   let out;
   try {
     const bundle = JSON.parse(line);
-    const rep = N.verifyProvenance(Object.assign({}, bundle, { resolve: N.didKeyResolver }));
+    const rep = N.verifyProvenance({ ...bundle, resolve: N.didKeyResolver });
     out = {
       threw: false,
       signature: { verdict: rep.verdict, refusals: set(rep.refusals.map((r) => r.code)), findings: set(rep.findings.map((f) => f.code)) },

@@ -19,7 +19,7 @@ import { realpathSync } from "node:fs";
 import { readTextFile, reportUnreadable } from "./read_json_file.mjs";
 import { fileURLToPath } from "node:url";
 import { verify, sha256Hex, pyStr, VERIFIER_VERSION, REPORT_SCHEMA } from "./agreement_verify.mjs";
-import { canonicalUtf8, parseStrict } from "./agreement_canonical.mjs";
+import { canonicalUtf8, names, parseStrict, put } from "./agreement_canonical.mjs";
 
 // Python's json.dumps(v, ensure_ascii=False, indent=2): insertion order, ", " never used (indent mode puts each
 // item on its own line), scalars exactly as json.dumps writes them, which is what canonicalUtf8 writes for a scalar.
@@ -52,17 +52,22 @@ function loadKeysFile(path) {
   }
   const keys = {};
   const succ = {};
-  for (const [url, val] of Object.entries(raw)) {
-    if (typeof val === "string") keys[url] = val;
-    else if (val && typeof val === "object" && typeof val.public_key_ed25519_b64 === "string") keys[url] = val.public_key_ed25519_b64;
+  for (const url of names(raw)) {
+    const val = raw[url];
+    if (typeof val === "string") put(keys, url, val);
+    else if (val && typeof val === "object" && typeof val.public_key_ed25519_b64 === "string") put(keys, url, val.public_key_ed25519_b64);
     else throw new Error("--keys entry for " + url + " must be a b64 string or {public_key_ed25519_b64}");
-    if (val && typeof val === "object" && !Array.isArray(val) && "succession" in val) succ[url] = val.succession;
+    if (val && typeof val === "object" && !Array.isArray(val) && Object.hasOwn(val, "succession")) put(succ, url, val.succession);
   }
   return { keys, successions: Object.keys(succ).length ? succ : null };
 }
 
 export async function main(argv) {
   const a = { record: null, keys: null, recorderDomain: null, now: null, anchoredBlock: null, quiet: false };
+  argv = argv.flatMap((x) => {   // --keys=PATH is --keys PATH, as in the Python command
+    const m = /^(--(?:keys|recorder-domain|now|anchored-block))=([^]*)$/.exec(x);
+    return m ? [m[1], m[2]] : [x];
+  });
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     const val = () => { if (i + 1 >= argv.length) throw new Error("argument " + x + ": expected one argument"); return argv[++i]; };
@@ -85,7 +90,10 @@ export async function main(argv) {
   if (!a.record) return usage("a record file is required (or --example)");
 
   let text;
-  try { text = readTextFile(a.record); } catch (e) { return reportUnreadable("nenrin-agreement-verify", e); }
+  try {
+    text = readTextFile(a.record, false);
+    if (a.keys) readTextFile(a.keys);   // both files are looked at before the record is judged, as in the Python command
+  } catch (e) { return reportUnreadable("nenrin-agreement-verify", e); }
   let rec;
   try {
     rec = parseStrict(text);

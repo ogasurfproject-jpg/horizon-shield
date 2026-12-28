@@ -16,7 +16,11 @@ This tool reads such a copy, offline, under keys you pin yourself, and answers w
 | `unchained` | admissions signed by the pinned key whose id carries no seq and prev (SEKI's door uses a UUID): counted and judged for `anchored_late` only |
 
 The first three are findings (exit 1). A gap, a record that cannot be read as signed, or a name with no bytes makes the
-verdict `incomplete` (exit 0): the copy says less, not that the door lied.
+verdict `incomplete` (exit 0): the copy says less, not that the door lied. So does a ledger entry of the copy that is not
+one JSON text (`entry_not_json`, a file cut short), is nested more than 200 deep (`entry_too_deep`), names a member twice
+(`entry_name_twice`, or `record_name_twice` in its record) or holds a value these tools do not take (`entry_outside`, or
+`record_outside` in a batch of admissions). Until nenrin-verify 0.14.0 and Go v0.8.0 such an entry was passed over without a
+word, or read with the last of the two members.
 
 ```sh
 python3 ../mirror-v0/mirror.py pull --dir ./nenrin-mirror
@@ -46,11 +50,12 @@ Two holders of the same copy share `report_sha256`.
 | check | result |
 |---|---|
 | `vectors/` (10 small mirrors: one history, fork, broken link, gap, late anchor, forged signature, unpinned and unreadable records, seq 1, two doors on one domain, unchained ids), rebuilt byte for byte by `make_vectors.py` | Python and Go give `expected.json` exactly |
-| `parity.py`: the vectors and 1,500 mutations of them (a byte flipped, a value replaced by a float, an exponent, a huge integer, a lone surrogate, a key outside ASCII, a moved Bitcoin block, a removed or renamed file) | 0 differences between `track.py` and `nenrin-track-go` |
+| `parity.py`: the vectors and 6,000 mutations of them (a byte flipped, a value replaced by a float, an exponent, a huge integer, a lone surrogate, a key outside ASCII, a member named twice, a moved Bitcoin block, a file cut short, given a byte order mark, nested too deep, removed or renamed) | 0 differences between `track.py` and `nenrin-track-go` |
 | a real mirror (`ogasurfproject-jpg/nenrin-mirror-selftest`, branch `nenrin-mirror`, entries 1 to 127, 2026-10-20) | SEKI's 33 public admissions all verify under the pinned key and none was anchored late; both implementations print report `17642abb…` |
 
-Both read numbers the way `JSON.parse` does, and refuse to read a record where two canonical forms could differ (a key
-outside printable ASCII, a lone surrogate, a number that is not an integer within 2^53).
+Both read numbers the way `JSON.parse` does, and refuse to read a record that names a member twice in one object, or where
+two canonical forms could differ (a key outside printable ASCII, a lone surrogate, a number that is not an integer within
+2^53).
 
 ## What it does not establish
 

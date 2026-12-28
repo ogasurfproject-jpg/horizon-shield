@@ -26,7 +26,8 @@ const PRELUDE = `#!/usr/bin/env node
 // Zero external dependencies: only Node built-ins. Copy this one file into your project and verify a NENRIN
 // evidence bundle yourself, offline, with no trust in the operator:
 //
-//   node nenrin_verify.mjs bundle.json      # prints the provenance report, exit 0 if accepted, 1 if refused,
+//   node nenrin_verify.mjs bundle.json [--delegation-rules strict-1]
+//                                           # prints the provenance report, exit 0 if accepted, 1 if refused,
 //                                           # 4 if the file could not be read (nothing was checked)
 //   import { verifyProvenance, consumeEvidence, publicKeyFromDidKey } from "./nenrin_verify.mjs"
 //
@@ -71,16 +72,27 @@ export const didKeyResolver = (id) => { try { return publicKeyFromDidKey(id); } 
 async function nenrinMain() {
   if (["furui-day", "resume-admission", "furui-vectors"].includes(process.argv[2])) {
     const { furuiMain } = await import("./furui_day.mjs");
-    process.exit(await furuiMain(process.argv.slice(2)));
+    return leaveWith(await furuiMain(process.argv.slice(2)));
   }
-  const path = process.argv[2];
-  if (!path) { console.error("usage: node nenrin_verify.mjs <bundle.json> | furui-day <YYYY-MM-DD> --leaf <i> | resume-admission <endpoint> <record_sha256>"); process.exit(2); }
+  // --delegation-rules <name>: the rules the caller asks for, whatever the bundle says (VERIFIER.md section 5, delegation_rules)
+  const args = process.argv.slice(2);
+  let rulesFlag;
+  const at = args.indexOf("--delegation-rules");
+  if (at >= 0) { rulesFlag = args[at + 1]; args.splice(at, 2); }
+  const path = args[0];
+  if (!path || (at >= 0 && rulesFlag === undefined)) { console.error("usage: node nenrin_verify.mjs <bundle.json> [--delegation-rules strict-1] | furui-day <YYYY-MM-DD> --leaf <i> | resume-admission <endpoint> <record_sha256>"); process.exit(2); }
   let bundle;
   try { bundle = readJsonFile(path); } catch (e) { process.exit(reportUnreadable("nenrin-verify", e)); }
-  const input = Object.assign({}, bundle, { resolve: didKeyResolver });
-  const report = verifyProvenance(input);
+  // spread, not Object.assign: that one takes a member named "__proto__" for what the object inherits, so a file whose text
+  // has no grant and no receipt outside "__proto__" was verified as if it had them
+  const input = { ...bundle, resolve: didKeyResolver, ...(rulesFlag === undefined ? {} : { delegation_rules: rulesFlag }) };
+  let report;
+  try { report = verifyProvenance(input); } catch (e) {
+    console.error("nenrin-verify: no report for this input (" + (e && e.name) + ": " + (e && e.message) + ")");
+    process.exit(2);   // 1 is the verdict "refused", and there is none
+  }
   console.log(JSON.stringify(report, null, 2));
-  process.exit(report.verdict === "accepted" ? 0 : 1);
+  await leaveWith(report.verdict === "accepted" ? 0 : 1);
 }
 let nenrinIsMain = false;
 try { nenrinIsMain = process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch (e) { nenrinIsMain = false; }

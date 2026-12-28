@@ -12,7 +12,7 @@
 //
 // 非同期な理由。sha256 も Ed25519 も WebCrypto でやる。Worker には同期の口が無い。
 // 後から同期を非同期に直すのは書き直しやから、最初から非同期にしとく。
-import { canonicalUtf8, cmpCodePoints, num, parseStrict } from "./agreement_canonical.mjs";
+import { canonicalUtf8, cmpCodePoints, names, num, parseStrict, put } from "./agreement_canonical.mjs";
 import * as KS from "./key_succession.mjs";
 
 export const VERIFIER_VERSION = "0.2.0";
@@ -113,7 +113,7 @@ export function pyRepr(v) {
   if (Array.isArray(v)) return "[" + v.map(pyRepr).join(", ") + "]";
   if (typeof v === "object") {
     // dict は挿入順で出る。並べ替えたらあかん。
-    return "{" + Object.keys(v).map((k) => pyRepr(k) + ": " + pyRepr(v[k])).join(", ") + "}";
+    return "{" + names(v).map((k) => pyRepr(k) + ": " + pyRepr(v[k])).join(", ") + "}";
   }
   throw new TypeError("repr できん型: " + typeof v);
 }
@@ -388,7 +388,7 @@ export function scanNumbers(root, path = "$") {
 export function signingBytes(record, schema) {
   const sc = schema === undefined || schema === null ? (schemaOf(record) || SCHEMA_V1) : schema;
   const body = {};
-  for (const k of Object.keys(record)) if (k !== "signatures") body[k] = record[k];
+  for (const k of Object.keys(record)) if (k !== "signatures") put(body, k, record[k]);   // "__proto__" is signed like any other
   return enc.encode((CONTEXT[sc] === undefined ? "" : CONTEXT[sc]) + canonicalUtf8(body));
 }
 

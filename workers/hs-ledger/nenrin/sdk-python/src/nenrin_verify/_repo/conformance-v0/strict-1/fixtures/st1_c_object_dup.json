@@ -1,0 +1,103 @@
+{
+  "task_id": "task_pinned",
+  "observations": [
+    {
+      "task_id": "task_pinned",
+      "hop": {
+        "seq": 0,
+        "from": "did:key:z6Mkv2ur19YyvVubtxphWJGbuW6Q4BSg5GE4RFs7CYWjLpk2",
+        "to": "did:key:z6MkmPLqRJXWs9UvFfRzY1HfoYVzdfApbcXwkYGwZxxzY1Ju"
+      },
+      "prev_evidence_id": null,
+      "conduct": {
+        "verdict": {
+          "k": 1
+        },
+        "detail_ref": "nenrin-exec://6c97005232fbd94df995c6afa734d71cafdeb0c0172d3a3f2ffd7afe81b0351f"
+      },
+      "witness_id": "did:key:z6MkqnJYjSawEs8gkNBUSdZafe7qPako6zMuAtioyCiFKXsB",
+      "observed_at": "2026-10-04T00:30:00Z",
+      "evidence_id": "b92dcaba67909227adf898adfb0647f654501592e9c574dfe5f8d7c1b60477fb",
+      "witness_sig": "b0XzNuRXULfWfAvLFGj/wmymcRvfnmbWxLw9y/ZIj1iz6sM2G69FPMaEfpKfh9sXFCCaNLDv90dwxQ8ier08Aw==",
+      "edge_sig": "AVvTLLKylVAD2PwHps3WRheIkMD3qTgLJdpWeVvC8V4V1tRDLyJKoVYUee+5JwwUHJP0zFkGMhC8kjISYHeTAA=="
+    },
+    {
+      "task_id": "task_pinned",
+      "hop": {
+        "seq": 0,
+        "from": "did:key:z6Mkv2ur19YyvVubtxphWJGbuW6Q4BSg5GE4RFs7CYWjLpk2",
+        "to": "did:key:z6MkmPLqRJXWs9UvFfRzY1HfoYVzdfApbcXwkYGwZxxzY1Ju"
+      },
+      "prev_evidence_id": null,
+      "conduct": {
+        "verdict": {
+          "k": 1
+        },
+        "detail_ref": "nenrin-exec://6c97005232fbd94df995c6afa734d71cafdeb0c0172d3a3f2ffd7afe81b0351f"
+      },
+      "witness_id": "did:key:z6MkqnJYjSawEs8gkNBUSdZafe7qPako6zMuAtioyCiFKXsB",
+      "observed_at": "2026-10-04T00:30:00Z",
+      "evidence_id": "b92dcaba67909227adf898adfb0647f654501592e9c574dfe5f8d7c1b60477fb",
+      "witness_sig": "b0XzNuRXULfWfAvLFGj/wmymcRvfnmbWxLw9y/ZIj1iz6sM2G69FPMaEfpKfh9sXFCCaNLDv90dwxQ8ier08Aw==",
+      "edge_sig": "AVvTLLKylVAD2PwHps3WRheIkMD3qTgLJdpWeVvC8V4V1tRDLyJKoVYUee+5JwwUHJP0zFkGMhC8kjISYHeTAA=="
+    },
+    {
+      "task_id": "task_pinned",
+      "hop": {
+        "seq": 1,
+        "from": "did:key:z6MkmPLqRJXWs9UvFfRzY1HfoYVzdfApbcXwkYGwZxxzY1Ju",
+        "to": "did:key:z6Mkmpvjz5mdGSeh3Zh48QPKWSjdM7bFv8LMNtu1qFdE6sWk"
+      },
+      "prev_evidence_id": "b92dcaba67909227adf898adfb0647f654501592e9c574dfe5f8d7c1b60477fb",
+      "conduct": {
+        "verdict": "pass",
+        "detail_ref": null
+      },
+      "witness_id": "did:key:z6MkqVj2Cn6HR9tVDxQyxUvQBwUybvhTM9ZnhHYPvosxe5UC",
+      "observed_at": "2026-10-04T00:30:00Z",
+      "evidence_id": "d3a4364e4f5d7ab73ceab73f16c504e05a127ee07eb4cc24855dd27f2ad33fc7",
+      "witness_sig": "q/X6nHwGAYoLOJcPej4HHEBdFwDIVzcXcTrT2zhlAQCQB/5iJfKH0DhHl3alwY7LiSGrbf7Wd+2lpOWuQjjzDA==",
+      "edge_sig": "SbyROj7N77NQXpL7jhxPhWP1eANJOlKId1PJbZ4EvV5NQ6IkOfC1QuPJxMFZxmDQmikg/dcwc5GoXVQyecynAw=="
+    }
+  ],
+  "grant": {
+    "schema": "task-execution-bind-v0/grant",
+    "task_id": "task_pinned",
+    "action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "caller_id": "did:key:z6Mkv2ur19YyvVubtxphWJGbuW6Q4BSg5GE4RFs7CYWjLpk2",
+    "provider_id": "did:key:z6MkmPLqRJXWs9UvFfRzY1HfoYVzdfApbcXwkYGwZxxzY1Ju",
+    "nonce": "n",
+    "not_before": "2026-10-04T00:00:00Z",
+    "not_after": "2026-10-04T01:00:00Z",
+    "grant_ref": "dcb2efba62dcfd35cb0aa323a67354776d2ea6734315915e6a4ffa4f78f0dc97",
+    "caller_sig": "Xqt6Cgkl6eQNueBrdS1+i9hlEZSe0pMfTRtMQv6s2n46ApLpyPfIhRKsOyhtblbelMf3JRijQfE7Tb+kHp5cAA=="
+  },
+  "receipt": {
+    "schema": "task-execution-bind-v0/receipt",
+    "task_id": "task_pinned",
+    "grant_ref": "dcb2efba62dcfd35cb0aa323a67354776d2ea6734315915e6a4ffa4f78f0dc97",
+    "executed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "outcome": {
+      "status": "completed",
+      "result_sha256": "r",
+      "evidence": {
+        "kind": "ledger_record",
+        "ref": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "system": "s"
+      }
+    },
+    "provider_id": "did:key:z6MkmPLqRJXWs9UvFfRzY1HfoYVzdfApbcXwkYGwZxxzY1Ju",
+    "executed_at": "2026-10-04T00:30:00Z",
+    "receipt_id": "6c97005232fbd94df995c6afa734d71cafdeb0c0172d3a3f2ffd7afe81b0351f",
+    "provider_sig": "aA1g3JkvjN8LZmzVOOizRzHuXnd9lrJJ5BdMNCXmvO1qP+VAFrJFOP8fkyx+srYhNAODZrqBWxLpR2BTKqQfBA=="
+  },
+  "delegation_rules": "strict-1"
+}

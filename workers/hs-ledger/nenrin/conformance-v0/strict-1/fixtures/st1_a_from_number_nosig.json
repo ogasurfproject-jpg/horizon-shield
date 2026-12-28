@@ -1,0 +1,82 @@
+{
+  "task_id": "task_pinned",
+  "observations": [
+    {
+      "task_id": "task_pinned",
+      "hop": {
+        "seq": 0,
+        "from": 7,
+        "to": "did:key:z6MkmPLqRJXWs9UvFfRzY1HfoYVzdfApbcXwkYGwZxxzY1Ju"
+      },
+      "prev_evidence_id": null,
+      "conduct": {
+        "verdict": "pass",
+        "detail_ref": "nenrin-exec://6c97005232fbd94df995c6afa734d71cafdeb0c0172d3a3f2ffd7afe81b0351f"
+      },
+      "witness_id": "did:key:z6MkqnJYjSawEs8gkNBUSdZafe7qPako6zMuAtioyCiFKXsB",
+      "observed_at": "2026-10-04T00:30:00Z",
+      "evidence_id": "a72fbe4c07bd0bb4a8b60f444cb50312d8f7fe7c6cdca3fee37f3532fe85d3a2",
+      "witness_sig": "mIaeawA0+ANKrxs6T0CP13Ba7hQN4RS8vsWRAAjVPduQD5Eo274743nt4l9XhCHEBaHSV8iO2Lm1T9PwbkgfDw==",
+      "edge_sig": "wZbtW6ZUSYSh3yghs7cKFzJPlSr4JthKlWQogiafwGdDcikWKU0KV2WTZP2Lj+WM6b9cMXY29YChIJ0WvkM0Ag=="
+    },
+    {
+      "task_id": "task_pinned",
+      "hop": {
+        "seq": 1,
+        "from": "did:key:z6MkmPLqRJXWs9UvFfRzY1HfoYVzdfApbcXwkYGwZxxzY1Ju",
+        "to": "did:key:z6Mkmpvjz5mdGSeh3Zh48QPKWSjdM7bFv8LMNtu1qFdE6sWk"
+      },
+      "prev_evidence_id": "a72fbe4c07bd0bb4a8b60f444cb50312d8f7fe7c6cdca3fee37f3532fe85d3a2",
+      "conduct": {
+        "verdict": "pass",
+        "detail_ref": null
+      },
+      "witness_id": "did:key:z6MkqVj2Cn6HR9tVDxQyxUvQBwUybvhTM9ZnhHYPvosxe5UC",
+      "observed_at": "2026-10-04T00:30:00Z",
+      "evidence_id": "5864019d163ba01db69bb77b94a522aa0254e334e7d64913518d45ab20ff60d1",
+      "witness_sig": "h0nU/NSqujzrIJBYVmZaGDls55SaB2Rc3q9VARgA2Ak6tewHMLNjuvRD83Of3GyWQgNVg4BQQif1ThFZ5OsIBw==",
+      "edge_sig": "SbyROj7N77NQXpL7jhxPhWP1eANJOlKId1PJbZ4EvV5NQ6IkOfC1QuPJxMFZxmDQmikg/dcwc5GoXVQyecynAw=="
+    }
+  ],
+  "grant": {
+    "schema": "task-execution-bind-v0/grant",
+    "task_id": "task_pinned",
+    "action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "caller_id": "did:key:z6Mkv2ur19YyvVubtxphWJGbuW6Q4BSg5GE4RFs7CYWjLpk2",
+    "provider_id": "did:key:z6MkmPLqRJXWs9UvFfRzY1HfoYVzdfApbcXwkYGwZxxzY1Ju",
+    "nonce": "n",
+    "not_before": "2026-10-04T00:00:00Z",
+    "not_after": "2026-10-04T01:00:00Z",
+    "grant_ref": "dcb2efba62dcfd35cb0aa323a67354776d2ea6734315915e6a4ffa4f78f0dc97",
+    "caller_sig": "Xqt6Cgkl6eQNueBrdS1+i9hlEZSe0pMfTRtMQv6s2n46ApLpyPfIhRKsOyhtblbelMf3JRijQfE7Tb+kHp5cAA=="
+  },
+  "receipt": {
+    "schema": "task-execution-bind-v0/receipt",
+    "task_id": "task_pinned",
+    "grant_ref": "dcb2efba62dcfd35cb0aa323a67354776d2ea6734315915e6a4ffa4f78f0dc97",
+    "executed_action": {
+      "tool": "a2a.invoke",
+      "target": "/task",
+      "args_sha256": "x"
+    },
+    "outcome": {
+      "status": "completed",
+      "result_sha256": "r",
+      "evidence": {
+        "kind": "ledger_record",
+        "ref": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "system": "s"
+      }
+    },
+    "provider_id": "did:key:z6MkmPLqRJXWs9UvFfRzY1HfoYVzdfApbcXwkYGwZxxzY1Ju",
+    "executed_at": "2026-10-04T00:30:00Z",
+    "receipt_id": "6c97005232fbd94df995c6afa734d71cafdeb0c0172d3a3f2ffd7afe81b0351f",
+    "provider_sig": "aA1g3JkvjN8LZmzVOOizRzHuXnd9lrJJ5BdMNCXmvO1qP+VAFrJFOP8fkyx+srYhNAODZrqBWxLpR2BTKqQfBA=="
+  },
+  "require_signatures": false,
+  "delegation_rules": "strict-1"
+}

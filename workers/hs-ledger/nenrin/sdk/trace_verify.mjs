@@ -111,8 +111,7 @@ export function checkTraceRecord(R, nowSec) {
   const pub = b64urlCanonical(jwk.x);
   if (!pub) throw new Refusal("bad_base64url", "cnf.jwk.x is not canonical unpadded base64url");
   if (pub.length !== 32) throw new Refusal("bad_key_length", "cnf.jwk.x is not 32 bytes");
-  const body = {};
-  for (const k of Object.keys(R)) if (k !== "signature") body[k] = R[k];
+  const { signature: _signature, ...body } = R;   // not body[k] = R[k]: that one drops a member named "__proto__", and the rest verified without it
   if (!ed25519Verify(pub, sig, enc.encode(jcs(body)))) throw new Refusal("signature_invalid", "the signature does not verify under cnf.jwk");
   if (R.iat > nowSec + FUTURE_SKEW_SECONDS) throw new Refusal("iat_in_future", "iat is more than " + FUTURE_SKEW_SECONDS + " seconds after now");
   return { sha: sha256hex(rj), key_thumbprint: jwkThumbprint(jwk), iat: R.iat, subject: R.subject };
@@ -136,8 +135,7 @@ export function verifyTraceIntake(bundle) {
 
 // ---- bind (SPEC sections 3 and 4) ---------------------------------------------------------------------------
 export function bindSigningBytes(bind) {
-  const body = {};
-  for (const k of Object.keys(bind)) if (k !== "sig_b64") body[k] = bind[k];
+  const { sig_b64: _sig, ...body } = bind;
   return enc.encode(BIND_CONTEXT + jcs(body));
 }
 
@@ -239,7 +237,7 @@ function batch(kind, inPath, outPath) {
   const span = (b) => { if (!isObj(b)) throw new Error("a span case is {span, bind_bundle}"); return checkSpanAttributes(b.span, b.bind_bundle); };
   const fn = kind === "intake" ? verifyTraceIntake : kind === "bind" ? verifyTraceBind : kind === "span" ? span : null;
   if (!fn) { console.error("batch kind is intake, bind or span"); return 2; }
-  const out = {};
+  const out = Object.create(null);   // a case may have any name
   for (const c of readJsonFile(inPath)) {
     try { out[c.name] = sig(fn(c.bundle)); } catch (e) { out[c.name] = { error: String((e && e.message) || e).slice(0, 160) }; }
   }

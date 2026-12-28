@@ -76,7 +76,7 @@ async function tsugiMain() {
     note: opts.operatorKeys ? undefined : "lenient: no operator key given, so a chat-approved (unsigned) authorization passes; pass --operator-key or --fetch-operator-key <origin> for strict",
     does_not_establish: ["that any record is true: hashes and signatures prove who wrote what and in which order, not that the observation was correct", "that the repair was the right one: that is the proposal's own does_not_establish", "operator independence of the witness that wrote the drift records: read witness.vantage"] };
   console.log(JSON.stringify(out, null, 2));
-  process.exit(report.ok ? 0 : 1);
+  await leaveWith(report.ok ? 0 : 1);
 }
 let tsugiIsMain = false;
 try { tsugiIsMain = process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch (e) { tsugiIsMain = false; }

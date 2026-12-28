@@ -13,7 +13,7 @@ export const CANDIDATE_EVIDENCE_VERSION = "0.1.0";
 
 export function candidateEvidenceSet(task_id, candidates) {
   const evaluated = candidates.map((c) => {
-    const bundle = consumeEvidence(Object.assign({}, c.records, { task_id }));
+    const bundle = consumeEvidence({ ...c.records, task_id });
     return { candidate_id: c.candidate_id, bundle, posture: postureLine(bundle) };
   });
   return {

@@ -51,12 +51,19 @@ def main(argv=None):
     sha_only = False
     if argv and argv[0] == "--sha":
         sha_only, argv = True, argv[1:]
+    rules = None
+    if "--delegation-rules" in argv:
+        at = argv.index("--delegation-rules")
+        if at + 1 >= len(argv):
+            argv = []
+        else:
+            rules, argv = argv[at + 1], argv[:at] + argv[at + 2:]
     if len(argv) != 1 or argv[0].startswith("-"):
-        print("usage: nenrin-verify [--sha] <bundle.json> | --selftest | --version | furui-day <day> --leaf <i> | resume-admission <endpoint> <record_sha256> | tasuki <record_sha256> | drand-beacon <record> --chain-info <info.json> [--previous-signature <hex>] | drand-vectors <vectors.json>", file=sys.stderr)
+        print("usage: nenrin-verify [--sha] <bundle.json> [--delegation-rules strict-1] | --selftest | --version | furui-day <day> --leaf <i> | resume-admission <endpoint> <record_sha256> | tasuki <record_sha256> | drand-beacon <record> --chain-info <info.json> [--previous-signature <hex>] | drand-vectors <vectors.json>", file=sys.stderr)
         return 2
     try:
         bundle = loads(read_text_file(argv[0]))
-        report = verify_bundle(bundle)
+        report = verify_bundle(bundle, rules)
     except UnreadableFile as e:
         return report_unreadable("nenrin-verify", e)
     except RecursionError:
@@ -79,16 +86,18 @@ def _files_named(argv, furui):
     elif argv[0] == "drand-vectors":
         names = argv[1:2]
     else:
-        names, i = [], 1
-        while i < len(argv):
+        info, records, i = None, [], 1
+        while i < len(argv):   # as drand_beacon.main reads them
             if argv[i] == "--chain-info" and i + 1 < len(argv):
-                names.append(argv[i + 1])
-                i += 2
+                info, i = argv[i + 1], i + 2
             elif argv[i] == "--previous-signature" and i + 1 < len(argv):
                 i += 2
             else:
-                names.append((argv[i], "lines"))   # RECORD may be JSON lines, such as a journal
+                records.append(argv[i])
                 i += 1
+        if len(records) != 1 or info is None:
+            return []   # a usage error (2): no file is read
+        names = [(records[0], "lines"), info]   # RECORD may be JSON lines, such as a journal
     return names
 
 
@@ -178,24 +187,35 @@ def tsugi_main(argv=None):
     return tsugi.main(argv)
 
 
+def _agreement_files(argv):
+    """The files agreement_verify.main will read. Its own argparse options say which they are, so --keys=PATH and a
+    shortened --key PATH are found as well; [] for a command line it refuses or answers without reading a file."""
+    import argparse
+    import contextlib
+    import io
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("record", nargs="?")
+    for o in ("--keys", "--recorder-domain", "--now"):
+        ap.add_argument(o)
+    ap.add_argument("--anchored-block", type=int)
+    for o in ("--example", "--example-v1", "--quiet", "-h", "--help"):
+        ap.add_argument(o, action="store_true")
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            a = ap.parse_args(argv)
+    except SystemExit:
+        return []
+    if a.example or a.example_v1 or a.h or a.help or not a.record:
+        return []
+    # a record with a member named twice has a verdict: duplicate_json_key
+    return [(a.record, "text", False)] + ([a.keys] if a.keys else [])
+
+
 def agreement_main(argv=None):
     """agreement_verify.py is the repository's file, vendored unchanged; the record and the --keys file it will read
     are checked here first (exit 4 when one could not be read; nothing was checked)."""
     from . import agreement_verify
-    args = list(sys.argv[1:] if argv is None else argv)
-    names, i = [], 0
-    while i < len(args):
-        if args[i] in ("--keys",) and i + 1 < len(args):
-            names.append(args[i + 1])
-            i += 2
-        elif args[i] in ("--recorder-domain", "--now", "--anchored-block") and i + 1 < len(args):
-            i += 2
-        elif not args[i].startswith("-"):
-            names.append(args[i])
-            i += 1
-        else:
-            i += 1
-    if _unreadable(names, "nenrin-agreement-verify"):
+    if _unreadable(_agreement_files(argv), "nenrin-agreement-verify"):
         return 4
     try:
         return agreement_verify.main(argv)

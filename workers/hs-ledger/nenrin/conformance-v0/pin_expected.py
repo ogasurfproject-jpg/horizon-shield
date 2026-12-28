@@ -16,6 +16,7 @@ import differential as d  # noqa: E402
 
 NOTES = {
     "pinned": "edge rules pinned from the 2026-10-12 triage (S1 to S12 in VERIFIER.md) and the 2026-12-07 blind run (s13_*: GAPS G1 to G16 and the unsigned open grant). Not part of the conformance condition at the top of VERIFIER.md; a check you can run.",
+    "strict-1": "delegation_rules strict-1 (VERIFIER.md section 5A, verifier_version 0.2.0): the key itself (strict-1, null, and values no verifier knows: unknown_delegation_rules), (a) party identifiers (party_id_missing), (b) party continuity (party_gap), (c) object and array verdicts compared by canonical form. Each bundle carries its own delegation_rules. Not part of the conformance condition at the top of VERIFIER.md; a check you can run.",
     "pinned-s28": "the 2026-12-28 conformance run (s28_*): hop and conduct read one way (the observation {} and its variants, no report before verifier_version 0.1.9), the edge-z candidates, Party continuity (accepted, a known weakness of v0), and the readings VERIFIER.md section 5 writes down (GAPS B4 to B14, a missing bundle task_id against records whose task_id is missing). Not part of the conformance condition at the top of VERIFIER.md; a check you can run.",
 }
 
@@ -44,7 +45,7 @@ def pin(folder):
 
 def main():
     rc = 0
-    for folder in ("pinned", "pinned-s28"):
+    for folder in ("pinned", "pinned-s28", "strict-1"):
         rc |= pin(folder)
     return rc
 

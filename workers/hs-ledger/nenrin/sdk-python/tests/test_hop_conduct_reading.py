@@ -3,7 +3,7 @@
 object has every child missing. Before 0.13.1 a missing or null hop or conduct raised JSTypeError with no report, as
 the JavaScript twin threw (the observation {} of the 2026-12-28 conformance run). The port must give the JavaScript's
 verdict signature on every bundle of conformance-v0/pinned and of conformance-v0/pinned-s28 (the 27 bundles of that
-run); verifier_version is 0.1.9."""
+run); verifier_version is 0.1.9 or later."""
 import base64
 import copy
 import hashlib
@@ -39,7 +39,7 @@ def _sig(r):
 
 
 def test_verifier_version():
-    assert N.VERIFIER_VERSION == "0.1.9"
+    assert N.VERIFIER_VERSION == "0.2.0"  # 0.1.9 brought this reading; 0.2.0 (delegation_rules) keeps it
 
 
 def test_every_pinned_bundle_gives_the_javascript_signature():

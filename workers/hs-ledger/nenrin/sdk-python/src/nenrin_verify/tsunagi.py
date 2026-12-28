@@ -28,13 +28,14 @@ import sys
 import tempfile
 
 try:
-    from .read_json_file import UnreadableFile, check_file, report_unreadable
+    from .read_json_file import UnreadableFile, check_file, long_number, repeated_name, report_unreadable
 except ImportError:   # loaded by path (tools/tsunagi/run_board.py, tsunagi.test.mjs): read_json_file.py is beside this file
     import importlib.util as _ilu
     _spec = _ilu.spec_from_file_location("nenrin_read_json_file", os.path.join(os.path.dirname(os.path.abspath(__file__)), "read_json_file.py"))
     _rjf = _ilu.module_from_spec(_spec)
     _spec.loader.exec_module(_rjf)
-    UnreadableFile, check_file, report_unreadable = _rjf.UnreadableFile, _rjf.check_file, _rjf.report_unreadable
+    UnreadableFile, check_file = _rjf.UnreadableFile, _rjf.check_file
+    long_number, repeated_name, report_unreadable = _rjf.long_number, _rjf.repeated_name, _rjf.report_unreadable
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACKAGED_ROOT = os.path.join(HERE, "_repo")
@@ -55,6 +56,7 @@ CORPORA = {
     "nenrin-conformance-v0-pinned": "conformance-v0/pinned",
     "nenrin-interop-v0.4-second-kill": "interop-v0.4/second-kill",
     "nenrin-conformance-v0-pinned-s28": "conformance-v0/pinned-s28",
+    "nenrin-conformance-v0-strict-1": "conformance-v0/strict-1",
 }
 
 
@@ -111,11 +113,19 @@ def short(sig):
 
 
 def read_output(path):
-    """An implementation's output file, refused when it is too large or not JSON (any parse failure, not just syntax)."""
+    """An implementation's output file, refused when it is too large, not JSON (any parse failure, not just syntax), holds a
+    number longer than every Python reads, or names a case, or any other member, twice: the last of the two would be scored
+    and the first never seen."""
     if os.path.getsize(path) > MAX_OUTPUT_BYTES:
         raise ValueError("output larger than %d bytes" % MAX_OUTPUT_BYTES)
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        text = f.read()
+    if long_number(text):
+        raise ValueError("a number with more than 640 digits in a row")
+    out = json.loads(text)
+    if repeated_name(text) is not None:
+        raise ValueError("a member named twice in one object")
+    return out
 
 
 def score(cases, out):

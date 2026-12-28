@@ -15,7 +15,8 @@ A bundle is one JSON object:
       "receipt": Receipt,                          optional
       "receipts": [Receipt, ...],                  optional
       "intent": Intent,                            optional
-      "require_signatures": boolean }              optional, default true (the interop corpora use the default)
+      "require_signatures": boolean,               optional, default true (the interop corpora use the default)
+      "delegation_rules": "strict-1" }             optional, default absent (section 5A)
 
 The receipt set is built once: start with `receipt` (if present), then append each element of `receipts` in order,
 and drop any receipt whose canonical bytes (section 2), taken over the whole record with its derived fields included,
@@ -234,15 +235,18 @@ Every code named in this section keeps the kind section 3 gives it; no rule here
 the other way round. Refusals: task_id_missing, task_id_mismatch, delegation_observation_invalid,
 delegation_chain_broken, execution_incomplete_pair, execution_invalid, execution_signature_invalid,
 execution_unreconciled, execution_equivocation, preflight_without_grant, preflight_invalid,
-preflight_signature_invalid, evidence_invalid, linkage_receipt_mismatch. Findings: no_delegation_observations,
+preflight_signature_invalid, evidence_invalid, linkage_receipt_mismatch, and unknown_delegation_rules (section 5A). Findings: no_delegation_observations,
 witness_disagreement, no_execution_records, open_grant, self_authorized, declared_executed_divergence,
 no_evidence_bound, evidence_bound_unchecked, no_digest_link. A finding never makes a report refused, so
 witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence) leave the verdict as it is.
 - **Input.** The verifier receives the bundle as a parsed JSON value (RFC 8259). Numbers are values, so the token 1.0
   is the integer 1 and -0 is 0; a duplicate key keeps the last value. Refusing duplicate keys and non-integer number
   tokens before parsing is the ledger's ingress rule (strict JSON: duplicate_key, non_integer_number, unsafe_number,
-  key_not_printable_ascii, bad_json), not part of the offline verdict signature. An implementation whose JSON parser
-  returns a floating-point value for some number tokens (Python json.loads returns 0.0 for the token 0.0) reads a
+  key_not_printable_ascii, bad_json), not part of the offline verdict signature. A program that reads the bundle from a
+  file SHOULD refuse a file in which one object names a member twice, before any check: two parsers read two bundles from
+  it, and a verdict holds for one of them. The commands of npm nenrin-verify 0.13.0, PyPI 0.14.0 and Go v0.8.0 do (exit 4,
+  nothing was checked), and they refuse a file nested more than 200 deep, which some parsers read and others do not. An
+  implementation whose JSON parser returns a floating-point value for some number tokens (Python json.loads returns 0.0 for the token 0.0) reads a
   finite whole value within the safe integer range as that integer (the PyPI port does), and any other such value
   as a number the canonical form refuses. A bundle that is a JSON value other than an object or null (a number, a
   string, an array) is read as the empty bundle {}: refused with task_id_missing, findings
@@ -295,27 +299,29 @@ witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence)
   witness_id nor hop.from fails R1 (witness_not_independent), one with witness_id null and hop.from null fails R1,
   and one with witness_id missing and hop.from null passes R1 and is decided by the later checks. With signatures
   required, an observation without a resolvable witness_id never verifies; with require_signatures false, R1 is
-  all that stands between it and acceptance, which is a known weakness of v0 (a later version may require
-  witness_id to be a non-empty string).
+  all that stands between it and acceptance, which is a known weakness of v0. A bundle that asks for
+  delegation_rules strict-1 has it closed (section 5A, (a)).
 - **Order and repetition of observations.** The order of observations changes no code: R3, R4 and linkage are
   computed over the set, and "in order" in step 1 only fixes the order reasons are listed in. Observations are not
   deduplicated. An observation presented twice is checked twice; being identical, it adds nothing the first did not
   (same evidence_id, same verdict, so no witness_disagreement), except when its conduct.verdict is an object or an
   array: R4 distinctness compares those by identity, the two parsed copies are distinct, and the pair gives
-  witness_disagreement. This is the same known weakness, with the same fix.
+  witness_disagreement. This is the same known weakness, closed in the same way (section 5A, (c)).
 - **R4 distinctness.** conduct.verdict is a string, and two verdicts are distinct when the strings differ. At one
   seq, all missing verdicts together count as one value, which differs from every present verdict, null included:
   two witnesses that both omit conduct.verdict do not disagree, and one that omits it disagrees with one that gives
   "pass" or null. Non-string verdicts are outside the corpora; the reference compares null, booleans and numbers by
   value (1 and 1 agree, 1 and "1" differ) and objects and arrays by identity, so two equal object or array verdicts
-  still count as distinct and give witness_disagreement. That last point is a known weakness; the fix, comparing
-  canonical forms, would change findings and needs a new verifier_version.
+  still count as distinct and give witness_disagreement. That last point is a known weakness of v0. It stays in v0,
+  because comparing canonical forms changes findings of published bundles; a bundle that asks for delegation_rules
+  strict-1 has it closed (section 5A, (c)).
 - **Party continuity.** R3 checks only that each observation's prev_evidence_id names an observation at the seq
   below; it does not check that its hop.from equals the hop.to of that observation. So with h0 from A to B and two
   seq 1 observations, one from B to C and one from C to X, both naming h0, the chain is accepted, although the hop
-  from C continues h0, which delegates to B, not to C. This is a known weakness of v0. The fix, requiring hop.from to equal the hop.to
-  of the observation that prev_evidence_id names, would change verdicts and needs a new verifier_version. Corpus:
-  ../conformance-v0/pinned-s28/fixtures/s28_r3_party_gap.json.
+  from C continues h0, which delegates to B, not to C. This is a known weakness of v0. It stays in v0, because
+  requiring hop.from to equal the hop.to of the observation that prev_evidence_id names changes verdicts of published
+  bundles; a bundle that asks for delegation_rules strict-1 has it closed (section 5A, (b)). Corpus:
+  ../conformance-v0/pinned-s28/fixtures/s28_r3_party_gap.json (v0) and ../conformance-v0/strict-1/ (strict-1).
 - **Empty task_id.** task_id_mismatch needs at least one record; an empty task_id with no records gives
   task_id_missing only.
 - **Evidence presence.** E is absent when it is missing, null, false, 0 or "" (no_evidence_bound). An empty object or
@@ -364,7 +370,60 @@ witness_disagreement (R4 distinctness) and no_evidence_bound (Evidence presence)
   so an observation with seq "0" (which fails R3 with seq_gap) never makes witness_disagreement at seq 0. All
   observations whose hop.seq is missing (hop missing or not an object included) form one group of their own, apart
   from null and every other value.
-- **Unknown bundle keys** are ignored.
+- **Unknown bundle keys** are ignored. delegation_rules is not an unknown key from verifier_version 0.2.0 (section 5A).
+
+## 5A. Rules a bundle can ask for: delegation_rules (from verifier_version 0.2.0)
+The bundle key delegation_rules sits beside require_signatures. Absent or null, the procedure is sections 3 and 5 as
+written and nothing in this section applies; those rules are called v0 here. Every code and every verdict signature is
+then what it was before verifier_version 0.2.0; the report differs only by verifier_version and by the key
+delegation_rules, "v0" (What every report says, below). The only other value defined is the string "strict-1". Any
+other value (another string, "" and "Strict-1" included, and the string "v0" too: "v0" is the name a report gives the
+default rules, not a value a bundle asks for, so to ask for v0 leave the key out or set it to null; a number, a
+boolean, an object or an array) adds one refusal unknown_delegation_rules; the rest of the procedure then runs under
+v0, so the report is complete and refused. A verifier MUST NOT stop without a report because of this key. A tool that
+verifies a file may take the rules from its caller (the reference commands take `--delegation-rules <name>`); the
+value it was given then replaces the bundle's. A value given on a command line is a string, so `--delegation-rules
+null` asks for the unknown rules "null", not for v0.
+
+strict-1 is v0 with three changes. Each closes a known weakness of v0 named in section 5. In the text below a missing
+hop.from or hop.to, and those of a hop that is missing or not an object, are read as in section 5 (Missing fields
+inside a record).
+- (a) Party identifiers. In step 1, before R1: witness_id, hop.from and hop.to must each be a string of at least one
+  character. Otherwise the observation fails with reason party_id_missing, its first failure (R1, R2 and the
+  signatures are not reported for it), and adds one refusal delegation_observation_invalid like any failing
+  observation.
+- (b) Party continuity. In R3, only when seq_gap, root_prev_not_null and broken_link all hold: every observation at
+  seq k > 0 must have a hop.from that is a non-empty string equal (by code points) to the hop.to of at least one
+  presented observation at seq k - 1 whose recomputed evidence_id equals its prev_evidence_id. When several presented
+  observations have that evidence_id, one of them is enough. "Presented" is as in R3: an observation that failed step
+  1 still counts. A hop.to that is not a string (missing, null, a number) equals no hop.from. Otherwise reason
+  party_gap, and the first violation adds one refusal delegation_chain_broken, as R3 does. The checks of R3 are taken
+  in the order seq_gap, root_prev_not_null, broken_link, party_gap, and only the first one that fails gives the reason,
+  so a chain that fails an earlier check is reported with that check's reason, not with party_gap.
+- (c) Verdicts compared by canonical form. In R4, a conduct.verdict that is a JSON object or array is compared by its
+  canonical form (section 2): two such verdicts with the same canonical bytes are one value, whether they come from
+  two observations or from one observation presented twice. An object or array verdict never equals a string, a
+  number, a boolean, null or a missing verdict. A verdict that has no canonical form is a value of its own, distinct
+  from every other verdict, another such verdict included. (conduct is part of the observation's preimage, so by
+  section 2 such an observation has no report at all in the reference; the sentence fixes the comparison for a
+  verifier that refuses that record in its step instead of stopping.) All other verdicts compare as in R4
+  distinctness.
+
+Nothing else changes: the codes, their kinds, steps 0, 2, 3, 4, 5 and 6, and the verdict signature (section 4) are
+those of v0. (a) and (b) can only add refusals and (c) can only remove the finding witness_disagreement, so a bundle
+refused under v0 is refused under strict-1.
+
+**What every report says.** From verifier_version 0.2.0 every report carries the key delegation_rules with the rules
+it applied: "v0" or "strict-1", at the top level of the report beside verifier_version. With an unknown value it says
+"v0" and carries the refusal unknown_delegation_rules; that refusal entry has two fields beside code and why,
+requested (the value as parsed, so the token 1.0 is the number 1, section 5 Input) and known (["strict-1"]), for
+readers and not part of the signature. A receiver that
+needs strict-1 MUST read this key and treat a report without it, or with any other value, as not checked under
+strict-1. The reason: a verifier from before verifier_version 0.2.0 does not know delegation_rules, ignores it as an
+unknown bundle key (section 5) and applies v0 without saying so; its report has no delegation_rules key, and an
+accepted verdict from it says nothing about (a), (b) or (c). The rules applied are not a member of the verdict
+signature, so two reports with the same signature can come from different rules; compare delegation_rules as well.
+The bundles that pin these rules are in ../conformance-v0/strict-1/.
 
 ## 6. What this does not cover
 Ledger-side behaviour (publication consent, HTTP status codes), stateful nonce uniqueness, and the injected lookup's

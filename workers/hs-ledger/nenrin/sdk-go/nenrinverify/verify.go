@@ -15,10 +15,10 @@ import (
 )
 
 // VerifierVersion is the reference verifier_version this port reproduces.
-const VerifierVersion = "0.1.9"
+const VerifierVersion = "0.2.0"
 
 // PortVersion is the version of this Go port.
-const PortVersion = "0.7.1"
+const PortVersion = "0.8.0"
 
 const (
 	linkPrefix           = "nenrin-exec://"
@@ -675,6 +675,7 @@ type Code struct {
 type Report struct {
 	Schema          string `json:"schema"`
 	VerifierVersion string `json:"verifier_version"`
+	DelegationRules string `json:"delegation_rules"`
 	Port            string `json:"port"`
 	TaskID          Value  `json:"-"`
 	Verdict         string `json:"verdict"`
@@ -707,10 +708,18 @@ func (r *Report) Signature() Signature {
 	return Signature{Verdict: r.Verdict, Refusals: codeSet(r.Refusals), Findings: codeSet(r.Findings)}
 }
 
-// VerifyBundle verifies a parsed bundle the way the reference CLI does (Object.assign({}, bundle, {resolve:
-// didKeyResolver}); verifyProvenance(input)). An error stands for an input on which the reference throws.
+// VerifyBundle verifies a parsed bundle the way the reference CLI does (verifyProvenance({...bundle, resolve:
+// didKeyResolver})). An error stands for an input on which the reference throws.
 func VerifyBundle(bundle Value) (*Report, error) {
 	return Verify(assign(bundle), DidKeyResolver)
+}
+
+// VerifyBundleRules is VerifyBundle with delegation_rules set to rules, whatever the bundle says (the command's
+// --delegation-rules; VERIFIER.md section 5, delegation_rules).
+func VerifyBundleRules(bundle Value, rules string) (*Report, error) {
+	in := assign(bundle)
+	in.set("delegation_rules", rules)
+	return Verify(in, DidKeyResolver)
 }
 
 // Verify is verifyProvenance over an input object, with signer keys from resolve.
@@ -781,6 +790,13 @@ func Verify(input *Object, resolve Resolver) (rep *Report, err error) {
 		}
 	}
 	requireSigs := !seq(prop(input, "require_signatures"), false)
+	// delegation_rules: absent or null is v0; "strict-1" adds (a), (b), (c); any other value is unknown_delegation_rules
+	rulesAsked := prop(input, "delegation_rules")
+	strict1 := seq(rulesAsked, "strict-1")
+	rep.DelegationRules = "v0"
+	if strict1 {
+		rep.DelegationRules = "strict-1"
+	}
 	intent := slot("intent")
 
 	for range malformedObs {
@@ -792,6 +808,10 @@ func Verify(input *Object, resolve Resolver) (rep *Report, err error) {
 		} else {
 			refuse("execution_invalid", "record_not_object")
 		}
+	}
+
+	if rulesAsked != Undefined && rulesAsked != nil && !strict1 {
+		refuse("unknown_delegation_rules", "")
 	}
 
 	// ---- 0. task identity ----
@@ -823,7 +843,12 @@ func Verify(input *Object, resolve Resolver) (rep *Report, err error) {
 		note("no_delegation_observations")
 	} else {
 		for _, o := range observations {
-			v := verifyObservation(o)
+			var v result
+			if strict1 && !partiesNamed(o) {
+				v = result{reason: "party_id_missing"}
+			} else {
+				v = verifyObservation(o)
+			}
 			s := result{ok: true}
 			if requireSigs {
 				s = verifySignedObservation(o, resolve)
@@ -836,7 +861,11 @@ func Verify(input *Object, resolve Resolver) (rep *Report, err error) {
 				refuse("delegation_observation_invalid", reason)
 			}
 		}
-		if ok, reason := chainContinuousSet(observations); !ok {
+		ok, reason := chainContinuousSet(observations)
+		if strict1 && ok {
+			ok, reason = partyContinuous(observations)
+		}
+		if !ok {
 			refuse("delegation_chain_broken", reason)
 		}
 		bySeq := &jsMap{}
@@ -844,7 +873,11 @@ func Verify(input *Object, resolve Resolver) (rep *Report, err error) {
 			bySeq.push(childOf(o, "hop", "seq"), o)
 		}
 		for _, s := range sortNumeric(bySeq.keys) {
-			if seq(aggregateVerdict(bySeq.get(s)), "disagreement") {
+			agg := aggregateVerdict
+			if strict1 {
+				agg = aggregateVerdictCanonical
+			}
+			if seq(agg(bySeq.get(s)), "disagreement") {
 				note("witness_disagreement")
 			}
 		}
@@ -977,6 +1010,78 @@ func Verify(input *Object, resolve Resolver) (rep *Report, err error) {
 		rep.Verdict = "refused"
 	}
 	return rep, nil
+}
+
+func nonEmptyString(v Value) bool {
+	x, ok := v.(string)
+	return ok && len(x) > 0
+}
+
+// partiesNamed is strict-1 (a): witness_id, hop.from and hop.to are non-empty strings.
+func partiesNamed(o Value) bool {
+	return nonEmptyString(prop(o, "witness_id")) && nonEmptyString(childOf(o, "hop", "from")) && nonEmptyString(childOf(o, "hop", "to"))
+}
+
+// partyContinuous is strict-1 (b): every observation at seq k > 0 continues, by hop.from, the hop.to of at least one
+// presented observation at seq k - 1 whose recomputed evidence_id equals its prev_evidence_id.
+func partyContinuous(observations []*Object) (bool, string) {
+	bySeq := &jsMap{}
+	for _, o := range observations {
+		bySeq.push(childOf(o, "hop", "seq"), o)
+	}
+	for _, s := range sortNumeric(bySeq.keys) {
+		if seq(s, float64(0)) {
+			continue
+		}
+		for _, o := range bySeq.get(s) {
+			from := childOf(o, "hop", "from")
+			found := false
+			if nonEmptyString(from) {
+				for _, p := range bySeq.get(s.(float64) - 1) {
+					if seq(evidenceID(p), prop(o, "prev_evidence_id")) && seq(childOf(p, "hop", "to"), from) {
+						found = true
+					}
+				}
+			}
+			if !found {
+				return false, "party_gap"
+			}
+		}
+	}
+	return true, ""
+}
+
+// aggregateVerdictCanonical is strict-1 (c): object and array verdicts compare by canonical form; a value with no
+// canonical form differs from every other; the rest compare as in v0.
+func aggregateVerdictCanonical(obs []*Object) Value {
+	var prims []Value
+	canon := map[string]bool{}
+	uncanonical := 0
+	var first Value = Undefined
+	for i, o := range obs {
+		v := childOf(o, "conduct", "verdict")
+		if i == 0 {
+			first = v
+		}
+		switch v.(type) {
+		case *Object, *Array:
+			if c, err := Canonical(v); err == nil {
+				canon[c] = true
+			} else {
+				uncanonical++
+			}
+		default:
+			prims = append(prims, v)
+		}
+	}
+	distinct := len(uniq(prims)) + len(canon) + uncanonical
+	switch {
+	case distinct == 0:
+		return "no_evidence"
+	case distinct > 1:
+		return "disagreement"
+	}
+	return first
 }
 
 // chainContinuousSet is R3 over a set of observations with possibly several witnesses per hop.

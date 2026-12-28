@@ -25,6 +25,10 @@ blind reimplementations (one from the specs as they stood, one from provenance-v
   an element start from the frozen pinned/fixtures/s00_base.json. The JS reference (npm 0.12.1), the PyPI port (0.13.1),
   the Go port (v0.7.1) and the blind implementation of 2026-12-28 give all 27 the same signature. pin_expected.py
   writes the expected.json of both folders; differential.py runs both.
+- strict-1/ (26 bundles, its own expected.json): delegation_rules strict-1 (VERIFIER.md section 5A, verifier_version
+  0.2.0). Each bundle carries its own delegation_rules. make_strict1.mjs builds them with fixed keys and times;
+  pin_expected.py and differential.py include the folder. strict-1/README.md lists the 46 published bundles whose
+  signature changes when strict-1 is asked for.
   Not part of the conformance condition at the top of VERIFIER.md: a check you can run, and a place to send us
   a disagreement.
 - differential.py (the judge): runs the frozen corpora, the pinned bundles and the generated bundles through the published JS verifier,

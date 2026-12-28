@@ -6,14 +6,15 @@
     python3 parity.py /tmp/nenrin-track-go [--n 400] [--seed 1]
 
 A mutation edits one file of a vector's mirror: a byte flipped, a JSON value replaced (a number by a float, an
-exponent, a huge integer, a string with a lone surrogate escape, a key outside ASCII, a repeated key), a bitcoin_block
-moved, an object removed or renamed. Exit 0 when every report agrees."""
+exponent, a huge integer, a string with a lone surrogate escape, a key outside ASCII, a repeated key, in the entry or in
+its record), a bitcoin_block moved, the file cut short, given a byte order mark or nested 199 to 201 or 5,000 deep, an
+object removed or renamed. Exit 0 when every report agrees."""
 import argparse, json, os, random, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VEC = os.path.join(HERE, "vectors")
 
-EDITS = ['1.5', '1e3', '9007199254740993', '"\\ud800"', '-0', '1000.0', 'null', 'true', '"x"', '[]', '{}']
+EDITS = ['1' * 4300, '-' + '1' * 4301, '12345678901234567890', '1.5', '1e3', '9007199254740993', '"\\ud800"', '-0', '1000.0', 'null', 'true', '"x"', '[]', '{}']
 
 
 def pins_args(d):
@@ -37,7 +38,7 @@ def mutate(d, rnd):
             files.append(os.path.join(d, sub, f))
     p = rnd.choice(files)
     b = bytearray(open(p, "rb").read())
-    k = rnd.randrange(7)
+    k = rnd.randrange(11)
     if k == 0 and b:
         i = rnd.randrange(len(b)); b[i] ^= 1 << rnd.randrange(8)
     elif k == 1:
@@ -63,9 +64,19 @@ def mutate(d, rnd):
     elif k == 5:
         s = b.decode("utf-8", "replace").replace('{"', '{"é":1,"', 1)
         b = bytearray(s.encode("utf-8"))
-    else:
+    elif k == 6:
         s = b.decode("utf-8", "replace").replace('{"', '{"schema":"x","', 1)
         b = bytearray(s.encode("utf-8"))
+    elif k == 7:
+        b = b[:rnd.randrange(len(b) + 1)]
+    elif k == 8:
+        s = b.decode("utf-8", "replace").replace('{\\"', '{\\"schema\\":\\"x\\",\\"', 1)
+        b = bytearray(s.encode("utf-8"))
+    elif k == 9:
+        n = rnd.choice([198, 199, 200, 5000])
+        b = bytearray(b'{"_":' + b"[" * n + b'"[{\\"' + b'"' + b"]" * n + b"," + bytes(b[1:]))
+    else:
+        b = bytearray(b"\xef\xbb\xbf") + b
     open(p, "wb").write(bytes(b))
     return "edit %d %s" % (k, os.path.basename(p))
 

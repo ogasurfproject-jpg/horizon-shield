@@ -3,7 +3,7 @@
 // Every string and every branch is the same as in python, in the same order, because the
 // verifier's report must be byte-identical in both languages (agreement_succession_parity_test.mjs).
 // Why this exists and the four rules it enforces: see the docstring of key_succession.py.
-import { canonicalUtf8 } from "./agreement_canonical.mjs";
+import { canonicalUtf8, put } from "./agreement_canonical.mjs";
 
 export const SCHEMA = "a2a-key-succession-v0";
 export const CONTEXT = "a2a-key-succession-v0\n";
@@ -28,7 +28,7 @@ export function asInt(v) {
 
 export function signingBytes(entry) {
   const body = {};
-  for (const k of Object.keys(entry)) if (k !== "signatures") body[k] = entry[k];
+  for (const k of Object.keys(entry)) if (k !== "signatures") put(body, k, entry[k]);
   return enc.encode(CONTEXT + canonicalUtf8(body));
 }
 

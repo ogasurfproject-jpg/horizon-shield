@@ -17,14 +17,13 @@
 // case not reproduced; nothing is rounded up. Exit 0 only when every case reproduces.
 //
 // The corpora (interop-v0, interop-v0.1, interop-v0.2/edge and /action-presence, interop-v0.3/survivors and
-// /own-proto, the three TRACE corpora, conformance-v0/pinned, interop-v0.4/second-kill and conformance-v0/pinned-s28) travel in tsunagi_corpora.json,
-// built from the repository
-// by build_tsunagi_corpora.mjs; each fixture is the exact text of its file, and that text is what goes into {in}.
+// /own-proto, the three TRACE corpora, conformance-v0/pinned, interop-v0.4/second-kill, conformance-v0/pinned-s28 and
+// conformance-v0/strict-1) travel in tsunagi_corpora.json, built from the repository by build_tsunagi_corpora.mjs; each fixture is the exact text of its file, and that text is what goes into {in}.
 import { readFileSync, writeFileSync, statSync, mkdtempSync, rmSync, realpathSync, openSync, closeSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir, constants as osConstants } from "node:os";
 import { join, dirname } from "node:path";
-import { readCheckedBytes, UnreadableFile, reportUnreadable } from "./read_json_file.mjs";
+import { leaveWith, readCheckedBytes, longNumber, repeatedName, UnreadableFile, reportUnreadable } from "./read_json_file.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 
@@ -37,7 +36,7 @@ function pack() {
   if (!_pack) _pack = JSON.parse(readFileSync(join(HERE, "tsunagi_corpora.json"), "utf8")).corpora;
   return _pack;
 }
-export const CORPORA = ["nenrin-interop-v0", "nenrin-interop-v0.1", "nenrin-interop-v0.2-edge", "nenrin-interop-v0.2-action-presence", "nenrin-interop-v0.3-survivors", "nenrin-interop-v0.3-own-proto", "nenrin-trace-intake-v0", "nenrin-trace-bind-v0", "nenrin-trace-span-v0", "nenrin-conformance-v0-pinned", "nenrin-interop-v0.4-second-kill", "nenrin-conformance-v0-pinned-s28"];
+export const CORPORA = ["nenrin-interop-v0", "nenrin-interop-v0.1", "nenrin-interop-v0.2-edge", "nenrin-interop-v0.2-action-presence", "nenrin-interop-v0.3-survivors", "nenrin-interop-v0.3-own-proto", "nenrin-trace-intake-v0", "nenrin-trace-bind-v0", "nenrin-trace-span-v0", "nenrin-conformance-v0-pinned", "nenrin-interop-v0.4-second-kill", "nenrin-conformance-v0-pinned-s28", "nenrin-conformance-v0-strict-1"];
 
 // Python's string order (by code point) and slicing (by code point), so the two referees print the same thing.
 const cp = (a, b) => { const x = Array.from(a), y = Array.from(b); for (let i = 0; i < Math.min(x.length, y.length); i++) { const d = x[i].codePointAt(0) - y[i].codePointAt(0); if (d) return d; } return x.length - y.length; };
@@ -181,14 +180,19 @@ export function parsePyJson(text) {
   return v;
 }
 
-/** An implementation's output file, refused when too large, not UTF-8 or not JSON. Errors carry Python's names. */
+/** An implementation's output file, refused when too large, not UTF-8, not JSON, with a number longer than every
+ * Python reads or with a member named twice in one object. Errors carry Python's names. */
 export function readOutput(path) {
   let st;
   try { st = statSync(path); } catch (e) { throw pyErr(e && e.code === "ENOENT" ? "FileNotFoundError" : "OSError", String(e.message)); }
   if (st.size > MAX_OUTPUT_BYTES) throw pyErr("ValueError", "output larger than " + MAX_OUTPUT_BYTES + " bytes");
   let text;
   try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(readFileSync(path)); } catch (e) { throw pyErr("UnicodeDecodeError", String(e.message)); }
-  return parsePyJson(text);
+  if (longNumber(text)) throw pyErr("ValueError", "a number with more than 640 digits in a row");   // before parsing: a Python may stop at it
+  const out = parsePyJson(text);
+  // a case, or any other member, named twice: the last of the two would be scored and the first never seen
+  if (repeatedName(text) !== null) throw pyErr("ValueError", "a member named twice in one object");
+  return out;
 }
 
 /** Write the batch, run cmd (an argv list; {in} and {out} are replaced), read the output and score it. */
@@ -315,4 +319,4 @@ export function main(argv = process.argv.slice(2)) {
 
 let isMain = false;
 try { isMain = !!process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch (_e) { /* imported as a library */ }
-if (isMain) process.exit(main());
+if (isMain) await leaveWith(main());

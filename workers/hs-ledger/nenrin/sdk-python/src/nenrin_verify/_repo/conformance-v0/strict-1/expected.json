@@ -1,0 +1,304 @@
+{
+  "schema": "nenrin-interop-expected-v0",
+  "version": "0.1.0",
+  "verifier": "nenrin-provenance-verify-v0 (sdk/nenrin_verify.mjs, npm: nenrin-verify; and the PyPI port)",
+  "note": "delegation_rules strict-1 (VERIFIER.md section 5A, verifier_version 0.2.0): the key itself (strict-1, null, and values no verifier knows: unknown_delegation_rules), (a) party identifiers (party_id_missing), (b) party continuity (party_gap), (c) object and array verdicts compared by canonical form. Each bundle carries its own delegation_rules. Not part of the conformance condition at the top of VERIFIER.md; a check you can run.",
+  "cases": {
+    "st1_base": {
+      "intent": "the frozen s00_base with delegation_rules strict-1: a continuous chain with named parties, accepted, the report says strict-1",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_null": {
+      "intent": "delegation_rules null is v0: the same signature as s00_base, the report says v0",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_unknown_strict_2": {
+      "intent": "delegation_rules \"strict-2\" is not a rule set this verifier knows: unknown_delegation_rules, v0 applied to the rest, refused",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "unknown_delegation_rules"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_unknown_v0": {
+      "intent": "delegation_rules \"v0\" is not a rule set this verifier knows: unknown_delegation_rules, v0 applied to the rest, refused",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "unknown_delegation_rules"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_unknown_empty": {
+      "intent": "delegation_rules \"\" is not a rule set this verifier knows: unknown_delegation_rules, v0 applied to the rest, refused",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "unknown_delegation_rules"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_unknown_case": {
+      "intent": "delegation_rules \"Strict-1\" is not a rule set this verifier knows: unknown_delegation_rules, v0 applied to the rest, refused",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "unknown_delegation_rules"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_unknown_number": {
+      "intent": "delegation_rules 1 is not a rule set this verifier knows: unknown_delegation_rules, v0 applied to the rest, refused",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "unknown_delegation_rules"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_unknown_true": {
+      "intent": "delegation_rules true is not a rule set this verifier knows: unknown_delegation_rules, v0 applied to the rest, refused",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "unknown_delegation_rules"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_unknown_false": {
+      "intent": "delegation_rules false is not a rule set this verifier knows: unknown_delegation_rules, v0 applied to the rest, refused",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "unknown_delegation_rules"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_unknown_object": {
+      "intent": "delegation_rules {} is not a rule set this verifier knows: unknown_delegation_rules, v0 applied to the rest, refused",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "unknown_delegation_rules"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_unknown_array": {
+      "intent": "delegation_rules [\"strict-1\"] is not a rule set this verifier knows: unknown_delegation_rules, v0 applied to the rest, refused",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "unknown_delegation_rules"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_a_witness_missing_nosig": {
+      "intent": "(a) without signatures, h0 has no witness_id (hop.from present): v0 accepts (R1 passes), strict-1 refuses with party_id_missing",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_a_witness_empty_nosig": {
+      "intent": "(a) without signatures, h0's witness_id is \"\": v0 accepts, strict-1 refuses with party_id_missing",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_a_to_missing_nosig": {
+      "intent": "(a) without signatures, h0 has no hop.to: v0 accepts (R1 compares a present witness with a missing hop.to), strict-1 refuses with party_id_missing, and with party_gap too (h1.hop.from B has no hop.to to continue)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken",
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_a_from_number_nosig": {
+      "intent": "(a) without signatures, h0's hop.from is the number 7: v0 accepts, strict-1 refuses with party_id_missing",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_observation_invalid"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_b_party_gap": {
+      "intent": "(b) seq 1 holds B->C and C->A, both naming h0 (A->B): v0 accepts (pinned-s28 s28_r3_party_gap), strict-1 refuses with party_gap",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_b_three_hop_ok": {
+      "intent": "(b) A->B, B->C, C->A, each naming the one before: accepted under strict-1",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_b_branch_ok": {
+      "intent": "(b) a branch at seq 1 (B->C and B->A, both continuing h0) and seq 2 from A naming B->A: accepted under strict-1",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_b_branch_gap": {
+      "intent": "(b) seq 2 from C names B->A, whose hop.to is A: party_gap under strict-1, although B->C is also at seq 1 (only the observations prev_evidence_id names count)",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_b_named_twice_ok": {
+      "intent": "(b) h0 presented twice: two presented observations have the evidence_id h1 names, one is enough; accepted under strict-1",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_b_broken_link_first": {
+      "intent": "(b) seq 2 names h0 (broken_link) and also does not continue: one delegation_chain_broken, reason broken_link, under strict-1",
+      "expect": {
+        "verdict": "refused",
+        "refusals": [
+          "delegation_chain_broken"
+        ],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_c_object_dup": {
+      "intent": "(c) h0 with the object verdict {k:1} presented twice: one value under strict-1, no witness_disagreement (v0 gives it, pinned-s28 s28_r4_object_verdict_dup)",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_c_same_members": {
+      "intent": "(c) two witnesses of seq 0 with {a:1,b:2} and {b:2,a:1}: the same canonical bytes, they agree under strict-1",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked"
+        ]
+      }
+    },
+    "st1_c_object_vs_array": {
+      "intent": "(c) {} against []: different canonical bytes, witness_disagreement under strict-1",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked",
+          "witness_disagreement"
+        ]
+      }
+    },
+    "st1_c_array_order": {
+      "intent": "(c) [1,2] against [2,1]: different canonical bytes, witness_disagreement under strict-1",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked",
+          "witness_disagreement"
+        ]
+      }
+    },
+    "st1_c_object_vs_string": {
+      "intent": "(c) an object verdict against the string pass: witness_disagreement under strict-1",
+      "expect": {
+        "verdict": "accepted",
+        "refusals": [],
+        "findings": [
+          "evidence_bound_unchecked",
+          "witness_disagreement"
+        ]
+      }
+    }
+  }
+}

@@ -42,7 +42,7 @@ def test_against_node():
     pool = [0, 1, 2, "1", "0", "", " 2 ", "0x10", "1e1", True, False, None, [], [3], [1, 2], {}, "abc", -1, 0.5, "Infinity"]
     sorts = [[rnd.choice(pool) for _ in range(rnd.randint(2, 9))] for _ in range(1500)]
     # own property order: "1\n", " 1", "01" and "\u0661" are not array indexes in JavaScript (0.8.1: _INDEX is fullmatch)
-    kpool = ["0", "1", "2", "10", "01", "1\n", "2\n", " 1", "1 ", "\u0661", "-1", "1.0", "4294967294", "4294967295", "a", "b", ""]
+    kpool = ["0", "1", "2", "10", "01", "1\n", "2\n", " 1", "1 ", "\u0661", "-1", "1.0", "4294967294", "4294967295", "42949672940", "9" * 5000, "a", "b", ""]
     keys = [list(dict.fromkeys(rnd.choice(kpool) for _ in range(rnd.randint(1, 8)))) for _ in range(500)]
     payload = {"num": nums, "date": dates, "b64": b64, "quote": quotes, "sort": sorts, "keys": keys}
     text = json.dumps(payload, ensure_ascii=True)

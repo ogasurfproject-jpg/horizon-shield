@@ -193,6 +193,44 @@ repository's main branch) and the relying party's `key_url`. The output carries 
 holds shows that each handoff left a record that names the one before it; it does not show that any judgment in it was
 right. The JavaScript twin comes next.
 
+## 0.14.0
+
+- `delegation_rules`, beside `require_signatures`, lets a bundle (or the caller, with `--delegation-rules strict-1`
+  on `nenrin-verify`, or `verify_bundle(bundle, "strict-1")`) ask for stricter rules (provenance-v0/VERIFIER.md section
+  5A). Absent or null, the checks and every verdict signature are as before; the report only gains delegation_rules "v0". "strict-1" closes the three known weaknesses of v0: (a) witness_id, hop.from
+  and hop.to must be non-empty strings (delegation_observation_invalid, reason party_id_missing); (b) each hop.from
+  must equal the hop.to of an observation its prev_evidence_id names (delegation_chain_broken, reason party_gap); (c)
+  object and array verdicts are compared by canonical form in R4. Any other value is refused with the new code
+  unknown_delegation_rules. Every report now carries `delegation_rules`, "v0" or "strict-1": a verifier from before
+  verifier_version 0.2.0 ignores the key and applies v0, so a receiver that needs strict-1 must read it.
+  verifier_version is 0.2.0. All 160 published bundles (interop-v0 to v0.4, conformance-v0/pinned and pinned-s28) give
+  the same signatures as before; under strict-1, 46 of them change, listed in conformance-v0/strict-1/README.md.
+  conformance-v0/strict-1 holds 26 bundles. npm nenrin-verify 0.13.0 and Go v0.8.0 do the same.
+- A file in which one object names a member twice is refused before any check (exit 4: "one object in it has two members
+  named "verdict", and another program may read the other one. Nothing was checked."). Python's json keeps the last of the
+  two and says nothing, other parsers keep the first. So a bundle whose text said "fail" and then "pass" was accepted.
+  The functions take a parsed value as before (VERIFIER.md, Input), so code that parses a file itself has to look for this
+  itself. `nenrin-agreement-verify` alone reads on: its verdict on such a record is duplicate_json_key. Matthew Moore
+  closed the same hole in his own checker (vlc-1 1.4.22-draft) and told us of it.
+- So is a file nested more than 200 deep ("it is nested more than 200 deep"): Python's parser stops near 1,000, Go's at
+  10,000 and JSON.parse at none, so one file had three answers.
+- So is a file that holds a number with more than 640 digits in a row. int() stops at 4,300 digits, or at as few as 640
+  where PYTHONINTMAXSTRDIGITS says so, and JavaScript reads an integer of any length: `nenrin-agreement-verify` called such
+  a record bad_json and the npm one unsafe_number (both refused). Digits in a string or in a name are read as before.
+- A member name of more than 4,300 digits ended `nenrin-verify` in a traceback and exit 1, which is the verdict "refused".
+  It is a name like any other now, and the report is the npm one's.
+- The file {"__proto__": <a good bundle>} was accepted, as the npm command accepted it, although nothing outside that member
+  says what was accepted. A member of that name is a member like any other now, and the file is refused.
+- `nenrin-verify drand-beacon` ended in a traceback on a chain info with half of a surrogate pair in it. The report is the npm
+  one's now.
+- `tests/test_odd_values_live.py` puts odd values into every place of real records and holds the reports of this package and
+  of the npm one against each other.
+- Where a command takes JSON lines, every line has to be a JSON text. A line that was none was passed over.
+- `nenrin-agreement-verify` checks the `--keys` file in the form `--keys=PATH` as well; there it ended in a traceback and
+  exit 1, which is the verdict "refused". `nenrin-tsunagi run` counts an output that names a case twice as no output.
+- `nenrin-track` lists a ledger entry of your copy that is not one JSON text, is nested too deep, names a member twice or
+  holds a value it does not take under `problems`. It passed such an entry over without a word, or read the last of the two members.
+
 ## 0.13.1
 
 - `verify_provenance` reads hop.seq, hop.from, hop.to, conduct.verdict and conduct.detail_ref one way in every rule
