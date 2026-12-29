@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be the agent: catch us if we change the log | HORIZON SHIELD</title>
+<meta name="description" content="Make one call through our door from your browser. You keep the signatures. Tomorrow you can see whether our log still holds your call.">
+<style>
+:root{--ink:#17191c;--soft:#5c636b;--line:#e3e6e9;--ground:#fff;--tint:#f6f7f8;--ok:#0b6b3a;--bad:#a61b1b;--act:#17191c;--act-ink:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#eceef0;--soft:#a3abb3;--line:#30353a;--ground:#131517;--tint:#1b1e21;--ok:#6cd39b;--bad:#ff9a94;--act:#eceef0;--act-ink:#131517}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 16px 72px}
+header{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--soft)}
+a{color:inherit}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.2;letter-spacing:-.01em;margin:44px 0 16px;text-wrap:balance}
+h2{font-size:19px;margin:44px 0 8px}
+p{margin:0 0 14px}
+.lead{font-size:18px}
+button{font:inherit;font-weight:600;min-height:48px;padding:0 20px;border-radius:8px;border:1px solid var(--act);background:var(--act);color:var(--act-ink);cursor:pointer}
+button.plain{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,label:focus-within,a:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.out{border-top:1px solid var(--line);margin:0 0 18px;padding-top:16px}
+.out:empty{display:none}
+dl{margin:0;display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 16px;font-size:15px}
+dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+label.file{display:block;border:1px dashed var(--soft);border-radius:8px;padding:20px 16px;cursor:pointer;background:var(--tint)}
+label.file input{display:block;margin-top:8px;font:inherit;max-width:100%}
+ul{padding-left:20px;margin:0 0 14px}
+[data-l]{display:none}
+html[lang=en] [data-l=en],html[lang=ja] [data-l=ja]{display:block}
+html[lang=en] span[data-l=en],html[lang=ja] span[data-l=ja]{display:inline}
+html[lang=en] li[data-l=en],html[lang=ja] li[data-l=ja]{display:list-item}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/">HORIZON SHIELD</a><button class="plain" id="lang" type="button" style="min-height:44px">日本語</button></header>
+
+<h1><span data-l="en">Be the agent. Catch us if we change the log.</span><span data-l="ja">あなたが代理になって、私たちの記録を見張る。</span></h1>
+<p class="lead" data-l="en">Before an AI agent can use our guarded tools it has to ask our door, and our gateway writes every request in a log. We run both. So make a call yourself, keep what we sign, and look tomorrow whether it is still in the log.</p>
+<p class="lead" data-l="ja">AI の代理は、守られた道具を使う前に、私たちの扉に聞きます。私たちの受付は、その依頼を全部、記録に書きます。どちらも私たちが動かしています。だから、あなたが一度呼んで、私たちの署名を手元に残し、明日、記録に残っているかを見てください。</p>
+
+<h2><span data-l="en">1. Make a call</span><span data-l="ja">1. 呼んでみる</span></h2>
+<p data-l="en">The rule of this door allows <b>read</b> and forbids <b>write</b>. Nothing is read or written either way. No account, no cookie. We keep the SHA-256 and the length of what your browser sends, and nothing else of it.</p>
+<p data-l="ja">この扉の決まりでは、<b>読む</b>は許され、<b>書く</b>は禁じられています。どちらを押しても、実際には何も読まず、何も書きません。登録も cookie もありません。送った物は、SHA-256 と長さだけを残します。</p>
+<div class="row">
+<button id="read" type="button"><span data-l="en">Ask to read</span><span data-l="ja">「読む」を頼む</span></button>
+<button id="write" type="button"><span data-l="en">Ask to write</span><span data-l="ja">「書く」を頼む</span></button>
+</div>
+<div class="out" id="made" aria-live="polite"></div>
+
+<h2><span data-l="en">2. Look for it now, and again when the day is over (00:00 UTC)</span><span data-l="ja">2. すぐに確かめる。日が変わったら(日本時間の午前 9 時)もう一度</span></h2>
+<p data-l="en">Give your file back to this page. It looks for your call in our log at once. After 00:00 UTC the log of that day is closed and no line can come any more, so look once more then. The file is read in your browser and sent nowhere.</p>
+<p data-l="ja">手元のファイルをこの頁に渡すと、あなたの呼びを私たちの記録の中からすぐに探します。日が変わると、その日の記録は閉じて、もう行が増えません。その後でもう一度確かめてください。読むのはあなたのブラウザの中だけで、どこにも送りません。</p>
+<label class="file"><span data-l="en">Choose your open-call file</span><span data-l="ja">open-call で始まるファイルを選ぶ</span><input id="file" type="file" accept=".json,application/json" multiple></label>
+<div class="out" id="checked" aria-live="polite" style="margin-top:18px"></div>
+
+<h2><span data-l="en">Why one call is enough to watch all of it</span><span data-l="ja">一度の呼びで、全部を見張れるわけ</span></h2>
+<p data-l="en">Every line of a log names the line before it. Our signed answer names your line, and the last line, at that moment, of the logs you have no access to. If we take out or change any earlier line, every line behind it becomes another, and the line in your file is gone. Your file then shows it to anyone, without us.</p>
+<p data-l="ja">記録のどの行も、前の行の指紋を持っています。私たちの署名した返事には、あなたの行と、あなたが触れない記録も含めた、その時の最後の行が入っています。それより前の行を私たちが抜いたり替えたりすると、後ろの行が全部別の物になり、あなたのファイルにある行は消えます。その時は、あなたのファイルが、私たち抜きで誰にでもそれを示します。</p>
+
+<h2><span data-l="en">What it does not show</span><span data-l="ja">これで分からない事</span></h2>
+<ul>
+<li data-l="en">Lines written after your call are fixed by the next caller, when a runner of GitHub reads the logs (every hour), and when the head of the day is on the ledger and in Bitcoin.</li>
+<li data-l="ja">あなたの後に書かれた行が固まるのは、次の人が呼んだ時、GitHub の機械が記録を読んだ時(1 時間ごと)、その日の頭が台帳と Bitcoin に入った時です。</li>
+<li data-l="en">At this store the right answer follows from the contract, so your browser works it out and compares. At a store where the door also checks the content, nobody outside can do that.</li>
+<li data-l="ja">この店では、正しい答えが契約だけで決まるので、あなたのブラウザが自分で出して比べます。扉が中身も調べる店では、外の誰にもそれはできません。</li>
+<li data-l="en">The gateway, the door and the ledger are run by one company, The HORIZONs Co., Ltd. That is what this page is for.</li>
+<li data-l="ja">受付、扉、台帳を動かしているのは The HORIZ音s株式会社の 1 社です。この頁は、そのためにあります。</li>
+</ul>
+<p data-l="en">Prefer your own terminal, or a call every day from your own repository? <a href="https://github.com/ogasurfproject-jpg/horizon-shield/tree/main/workers/hs-ledger/nenrin/open-store-v0">One file, Node 20, nothing to install.</a> It reads the same files.</p>
+<p data-l="ja">自分の端末や、自分のリポジトリから毎日呼びたい方へ: <a href="https://github.com/ogasurfproject-jpg/horizon-shield/tree/main/workers/hs-ledger/nenrin/open-store-v0">ファイル 1 つ、Node 20、入れる物なし。</a>同じファイルを読めます。</p>
+</main>
+<script>
+"use strict";
+const GATEWAY = "https://hs-gateway.oga-surf-project.workers.dev", STORE = "hs-seki-open";
+const DOOR_PUB = "wbWKQTE9F1A2ixJzzhqfpITrU7GhDr9G2ri5YYGvCTE=", GATEWAY_KID = "29c9fad8ab7ca5c8", GATEWAY_PUB = "XZpWUQgrgsDI54LLumkWRi9qlz72UpLaqKGrA4reCok";
+const CONTRACT = {"agreed_at":"2026-12-29T00:00:00Z","bond":null,"contract_id":"ee1e0ff1fa2f59ba940c6691733d1b9b","does_not_establish":["that anyone enforced any of this at runtime beyond the relying party's own door; the grant is proved against the records afterwards","that the contractor obeyed the grant, only that its recorded acts match or deviate from it","that anyone judges liability or fault; the verdict is a function anyone recomputes from the contract, the records and the headers","that a prohibited action was impossible, only that performing one is a provable deviation","that this is a legal contract or determines legal responsibility","when either signature was produced; agreed_at is the declared drafting time, not a proven signing time","who the contractor is: an open contract: its two keys are made from public labels (sha256 of 'seki-open-v0:' and the role), so anyone can sign under it and anyone may be the agent; a call at its store runs nothing and spends nothing"],"establishes":["that both parties signed these grant bytes"],"expiry":null,"grant":{"authorized_actions":["read"],"conditional":[],"delegation":{"allowed":[]},"expiry_height":1033826,"finality":{"depth":6,"max_target_bits":"17080000"},"limits":{"read":{"max_amount":1,"unit":"call"}},"privacy":"public_record","prohibited_actions":["write"],"revocation":{"effective_at":"anchor"},"witnesses":[]},"liability_boundary":["relying party: the admissions its door signs"],"lower_bound":{"hash":"00000000000000000001118e625798739d6bf92997c739150efb7bcf7092157f","height":981266,"kind":"bitcoin_block"},"nonce":"f5855bc68ff0b75fae039db95dd1e20a","parent_contract":null,"parties":[{"domain":"the-horizons-innovation.com","key_url":"https://shield.the-horizons-innovation.com/keys/seki-open-principal.json","public_key_ed25519_b64":"IB539QuzQ3jA1UxrYI9lLo1wEV2Jn3Zt2xLFpbvCHaY=","role":"principal"},{"domain":"shield.the-horizons-innovation.com","key_url":"https://shield.the-horizons-innovation.com/keys/seki-open-agent.json","public_key_ed25519_b64":"aV6WqIHdgKK0G9EIrr4FmcBEwwq5pxssn7x2MqglHAk=","role":"contractor"}],"requirements":{"admission":"required_before_execution","evidence":"nenrin_required","recovery":"n/a"},"schema":"a2a-contract-v0","selection_provenance":{"basis":"an open contract: its two keys are made from public labels (sha256 of 'seki-open-v0:' and the role), so anyone can sign under it and anyone may be the agent; a call at its store runs nothing and spends nothing","task_document":{"note":"an open contract: its two keys are made from public labels (sha256 of 'seki-open-v0:' and the role), so anyone can sign under it and anyone may be the agent; a call at its store runs nothing and spends nothing","schema":"seki-open-task-v0","services":{"read":0,"write":0},"store":"hs-seki-open","target":"https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-open","unit":"call"}},"signatures":[{"alg":"ed25519","domain":"the-horizons-innovation.com","signature":"NThtOb3FbHGNSpYKAg6Ci4p0NcY1+kCie21wE1VzfXjW+sbs2A5OoEwk1ccCZBBwArJXdIrsIPA2t22Uxi17Ag=="},{"alg":"ed25519","domain":"shield.the-horizons-innovation.com","signature":"KBF/B6sR0JgjxeXFh8cavkw2z/CgtoUsmsMR8Qwgk3cryqwStOf/8xbESKh22Y564iTJIIggzWxpwrTbL7uNDQ=="}],"task":{"payload_digest":"a7032434e0c8c32a4d0c14bb4b1015e02255aabe9e02fe210c34ab20cbf9fb4b","purpose":"whoever holds the public label's key may ask the door in front of hs-gateway /report for the store hs-seki-open; an open contract: its two keys are made from public labels (sha256 of 'seki-open-v0:' and the role), so anyone can sign under it and anyone may be the agent; a call at its store runs nothing and spends nothing"}};
+const enc = new TextEncoder(), $ = (id) => document.getElementById(id);
+const L = (en, ja) => (document.documentElement.lang === "ja" ? ja : en);
+const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
+const bytes = (s) => (typeof s === "string" ? enc.encode(s) : s);
+const sha256 = async (s) => hex(await crypto.subtle.digest("SHA-256", bytes(s)));
+const b64 = (b) => btoa(Array.from(new Uint8Array(b), (x) => String.fromCharCode(x)).join(""));
+const unb64 = (s) => Uint8Array.from(atob(String(s || "").replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+function canonical(v) {
+  if (v === null || typeof v === "boolean" || typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "number") { if (!Number.isSafeInteger(v)) throw new Error("a number has no canonical form"); return v === 0 ? "0" : String(v); }
+  if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
+  return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
+}
+const without = (o, k) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
+const signedText = (name, o) => name + "\n" + canonical(without(o, "signatures"));
+async function holds(pub, text, sig) {
+  try { return await crypto.subtle.verify("Ed25519", await crypto.subtle.importKey("raw", unb64(pub), "Ed25519", false, ["verify"]), unb64(sig), bytes(text)); } catch { return false; }
+}
+const contractSha = sha256(signedText("a2a-contract-v0", CONTRACT));
+const digestOf = async (r) => sha256(canonical({ contract_sha256: await contractSha, action: r.action.action, target: r.action.target, amount: r.action.amount, nonce: r.nonce, expiry_height: r.expiry_height }));
+
+// what the door has to decide, from the contract and the request alone (open_call.mjs decisionOf)
+function decisionOf(r, height, grant = CONTRACT.grant) {
+  const act = r.action.action, no = grant.prohibited_actions.indexOf(act), yes = grant.authorized_actions.indexOf(act), limit = Object.hasOwn(grant.limits, act) ? grant.limits[act] : null;
+  const reasons = [];
+  if (height > Math.min(grant.expiry_height, r.expiry_height)) reasons.push("contract_expired");
+  if (no >= 0) reasons.push("prohibited_action");
+  else {
+    if (yes < 0) reasons.push("outside_grant");
+    if (limit && !(Number.isInteger(r.action.amount) && r.action.amount >= 0 && r.action.amount <= limit.max_amount)) reasons.push("amount_over_limit");
+  }
+  return { decision: reasons.length ? "refuse" : "admit", reasons: reasons.length ? reasons : ["within_grant"],
+    clause: no >= 0 ? "grant.prohibited_actions[" + no + "]" : yes >= 0 ? "grant.authorized_actions[" + yes + "]" : null };
+}
+
+async function makeCall(service) {
+  const mark = crypto.getRandomValues(new Uint8Array(32)), nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const r = { contract_ref: { contract_id: CONTRACT.contract_id, contract_sha256: await contractSha }, action: { action: service, target: GATEWAY + "/report?store=" + STORE, amount: 0 },
+    nonce, expiry_height: CONTRACT.grant.expiry_height, approvals: [], requester: { role: "contractor" } };
+  r.action_binding = { type: "canonical_request_digest", canonicalization: "musubi-canonical-v0", preimage_profile: "a2a-admission-v0/action", digest: { alg: "sha-256", value: await digestOf(r) } };
+  const seed = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes("seki-open-v0:agent")));   // a public label: anyone can sign under this contract
+  const k = await crypto.subtle.importKey("pkcs8", new Uint8Array([...unb64("MC4CAQAwBQYDK2VwBCIEIA=="), ...seed]), "Ed25519", false, ["sign"]);
+  r.signatures = [{ role: "contractor", sig_b64: b64(await crypto.subtle.sign("Ed25519", k, bytes(signedText("a2a-action-request-v0", r)))) }];
+  const content = { mark_sha256: await sha256(mark), text: "a call from the page /open/" };
+  return { schema: "hs-open-call-v0", service, mark_hex: hex(mark), expected: decisionOf(r, 0), sent: { url: GATEWAY + "/report?store=" + STORE + "&service=" + service,
+    body: JSON.stringify({ ...content, seki: { action_request: r, presentation: [{ adapter: "musubi-native", material: { contract: CONTRACT } }], content } }) } };
+}
+// the same reading as open_call.mjs answerProblems, logProblems and headProblems
+async function answerProblems(call) {
+  const out = [], got = call.got;
+  let receipt = null, body = null, text = "";
+  try { text = new TextDecoder().decode(unb64(got.receipt_b64url)); receipt = JSON.parse(text); body = JSON.parse(got.body); } catch { return { problems: ["the answer or its receipt is not JSON"], receipt, body, record: null }; }
+  if (canonical(receipt) !== text) out.push("the gateway's receipt is not in canonical form");
+  if (receipt.kid !== GATEWAY_KID) out.push("the gateway signed with another key than the one this page knows (" + receipt.kid + ")");
+  else if (!(await holds(GATEWAY_PUB, text, got.signature_b64url))) out.push("the gateway's signature does not hold");
+  if (receipt.body_sha256 !== await sha256(got.body) || receipt.status !== got.status) out.push("the gateway's receipt is for another answer");
+  if (receipt.request_sha256 !== null && receipt.request_sha256 !== await sha256(call.sent.body)) out.push("the gateway's receipt is for another request");
+  if (receipt.store_sha256 !== await sha256(STORE) || receipt.service !== call.service) out.push("the gateway's receipt is for another store or service");
+  let record = null;
+  if (typeof body.record_canonical === "string") {
+    const sent = JSON.parse(call.sent.body).seki.action_request;
+    try { record = JSON.parse(body.record_canonical); } catch { record = {}; }
+    if (await sha256(body.record_canonical) !== body.record_sha256 || canonical(record) !== body.record_canonical) out.push("the door's record is not the bytes of its name");
+    const sigs = await Promise.all((Array.isArray(record.signatures) ? record.signatures : []).map((s) => holds(DOOR_PUB, signedText("a2a-admission-v0", record), s.sig)));
+    if (!sigs.includes(true)) out.push("the door's signature does not hold");
+    const ref = record.action_ref || {};
+    if (ref.nonce !== sent.nonce || ref.action_binding_digest !== await digestOf(sent)) out.push("the door's record is about another request");
+    if (record.decision !== body.decision) out.push("the answer and the door's record give different decisions");
+    const want = decisionOf(sent, (record.chain_view || {}).height), says = (x) => x.decision + " (" + [...(x.reasons || [])].sort().join(", ") + "; " + x.clause + ")";
+    if (says(record) !== says(want)) out.push("THE DECISION IS NOT THE CONTRACT'S: the door signed " + says(record) + " and the contract gives " + says(want));
+  }
+  return { problems: out, receipt, body, record };
+}
+async function chainProblems(d) {
+  const out = [];
+  let previous = "0".repeat(64);
+  for (let i = 0; i < d.lines.length; i++) {
+    const line = JSON.parse(d.lines[i]), rest = without(line, "record_sha256");
+    if (canonical(line) !== d.lines[i] || line.n !== i + 1 || line.prev_record_sha256 !== previous || await sha256(canonical(rest)) !== line.record_sha256) out.push("line " + (i + 1) + " is not the next of the chain");
+    previous = line.record_sha256;
+  }
+  if (d.open) return out;                 // the day is not over: more lines may come, and there is no last one yet
+  if (d.head.closed !== true) out.push("the day is not closed");
+  if (d.head.head !== (d.lines.length ? previous : null) || d.head.records !== d.lines.length) out.push("the lines do not end at the head the gateway gives");
+  return out;
+}
+async function logProblems(call, a, days) {
+  const { receipt, body } = a, d = days[STORE + " " + body.log.utc_day], out = await chainProblems(d), named = body.log.request_record_sha256;
+  const read = d.lines.map((x) => JSON.parse(x)), mine = read.find((x) => x.record_sha256 === named);
+  if (!mine) out.push("THE LOG DOES NOT HOLD YOUR CALL: the gateway signed at " + receipt.at + " that your request is line " + named);
+  else {
+    const about = read.filter((x) => x.request_record_sha256 === named), doors = about.filter((x) => x.kind === "door"), answers = about.filter((x) => x.kind === "answer");
+    if (mine.kind !== "request" || mine.service !== call.service || (mine.body_read && (mine.body_sha256 !== await sha256(call.sent.body) || mine.body_length !== bytes(call.sent.body).length))) out.push("line " + mine.n + " is another request than the one you sent");
+    if (answers.length !== 1 || answers[0].status !== call.got.status || answers[0].body_sha256 !== await sha256(call.got.body)) out.push("the log says another answer than the one you got");
+    if ((body.record_sha256 || null) !== ((doors[0] || {}).door_record_sha256 || null) || doors.length > 1 || (doors[0] && doors[0].decision !== body.decision)) out.push("the log says another decision of the door than the one you hold");
+  }
+  for (const h of body.log.heads || []) {
+    const x = days[h.store + " " + h.utc_day], line = x && x.lines[h.n - 1] ? JSON.parse(x.lines[h.n - 1]) : null;
+    if (!line || line.record_sha256 !== h.record_sha256) out.push("THE LOG OF " + h.store + " WAS CHANGED: the gateway signed at " + receipt.at + " that line " + h.n + " of " + h.utc_day + " is " + h.record_sha256);
+    else if (h.store !== STORE) out.push(...(await chainProblems(x)).map((p) => h.store + " " + h.utc_day + ": " + p));
+  }
+  return { problems: out, n: mine ? mine.n : null, of: d.lines.length, open: d.open };
+}
+async function getJson(u) { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }
+async function dayOf(store, day) {
+  const q = "store=" + store + "&day=" + day, lines = [], head = await getJson(GATEWAY + "/seki/log/head?" + q), open = Date.now() < Date.parse(day + "T00:00:00Z") + 86400000;
+  for (let after = 0; after !== null;) { const p = await getJson(GATEWAY + "/seki/log/lines?" + q + "&after=" + after); lines.push(...p.lines); after = p.next; }
+  return { head, lines, open };
+}
+
+// ---------------------------------------------------------------- the page
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+function rows(pairs) { const d = el("dl"); for (const [k, v, cls, code] of pairs) { d.append(el("dt", k)); const dd = el("dd"); dd.append(el(code ? "code" : "span", v, cls)); d.append(dd); } return d; }
+const fileName = (call, day) => "open-call_" + day + "_" + JSON.parse(call.sent.body).seki.action_request.nonce.slice(0, 8) + ".json";
+let last = null;
+async function press(service) {
+  const box = $("made");
+  for (const b of ["read", "write"]) $(b).disabled = true;
+  box.replaceChildren(el("p", L("Asking the door…", "扉に聞いています…")));
+  try {
+    const call = await makeCall(service);
+    const r = await fetch(call.sent.url, { method: "POST", headers: { "content-type": "application/json" }, body: call.sent.body });
+    call.got = { status: r.status, body: await r.text(), receipt_b64url: r.headers.get("x-hs-pregate-receipt"), signature_b64url: r.headers.get("x-hs-pregate-signature") };
+    const a = await answerProblems(call), log = a.body && a.body.log;
+    if (r.status === 429) { box.replaceChildren(el("p", L("The door takes no more calls today, or no more from your network. Please come back tomorrow (UTC).", "今日の回数、または同じ網からの回数がいっぱいです。日が変わってから(日本時間の午前 9 時)お試しください。"))); return; }
+    const said = !a.record ? L("no decision: ", "判断なし: ") + ((a.body || {}).error || r.status) : (a.body.decision === "admit" ? L("allowed", "許された") : L("refused", "断られた"));
+    const means = (d) => (d === "admit" ? L("allow", "許す") : L("refuse", "断る"));
+    const sig = a.problems.length ? a.problems.join(" / ") : L("both hold, checked in your browser", "2 つとも本物(あなたのブラウザで確かめた)");
+    box.replaceChildren(rows([[L("By the contract", "契約どおりなら"), means(call.expected.decision) + L(", worked out in your browser before asking", "(聞く前に、あなたのブラウザが出した答え)")], [L("The door", "扉の答え"), said], [L("Signatures", "署名"), sig, a.problems.length ? "bad" : "ok"], ...(log ? [[L("Your line", "あなたの行"), log.request_record_sha256, "", true], [L("Day of the log", "記録の日"), log.utc_day + " (UTC)"]] : [])]));
+    if (log) {
+      last = { name: fileName(call, log.utc_day), text: JSON.stringify(call, null, 1) + "\n" };
+      const b = el("button", L("Keep the file", "ファイルを手元に残す")); b.type = "button"; b.id = "keep";
+      b.onclick = () => { const x = el("a"); x.href = URL.createObjectURL(new Blob([last.text], { type: "application/json" })); x.download = last.name; x.click(); setTimeout(() => URL.revokeObjectURL(x.href), 1000); };
+      const row = el("div", undefined, "row"); row.append(b); box.append(row, el("p", L("Without the file you cannot show anything later. We do not have a copy.", "このファイルが無いと、後で何も示せません。私たちは写しを持っていません。")));
+    }
+  } catch (e) {
+    box.replaceChildren(el("p", /Ed25519|algorithm|NotSupported/i.test(String(e && (e.name + e.message))) ? L("This browser cannot sign with Ed25519. A current Chrome, Edge, Firefox or Safari can.", "このブラウザは Ed25519 の署名ができません。新しい Chrome、Edge、Firefox、Safari で開いてください。")
+      : L("The call did not get through: ", "届きませんでした: ") + (e && e.message || e), "bad"));
+  } finally { for (const b of ["read", "write"]) $(b).disabled = false; }
+}
+async function checkFiles(files) {
+  const box = $("checked"), days = {};
+  box.replaceChildren(el("p", L("Reading the logs…", "記録を読んでいます…")));
+  const out = [];
+  for (const f of files) {
+    const part = el("div"); part.append(el("p", f.name)); out.push(part);
+    try {
+      const call = JSON.parse(await f.text()), a = await answerProblems(call), log = a.body && a.body.log;
+      if (!log) { part.append(el("p", L("The answer in this file names no line, so there is nothing to look for.", "このファイルの返事には行の名が無いので、探す物がありません。"))); continue; }
+      for (const h of [{ store: STORE, utc_day: log.utc_day }, ...(log.heads || [])]) { const k = h.store + " " + h.utc_day; days[k] = days[k] || await dayOf(h.store, h.utc_day); }
+      const l = await logProblems(call, a, days), problems = [...a.problems, ...l.problems];
+      if (problems.length) { part.append(el("p", L("This differs. Keep the file: the signatures in it are the evidence.", "違いがあります。ファイルを残してください。中の署名が証拠です。"), "bad")); const u = el("ul"); problems.forEach((p) => u.append(el("li", p))); part.append(u); }
+      else part.append(el("p", L("Still there: your call is line " + l.n + " of " + l.of + ", unchanged.", "残っています: あなたの呼びは " + l.of + " 行のうちの " + l.n + " 行目で、変わっていません。"), "ok"),
+        ...(l.open ? [el("p", L("The day " + log.utc_day + " is not over in UTC, so more lines may come. Look again after 00:00 UTC.", log.utc_day + "(UTC)はまだ終わっていないので、行はまだ増えます。日本時間の翌日の午前 9 時を過ぎたら、もう一度確かめてください。"))] : []),
+        el("p", L("The " + (log.heads || []).length + " last lines our answer named, in all the logs, stand where it said.", "返事が名指した、全部の記録の最後の行(" + (log.heads || []).length + " 本)も、元の場所にあります。")));
+    } catch (e) { part.append(el("p", L("Could not be read: ", "読めませんでした: ") + (e && e.message || e), "bad")); }
+  }
+  box.replaceChildren(...out);
+}
+function setLang(l) { document.documentElement.lang = l; $("lang").textContent = l === "ja" ? "English" : "日本語"; }
+setLang((navigator.language || "").toLowerCase().startsWith("ja") ? "ja" : "en");
+$("lang").onclick = () => setLang(document.documentElement.lang === "ja" ? "en" : "ja");
+$("read").onclick = () => press("read");
+$("write").onclick = () => press("write");
+$("file").onchange = (e) => { if (e.target.files.length) checkFiles([...e.target.files]); };
+</script>
+</body>
+</html>
