@@ -3,13 +3,15 @@ name: recorded sets (agent-evidence-vectors)
 # Runs the agent-evidence-vectors recorded check, at the version pinned in
 # .github/requirements/agent-evidence-vectors.txt, on the SEKI recorded sets kept under
 # workers/hs-ledger/nenrin/seki-heartbeat/recorded/: each set's SHA256SUMS against the pin in
-# check_recorded_sets.py, the bindings the anchored set declares (its ledger batches' OpenTimestamps proofs
-# against the held header of block 978556), and the listings of each record in its batch. Changed copies must be
+# check_recorded_sets.py, the bindings each anchored set declares (its ledger entries' OpenTimestamps proofs
+# against the header it holds for their block), and the listings of each record in its batch. Changed copies must be
 # refused, so a pass is not vacuous. A version bump of the requirements file runs this workflow too.
 # The second job reads the set 2026-12-22-coverage: it makes the two event_absence/v1 cases again from the day's lines
 # (workers/hs-gateway/tools/absence_records.mjs must give the same bytes) and runs the released agent-evidence-verify,
-# pinned by hash, on both: one must be supported, one contradicted, and the changed copies neither. The suites of
-# hs-gateway, the tool's among them, run in core-tests.yml.
+# pinned by hash, on both: one must be supported, one contradicted, and the changed copies neither. Then it reads the
+# same day with its anchors (2026-12-22-coverage-ots): the agent's own account, the gateway's log and the records the door
+# signed must agree call by call, and a log changed and closed again must be noticed. The suites of hs-gateway, the tool's
+# among them, run in core-tests.yml.
 
 on:
   push:
@@ -76,3 +78,5 @@ jobs:
           python -m pip check
       - name: event_absence/v1 on both cases, and on changed copies
         run: python workers/hs-ledger/nenrin/seki-heartbeat/recorded/check_absence_pair.py
+      - name: the agent, the gateway's log and the door's records of the day, call by call, and on changed copies
+        run: python -I -B workers/hs-ledger/nenrin/seki-heartbeat/recorded/check_three_accounts.py
