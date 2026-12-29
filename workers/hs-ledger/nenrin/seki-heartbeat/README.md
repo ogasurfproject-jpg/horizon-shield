@@ -148,9 +148,25 @@ python3 accounts.py --selftest          # no network: the recorded day 2026-12-2
 python3 accounts.py check --day 2026-12-22 --out /tmp/accounts
 ```
 
-The agent, the gateway, the door and the ledger are run by one company, so three accounts that agree are still that
-company's own account. A false log alone is no longer enough, though: the agent's file or the door's record would have to
-be changed with it. `recorded/2026-12-22-coverage-ots/` holds one such day whole, with its anchors.
+The gateway, the door and the ledger are run by one company. The agent is that company's too, but its account is not
+written on the company's machines. GitHub's runner makes the calls with the code of a public commit, and since 2026-12-29
+it signs `RUN.json` right after them with the identity of the run (`RUN.json.sigstore.json`, an entry in the public Rekor
+log). The certificate names the commit of the code that ran, and that code is public. An account changed or written
+later has no such signature, also when we are the ones who change it:
+
+```
+gh attestation verify runs/<day>/RUN.json -R ogasurfproject-jpg/horizon-shield \
+  --bundle runs/<day>/RUN.json.sigstore.json \
+  --signer-workflow ogasurfproject-jpg/horizon-shield/.github/workflows/seki-heartbeat.yml --source-ref refs/heads/main \
+  --deny-self-hosted-runners
+```
+
+For the days before, GitHub's own log of each run holds the same statuses for as long as GitHub keeps it (90 days), and we
+cannot edit it. `recorded/2026-12-22-coverage-ots/` holds one day whole, with its anchors.
+
+The request of the scene `mismatch` was not kept before 2026-12-29. An Ed25519 signature is a function of the key and the
+message, so the fifty requests from 2026-11-08 to 2026-12-28 were signed again (`heartbeat.py rebuild-scene`), and each has
+the SHA-256 that `RUN.json` recorded on its day. They are in `runs/<day>/request_mismatch.json`.
 
 ## What this does not establish
 
