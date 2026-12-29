@@ -12,6 +12,9 @@ name: log witness
 # records/log-witness, and the short-lived OIDC token of the attest action names this run. main is not touched, and a push
 # with the workflow token starts no other workflow. An hour in which the gateway does not answer is no error; a day is.
 # A log that no longer holds a line it held turns the run red once, and the file keeps the lines as they were served then.
+#
+# 2026-12-30: GitHub had not started the schedule below once in its first four hours, so workers/hs-cron-dispatch 0.3.6 (a
+# Cloudflare cron) starts this at :53 every hour. The schedule stays as the late fallback; a run too many writes nothing.
 
 on:
   schedule:

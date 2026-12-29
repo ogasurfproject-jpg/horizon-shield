@@ -49,7 +49,9 @@ export const WORKER_JOBS = {
   // 0.3.3 (2026-12-03): at :53 on the hourly line
   "peer-head-anchor": "peer-head-anchor.yml", "pending-mirror": "pending-mirror.yml", "status-probe": "status-probe.yml",
   // 0.3.4 (2026-12-05): at 18:53 on the hourly line
-  "tsunagi-board": "tsunagi-board.yml"
+  "tsunagi-board": "tsunagi-board.yml",
+  // 0.3.6 (2026-12-30): at :53 on the hourly line
+  "log-witness": "log-witness.yml"
 };
 export const DISPATCHED_FILES = new Set(Object.values(WORKER_JOBS));
 // 2026-12-22 (hs-cron-dispatch 0.3.5): jobs whose workflow is in another repository. This watcher reads the runs of this

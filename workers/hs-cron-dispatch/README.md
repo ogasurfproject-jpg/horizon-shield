@@ -24,6 +24,7 @@ day; jidec-stamp, hourly, came 1 to 6 times a day). The GitHub schedules stay in
 | every hour at :53 | every hour at :53 | `pending-mirror.yml` | none | commits only when a new pending record was copied; runs queue in its concurrency group (0.3.3) |
 | every hour at :53 | every hour at :53 | `status-probe.yml` | none (`commit` keeps its default, false) | an hourly probe; it commits `ops/status/` at most every 6 hours; runs queue in its concurrency group (0.3.3) |
 | 18:53 | 03:53 | `tsunagi-board.yml` in ogasurfproject-jpg/tsunagi (0.3.5; 0.3.4 started the copy in this repository) | none | job `decide` of the workflow: a scheduled run (GitHub's fallback, 20:41 UTC) does nothing when `ops/tsunagi/board.json` on main was measured less than 20 h before; a run by `workflow_dispatch` always runs (0.3.4) |
+| every hour at :53 | every hour at :53 | `log-witness.yml` | none | a file is written only when a log has a new line or a day has closed; runs queue in its concurrency group (0.3.6) |
 
 A run by hand (`workflow_dispatch` with `slot` empty) runs as before.
 
@@ -74,6 +75,10 @@ A run by hand (`workflow_dispatch` with `slot` empty) runs as before.
   tsunagi repository gets 404: failed, not retried, and bot-watch files an issue for the day (`WORKER_OTHER_REPOS`).
   `/selfcheck` answers `tsunagi_http` (the HTTP code of reading that workflow with that token) and `tsunagi_token`
   (`own` or `shared`).
+- 0.3.6: `log-witness.yml` every hour at :53 on the hourly line (no new cron line). It reads where the log of hs-gateway
+  stands while its day is still open, so the time between a call and the first reading is what it is for. GitHub had not
+  started its `37 * * * *` schedule once in the first four hours after it came to main (2026-12-29 11:15 UTC); that schedule
+  stays as the late fallback. bot-watch counts its dispatch runs too (`WORKER_JOBS`).
 - The log keeps every record: the first `failed` stays, and each retry writes its own record with `via: "alarm"`,
   `retry: 1` or `2`, `after_failed_slot: true`, and `retry_next` while another call is still due.
 - The token is never written to the log, never served, and is replaced by `[token]` in any error text.

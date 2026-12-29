@@ -40,6 +40,10 @@
 // repository added with Actions: read and write). A token that does not reach the repository gets a 404 from GitHub:
 // that is a 4xx, written down as failed and not retried, and GitHub's own schedule in the tsunagi repository stays the
 // late fallback. /selfcheck also answers, by HTTP code only, whether the token reaches the tsunagi repository's Actions.
+// 0.3.6 (2026-12-30): log-witness.yml every hour at :53 on the hourly line (no new cron line). It reads where the log of
+// hs-gateway stands while its day is open, and its README says that this closes the gap from thirty-one hours to about
+// one. GitHub's own schedule ("37 * * * *", on main since 2026-12-29 11:15 UTC) had not started it once in the first four
+// hours. A second run in the same hour writes nothing when no log has a new line, and runs queue in the concurrency group.
 //
 // Rules this file keeps:
 //   - One POST /repos/{repo}/actions/workflows/{file}/dispatches per job and cron slot. A slot is claimed in the log
@@ -60,7 +64,7 @@
 //     failed_in_view counts slots that never got an ok dispatch (a slot ok on a retry is not a failure), and a slot
 //     whose retry is still waiting is counted in retrying_in_view instead, until RETRY_STALE_MS after its due time.
 
-export const VERSION = "0.3.5";
+export const VERSION = "0.3.6";
 export const REPO = "ogasurfproject-jpg/horizon-shield";
 export const TSUNAGI_REPO = "ogasurfproject-jpg/tsunagi";
 export const REF = "main";
@@ -102,7 +106,8 @@ export const JOBS = [
   { id: "peer-head-anchor", file: "peer-head-anchor.yml", hour: 2, minute: 53, period_h: 24, inputs: () => ({}) },
   { id: "pending-mirror", file: "pending-mirror.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) },
   { id: "status-probe", file: "status-probe.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) },
-  { id: "tsunagi-board", file: "tsunagi-board.yml", repo: TSUNAGI_REPO, hour: 18, minute: 53, period_h: 24, inputs: () => ({}) }
+  { id: "tsunagi-board", file: "tsunagi-board.yml", repo: TSUNAGI_REPO, hour: 18, minute: 53, period_h: 24, inputs: () => ({}) },
+  { id: "log-witness", file: "log-witness.yml", hour: null, minute: 53, period_h: 1, inputs: () => ({}) }
 ];
 // /status calls a job late when its last ok dispatch is older than period_h plus this.
 export const GRACE_H = 1;
