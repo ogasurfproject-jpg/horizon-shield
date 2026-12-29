@@ -1,0 +1,106 @@
+{
+  "agreed_at": "2026-12-29T00:00:00Z",
+  "bond": null,
+  "contract_id": "ee1e0ff1fa2f59ba940c6691733d1b9b",
+  "does_not_establish": [
+    "that anyone enforced any of this at runtime beyond the relying party's own door; the grant is proved against the records afterwards",
+    "that the contractor obeyed the grant, only that its recorded acts match or deviate from it",
+    "that anyone judges liability or fault; the verdict is a function anyone recomputes from the contract, the records and the headers",
+    "that a prohibited action was impossible, only that performing one is a provable deviation",
+    "that this is a legal contract or determines legal responsibility",
+    "when either signature was produced; agreed_at is the declared drafting time, not a proven signing time",
+    "who the contractor is: an open contract: its two keys are made from public labels (sha256 of 'seki-open-v0:' and the role), so anyone can sign under it and anyone may be the agent; a call at its store runs nothing and spends nothing"
+  ],
+  "establishes": [
+    "that both parties signed these grant bytes"
+  ],
+  "expiry": null,
+  "grant": {
+    "authorized_actions": [
+      "read"
+    ],
+    "conditional": [],
+    "delegation": {
+      "allowed": []
+    },
+    "expiry_height": 1033826,
+    "finality": {
+      "depth": 6,
+      "max_target_bits": "17080000"
+    },
+    "limits": {
+      "read": {
+        "max_amount": 1,
+        "unit": "call"
+      }
+    },
+    "privacy": "public_record",
+    "prohibited_actions": [
+      "write"
+    ],
+    "revocation": {
+      "effective_at": "anchor"
+    },
+    "witnesses": []
+  },
+  "liability_boundary": [
+    "relying party: the admissions its door signs"
+  ],
+  "lower_bound": {
+    "hash": "00000000000000000001118e625798739d6bf92997c739150efb7bcf7092157f",
+    "height": 981266,
+    "kind": "bitcoin_block"
+  },
+  "nonce": "f5855bc68ff0b75fae039db95dd1e20a",
+  "parent_contract": null,
+  "parties": [
+    {
+      "domain": "the-horizons-innovation.com",
+      "key_url": "https://shield.the-horizons-innovation.com/keys/seki-open-principal.json",
+      "public_key_ed25519_b64": "IB539QuzQ3jA1UxrYI9lLo1wEV2Jn3Zt2xLFpbvCHaY=",
+      "role": "principal"
+    },
+    {
+      "domain": "shield.the-horizons-innovation.com",
+      "key_url": "https://shield.the-horizons-innovation.com/keys/seki-open-agent.json",
+      "public_key_ed25519_b64": "aV6WqIHdgKK0G9EIrr4FmcBEwwq5pxssn7x2MqglHAk=",
+      "role": "contractor"
+    }
+  ],
+  "requirements": {
+    "admission": "required_before_execution",
+    "evidence": "nenrin_required",
+    "recovery": "n/a"
+  },
+  "schema": "a2a-contract-v0",
+  "selection_provenance": {
+    "basis": "an open contract: its two keys are made from public labels (sha256 of 'seki-open-v0:' and the role), so anyone can sign under it and anyone may be the agent; a call at its store runs nothing and spends nothing",
+    "task_document": {
+      "note": "an open contract: its two keys are made from public labels (sha256 of 'seki-open-v0:' and the role), so anyone can sign under it and anyone may be the agent; a call at its store runs nothing and spends nothing",
+      "schema": "seki-open-task-v0",
+      "services": {
+        "read": 0,
+        "write": 0
+      },
+      "store": "hs-seki-open",
+      "target": "https://hs-gateway.oga-surf-project.workers.dev/report?store=hs-seki-open",
+      "unit": "call"
+    }
+  },
+  "signatures": [
+    {
+      "alg": "ed25519",
+      "domain": "the-horizons-innovation.com",
+      "signature": "NThtOb3FbHGNSpYKAg6Ci4p0NcY1+kCie21wE1VzfXjW+sbs2A5OoEwk1ccCZBBwArJXdIrsIPA2t22Uxi17Ag=="
+    },
+    {
+      "alg": "ed25519",
+      "domain": "shield.the-horizons-innovation.com",
+      "signature": "KBF/B6sR0JgjxeXFh8cavkw2z/CgtoUsmsMR8Qwgk3cryqwStOf/8xbESKh22Y564iTJIIggzWxpwrTbL7uNDQ=="
+    }
+  ],
+  "task": {
+    "payload_digest": "a7032434e0c8c32a4d0c14bb4b1015e02255aabe9e02fe210c34ab20cbf9fb4b",
+    "purpose": "whoever holds the public label's key may ask the door in front of hs-gateway /report for the store hs-seki-open; an open contract: its two keys are made from public labels (sha256 of 'seki-open-v0:' and the role), so anyone can sign under it and anyone may be the agent; a call at its store runs nothing and spends nothing"
+  }
+}
