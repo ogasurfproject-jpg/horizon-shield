@@ -108,7 +108,7 @@ const check = (endpoint, extra) => worker.fetch(new Request("https://gate.horizo
   t("control", "1 the card url was GET exactly once in this measurement (item_capture reuses the GET of condition agent_card)",
     LOG.slice(before).filter((x) => x.url === CARD_URL && x.method === "GET").length === 1);
   t("control", "1 condition agent_card passed on the same bytes", rec.checks.agent_card.pass === true && rec.checks.agent_card.detail.name === CARD.name);
-  t("control", "1 the record says gate_version 0.4.25", rec.gate_version === "0.4.25", rec.gate_version);
+  t("control", "1 the record says the gate_version of src/worker.js (0.4.25 and later)", rec.gate_version === (readFileSync(new URL("../src/worker.js", import.meta.url), "utf8").match(/const CONFIG = \{\s*version: "(\d+\.\d+\.\d+)"/) || [])[1], rec.gate_version);
 }
 
 // ---- 1a. a card with a UTF-8 BOM: res.json() strips it, and so does the new read --------------------------------------

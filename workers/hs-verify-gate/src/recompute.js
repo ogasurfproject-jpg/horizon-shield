@@ -16,6 +16,8 @@
 //
 // No dependencies. Web Crypto for SHA-256, BigInt for the curve.
 
+import { copyWithout, exactProblem, notOneReading } from "./one_reading.js";
+
 const MAX_CANDIDATES = 8192;
 
 // ---------------------------------------------------------------- JSON writing
@@ -40,7 +42,7 @@ function quote(s) {
 
 function num(n) {
   if (!Number.isFinite(n)) return "null";
-  if (Object.is(n, -0)) return "-0";
+  if (n === 0) return "0";   // 0.4.26. -0 was written "-0" and called RFC 8785; RFC 8785 (and JSON.stringify) write 0
   return String(n);
 }
 
@@ -135,10 +137,10 @@ const isHex64 = (v) => typeof v === "string" && HEX64.test(v);
 
 const NOTE_KEYS = ["recompute_note", "recompute", "note", "_note", "how_to_verify", "howto", "verify_how"];
 
+// 0.4.26. out[k] = obj[k] dropped a member named __proto__ (the assignment sets the prototype instead), so an
+// object with an extra __proto__ member hashed as if the member were not there and was reported reproduced.
 function without(obj, keys) {
-  const out = {};
-  for (const k of Object.keys(obj)) if (!keys.includes(k)) out[k] = obj[k];
-  return out;
+  return copyWithout(obj, keys);
 }
 
 function buildSubjects(obj, claimed) {
@@ -163,7 +165,8 @@ function buildSubjects(obj, claimed) {
       else if (typeof v === "string") {
         try {
           const p = JSON.parse(v);
-          if (p && typeof p === "object") subs.push({ id: "the " + k + " string parsed", value: p });
+          // 0.4.26. a string that is not read one way is not a subject: a match would hold for one reading only.
+          if (p && typeof p === "object" && !exactProblem(v)) subs.push({ id: "the " + k + " string parsed", value: p });
         } catch (e) { /* not JSON, leave it */ }
       }
     }
@@ -575,6 +578,11 @@ export async function verifyEventHandler(body) {
   } catch (err) {
     parsed = null;
   }
+  // 0.4.26. content that parses but is not read one way (a member named twice, a number that does not fit in a
+  // double or that a double rounds, more than 640 digits in a row, more than 200 deep) is not searched: what it carries
+  // depends on the reader.
+  const contentProblem = typeof e.content === "string" && parsed !== null ? exactProblem(e.content) : null;
+  if (contentProblem) parsed = null;
   const asked = Array.isArray(body.assert_inside) ? body.assert_inside.slice(0, 24) : [];
   const inside = {};
   // 2026-08-19 patch40. Reported by Federico Blanco Sanchez-Llanos.
@@ -602,6 +610,16 @@ export async function verifyEventHandler(body) {
     const hit = inContent
       ? { path: inContent.path, value: inContent.value, carrier: "content" }
       : findInTags(e.tags, String(name));
+    if (!hit && contentProblem) {
+      inside[name] = {
+        found_at: null,
+        carried_by: null,
+        inside_signed_bytes: null,
+        means: notOneReading("the content", contentProblem) + ". Whether it carries this field is not determined, and it is not reported absent.",
+        searched: ["tags"],
+      };
+      continue;
+    }
     inside[name] = hit
       ? {
           found_at: hit.path,
@@ -637,6 +655,7 @@ export async function verifyEventHandler(body) {
       signature_note: sig.why,
       verified_by: "this endpoint, from the curve parameters, with no library and no network call",
       content_keys: parsed && typeof parsed === "object" && !Array.isArray(parsed) ? Object.keys(parsed) : null,
+      content_reading: contentProblem ? notOneReading("the content", contentProblem) : undefined,
       fields_inside_signed_bytes: asked.length ? inside : undefined,
       how_to_repeat:
         "Recompute sha256 over the compact JSON array [0,pubkey,created_at,kind,tags,content] and " +

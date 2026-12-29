@@ -20,6 +20,7 @@
 // Canonical form for every digest here: canonicalUtf8 (sorted keys, UTF-8, no insignificant whitespace), the same
 // canon the gate already uses for witness records. Digests are "sha256:" + 64 lowercase hex.
 import { canonicalUtf8, sha256Hex } from "./witness.js";
+import { readingProblem, notOneReading } from "./one_reading.js";
 
 export const AE_VERSION = "AE-CHALLENGE-v1";
 export const AE_LINEAGE_VERSION = "AE-EVALUATION-LINEAGE-v1";
@@ -215,12 +216,18 @@ export async function aeRoute(request, url, env, helpers) {
   if (path === "/ae/policy/fair-price-before-payment-v2") return json({ ...POLICY, policy_digest: await digestOf(POLICY) });
   if (path === "/ae/policy/fair-price-before-payment-v1") return json({ ...POLICY_V1, policy_digest: await digestOf(POLICY_V1) });
   if (path === "/ae/challenge" && request.method === "POST") {
-    let body; try { body = await request.json(); } catch (_e) { return json({ error: "body must be JSON" }, 400); }
+    let body, text; try { text = await request.text(); body = JSON.parse(text); } catch (_e) { return json({ error: "body must be JSON" }, 400); }
+    // 0.4.26 (gate). a body that is not read one way would be evaluated for one reading of the action only.
+    const bodyProblem = readingProblem(text);
+    if (bodyProblem) return json({ error: notOneReading("the body", bodyProblem) }, 400);
     if (!validAction(body && body.action)) return json({ error: "action must be a non-empty JSON object" }, 400);
     return problem(await issueChallenge({ action: body.action, audience: body.audience }));
   }
   if (path === "/ae/evaluate" && request.method === "POST") {
-    let body; try { body = await request.json(); } catch (_e) { return json({ error: "body must be JSON" }, 400); }
+    let body, text; try { text = await request.text(); body = JSON.parse(text); } catch (_e) { return json({ error: "body must be JSON" }, 400); }
+    // 0.4.26 (gate). a body that is not read one way would be evaluated for one reading of the action only.
+    const bodyProblem = readingProblem(text);
+    if (bodyProblem) return json({ error: notOneReading("the body", bodyProblem) }, 400);
     const base = (env && env.AE_RECEIPT_STORE) || RECEIPT_STORE;
     const readReceipt = async (h) => {
       // hs-mcp sits on a route in the same zone, which a Worker cannot reach with a plain fetch. Use the service

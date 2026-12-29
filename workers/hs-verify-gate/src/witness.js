@@ -162,7 +162,7 @@ export function targetAllowed(origin) {
 //   canonicalizeCard(card) -> { canonical, unsupported }   (= cardSignatureCanonical)
 //   verifyCard(card, origin) -> { verified:boolean, kid, alg, jku, why }  (verifyCardSignatures を worker.js で畳んだ物)
 const UA = { "user-agent": "nenrin-drift-witness/0.2" };
-export async function measureWitnessSurfaces(originIn, { fetchImpl, canonicalizeCard, verifyCard } = {}) {
+export async function measureWitnessSurfaces(originIn, { fetchImpl, canonicalizeCard, verifyCard, cardReadingProblem } = {}) {
   const origin = String(originIn).replace(/\/+$/, "");
   const f = fetchImpl || globalThis.fetch;
   const observed = {};
@@ -186,7 +186,10 @@ export async function measureWitnessSurfaces(originIn, { fetchImpl, canonicalize
     const canonical_sha256 = cc.unsupported ? "" : await sha256Hex(cc.canonical);
     const sigs = Array.isArray(card.signatures) ? card.signatures : [];
     let vr = { verified: false, kid: "", alg: "", jku: "", why: sigs.length ? "" : "card carries no signatures" };
-    if (sigs.length && verifyCard) vr = await verifyCard(card, origin);
+    // 0.4.26. 扉が注入した時だけ: card の本文が 1 つの読みに決まらない時は、署名を verified と書かない。
+    const notOne = sigs.length && cardReadingProblem ? cardReadingProblem(c.text) : null;
+    if (notOne) vr = { verified: false, kid: "", alg: "", jku: "", why: notOne };
+    else if (sigs.length && verifyCard) vr = await verifyCard(card, origin);
     observed["agent-card.signature"] = { status: String(c.status), verified: String(!!vr.verified), canonical_sha256, kid: String(vr.kid || ""), alg: String(vr.alg || ""), jku: String(vr.jku || ""), signatures: String(sigs.length), ...(vr.why ? { why: String(vr.why) } : {}) };
   } catch (e) { observed["agent-card.signature"] = { error: String(e && e.message || e) }; }
   // 3

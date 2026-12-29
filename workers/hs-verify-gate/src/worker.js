@@ -18,6 +18,7 @@
 //   GET  /health                                  死活
 
 import { recomputeHandler, verifyEventHandler, RECOMPUTE_USAGE, VERIFY_EVENT_USAGE } from "./recompute.js";
+import { readingProblem, exactProblem, notOneReading, protoMemberPath, setOwn, copyWithout, PROTO_CARD_REASON } from "./one_reading.js";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 
 // 公開・読み取り専用のチェッカーなので、誰でもブラウザから叩けるよう CORS を開く。
@@ -44,7 +45,7 @@ export { SweepLeaseDO };
 
 // 仕様確定までの暫定値。名称や閾値はここだけ直せば全体に効く。
 const CONFIG = {
-  version: "0.4.25",  // 2026-12-28. 0.4.25: 記録の最上位に item_capture を足す。項目の url (既定は A2A の agent card、POST /check の mcp_server_card_url があれば MCP の server card、同じ origin の時だけ) を 1 回だけ GET し、byte の sha256 と長さと status と時刻を書く。取れない時は not-measured と理由 (中継の故障は gate-side failure と書く)。上限は 1 MiB と 10 秒、リダイレクトは同じ origin の中だけ (今の probeFetch のまま)。中身は持たん。判定の規則、status、条件、record_sha256 の再計算の規則は替えない。過去の記録の bytes と sha256 は替わらない (新しい欄は 0.4.25 からの記録にだけある)。A2A の agent card は条件 2 と同じ 1 回の GET の byte から取り、GET は足さない (掃引の 1 行の本数は替わらない)。MCP の server card は渡された時だけ 1 回 GET する。表面の指紋 (checks.mcp_endpoint.detail.surface) に manifest_sha256 を足す。manifest_hash (16 字) の元の sha256 の全長 64 字で、manifest_hash の隣に置く。manifest_hash は替えん。manifest_sha256 の無い前の表面と比べても変化とは言わない。webhook の説明 (/openapi.json) と GET /watch の note の「条件が替わった時だけ」を、実際の動き (表面の移動と 3 回続けて答えない時も送る) に合わせた。動きは替えない。card の version 行が変わるので card は署名し直す。2026-11-06. 0.4.24: MCP の呼び方を Streamable HTTP の仕様に合わせる。0.4.22 までは Accept に text/event-stream が無く、text/event-stream の答えを読めず、initialize に capabilities と clientInfo を渡さず、Mcp-Session-Id を持ち回らず、notifications/initialized も MCP-Protocol-Version も送らなかった。そのため仕様どおりの server の一部を「MCP endpoint が通らない」と書いていた (こちらの照らしで見つけた)。(1) すべての POST に Accept: application/json, text/event-stream。(2) initialize に protocolVersion (話せる一番新しい版 2025-11-25)、capabilities {}、clientInfo を渡す。server が返した版が話せる版なら、以後はその版を MCP-Protocol-Version で送る。(3) 答えに Mcp-Session-Id があれば以後の要求に付け、測り終えたら DELETE で閉じる。閉じられなくても判定に入れない。中継の道では閉じる呼びを出さない。(4) initialize の後に notifications/initialized を送る。status は記録に書くだけ。(5) text/event-stream の答えは event を読み、要求の id に合う答えを取る。上限は 2 MiB と timeout_ms で、超えたら読み切れなかったと書き、通ったとは書かない。(6) 理由の文に扉がどう呼んだか (Accept、版、session の有無) を足し、checks.mcp_endpoint.detail.client に記録する (session の値は書かない)。(7) 1 行の fetch の見込み SUBREQUEST_PER_ENDPOINT を 6 から 8 に。1 回の席の数 (40) は替わらない。判定の規則、status、条件、record_sha256 の再計算の規則は替えない。記録の形は detail.client の分だけ変わる。過去の記録は消さず、掃引で測り直す。/spec に mcp_client を足す。card の version 行が変わるので card は署名し直す。2026-11-05. 0.4.23: 同じコードを別の置き場 (Azure Functions の写し) でも動かせるようにし、Marketplace の客の行は写しが毎日測り、扉はその結果を確かめてから公開の登録簿に載せる。(1) 記録 (record_sha256 の対象のバイト) に measured_from {platform, origin} を足す。どこで測ったかを記録自身が持つ。値は env の GATE_PLATFORM と GATE_PUBLIC_ORIGIN で、既定は cloudflare と https://gate.horizonshield.dev。(2) GATE_PUBLIC_ORIGIN で、履歴・記録・lookup・知らせの URL と、窓の塩の commitment の base と witness を上書きできる。/check、/watch の案内、/register、/e/、拡張の識別子は上書きしない (写しは出さない口)。(3) OWN_ROWS=off で自前の行 (DEFAULT_WATCHLIST と watch:endpoints) を測らない。(4) GATE_PATHS=replica で出す path を絞る (一覧は REPLICA_ROUTES、他は 404)。POST /watch は運営の鍵が要る。(5) 写し (GATE_PATHS=replica) は掃引の初めに MARKETPLACE_DAILY_URL (hs-ms-marketplace の GET /admin/daily) を MARKETPLACE_DAILY_TOKEN で読み、載っている endpoint を source marketplace の有料の行として足す。一覧から外れた行は消さずに marketplace_unlisted の印を付け、写しはその行を測らない (戻れば印を外す)。一覧が読めない回は何も変えない。(6) 写しも GET /register を出す。返すのは source marketplace の行だけで、形は扉の /register と同じ。(7) 扉は REPLICA_ORIGIN がある時だけ、掃引の初めに写しの /register を読み、行ごとに写しの /record/<sha> を取り、そのバイトの SHA-256 が path と一致し、measured_from が REPLICA_PLATFORM (既定 azure) と REPLICA_ORIGIN で、記録の endpoint・status・checked_at が写しの一覧と同じ物だけを、その行の replica.record_url として付ける。合わない行も隠さず replica.note「replica record does not recompute」と理由を付けて出す。読んだ結果は replica:import の 1 鍵に置き、扉の登録簿の行は書き換えない。(8) 写しが 48 時間以内に測り、扉が確かめられた endpoint は、扉の掃引では測らない (excused measured_by_replica)。確かめられない時や写しが答えない時は扉が今までどおり測る。(9) /health に measured_from を足す。(10) 扉も MARKETPLACE_DAILY_URL と MARKETPLACE_DAILY_TOKEN がある時は、cron の掃引の初めに同じ一覧を読み、まだ扉に無い endpoint を source marketplace の有料の行として足す。有料の席 (paidCapacity、自前の行も数える) に数え、席が無ければ足さずに refused に書く。source の無い既存の行は書き換えない。HTTP から始めた掃引 (POST /sweep) では読まない。普段は (8) のとおり写しに任せ、写しの記録が 48 時間を超えて無い、合わない、古い時に扉が測る。一覧から外れた行は写しと同じく印を付けて測らない。/register の行に source と marketplace_unlisted を出す。既定の var では、記録のバイトは measured_from の 1 欄が増えるだけで、ほかは 0.4.22 と同じ。記録の形が変わるので、同じ測定でも record_sha256 は 0.4.22 と違う値になる。古い記録 (measured_from が無い物) はそのまま読める。判定規則も status も条件も動かさない。check の outputSchema に measured_from を足す。card の version 行が変わるので card は署名し直す。2026-11-05. 0.4.22: probed_via の文脈 (http か cron) と掃引の fetch の数を、module の変わる値 (GATE_CONTEXT と sweepBudget) ではなく呼びごとに渡す (pc)。0.4.21 までは、cron の掃引の途中に HTTP の入口が走ると GATE_CONTEXT が "http" に書き換わり、その後に測った行の記録の probed_via が "(http context)" (自ゾーンの行は中継の文) になり得た。同じ間に HTTP の /check が使った fetch は掃引の予算に数えられ、扉自身を測る呼びには掃引の印 x-hs-own-sweep が付き得た。直した事: 掃引は自分の pc ({ via, budget }) を持ち、cron の入口なら cron、POST /sweep なら http (0.4.21 までと同じ文)。HTTP の入口は既定の HTTP_PROBE (http、数えない)。判定の規則、status、条件、記録の形は動かさない (既定の var で、記録のバイトは版の文字のほかは 0.4.21 と同じ)。card の version 行が変わるので card は署名し直す (再署名が要る)。2026-10-23. 0.4.21: 掃引がその日の due を全部測り切る形にする。0.4.20 までは 18:00Z の 1 回だけで、MAX_PER_SWEEP 8 と予算 50 (Workers Free の上限の写し) に当たり、2026-10-22 は due 18 行のうち 7 行しか測れず、自前 9 行は全部 over MAX_PER_SWEEP やった。変えた事: その UTC 日に既に測った行は due から外す (force を除く)。並べ方は 有料 → 自前 → 無料、層の中は一番長く測っていない物から。cron は 18:00, 19:00, 20:00, 21:00 UTC の 4 回で、後の回は前の回の続きを測る。席と予算は Workers Paid の上限から決め直し、一か所 (掃引の席と予算) に置く: MAX_PER_SWEEP 40、fetch の予算 1000、1 回の wall は 10 分まで。日ごとの記録 sweep:day:<日> に全部の回を積み、GET /sweep/day が complete と missing を返す (読めなければ 503、空とは言わない)。有料の行が毎日測れる数を超える登録は 409。掃引だけを頼める鍵 SWEEP_ONLY_TOKEN を足す (POST /sweep だけ、force は不可、記録には鍵の種類だけを書く)。自分の掃引が扉自身の /mcp を測った呼び出しは、鍵で作る短命の印 x-hs-own-sweep で見分けて /usage に数えない。判定規則・status・条件は動かさん。card の version 行が変わるので card は署名し直す。2026-09-29. 0.4.20: /usage に requesters を足す(頼んだ側の軸)。external_checks は測る相手が自ゾーンの外かで数えとって、うちが外のサーバーを測った回も「外の誰かが使った」に入っとった。MCP の tools/call は網の数しか無く、道具ごとの回数が無かった。新しい計数 usage:req:<日> は face|道具|頼んだ側の種類|相手の種類 の回数だけ(種類は閉じた一覧、IP も UA の文字列も書かん)。x-hs-requester: operator の名乗りは認証せん(偽っても外の数が減る向きにしか動かん)。見出しは outside_measurements_of_external_endpoints。うちの定期の呼び出しは known_own_schedules に書く。既存の欄は 1 つも変えん。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。2026-09-29. 0.4.19: 表面の指紋に extras を足す (extras_covers = annotations, _meta, outputSchema, title の閉じた一覧、extras_manifest_hash、道具ごとの extras_hashes)。0.4.18 までの tool_hashes と manifest_hash は name / description / inputSchema しか覆わんので、destructiveHint を黙って外した版も outputSchema の差し替えも見えんかった (Arthur Teboul, DokuTrak, 2026-09-28)。既存の欄は 1 バイトも変えん (過去の記録の指紋と今の指紋を比べられるまま)。差分は surface_change.extras_changed に書く。extras を持たん前回との比較では extras を比べん (配った直後に全道具が変わったと誤報せん)。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。2026-09-28. 0.4.18: 鍵の履歴 key-history-v1 を /.well-known/key-history.json で配る(4 本の公開鍵: card hs-2026-09、agreement、witness、operator。いつからか、今の状態、盗まれた疑いの時刻)。失効した鍵の署名は、盗まれ得た時刻より前にそのバイトが在ったと運営者の外の時計(Bitcoin 錨など)で示せる時だけ運営者に帰属する。JWKS は履歴の active と retired の card 鍵から作る(revoked は配らん)、今は 1 本なので配信バイトは不変。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。仕様 ext/KEY_HISTORY_v1.md。0.4.17: MCP tool preflight_agent (相手の A2A agent を任せる前に 1 回で確かめる: card、誰が払うか、登録簿の読み、証人の出し先)。0.4.16: /a2a の応答が「/mcp が応えた」と書いとった(仕様 3 節の /endpoint を定数で埋めとった)。外からの歩き 1 本で発覚。conduct-v1.4 (仕様 14 節) で /served_by を足し、/endpoint は「記録が当たる測定対象」に意味を絞る。下の 0.4.16 の段を見よ。 2026-09-20. 0.4.14: 扉を TSUGI v2 籤の被証人側にする。/a2a が witness_request (nenrin-witness-request-v1) を受けたら、相手の公開 9 表面を自分の vantage で測り、Ed25519 で署名した nenrin-witness-observation-v1 を返す (src/witness.js、Node 参照 recovery-v0/witness_reply.mjs と byte 一致を test/witness_parity.test.mjs が守る)。署名鍵は運営者鍵とも card 鍵とも別の証人鍵 (env.WITNESS_PRIVKEY_B64、公開鍵は /keys/witness.json と env.WITNESS_PUBKEY_B64)。self_witness と非公開 target は断る、鍵未設定は witness_not_configured で正直に断る。card の conduct params に witness_policy.reciprocal と witness_reply の宣言を足す (池入りの条件、宣言と実装の差は残さん)。判定規則も status も条件も動かさん。card 本体が変わるので再署名要。0.4.13: card に Security declaration を足す(securitySchemes.operator = x-sweep-token の apiKeySecurityScheme、securityRequirements [{}] = 匿名で呼べる)。/a2a も /mcp も無認証のまま、動きは 1 バイトも変わらん。同時に、相手の card を読む写し(cardProject)が securitySchemes / securityRequirements を公式 SDK と同じ bytes に写すようになった(map、oneof、StringList、scopes)。0.4.12 までは持っとるだけで「検証できん」と言うとった。今「検証できん」と言うのは公式 SDK 自身が投げる形(null の要素)だけ。写しの粗も揃えた(String()/Boolean() の型変換、camel と snake の両置きは camel が勝つ)。canon_equiv.test.mjs に全部固定。判定規則も status も条件も動かさん。card の本体が変わるので再署名要。0.4.12: card に did:web:gate.horizonshield.dev の identity を足す。/.well-known/did.json で DID document を配り(card 署名鍵 kid hs-2026-09 と、在れば運営者鍵を registry 非依存でドメインに縛る。両方この扉が既に配る公開鍵、秘密鍵は Worker に無い)、card の conduct params に identity {kind:did, ref} で参照を足す(仕様 11.5 が params の identity を許す)。Agenstry の identity 3/10「no registry identifier」への手当。判定規則も status も条件も動かさん。card の本体が変わるので再署名要。0.4.11: card を 1.0 主体に。root protocolVersion を 0.3.0 から 1.0 に上げ(0.3 は supportedInterfaces に残す)、provider に url(shield.the-horizons-innovation.com)を足す。判定規則も status も条件も 1 つも動かさん。A2A を喋る動きも 1 バイト変わらん。外部 discovery が root の 0.3.0 を pre-1.0 と読んで減点し、provider が名前だけで url 無しやったのへの手当。card の本体が変わるので再署名要(incident 2 と同じ規律)。0.4.10: TSUGI の隔離の口 POST /register/quarantine (運営のみ、提案 hash 必須、解除も記録)。隔離中の行は掃引で測らん、lookup と /register は quarantined と言う。判定規則も status の意味も条件も動かさん: 隔離は停止であって所見やない。0.4.9: /keys/operator.json の説明文を柱の新名 TSUGI に (旧称 Proof-of-Recovery)。判定規則も status も条件も 1 つも動かさん。0.4.8: 運営者の許可鍵を配る口 /keys/operator.json を足す。判定規則も status も条件も 1 つも動かさん。この口は判定に一切関わらん。Proof-of-Recovery の Policy Gate (nenrin-authorization-v1) は運営者の Ed25519 鍵で署名される。読む側は recovery_verify の strict モードにこの公開鍵を渡し、署名の無い / 信用してない鍵 / 期限切れの許可の後に実行された修復を弾く。agreement.json / witness.json と同じ規律: 未設定なら 404 で「無い」と言う、空を 200 で返さん。秘密鍵はこの Worker に無い、署名は手元 (recovery-v0/authorize.mjs)。発端は 2026-09-19 の Agenstry の指摘から回った最初の回復一周 (recovery_fixture_20260920.json)。あの許可はチャットの「approved」で鍵で署名しとらんかった。v1 の検証器はそれを authorization_unsigned と言う。以後は鍵で閉じ、その鍵をここで配る。 2026-09-11. 0.4.7: conduct-v1.3 を配る。判定規則も status も条件も 1 つも動かさん。この扉は歩く側やないから、動きは 1 バイトも変わっとらん。変わるんは「配っとる仕様の本文」と「公開しとる assertion の一覧」の 2 つだけや。中身は 2 点。(1) 402 Payment Required は答えであって沈黙やない。v1 の 4 節は measured_endpoint_answered を「status 200」だけで定義しとったから、自分の card の宣言どおりに金を要求した endpoint が、壊れた endpoint と同じ 1 つの結果に落ちとった。設計上の判断と故障が、記録の上で区別が付かん。歩きは絶対に払たらあかん(払た witness は歩いた相手と金銭関係を持つ = この層が開示させる当のもの)ので、402 は n/a にして、新しい主張 payment_required_as_declared が起きた事を書く。宣言せずに課金しとったら FAIL や。この行が無かったら「全部 402 で返せば二度と測られん」が成立する。(2) compensation_well_formed が拡張の話をやめる。今までは拡張が無いだけで「宣言が壊れとる」と書き、証拠として capabilities.extensions の文を貼っとった。違う 2 つの問いに 1 つの答えを出しとった。どっちの穴も fixture では永遠に出ん。手元の偽 agent が全部 無料で全部 宣言済みやったからで、実在の agent(api.babyblueviper.com)を 1 枚歩いて初めて出た。新 spec sha 25f3e3efaf2e3cf208537d1d1fb4dd4559c90b8c379e679b4fd1eec9faa086a1。仕様・扉の一覧・歩きの実装の 3 箇所がこの一覧を持っとるのに、一致を見張る物が 1 つも無かった。walk_selftest の d01/d02/d03 がそれや。d03 は名前やのうて定義を突き合わせる。今回の本体は定義のズレやったから、名前だけ見る見張りは緑のまま通り抜けとった。 0.4.6: 合意記録の署名鍵を配る口 /keys/agreement.json を足す。判定規則も status も条件も 1 つも動かさん。この口は判定に一切関わらん。a2a-agreement-v1.1 の記録は鍵を署名バイトの中に持つから、検証にこの URL は要らん。効くのは「その鍵はその当事者が自分のドメインで配っとる鍵か」という帰属の主張だけや。鍵が未設定なら 404 で「無い」と言う。空の値を 200 で返したら、読む側は「鍵が違う」と判断してまう。「無い」と「空」は違う。秘密鍵はこの Worker に無い。署名は手元でやる。 2026-09-10. 0.4.5: 帰属の行に「鍵が相手のドメインの下にあること」を要求する。0.4.4 は署名が verify しさえすれば「運営者に帰属する」と書いとった。jku が他所のホストでも書いとった。それは嘘や。この行の存在理由は「TLS は取った瞬間しか押さえん、署名が効くのは持ち出した時と時間が経った時」やのに、鍵が第三者のサーバにあったら、その第三者が鍵を消せば帰属は消えるし、運営者はいつでも否認できる。転送に耐える著者性という肝心の性質が立っとらん。さらに悪いのは、自ドメインの署名が verify せんかった card でも、他所の署名が 1 本 verify すれば帰属しとった(実測で確認)。同じ日に合意記録層では key_url が自分のドメインの下に無ければ拒否しとる。片方で拒否して片方で帰属させとった。直しは 3 状態: 自ドメインの鍵で verify = 帰属、自ドメインの署名が false = 帰属せん(理由を書く)、他所の鍵でだけ verify = 帰属せん(鍵の場所を名指しして書く)。判定も status も条件も 1 つも動かさん。動くのは「この記録が何を証明するか」だけ。この穴は test/attributability.test.mjs の 1 本を control(正しい振る舞い)として固定してしもとった。attack に直した。0.4.4: 署名の有無を establishes / does_not_establish に効かせる。合否は動かさん(条件も赤も増えん)。動かすのは「この記録が何を証明するか」。無署名の card = その宣言は持ち出せん = 登録簿の行は相手の言葉やなく この扉の観測に帰属するだけで、相手はいつでも否認できる。うちの看板は「信用が要らん」やのに、無署名の相手の行は読む側が うちを信用するしかない状態やった。その差を記録に書いてなかったのは相手の穴やなく うちの穴。署名が verify したら宣言は運営者に帰属する = この扉が消えても意味が残る。0.4.3: 拡張の永続識別子(w3id.org)を読む側で認める。perma-id/w3id.org#6653 が merge され https://w3id.org/horizonshield/conduct/v1 が 302 で扉の URI に解決するようになった。A2A 本家の拡張ガイダンスが perma-id を推しとるので、それに従って書かれた card を黙って「宣言無し」に落とすわけにいかん。識別子は 1 本のまま(v1 は今までの文字列)、綴りは閉じた 2 本の一覧で完全一致、どっちで宣言されたかは判定のバイトに必ず書く。check の最中に redirect は叩かん。判定規則の変更はこれ 1 点(読む場所が 1 つ増える。求める形は 5 鍵のまま)。0.4.2: 判定に number_safety を入れる(判定自身のバイトの中の数値が全部 RFC 7493 の安全域の整数か。条件07 が測る相手の表面に課しとる規則を、扉自身の出力に課す。Federico Blanco Sanchez-Llanos が 2026-09-09 に payments 側から公開した同じ型: 精度はパースの時点で失われるので散文では間に合わん)。欄は数値を 1 つも持たんので、足しても答えは変わらん。hash の手順は不変。0.4.1: 掃引の判定は hash 対象のバイトそのものを KV に保存し、GET /record/<record_sha256> でそのまま配る(SEP-1913 で vaaraio が /is-verified の投影を 1024 通り直列化しても再現できんかった件。公開しとった sha のバイトは掃引では保存しとらんかった。recompute_url は /history を指しとった)。判定規則と hash の手順は不変。0.4.0 (conduct-v1.1): 判定と /self に establishes / does_not_establish を入れて hash に含める(Federico の 2026-09-07 の指摘: 「正しさは判定しとらん」の断りが落とせて conformance は通っとった)。塩の commitment を掃引ごとに台帳の witness intake へ commitment 型記録で錨打ち(窓ごとに 1 回、/nenrin/window に commitment_filed)。GET /register/lookup(verified/pending/declined/unknown + 先月の輪の数 + 証明せん物、24h cache)。well-known の notify / identity / witness_policy を読む(掃引後に notify へ POST、1 時間 1 回、/check からは飛ばさん)。判定規則は 0.3.0 のまま。0.3.5 (2026-09-06): 時刻座標の本番と設計のズレを直す(履歴に coordinate_derivation を残す、次の窓の salt を先に作り beacon は salt より後の block に限る、基準高さは quorum 番目の tip - 6 で hash の一致だけを要求、窓ごとに規則を固定、GET /nenrin/window で commitment を公開。判定規則は 0.3.0 のまま)。0.3.4: 相手の card の A2A 署名(§8.4)を読んで detail に書く(判定不変)。扉自身の card も署名可(署名は Mac で作る、鍵は Worker に無い)。0.3.2: A2A Conduct Extension v1(条件3 を capabilities.extensions[].params.compensation からも読む、両方あれば一致必須、/ext/conduct/v1 で仕様を配る)。0.3.3: 扉自身が A2A を喋る(/a2a に SendMessage と message/send、両綴りの拡張ヘッダ、1.0 と 0.3 の両線)。判定規則は 0.3.0 のまま。
+  version: "0.4.26",  // 2026-12-29. 0.4.26: 他人が書いた JSON を読んで「有効」「一致」「同意」と言う所で、読み手によって読みが替わる物をその読みに決め打ちせず、cannot be read the same way by every reader と言って断る (src/one_reading.js)。欄を写す所は Object.fromEntries と Object.defineProperty にし、どんな名の欄も落とさない。card のどこかに __proto__ という名の欄があれば署名は verified false。card、jwks、署名の protected header、/.well-known/mcp-conduct.json、写しの記録、POST /recompute と POST /verify-event と MCP の verify_verdict の本文、/verify-event の content は、同じ名が 2 度ある物、double に入らない数、640 桁を超える数、200 段を超える入れ子を断る (規則は nenrin-verify の read_json_file と同じ)。preflight_agent と証人が読む card、/ae の本文、beacon の block の時刻も同じ。読みが 1 つに決まらない card は条件 2 を通さない。書いてある値を double が持てない数 (9007199254740993 など) は、署名、写しの記録、/recompute、/verify-event、verify_verdict、証人の読む card で同じ言葉で断る (条件 2 は落とさない)。読みが 1 つに決まらない tools/list の答えには表面の指紋を出さず、canonicalization を refused にして理由を書く (条件と status は替えない)。/recompute は -0 を RFC 8785 のとおり 0 と書く (0.4.25 までは -0 と書いていた)。読みが 1 つに決まる物の判定、status、条件、record_sha256 の再計算の規則と、過去の記録の bytes は替えない。card の version 行が変わるので card は署名し直す。 2026-12-28. 0.4.25: 記録の最上位に item_capture を足す。項目の url (既定は A2A の agent card、POST /check の mcp_server_card_url があれば MCP の server card、同じ origin の時だけ) を 1 回だけ GET し、byte の sha256 と長さと status と時刻を書く。取れない時は not-measured と理由 (中継の故障は gate-side failure と書く)。上限は 1 MiB と 10 秒、リダイレクトは同じ origin の中だけ (今の probeFetch のまま)。中身は持たん。判定の規則、status、条件、record_sha256 の再計算の規則は替えない。過去の記録の bytes と sha256 は替わらない (新しい欄は 0.4.25 からの記録にだけある)。A2A の agent card は条件 2 と同じ 1 回の GET の byte から取り、GET は足さない (掃引の 1 行の本数は替わらない)。MCP の server card は渡された時だけ 1 回 GET する。表面の指紋 (checks.mcp_endpoint.detail.surface) に manifest_sha256 を足す。manifest_hash (16 字) の元の sha256 の全長 64 字で、manifest_hash の隣に置く。manifest_hash は替えん。manifest_sha256 の無い前の表面と比べても変化とは言わない。webhook の説明 (/openapi.json) と GET /watch の note の「条件が替わった時だけ」を、実際の動き (表面の移動と 3 回続けて答えない時も送る) に合わせた。動きは替えない。card の version 行が変わるので card は署名し直す。2026-11-06. 0.4.24: MCP の呼び方を Streamable HTTP の仕様に合わせる。0.4.22 までは Accept に text/event-stream が無く、text/event-stream の答えを読めず、initialize に capabilities と clientInfo を渡さず、Mcp-Session-Id を持ち回らず、notifications/initialized も MCP-Protocol-Version も送らなかった。そのため仕様どおりの server の一部を「MCP endpoint が通らない」と書いていた (こちらの照らしで見つけた)。(1) すべての POST に Accept: application/json, text/event-stream。(2) initialize に protocolVersion (話せる一番新しい版 2025-11-25)、capabilities {}、clientInfo を渡す。server が返した版が話せる版なら、以後はその版を MCP-Protocol-Version で送る。(3) 答えに Mcp-Session-Id があれば以後の要求に付け、測り終えたら DELETE で閉じる。閉じられなくても判定に入れない。中継の道では閉じる呼びを出さない。(4) initialize の後に notifications/initialized を送る。status は記録に書くだけ。(5) text/event-stream の答えは event を読み、要求の id に合う答えを取る。上限は 2 MiB と timeout_ms で、超えたら読み切れなかったと書き、通ったとは書かない。(6) 理由の文に扉がどう呼んだか (Accept、版、session の有無) を足し、checks.mcp_endpoint.detail.client に記録する (session の値は書かない)。(7) 1 行の fetch の見込み SUBREQUEST_PER_ENDPOINT を 6 から 8 に。1 回の席の数 (40) は替わらない。判定の規則、status、条件、record_sha256 の再計算の規則は替えない。記録の形は detail.client の分だけ変わる。過去の記録は消さず、掃引で測り直す。/spec に mcp_client を足す。card の version 行が変わるので card は署名し直す。2026-11-05. 0.4.23: 同じコードを別の置き場 (Azure Functions の写し) でも動かせるようにし、Marketplace の客の行は写しが毎日測り、扉はその結果を確かめてから公開の登録簿に載せる。(1) 記録 (record_sha256 の対象のバイト) に measured_from {platform, origin} を足す。どこで測ったかを記録自身が持つ。値は env の GATE_PLATFORM と GATE_PUBLIC_ORIGIN で、既定は cloudflare と https://gate.horizonshield.dev。(2) GATE_PUBLIC_ORIGIN で、履歴・記録・lookup・知らせの URL と、窓の塩の commitment の base と witness を上書きできる。/check、/watch の案内、/register、/e/、拡張の識別子は上書きしない (写しは出さない口)。(3) OWN_ROWS=off で自前の行 (DEFAULT_WATCHLIST と watch:endpoints) を測らない。(4) GATE_PATHS=replica で出す path を絞る (一覧は REPLICA_ROUTES、他は 404)。POST /watch は運営の鍵が要る。(5) 写し (GATE_PATHS=replica) は掃引の初めに MARKETPLACE_DAILY_URL (hs-ms-marketplace の GET /admin/daily) を MARKETPLACE_DAILY_TOKEN で読み、載っている endpoint を source marketplace の有料の行として足す。一覧から外れた行は消さずに marketplace_unlisted の印を付け、写しはその行を測らない (戻れば印を外す)。一覧が読めない回は何も変えない。(6) 写しも GET /register を出す。返すのは source marketplace の行だけで、形は扉の /register と同じ。(7) 扉は REPLICA_ORIGIN がある時だけ、掃引の初めに写しの /register を読み、行ごとに写しの /record/<sha> を取り、そのバイトの SHA-256 が path と一致し、measured_from が REPLICA_PLATFORM (既定 azure) と REPLICA_ORIGIN で、記録の endpoint・status・checked_at が写しの一覧と同じ物だけを、その行の replica.record_url として付ける。合わない行も隠さず replica.note「replica record does not recompute」と理由を付けて出す。読んだ結果は replica:import の 1 鍵に置き、扉の登録簿の行は書き換えない。(8) 写しが 48 時間以内に測り、扉が確かめられた endpoint は、扉の掃引では測らない (excused measured_by_replica)。確かめられない時や写しが答えない時は扉が今までどおり測る。(9) /health に measured_from を足す。(10) 扉も MARKETPLACE_DAILY_URL と MARKETPLACE_DAILY_TOKEN がある時は、cron の掃引の初めに同じ一覧を読み、まだ扉に無い endpoint を source marketplace の有料の行として足す。有料の席 (paidCapacity、自前の行も数える) に数え、席が無ければ足さずに refused に書く。source の無い既存の行は書き換えない。HTTP から始めた掃引 (POST /sweep) では読まない。普段は (8) のとおり写しに任せ、写しの記録が 48 時間を超えて無い、合わない、古い時に扉が測る。一覧から外れた行は写しと同じく印を付けて測らない。/register の行に source と marketplace_unlisted を出す。既定の var では、記録のバイトは measured_from の 1 欄が増えるだけで、ほかは 0.4.22 と同じ。記録の形が変わるので、同じ測定でも record_sha256 は 0.4.22 と違う値になる。古い記録 (measured_from が無い物) はそのまま読める。判定規則も status も条件も動かさない。check の outputSchema に measured_from を足す。card の version 行が変わるので card は署名し直す。2026-11-05. 0.4.22: probed_via の文脈 (http か cron) と掃引の fetch の数を、module の変わる値 (GATE_CONTEXT と sweepBudget) ではなく呼びごとに渡す (pc)。0.4.21 までは、cron の掃引の途中に HTTP の入口が走ると GATE_CONTEXT が "http" に書き換わり、その後に測った行の記録の probed_via が "(http context)" (自ゾーンの行は中継の文) になり得た。同じ間に HTTP の /check が使った fetch は掃引の予算に数えられ、扉自身を測る呼びには掃引の印 x-hs-own-sweep が付き得た。直した事: 掃引は自分の pc ({ via, budget }) を持ち、cron の入口なら cron、POST /sweep なら http (0.4.21 までと同じ文)。HTTP の入口は既定の HTTP_PROBE (http、数えない)。判定の規則、status、条件、記録の形は動かさない (既定の var で、記録のバイトは版の文字のほかは 0.4.21 と同じ)。card の version 行が変わるので card は署名し直す (再署名が要る)。2026-10-23. 0.4.21: 掃引がその日の due を全部測り切る形にする。0.4.20 までは 18:00Z の 1 回だけで、MAX_PER_SWEEP 8 と予算 50 (Workers Free の上限の写し) に当たり、2026-10-22 は due 18 行のうち 7 行しか測れず、自前 9 行は全部 over MAX_PER_SWEEP やった。変えた事: その UTC 日に既に測った行は due から外す (force を除く)。並べ方は 有料 → 自前 → 無料、層の中は一番長く測っていない物から。cron は 18:00, 19:00, 20:00, 21:00 UTC の 4 回で、後の回は前の回の続きを測る。席と予算は Workers Paid の上限から決め直し、一か所 (掃引の席と予算) に置く: MAX_PER_SWEEP 40、fetch の予算 1000、1 回の wall は 10 分まで。日ごとの記録 sweep:day:<日> に全部の回を積み、GET /sweep/day が complete と missing を返す (読めなければ 503、空とは言わない)。有料の行が毎日測れる数を超える登録は 409。掃引だけを頼める鍵 SWEEP_ONLY_TOKEN を足す (POST /sweep だけ、force は不可、記録には鍵の種類だけを書く)。自分の掃引が扉自身の /mcp を測った呼び出しは、鍵で作る短命の印 x-hs-own-sweep で見分けて /usage に数えない。判定規則・status・条件は動かさん。card の version 行が変わるので card は署名し直す。2026-09-29. 0.4.20: /usage に requesters を足す(頼んだ側の軸)。external_checks は測る相手が自ゾーンの外かで数えとって、うちが外のサーバーを測った回も「外の誰かが使った」に入っとった。MCP の tools/call は網の数しか無く、道具ごとの回数が無かった。新しい計数 usage:req:<日> は face|道具|頼んだ側の種類|相手の種類 の回数だけ(種類は閉じた一覧、IP も UA の文字列も書かん)。x-hs-requester: operator の名乗りは認証せん(偽っても外の数が減る向きにしか動かん)。見出しは outside_measurements_of_external_endpoints。うちの定期の呼び出しは known_own_schedules に書く。既存の欄は 1 つも変えん。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。2026-09-29. 0.4.19: 表面の指紋に extras を足す (extras_covers = annotations, _meta, outputSchema, title の閉じた一覧、extras_manifest_hash、道具ごとの extras_hashes)。0.4.18 までの tool_hashes と manifest_hash は name / description / inputSchema しか覆わんので、destructiveHint を黙って外した版も outputSchema の差し替えも見えんかった (Arthur Teboul, DokuTrak, 2026-09-28)。既存の欄は 1 バイトも変えん (過去の記録の指紋と今の指紋を比べられるまま)。差分は surface_change.extras_changed に書く。extras を持たん前回との比較では extras を比べん (配った直後に全道具が変わったと誤報せん)。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。2026-09-28. 0.4.18: 鍵の履歴 key-history-v1 を /.well-known/key-history.json で配る(4 本の公開鍵: card hs-2026-09、agreement、witness、operator。いつからか、今の状態、盗まれた疑いの時刻)。失効した鍵の署名は、盗まれ得た時刻より前にそのバイトが在ったと運営者の外の時計(Bitcoin 錨など)で示せる時だけ運営者に帰属する。JWKS は履歴の active と retired の card 鍵から作る(revoked は配らん)、今は 1 本なので配信バイトは不変。判定規則も status も条件も動かさん。card の version 行が変わるので再署名要。仕様 ext/KEY_HISTORY_v1.md。0.4.17: MCP tool preflight_agent (相手の A2A agent を任せる前に 1 回で確かめる: card、誰が払うか、登録簿の読み、証人の出し先)。0.4.16: /a2a の応答が「/mcp が応えた」と書いとった(仕様 3 節の /endpoint を定数で埋めとった)。外からの歩き 1 本で発覚。conduct-v1.4 (仕様 14 節) で /served_by を足し、/endpoint は「記録が当たる測定対象」に意味を絞る。下の 0.4.16 の段を見よ。 2026-09-20. 0.4.14: 扉を TSUGI v2 籤の被証人側にする。/a2a が witness_request (nenrin-witness-request-v1) を受けたら、相手の公開 9 表面を自分の vantage で測り、Ed25519 で署名した nenrin-witness-observation-v1 を返す (src/witness.js、Node 参照 recovery-v0/witness_reply.mjs と byte 一致を test/witness_parity.test.mjs が守る)。署名鍵は運営者鍵とも card 鍵とも別の証人鍵 (env.WITNESS_PRIVKEY_B64、公開鍵は /keys/witness.json と env.WITNESS_PUBKEY_B64)。self_witness と非公開 target は断る、鍵未設定は witness_not_configured で正直に断る。card の conduct params に witness_policy.reciprocal と witness_reply の宣言を足す (池入りの条件、宣言と実装の差は残さん)。判定規則も status も条件も動かさん。card 本体が変わるので再署名要。0.4.13: card に Security declaration を足す(securitySchemes.operator = x-sweep-token の apiKeySecurityScheme、securityRequirements [{}] = 匿名で呼べる)。/a2a も /mcp も無認証のまま、動きは 1 バイトも変わらん。同時に、相手の card を読む写し(cardProject)が securitySchemes / securityRequirements を公式 SDK と同じ bytes に写すようになった(map、oneof、StringList、scopes)。0.4.12 までは持っとるだけで「検証できん」と言うとった。今「検証できん」と言うのは公式 SDK 自身が投げる形(null の要素)だけ。写しの粗も揃えた(String()/Boolean() の型変換、camel と snake の両置きは camel が勝つ)。canon_equiv.test.mjs に全部固定。判定規則も status も条件も動かさん。card の本体が変わるので再署名要。0.4.12: card に did:web:gate.horizonshield.dev の identity を足す。/.well-known/did.json で DID document を配り(card 署名鍵 kid hs-2026-09 と、在れば運営者鍵を registry 非依存でドメインに縛る。両方この扉が既に配る公開鍵、秘密鍵は Worker に無い)、card の conduct params に identity {kind:did, ref} で参照を足す(仕様 11.5 が params の identity を許す)。Agenstry の identity 3/10「no registry identifier」への手当。判定規則も status も条件も動かさん。card の本体が変わるので再署名要。0.4.11: card を 1.0 主体に。root protocolVersion を 0.3.0 から 1.0 に上げ(0.3 は supportedInterfaces に残す)、provider に url(shield.the-horizons-innovation.com)を足す。判定規則も status も条件も 1 つも動かさん。A2A を喋る動きも 1 バイト変わらん。外部 discovery が root の 0.3.0 を pre-1.0 と読んで減点し、provider が名前だけで url 無しやったのへの手当。card の本体が変わるので再署名要(incident 2 と同じ規律)。0.4.10: TSUGI の隔離の口 POST /register/quarantine (運営のみ、提案 hash 必須、解除も記録)。隔離中の行は掃引で測らん、lookup と /register は quarantined と言う。判定規則も status の意味も条件も動かさん: 隔離は停止であって所見やない。0.4.9: /keys/operator.json の説明文を柱の新名 TSUGI に (旧称 Proof-of-Recovery)。判定規則も status も条件も 1 つも動かさん。0.4.8: 運営者の許可鍵を配る口 /keys/operator.json を足す。判定規則も status も条件も 1 つも動かさん。この口は判定に一切関わらん。Proof-of-Recovery の Policy Gate (nenrin-authorization-v1) は運営者の Ed25519 鍵で署名される。読む側は recovery_verify の strict モードにこの公開鍵を渡し、署名の無い / 信用してない鍵 / 期限切れの許可の後に実行された修復を弾く。agreement.json / witness.json と同じ規律: 未設定なら 404 で「無い」と言う、空を 200 で返さん。秘密鍵はこの Worker に無い、署名は手元 (recovery-v0/authorize.mjs)。発端は 2026-09-19 の Agenstry の指摘から回った最初の回復一周 (recovery_fixture_20260920.json)。あの許可はチャットの「approved」で鍵で署名しとらんかった。v1 の検証器はそれを authorization_unsigned と言う。以後は鍵で閉じ、その鍵をここで配る。 2026-09-11. 0.4.7: conduct-v1.3 を配る。判定規則も status も条件も 1 つも動かさん。この扉は歩く側やないから、動きは 1 バイトも変わっとらん。変わるんは「配っとる仕様の本文」と「公開しとる assertion の一覧」の 2 つだけや。中身は 2 点。(1) 402 Payment Required は答えであって沈黙やない。v1 の 4 節は measured_endpoint_answered を「status 200」だけで定義しとったから、自分の card の宣言どおりに金を要求した endpoint が、壊れた endpoint と同じ 1 つの結果に落ちとった。設計上の判断と故障が、記録の上で区別が付かん。歩きは絶対に払たらあかん(払た witness は歩いた相手と金銭関係を持つ = この層が開示させる当のもの)ので、402 は n/a にして、新しい主張 payment_required_as_declared が起きた事を書く。宣言せずに課金しとったら FAIL や。この行が無かったら「全部 402 で返せば二度と測られん」が成立する。(2) compensation_well_formed が拡張の話をやめる。今までは拡張が無いだけで「宣言が壊れとる」と書き、証拠として capabilities.extensions の文を貼っとった。違う 2 つの問いに 1 つの答えを出しとった。どっちの穴も fixture では永遠に出ん。手元の偽 agent が全部 無料で全部 宣言済みやったからで、実在の agent(api.babyblueviper.com)を 1 枚歩いて初めて出た。新 spec sha 25f3e3efaf2e3cf208537d1d1fb4dd4559c90b8c379e679b4fd1eec9faa086a1。仕様・扉の一覧・歩きの実装の 3 箇所がこの一覧を持っとるのに、一致を見張る物が 1 つも無かった。walk_selftest の d01/d02/d03 がそれや。d03 は名前やのうて定義を突き合わせる。今回の本体は定義のズレやったから、名前だけ見る見張りは緑のまま通り抜けとった。 0.4.6: 合意記録の署名鍵を配る口 /keys/agreement.json を足す。判定規則も status も条件も 1 つも動かさん。この口は判定に一切関わらん。a2a-agreement-v1.1 の記録は鍵を署名バイトの中に持つから、検証にこの URL は要らん。効くのは「その鍵はその当事者が自分のドメインで配っとる鍵か」という帰属の主張だけや。鍵が未設定なら 404 で「無い」と言う。空の値を 200 で返したら、読む側は「鍵が違う」と判断してまう。「無い」と「空」は違う。秘密鍵はこの Worker に無い。署名は手元でやる。 2026-09-10. 0.4.5: 帰属の行に「鍵が相手のドメインの下にあること」を要求する。0.4.4 は署名が verify しさえすれば「運営者に帰属する」と書いとった。jku が他所のホストでも書いとった。それは嘘や。この行の存在理由は「TLS は取った瞬間しか押さえん、署名が効くのは持ち出した時と時間が経った時」やのに、鍵が第三者のサーバにあったら、その第三者が鍵を消せば帰属は消えるし、運営者はいつでも否認できる。転送に耐える著者性という肝心の性質が立っとらん。さらに悪いのは、自ドメインの署名が verify せんかった card でも、他所の署名が 1 本 verify すれば帰属しとった(実測で確認)。同じ日に合意記録層では key_url が自分のドメインの下に無ければ拒否しとる。片方で拒否して片方で帰属させとった。直しは 3 状態: 自ドメインの鍵で verify = 帰属、自ドメインの署名が false = 帰属せん(理由を書く)、他所の鍵でだけ verify = 帰属せん(鍵の場所を名指しして書く)。判定も status も条件も 1 つも動かさん。動くのは「この記録が何を証明するか」だけ。この穴は test/attributability.test.mjs の 1 本を control(正しい振る舞い)として固定してしもとった。attack に直した。0.4.4: 署名の有無を establishes / does_not_establish に効かせる。合否は動かさん(条件も赤も増えん)。動かすのは「この記録が何を証明するか」。無署名の card = その宣言は持ち出せん = 登録簿の行は相手の言葉やなく この扉の観測に帰属するだけで、相手はいつでも否認できる。うちの看板は「信用が要らん」やのに、無署名の相手の行は読む側が うちを信用するしかない状態やった。その差を記録に書いてなかったのは相手の穴やなく うちの穴。署名が verify したら宣言は運営者に帰属する = この扉が消えても意味が残る。0.4.3: 拡張の永続識別子(w3id.org)を読む側で認める。perma-id/w3id.org#6653 が merge され https://w3id.org/horizonshield/conduct/v1 が 302 で扉の URI に解決するようになった。A2A 本家の拡張ガイダンスが perma-id を推しとるので、それに従って書かれた card を黙って「宣言無し」に落とすわけにいかん。識別子は 1 本のまま(v1 は今までの文字列)、綴りは閉じた 2 本の一覧で完全一致、どっちで宣言されたかは判定のバイトに必ず書く。check の最中に redirect は叩かん。判定規則の変更はこれ 1 点(読む場所が 1 つ増える。求める形は 5 鍵のまま)。0.4.2: 判定に number_safety を入れる(判定自身のバイトの中の数値が全部 RFC 7493 の安全域の整数か。条件07 が測る相手の表面に課しとる規則を、扉自身の出力に課す。Federico Blanco Sanchez-Llanos が 2026-09-09 に payments 側から公開した同じ型: 精度はパースの時点で失われるので散文では間に合わん)。欄は数値を 1 つも持たんので、足しても答えは変わらん。hash の手順は不変。0.4.1: 掃引の判定は hash 対象のバイトそのものを KV に保存し、GET /record/<record_sha256> でそのまま配る(SEP-1913 で vaaraio が /is-verified の投影を 1024 通り直列化しても再現できんかった件。公開しとった sha のバイトは掃引では保存しとらんかった。recompute_url は /history を指しとった)。判定規則と hash の手順は不変。0.4.0 (conduct-v1.1): 判定と /self に establishes / does_not_establish を入れて hash に含める(Federico の 2026-09-07 の指摘: 「正しさは判定しとらん」の断りが落とせて conformance は通っとった)。塩の commitment を掃引ごとに台帳の witness intake へ commitment 型記録で錨打ち(窓ごとに 1 回、/nenrin/window に commitment_filed)。GET /register/lookup(verified/pending/declined/unknown + 先月の輪の数 + 証明せん物、24h cache)。well-known の notify / identity / witness_policy を読む(掃引後に notify へ POST、1 時間 1 回、/check からは飛ばさん)。判定規則は 0.3.0 のまま。0.3.5 (2026-09-06): 時刻座標の本番と設計のズレを直す(履歴に coordinate_derivation を残す、次の窓の salt を先に作り beacon は salt より後の block に限る、基準高さは quorum 番目の tip - 6 で hash の一致だけを要求、窓ごとに規則を固定、GET /nenrin/window で commitment を公開。判定規則は 0.3.0 のまま)。0.3.4: 相手の card の A2A 署名(§8.4)を読んで detail に書く(判定不変)。扉自身の card も署名可(署名は Mac で作る、鍵は Worker に無い)。0.3.2: A2A Conduct Extension v1(条件3 を capabilities.extensions[].params.compensation からも読む、両方あれば一致必須、/ext/conduct/v1 で仕様を配る)。0.3.3: 扉自身が A2A を喋る(/a2a に SendMessage と message/send、両綴りの拡張ヘッダ、1.0 と 0.3 の両線)。判定規則は 0.3.0 のまま。
   tier_pass: "verified",        // 通過時の称号(暫定)
   tier_fail: "pending",         // 未通過(不合格とは呼ばない)
   tier_held: "held",            // 到達できず測れなかった。不適合とは別の状態
@@ -217,10 +218,10 @@ const CARD_SIGNATURE = {
   "jku": "https://gate.horizonshield.dev/.well-known/jwks.json",
   "alg": "ES256",
   "protected": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJocy0yMDI2LTA5Iiwiamt1IjoiaHR0cHM6Ly9nYXRlLmhvcml6b25zaGllbGQuZGV2Ly53ZWxsLWtub3duL2p3a3MuanNvbiJ9",
-  "signature": "7mQXbLBDzzB4SH7Do2NhMofDV1CoBkn9qtnMDKZO_BdXYIf9J8Ne9xINiy_KwJmcZ5fDUds4vUFKLTl-r4mtXw",
+  "signature": "CgfmJP3-KoY1Ef6HZrMw5GhnLOGcJTbRPe2d9wNANwH6Ae-opqTgiGgMDqZYCH0KU1-BVShMfEcnY5sOlo8h0g",
   "plain": {
     "protected": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJocy0yMDI2LTA5Iiwiamt1IjoiaHR0cHM6Ly9nYXRlLmhvcml6b25zaGllbGQuZGV2Ly53ZWxsLWtub3duL2p3a3MuanNvbiJ9",
-    "signature": "pMbxo1HwxLnhM6b3f0OclJQxK9dfdUl2JS6q-7ihDSC8W4mT8gNpqzLGDEbVEv2FnhqtVltcu5OR7uTa-7I8Ag"
+    "signature": "6fqQI7ICkSdBMWXdk0N72AtrjUE5LlYWKIO0JmXJywMDczb37z689iugDr3xy2d2nY9j3oBIzTabfnfH2dwLCA"
   },
   "jwk": {
     "kty": "EC",
@@ -231,8 +232,8 @@ const CARD_SIGNATURE = {
     "alg": "ES256",
     "use": "sig"
   },
-  "canonical_sha256": "4d4d39a63835c0814d3faf2c5ada1fa886db8957df5a2e96301225779cbc2f64",
-  "jcs_sha256": "8259c2662a0022cad898cf51aef49424f4656243f7c342e89af08e5a7c9f26fd"
+  "canonical_sha256": "abb0d28cd16c3336e14db474188a76927c7c23caa6b8ce756199c2395f717bee",
+  "jcs_sha256": "3cc50c6cd34e30b952c01d49155e1fba61427a4ec096f6351d58ce9fd46b32ca"
 };
 /* @@CARD_SIGNATURE_END */
 // GCP twin は別ドメインで動くので、entrypoint が globalThis.CARD_ORIGIN_OVERRIDE を先に立てて上書きできる。
@@ -538,13 +539,13 @@ function a2aPart10(p) {
   const o = {};
   if (p.kind === "text" || typeof p.text === "string") o.text = String(p.text === undefined ? "" : p.text);
   else if (p.kind === "data" || p.data !== undefined) o.data = p.data;
-  else { for (const k of Object.keys(p)) if (k !== "kind") o[k] = p[k]; }
+  else { for (const k of Object.keys(p)) if (k !== "kind") setOwn(o, k, p[k]); }
   if (p.metadata && typeof p.metadata === "object") o.metadata = p.metadata;
   return o;
 }
 function a2aMessage10(m) {
   const o = {};
-  for (const k of Object.keys(m)) { if (k === "kind" || k === "role" || k === "parts") continue; o[k] = m[k]; }
+  for (const k of Object.keys(m)) { if (k === "kind" || k === "role" || k === "parts") continue; setOwn(o, k, m[k]); }
   o.role = m.role === "user" ? "ROLE_USER" : m.role === "agent" ? "ROLE_AGENT" : "ROLE_UNSPECIFIED";
   o.parts = Array.isArray(m.parts) ? m.parts.map(a2aPart10) : [];
   return o;
@@ -600,7 +601,8 @@ async function handleGateA2A(request, env, origin) {
       wres = { answered: false, declined: "witness_not_configured", why: "this gate serves as a conduct witness but no witness signing key is configured here yet (WITNESS_PRIVKEY_B64 / WITNESS_PUBKEY_B64 unset), so it cannot sign an observation. This is not a refusal of the request; retry once the key is set." };
     } else {
       const verifyCard = async (card, org) => { const r = await verifyCardSignatures(card, org); const sg = (r && r.signatures && r.signatures[0]) || {}; return { verified: !!(r && r.verified === true), kid: sg.kid || "", alg: sg.alg || "", jku: sg.jku || "", why: (r && r.verified === true) ? "" : (sg.reason || (r && r.reason) || "not verified") }; };
-      const measure = (target) => measureWitnessSurfaces(target, { fetchImpl: fetch, canonicalizeCard: cardSignatureCanonical, verifyCard });
+      const cardReadingProblem = (text) => { const p = exactProblem(text); return p ? notOneReading("the agent-card", p) : null; };
+      const measure = (target) => measureWitnessSurfaces(target, { fetchImpl: fetch, canonicalizeCard: cardSignatureCanonical, verifyCard, cardReadingProblem });
       try {
         wres = await answerWitnessRequest(wreq, { signedDomain: new URL(CARD_CANONICAL_ORIGIN).host, keyUrl: CARD_CANONICAL_ORIGIN + "/keys/witness.json", priv: wk.priv, pubRaw: wk.pubRaw, measure });
       } catch (e) { return send({ error: { code: -32000, message: "witness_error: " + String(e && e.message || e) } }); }
@@ -1571,7 +1573,10 @@ async function checkReplicaRecord(origin, platform, endpoint, claimed, pc, nowIs
   const got = await sha256hexBytes(bytes);
   if (got !== claimed.record_sha256) return no("SHA-256 of the served bytes is " + got + ", not the sha in the path");
   let rec;
-  try { rec = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch (_e) { return no("the bytes hash to the sha but are not a JSON record"); }
+  let recText;
+  try { recText = new TextDecoder("utf-8", { fatal: true }).decode(bytes); rec = JSON.parse(recText); } catch (_e) { return no("the bytes hash to the sha but are not a JSON record"); }
+  const recProblem = exactProblem(recText);
+  if (recProblem) return no("the bytes hash to the sha, but " + notOneReading("the record", recProblem));
   if (!rec || typeof rec !== "object") return no("the bytes hash to the sha but are not a JSON record");
   const mf = rec.measured_from;
   if (!mf || mf.platform !== platform || mf.origin !== origin) return no("measured_from in the record is " + JSON.stringify(mf || null).slice(0, 160) + ", not {platform: " + platform + ", origin: " + origin + "}");
@@ -1993,7 +1998,8 @@ function parseJsonTracked(text) {
     }
     return v;
   });
-  const info = { detectable: detectable, lost: lost };
+  // 0.4.26. 1 つの読みに決まらん答え (同じ名が 2 度など) は、その事を持ち回る。指紋を出さん訳になる (surfaceHashes)。
+  const info = { detectable: detectable, lost: lost, problem: readingProblem(text) };
   if (value && typeof value === "object") {
     try { Object.defineProperty(value, PARSE_INFO, { value: info, enumerable: false }); } catch (_e) {}
   }
@@ -2001,7 +2007,7 @@ function parseJsonTracked(text) {
 }
 
 function parseInfoOf(v) {
-  return (v && typeof v === "object" && v[PARSE_INFO]) || { detectable: false, lost: [] };
+  return (v && typeof v === "object" && v[PARSE_INFO]) || { detectable: false, lost: [], problem: null };
 }
 
 // ---- 0.4.24 (2026-11-06): MCP の呼び方を Streamable HTTP (2025-03-26 以降) に合わせる ----
@@ -2300,7 +2306,7 @@ async function surfaceHashes(tools, initResult, pages, complete, parseNotes) {
     for (const k of SURFACE_EXTRAS_COVERS) o[k] = (t && t[k] !== undefined) ? t[k] : null;
     return o;
   };
-  const pn = parseNotes || { detectable: false, lost: [] };
+  const pn = parseNotes || { detectable: false, lost: [], problem: null };
 
   // 正規化を拒んだ場合、それは相手が壊れているのではなく、こちらが「その形は正規化できない」と
   // 言っているだけ。到達性の失敗(transport)に混ぜると、こちらの都合が相手の記録になる。
@@ -2313,6 +2319,9 @@ async function surfaceHashes(tools, initResult, pages, complete, parseNotes) {
       (pn.lost.length > 3 ? ", ..." : "") + "), which JSON.parse rounded before this gate saw them. " +
       "RFC 7493, the profile RFC 8785 builds on, excludes them for this reason";
   }
+  // 0.4.26. 答えが 1 つの読みに決まらん時も指紋を出さん。同じ名が 2 度ある道具は、後の値を取る読み手と先の値を取る読み手で
+  // 別の道具になる。指紋を出すと、扉の読んだ方だけを「替わっていない」と言う事になる。条件の判定は替えん。
+  if (!refused && pn.problem) refused = "canonicalization refused: " + notOneReading("the response", pn.problem);
   const hash = async (v) => {
     if (refused) return null;
     try {
@@ -2337,8 +2346,9 @@ async function surfaceHashes(tools, initResult, pages, complete, parseNotes) {
   const perTool = {};
   const perToolExtras = {};
   for (const t of sorted) {
-    perTool[String(t.name)] = await hash(strip(t));
-    perToolExtras[String(t.name)] = await hash(extra(t));
+    // 0.4.26. __proto__ という名の道具も落とさん。
+    setOwn(perTool, String(t.name), await hash(strip(t)));
+    setOwn(perToolExtras, String(t.name), await hash(extra(t)));
   }
   const out = {
     complete: complete,
@@ -2443,11 +2453,12 @@ async function checkMcp(endpoint, pc, clientIn) {
   const detail = {};
   let initResult = null;
   // 応答テキストの段階で、丸められた整数リテラルを見たかどうかを集める。
-  const parseNotes = { detectable: false, lost: [] };
+  const parseNotes = { detectable: false, lost: [], problem: null };
   const noteParse = (v) => {
     const i = parseInfoOf(v);
     if (i.detectable) parseNotes.detectable = true;
     for (const s of i.lost) if (parseNotes.lost.indexOf(s) < 0) parseNotes.lost.push(s);
+    if (i.problem && !parseNotes.problem) parseNotes.problem = i.problem;
   };
   try {
     // 0.4.24. 仕様の必須の 3 つ (protocolVersion、capabilities、clientInfo) を渡す。0.4.22 までは protocolVersion "2024-11-05" だけ。
@@ -2573,11 +2584,12 @@ async function agentCardJudge(url, origin, pc, startedMs, trace) {
       if (gatewayish) return { pass: false, transport: true, reason: "agent-card not reachable (http " + res.status + ")", detail: { url }, capture: capNo };
       return { pass: false, reason: "agent-card not published (http " + res.status + ": the server answered; no card lives at this path)", detail: { url }, capture: capNo };
     }
-    let card, capture = null;
+    let card, cardText, capture = null;
     try {
       const bytes = new Uint8Array(await res.arrayBuffer());
       capture = await captureFromBytes(ITEM_TYPE_A2A, url, res.status, bytes, startedMs, trace);
-      card = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+      cardText = new TextDecoder("utf-8").decode(bytes);
+      card = JSON.parse(cardText);
     }
     catch (_e) {
       // 0.2.2. 200 で JSON でないものは「届いたがカードではない」。到達不能ではない(redteam: card_is_html)。
@@ -2585,6 +2597,14 @@ async function agentCardJudge(url, origin, pc, startedMs, trace) {
     }
     // 0.2.2. カードは JSON オブジェクトで、name / description は空でない文字列(redteam: card_is_array /
     // card_name_whitespace / card_name_boolean / card_description_object)。真偽値や空白で条件2を通していた。
+    // 0.4.26. JSON.parse の読みと別の読み手の読みが違う card (同じ名が 2 度、double に入らない数、640 桁を超える数、200 段を超える入れ子) は、
+    // 「形が整うとる」とも「署名が通る」とも言わん。どの読みを測ったかで答えが替わるので、条件 2 を落とし、署名は verified false で理由を書く。
+    const cardProblem = readingProblem(cardText);
+    if (cardProblem) {
+      const why = notOneReading("the agent-card", cardProblem);
+      const sigs = card && typeof card === "object" && Array.isArray(card.signatures) ? card.signatures.length : 0;
+      return { pass: false, reason: why, detail: { url, signature: sigs ? { present: sigs, verified: false, reason: why, signatures: [] } : { present: 0, verified: null, reason: why } }, capture };
+    }
     if (!card || typeof card !== "object" || Array.isArray(card)) {
       return { pass: false, reason: "agent-card is not a JSON object", detail: { url }, capture };
     }
@@ -2594,7 +2614,7 @@ async function agentCardJudge(url, origin, pc, startedMs, trace) {
     }
     // 0.3.4. 署名があれば読む。判定には効かん(条件2は「公開されとる、形が整うとる」のまま)。detail.signature に verified true / false / null(読めん)を書く。
     // 無効な署名で条件 2 を落とすかどうかは判定規則の変更で、ここでは決めん(記録には残る)。
-    const signature = await verifyCardSignatures(card, origin, pc);
+    const signature = await verifyCardSignatures(card, origin, pc, cardText);
     return {
       pass: true,
       reason: "agent-card published and well-formed" + (signature.verified === true ? "; signature verifies" : signature.verified === false ? "; a signature is present but does not verify" : ""),
@@ -2802,7 +2822,7 @@ function pruneStruct(v) {
   if (Array.isArray(v)) { const out = v.map(pruneStruct).filter((x) => x !== undefined); return out.length ? out : undefined; }
   if (typeof v === "object") {
     const out = {};
-    for (const k of Object.keys(v)) { const x = pruneStruct(v[k]); if (x !== undefined) out[k] = x; }
+    for (const k of Object.keys(v)) { const x = pruneStruct(v[k]); if (x !== undefined) setOwn(out, k, x); }
     return Object.keys(out).length ? out : undefined;
   }
   return undefined;
@@ -2842,7 +2862,7 @@ function cardProject(value, schema, problems, where) {
       if (schema.of === "string") p = cardStr(v);
       else if (!cardIsSet(v)) { if (!schema.of.nullTolerant) problems.push("null value at " + where + "." + k + ": the official SDK canonicalizer throws on this card"); continue; }
       else p = cardProject(v, schema.of, problems, where + "." + k);
-      if (p !== undefined) out[k] = p;
+      if (p !== undefined) setOwn(out, k, p);
     }
     return Object.keys(out).length ? out : undefined;
   }
@@ -2867,7 +2887,7 @@ function cardProject(value, schema, problems, where) {
       else if (snake && cardPresent(value[snake], f)) raw = value[snake];
       else continue;
       const v = cardProject(raw, f, problems, where + "." + key);
-      if (v !== undefined) out[key] = v;
+      if (v !== undefined) setOwn(out, key, v);
     }
     return Object.keys(out).length ? out : undefined;
   }
@@ -2880,7 +2900,7 @@ function jcs(v) {
 }
 export function cardSignatureCanonical(card) {
   const problems = [];
-  const bare = Object.assign({}, card); delete bare.signatures;
+  const bare = copyWithout(card, ["signatures"]);
   const projected = cardProject(bare, CARD_SCHEMA, problems, "card") || {};
   return { canonical: jcs(projected), unsupported: problems.length ? problems : null };
 }
@@ -2895,9 +2915,17 @@ function bytesToB64url(bytes) {
   let bin = ""; for (const x of bytes) bin += String.fromCharCode(x);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-async function verifyCardSignatures(card, origin, pc) {
+async function verifyCardSignatures(card, origin, pc, cardText) {
   const sigs = Array.isArray(card && card.signatures) ? card.signatures : [];
   if (!sigs.length) return { present: 0, verified: null, reason: "card carries no signatures (A2A 1.0 §8.4 is optional)" };
+  // 0.4.26. JSON.parse は __proto__ という名の欄を欄として残すが、欄を out[k] = v や Object.assign で写す読み手はそれを落とす。
+  // 同じ card が読み手によって 2 つの物になるので、どちらの形でも「署名は有効」と言わない。
+  const protoAt = protoMemberPath(card);
+  if (protoAt) return { present: sigs.length, verified: false, reason: PROTO_CARD_REASON, proto_member_at: protoAt, signatures: [] };
+  // 0.4.26. double が丸める数 (9007199254740993 など) を持つ card も同じ。丸めた後の値で検証すると、字の違う 2 枚の card が 1 つの署名で通る。
+  // 条件 2 (公開されとる、形が整うとる) には効かん。本文を渡されん呼び方 (証人) は、渡す側が先に見る。
+  const rounded = typeof cardText === "string" ? exactProblem(cardText) : null;
+  if (rounded) return { present: sigs.length, verified: false, reason: notOneReading("the agent-card", rounded), signatures: [] };
   const { canonical, unsupported } = cardSignatureCanonical(card);
   if (unsupported) return { present: sigs.length, verified: null, reason: "unverifiable by this gate: " + unsupported[0] + " (the official SDK canonicalizer rejects this card, so no canonical form exists to check the signature against; nothing is said about validity)" };
   const canonical_sha256 = await sha256hex(canonical);
@@ -2905,7 +2933,7 @@ async function verifyCardSignatures(card, origin, pc) {
   // 0.4.15. 素の RFC 8785 流(配られた card そのもの、signatures 抜き、射影なし)でも試す。野には 2 流儀ある:
   // A2A 1.0 §8.4 の proto 射影 + RFC 8785(公式 SDK)と、配信バイトへそのまま RFC 8785 を掛ける流儀(仕様を素直に読む検証器、sign_lib の plain)。
   // 以前は前者しか試さんかったので、2 本署名の card(扉自身と KIRA)を測ると plain の方を「署名後に書き換えられた」と記録しとった。事実と違う。
-  const bareServed = Object.assign({}, card); delete bareServed.signatures;
+  const bareServed = copyWithout(card, ["signatures"]);
   const plainCanonical = jcs(bareServed);
   const plain_canonical_sha256 = await sha256hex(plainCanonical);
   const plainPayloadB64 = bytesToB64url(new TextEncoder().encode(plainCanonical));
@@ -2914,7 +2942,10 @@ async function verifyCardSignatures(card, origin, pc) {
     const r = { kid: null, jku: null, alg: null, verified: null, canonical: null, reason: null };
     try {
       if (!sig || typeof sig.protected !== "string" || typeof sig.signature !== "string") throw Object.assign(new Error("signature entry is not {protected, signature}"), { soft: true });
-      const hdr = JSON.parse(new TextDecoder().decode(b64urlToBytes(sig.protected)));
+      const hdrText = new TextDecoder().decode(b64urlToBytes(sig.protected));
+      const hdr = JSON.parse(hdrText);
+      const hdrProblem = exactProblem(hdrText);
+      if (hdrProblem) throw Object.assign(new Error(notOneReading("the protected header", hdrProblem)), { soft: true });
       r.alg = hdr.alg || null; r.kid = typeof hdr.kid === "string" ? hdr.kid : null; r.jku = typeof hdr.jku === "string" ? hdr.jku : (origin + "/.well-known/jwks.json");
       // 0.4.5. 鍵の場所が相手のドメインの下かどうかは、alg や kid で落ちた行にも要る事実や。
       // 0.4.4 では https の検査の後にしか立てとらんかったので、落ちた行では undefined のままやった。
@@ -2924,7 +2955,9 @@ async function verifyCardSignatures(card, origin, pc) {
       if (!/^https:\/\//.test(r.jku)) { r.reason = "jku is not https"; r.verified = false; results.push(r); continue; }
       const res = await withTimeout(probeFetch(r.jku, undefined, pc), CONFIG.timeout_ms);
       if (!res.ok) { r.reason = "jwks not readable (http " + res.status + ")"; results.push(r); continue; }
-      let jwks; try { jwks = await res.json(); } catch (_e) { r.reason = "jwks is not JSON"; results.push(r); continue; }
+      let jwks, jwksText; try { jwksText = await res.text(); jwks = JSON.parse(jwksText); } catch (_e) { r.reason = "jwks is not JSON"; results.push(r); continue; }
+      const jwksProblem = exactProblem(jwksText);
+      if (jwksProblem) { r.reason = notOneReading("the jwks", jwksProblem); r.verified = false; results.push(r); continue; }
       const key = (jwks && Array.isArray(jwks.keys) ? jwks.keys : []).find((k) => k && k.kid === r.kid);
       if (!key) { r.reason = "kid not found in jwks"; r.verified = false; results.push(r); continue; }
       if (key.kty !== "EC" || key.crv !== "P-256" || typeof key.x !== "string" || typeof key.y !== "string") { r.reason = "jwk is not an EC P-256 public key"; r.verified = false; results.push(r); continue; }
@@ -3929,7 +3962,11 @@ async function wellKnownConsent(endpoint, pc) {
     const res = await withTimeout(probeFetch(url, undefined, pc), CONFIG.timeout_ms);
     if (!res.ok) return { consent: false, url, file_present: false, declined: false, reason: "no consent file at " + CONSENT_WELL_KNOWN_PATH + " (http " + res.status + ")" };
     let body;
-    try { body = await res.json(); } catch (_e) { return { consent: false, url, file_present: true, declined: false, reason: "consent file is not JSON" }; }
+    let bodyText;
+    try { bodyText = await res.text(); body = JSON.parse(bodyText); } catch (_e) { return { consent: false, url, file_present: true, declined: false, reason: "consent file is not JSON" }; }
+    // 0.4.26. 同じ名が 2 度ある物などは、allow_tool_call を true と読む読み手と false と読む読み手がおる。同意とは読まん。
+    const consentProblem = readingProblem(bodyText);
+    if (consentProblem) return { consent: false, url, file_present: true, declined: false, reason: notOneReading("the consent file", consentProblem) + " (nothing in it is taken as consent)" };
     if (!body || typeof body !== "object" || Array.isArray(body)) return { consent: false, url, file_present: true, declined: false, reason: "consent file is not a JSON object" };
     // 0.3.1. listing: "decline" は所有者の「測るな」。origin にしか置けん物やから、申告やなく証明として扱う。
     // 同意(allow_tool_call)とは独立。断った行は登録簿に残り、「断った」と書かれる。判定は作らん。
@@ -5062,9 +5099,8 @@ function recordBytesUrl(sha) { return gateOrigin() + "/record/" + sha; }
 function canonicalOf(record) {
   if (record && typeof record.__canonical === "string") return record.__canonical;
   if (!record || typeof record !== "object") return null;
-  const copy = {};
-  for (const k of Object.keys(record)) { if (k === "record_sha256" || k === "recompute_note") continue; copy[k] = record[k]; }
-  return JSON.stringify(copy);
+  // 0.4.26. copy[k] = record[k] は __proto__ という名の欄を落とした。Object.fromEntries で欄のまま写す。
+  return JSON.stringify(copyWithout(record, ["record_sha256", "recompute_note"]));
 }
 async function storeRecordBytes(env, record) {
   const sha = record && typeof record.record_sha256 === "string" ? record.record_sha256 : null;
@@ -5688,7 +5724,7 @@ const GATE_VERIFY_SCHEMA = {
     recomputed_sha256: outProp("string", "SHA-256 this call computed from the record. Absent when there was nothing to compare it with."),
     method: outProp("string", "The arithmetic used, so you can repeat it without this gate."),
     note: outProp("string", "What a match or a mismatch does and does not prove."),
-    reason: outProp("string", "Present instead of the hashes when the input could not be checked: not an object, or no record_sha256."),
+    reason: outProp("string", "Present instead of the hashes when the input could not be checked: not an object, no record_sha256, or a request body that cannot be read the same way by every reader."),
   },
   additionalProperties: true,
 };
@@ -5959,6 +5995,8 @@ async function preflightAgent(env, agent, fetchImpl) {
   if (!(res.status >= 200 && res.status < 300)) { out.error = "card_http_" + res.status; return out; }
   let card = null;
   try { card = JSON.parse(text); } catch (_e) { out.error = "card_not_json"; return out; }
+  const preflightProblem = readingProblem(text);
+  if (preflightProblem) { out.error = "card_not_one_reading: " + notOneReading("the agent card", preflightProblem); return out; }
   if (!card || typeof card !== "object" || Array.isArray(card)) { out.error = "card_not_object"; return out; }
   const exts = card.capabilities && Array.isArray(card.capabilities.extensions) ? card.capabilities.extensions : [];
   const ext = exts.find((e) => e && typeof e === "object" && CONDUCT_EXT_URIS.includes(e.uri)) || null;
@@ -6322,7 +6360,7 @@ async function registerLookup(env, endpoint, nowMs, fetchImpl) {
   };
 }
 
-async function handleMcp(body, env) {
+async function handleMcp(body, env, bodyProblem) {
   const id = body && body.id;
   const method = body && body.method;
 
@@ -6372,6 +6410,8 @@ async function handleMcp(body, env) {
       }
     }
     if (name === "verify_verdict") {
+      // 0.4.26. 要求の本文が 1 つの読みに決まらない時は、記録の hash が合うとは言わない (合うのは JSON.parse の読みだけ)。
+      if (bodyProblem) return { jsonrpc: "2.0", id, result: mcpOk({ verified: false, reason: notOneReading("the request body", bodyProblem) + "; a match would hold for one reading of the record only" }) };
       return { jsonrpc: "2.0", id, result: mcpOk(await verifyVerdict(args.record)) };
     }
     if (name === "lookup_server") {
@@ -6963,9 +7003,11 @@ export default {
     if (path === "/recompute") {
       if (request.method === "GET") return json(RECOMPUTE_USAGE, 200);
       if (request.method === "POST") {
-        let sent;
-        try { sent = await request.json(); }
+        let sent, sentText;
+        try { sentText = await request.text(); sent = JSON.parse(sentText); }
         catch (_e) { return json({ error: "The request body was not JSON.", usage: RECOMPUTE_USAGE }, 400); }
+        const sentProblem = exactProblem(sentText);
+        if (sentProblem) return json({ error: notOneReading("The request body", sentProblem) + ".", means: "Nothing was recomputed. A match would hold for one reading of the object only.", usage: RECOMPUTE_USAGE }, 400);
         const r = await recomputeHandler(sent);
         return json(r.body, r.status);
       }
@@ -6974,9 +7016,11 @@ export default {
     if (path === "/verify-event") {
       if (request.method === "GET") return json(VERIFY_EVENT_USAGE, 200);
       if (request.method === "POST") {
-        let sent;
-        try { sent = await request.json(); }
+        let sent, sentText;
+        try { sentText = await request.text(); sent = JSON.parse(sentText); }
         catch (_e) { return json({ error: "The request body was not JSON.", usage: VERIFY_EVENT_USAGE }, 400); }
+        const sentProblem = exactProblem(sentText);
+        if (sentProblem) return json({ error: notOneReading("The request body", sentProblem) + ".", means: "Nothing was verified. The id and the signature would be checked for one reading of the event only.", usage: VERIFY_EVENT_USAGE }, 400);
         const r = await verifyEventHandler(sent);
         return json(r.body, r.status);
       }
@@ -6999,11 +7043,12 @@ export default {
     // a routing/compatibility token, not hidden mutable state. When a client echoes the ID, echo it
     // back so an intermediary or validator can see that the same legacy leg remained selected.
     if (path === "/mcp" && request.method === "POST") {
-      let body;
-      try { body = await request.json(); }
+      let body, bodyText;
+      try { bodyText = await request.text(); body = JSON.parse(bodyText); }
       catch (_e) {
         return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, 400);
       }
+      const bodyProblem = exactProblem(bodyText);
       if (Array.isArray(body)) {
         return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "batch not supported" } }, 400);
       }
@@ -7032,7 +7077,7 @@ export default {
         if (incomingProtocol) responseHeaders["MCP-Protocol-Version"] = incomingProtocol;
       }
 
-      const res = await handleMcp(body, env);
+      const res = await handleMcp(body, env, bodyProblem);
       if (res === null) {
         return new Response(null, { status: 202, headers: { ...CORS_HEADERS, ...responseHeaders } });
       }
@@ -7776,4 +7821,6 @@ export const _surface = { surfaceHashes, surfaceChange, SURFACE_EXTRAS_COVERS };
 export const _sweepStage2 = { SWEEP_CRONS, SWEEP_RUNS_PER_DAY, MAX_PER_SWEEP, SUBREQUEST_BUDGET_DEFAULT, SUBREQUEST_PER_ENDPOINT, SUBREQUEST_WINDOW_OVERHEAD, SWEEP_WALL_BUDGET_MS, PAID_SPARE_RUNS, FREE_DAY_PEAK_FACTOR, OWN_SWEEP_HEADER, paidCapacity, sweepSeatsPerRun, ownSweepMark, isOwnSweepRequest, summarizeSweepDay, SWEEP_DAY_PREFIX };
 export const _recordBytes = { canonicalOf, storeRecordBytes, readRecordBytes, recordBytesUrl, RECORD_KEY_PREFIX, RECORD_BYTES_SINCE };
 // 0.4.25 test hook (no behaviour). test/item_capture.test.mjs calls the capture step directly for the size, time and redirect limits.
+// 0.4.26. 他人の JSON の読みと、欄を落とさずに写す所 (test/one_reading.test.mjs が使う)。
+export const _oneReading = { checkReplicaRecord, wellKnownConsent, a2aPart10, a2aMessage10, pruneStruct, verifyCardSignatures, preflightAgent };
 export const _itemCapture = { captureItem, captureFromBytes, itemUrlProblem, ITEM_CAPTURE_MAX_BYTES, ITEM_CAPTURE_TIMEOUT_MS, ITEM_TYPE_A2A, ITEM_TYPE_MCP };

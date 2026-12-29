@@ -27,6 +27,7 @@
 //   D. 窓の途中で legacy から derived に切り替わると、同じ窓で 2 回測られる行と 1 回も測られん行が出た →
 //      窓の最初の掃引で決めた規則をその窓に固定する(windowRule)。固定した事実と理由は公開する。
 
+import { readingProblem } from "./one_reading.js";
 export const NENRIN_INSTANT_SCHEMA = "nenrin-instant-v1";
 export const NENRIN_WINDOW_DAYS = 7;
 export const BEACON_LAG = 6;   // tip は再編成する。6 本下げて読む。
@@ -210,7 +211,9 @@ export async function beacon(kv, wid, saltCreatedAt, fetchImpl) {
     try {
       const r = await f(src.block(agreedHash), UA);
       if (!r.ok) continue;
-      const j = JSON.parse(await r.text());
+      const bt = await r.text();
+      const j = JSON.parse(bt);
+      if (readingProblem(bt)) continue;   // 0.4.26 (gate). a block that is not read one way gives no time; the next source is asked.
       const ts = j && Number.isFinite(Number(j.timestamp)) ? Number(j.timestamp) : null;
       if (ts !== null) { blockTime = ts; blockTimeSource = src.name; break; }
     } catch (e) { /* 次の源 */ }

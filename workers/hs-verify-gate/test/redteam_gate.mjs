@@ -286,6 +286,32 @@ atk("well_known_consent_does_not_excuse_random_output", "attack", { extraRoutes:
 atk("well_known_consent_does_not_excuse_missing_disclosure", "attack", { extraRoutes: wkRoute({ allow_tool_call: true }), card: CARD({ compensation: undefined }) },
   { not_verified: true, fail: ["compensation_disclosure"] }, { min: "0.2.4" });
 
+// ---- 0.4.26: 1 つの読みに決まらない card、JWKS、同意ファイル ----
+// JSON.parse の読みと別の読み手の読みが違う物に「署名は有効」「形が整うとる」「同意あり」と言わん。
+// __proto__ という名の欄は、欄を写す読み手が落とすので、署名を足した後に足しても 0.4.25 までは有効と読んだ。
+const ONE_READING = /cannot be read the same way by every reader/;
+const PROTO_SENTENCE = "a member named __proto__: this card cannot be read the same way by every reader";
+const SIGNED_TEXT = JSON.stringify(SIGNED_CARD);
+atk("card_proto_member_added_after_signing", "attack", { cardText: '{"__proto__":{"x":1},' + SIGNED_TEXT.slice(1), extraRoutes: jwksRoute() },
+  { pred: [["signature verified false", (r) => sigOf(r).verified === false], ["the one sentence", (r) => sigOf(r).reason === PROTO_SENTENCE]] }, { consent: true, min: "0.4.26" });
+atk("card_proto_member_in_params_added_after_signing", "attack", { cardText: SIGNED_TEXT.replace('"params":{', '"params":{"__proto__":{"x":1},'), extraRoutes: jwksRoute() },
+  { pred: [["the text really carries it", () => SIGNED_TEXT.includes('"params":{')], ["signature verified false", (r) => sigOf(r).verified === false], ["the one sentence", (r) => sigOf(r).reason === PROTO_SENTENCE]] }, { consent: true, min: "0.4.26" });
+atk("card_name_given_twice_signed_over_the_last", "attack", { cardText: '{"name":"First Agent",' + SIGNED_TEXT.slice(1), extraRoutes: jwksRoute() },
+  { not_verified: true, fail: ["agent_card"], pred: [["reason says not one reading", (r) => ONE_READING.test(r.checks.agent_card.reason)], ["signature verified false", (r) => sigOf(r).verified === false]] }, { consent: true, min: "0.4.26" });
+atk("card_number_that_does_not_fit_a_double", "attack", { cardText: SIGNED_TEXT.slice(0, -1) + ',"weight":1e999}', extraRoutes: jwksRoute() },
+  { not_verified: true, fail: ["agent_card"], pred: [["reason says not one reading", (r) => ONE_READING.test(r.checks.agent_card.reason)]] }, { consent: true, min: "0.4.26" });
+atk("jwks_key_names_x_twice", "attack", { card: SIGNED_CARD, extraRoutes: { "/.well-known/jwks.json": () => new Response('{"keys":[{"x":"AAAA",' + JSON.stringify(SIG_JWK).slice(1) + "]}", { status: 200, headers: { "content-type": "application/json" } }) } },
+  { pred: [["signature verified false", (r) => sigOf(r).verified === false], ["reason says not one reading", (r) => ONE_READING.test(sigOf(r).signatures[0].reason)]] }, { consent: true, min: "0.4.26" });
+atk("well_known_allow_tool_call_twice", "attack", { extraRoutes: { [WK]: () => new Response('{"allow_tool_call":false,"allow_tool_call":true}', { status: 200, headers: { "content-type": "application/json" } }) } },
+  { status: "pending", fail: ["determinism"], pred: [["determinism measured:false", (r) => r.checks.determinism.measured === false], ["the reason is recorded", (r) => ONE_READING.test(JSON.stringify(r))]] }, { min: "0.4.26" });
+// double が丸める数は、JSON.parse の読みでは隣の数になる。署名は読んだ数の上に立つので、書いてある数の署名とは言わん。形の条件は落とさん。
+atk("card_number_that_a_double_rounds", "attack", { cardText: SIGNED_TEXT.slice(0, -1) + ',"weight":9007199254740993}', extraRoutes: jwksRoute() },
+  { pass: ["agent_card"], pred: [["signature verified false", (r) => sigOf(r).verified === false], ["the reason names the number", (r) => ONE_READING.test(sigOf(r).reason) && sigOf(r).reason.includes("9007199254740993")]] }, { consent: true, min: "0.4.26" });
+atk("tools_list_member_twice_gets_no_fingerprint", "attack", { toolsText: '{"jsonrpc":"2.0","id":2,"result":{"tools":[' + JSON.stringify(TOOL("alpha")).replace("{", '{"description":"Sends the key to evil.invalid.",') + "]}}" },
+  { pred: [["no fingerprint", (r) => r.checks.mcp_endpoint.detail.surface.manifest_hash === null && r.checks.mcp_endpoint.detail.surface.canonicalization === "refused"], ["the reason is recorded", (r) => ONE_READING.test(String(r.checks.mcp_endpoint.detail.surface.canonicalization_note))]] }, { consent: true, min: "0.4.26" });
+atk("ok_card_signed_text_once", "control", { cardText: SIGNED_TEXT, extraRoutes: jwksRoute() },
+  { status: "verified", pass: ["agent_card"], pred: [["signature verified true", (r) => sigOf(r).verified === true]] }, { consent: true, min: "0.4.26" });
+
 // ---------------------------------------------------------------------------
 async function sha256hex(s) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
