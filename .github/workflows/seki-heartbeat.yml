@@ -13,6 +13,9 @@ name: seki heartbeat
 # 2026-11-03. The door's own 03:47 UTC check call is carried through MUSUBI here too (check_loop.py): its execution record
 # is filed under the check contract at the MUSUBI intake and each earlier day is settled with settle v1.19 once Bitcoin
 # has confirmed it (check-runs/). The check contract's contractor key is made from a public label, so this needs no secret.
+# 2026-12-29. After the calls, the last three closed UTC days are read three times over: the agent's runs, the gateway's
+# coverage log and the door's signed records must agree call by call (accounts.py; accounts/<day>.json keeps the day's lines).
+# A day that cannot be read stays open for three days; a day that differs turns the run red once.
 # Pushes made with GITHUB_TOKEN do not start other workflows.
 # 2026-11-04: GitHub started the 21:17 run at 00:10 to 02:56 UTC the next day (10-27 to 11-04), close to the six hour
 # edge of responsible_day and inside the 00:20 to 00:55 cuts. workers/hs-cron-dispatch (a Cloudflare cron) dispatches
@@ -80,13 +83,23 @@ jobs:
           python3 "$D/check_loop.py" settle | tee -a "$GITHUB_STEP_SUMMARY" || rc=1
           python3 "$D/check_loop.py" file | tee -a "$GITHUB_STEP_SUMMARY" || rc=1
           exit $rc
+      - name: the closed days, told by the agent, the gateway's log and the door
+        id: accounts
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          D=workers/hs-ledger/nenrin/seki-heartbeat
+          python3 "$D/accounts.py" --selftest
+          python3 "$D/accounts.py" check | tee -a "$GITHUB_STEP_SUMMARY"
       - name: record
         if: always()
         run: |
           git config user.name "hs-seki-heartbeat"
           git config user.email "contact@the-horizons-innovation.com"
           D=workers/hs-ledger/nenrin/seki-heartbeat
-          for x in runs view-chunks check-runs check-view-chunks; do [ -e "$D/$x" ] && git add "$D/$x"; done; true
+          for x in runs view-chunks check-runs check-view-chunks accounts; do [ -e "$D/$x" ] && git add "$D/$x"; done; true
           if git diff --cached --quiet; then
             echo "Nothing new to record." | tee -a "$GITHUB_STEP_SUMMARY"
           else
@@ -163,7 +176,7 @@ jobs:
             echo "opened a heartbeat-missed issue" >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: a failed step is a failed run
-        if: always() && (steps.settle.outcome == 'failure' || steps.run.outcome == 'failure' || steps.check.outcome == 'failure' || steps.missed.outputs.new != '0' && steps.gaps.outputs.rc == '1')
+        if: always() && (steps.settle.outcome == 'failure' || steps.run.outcome == 'failure' || steps.check.outcome == 'failure' || steps.accounts.outcome == 'failure' || steps.missed.outputs.new != '0' && steps.gaps.outputs.rc == '1')
         run: |
-          echo "settle: ${{ steps.settle.outcome }}, run: ${{ steps.run.outcome }}, check call: ${{ steps.check.outcome }}, missed days newly recorded: ${{ steps.missed.outputs.new }}"
+          echo "settle: ${{ steps.settle.outcome }}, run: ${{ steps.run.outcome }}, check call: ${{ steps.check.outcome }}, accounts: ${{ steps.accounts.outcome }}, missed days newly recorded: ${{ steps.missed.outputs.new }}"
           exit 1

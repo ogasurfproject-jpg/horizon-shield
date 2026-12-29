@@ -131,6 +131,27 @@ same verdict, status and deviations for it, in other bytes. Each anchored record
 `../../../musubi-v0/anchor_compose.py` against the ledger entry named in `SETTLED.json` (`/ledger/<n>?format=raw` and
 `/ledger/<n>/ots`).
 
+## Three accounts of a closed day (since 2026-12-29)
+
+`accounts.py` reads each closed UTC day three times over: from the agent's runs in `runs/`, from the gateway's coverage log
+(`GET /seki/log/lines`), and from the records the door signed. The three must agree call by call. For a call the door
+decided, the agent's signed request, the body that arrived at the gateway, the door's signed record and the ledger's batch
+are tied to each other by digests and signatures; for a call the gateway refused before the door, the log says that the
+door was not asked, the agent says that it got no decision, and the ledger lists no record of the door that no call names.
+The day's tasuki-day record (branch `records/tasuki`) must name the same head of the log.
+
+The daily run does this for the last three closed days. `accounts/<day>.json` holds the result with the lines and the head
+of the log as they were served. A day that differs turns the run red once.
+
+```
+python3 accounts.py --selftest          # no network: the recorded day 2026-12-22 and changed copies of it
+python3 accounts.py check --day 2026-12-22 --out /tmp/accounts
+```
+
+The agent, the gateway, the door and the ledger are run by one company, so three accounts that agree are still that
+company's own account. A false log alone is no longer enough, though: the agent's file or the door's record would have to
+be changed with it. `recorded/2026-12-22-coverage-ots/` holds one such day whole, with its anchors.
+
 ## What this does not establish
 
 That anyone outside uses the door. It is our own door, our own agent and our own contract, exercised on a schedule.

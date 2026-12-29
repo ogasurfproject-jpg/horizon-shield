@@ -1,0 +1,70 @@
+{
+ "note": "The bindings this set declares, in the form of agent-evidence-vectors' recorded corpus (corpora/vectors-recorded/README.md): the OpenTimestamps proof of each of the two ledger entries commits to the entry's file and reaches the Merkle root of its block, whose header header_view.json holds. listings says which file is listed in which entry and under which field, and heads says which entry names the day's head; those two steps need only SHA-256 and JSON.",
+ "headerView": {
+  "file": "header_view.json",
+  "pointer": "/headers"
+ },
+ "bindings": [
+  {
+   "type": "opentimestamps-file-digest",
+   "subject": "ledger_batch_565.json",
+   "proof": "ledger_batch_565.json.ots"
+  },
+  {
+   "type": "opentimestamps-bitcoin-header",
+   "subject": "ledger_batch_565.json",
+   "proof": "ledger_batch_565.json.ots",
+   "height": 981260
+  },
+  {
+   "type": "opentimestamps-file-digest",
+   "subject": "ledger_entry_569.json",
+   "proof": "ledger_entry_569.json.ots"
+  },
+  {
+   "type": "opentimestamps-bitcoin-header",
+   "subject": "ledger_entry_569.json",
+   "proof": "ledger_entry_569.json.ots",
+   "height": 981266
+  }
+ ],
+ "listings": [
+  {
+   "record": "door/line_03_report_admit.json",
+   "batch": "ledger_batch_565.json",
+   "field": "canonical_sha256"
+  },
+  {
+   "record": "door/line_06_audit_refuse.json",
+   "batch": "ledger_batch_565.json",
+   "field": "canonical_sha256"
+  },
+  {
+   "record": "door/line_09_compare_refuse.json",
+   "batch": "ledger_batch_565.json",
+   "field": "canonical_sha256"
+  },
+  {
+   "record": "door/line_14_report_admit.json",
+   "batch": "ledger_batch_565.json",
+   "field": "canonical_sha256"
+  },
+  {
+   "record": "door/line_17_audit_refuse.json",
+   "batch": "ledger_batch_565.json",
+   "field": "canonical_sha256"
+  },
+  {
+   "record": "door/line_20_compare_refuse.json",
+   "batch": "ledger_batch_565.json",
+   "field": "canonical_sha256"
+  }
+ ],
+ "heads": [
+  {
+   "head": "head.json",
+   "lines": "lines.json",
+   "entry": "ledger_entry_569.json"
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+name: "trial: the closed days, three accounts"
+
+# A trial of workers/hs-ledger/nenrin/seki-heartbeat/accounts.py with the real endpoints, before it goes into the daily
+# run. This file and this branch are taken away afterwards.
+
+on:
+  push:
+    branches: ["trial/accounts"]
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: install
+        run: python -m pip install --disable-pip-version-check "cryptography==46.0.7"
+      - name: every closed day since the log began
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          D=workers/hs-ledger/nenrin/seki-heartbeat
+          python3 "$D/accounts.py" check --last 9 --out "$RUNNER_TEMP/accounts" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: what was written
+        run: |
+          ls -l "$RUNNER_TEMP/accounts" || true
+          cd "$RUNNER_TEMP/accounts" && sha256sum *.json && python3 -c "
+          import glob, json
+          for f in sorted(glob.glob('*.json')):
+              d = json.load(open(f)); print(f, d['result'], d['runs'], d.get('calls'), d.get('request_lines'), sorted(set(sum(d.get('door_records', {}).values(), []))), len(d['lines']))"
