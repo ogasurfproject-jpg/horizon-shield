@@ -9,6 +9,8 @@ says itself what that leaves open:
 Up to thirty-one hours lie between a call and that moment. This directory brings it down to about one.
 
 Every hour a runner of GitHub reads the logs of the open day and of the day before (`.github/workflows/log-witness.yml`).
+GitHub starts its own hourly schedules only a few times a day, so `workers/hs-cron-dispatch` starts this one at :53 (since
+2026-12-30), and the schedule stays as the late fallback.
 When a log has a new line, or a day has closed, it writes one file on the branch `records/log-witness`: for each log the
 number and the SHA-256 of its last line. The run signs that file with its own identity, and the signature stands in the
 public Rekor log within a minute. Every later reading looks for the same lines again.
@@ -52,7 +54,7 @@ above, writes the chain again so that it holds, and the reading has to notice.
   of the runs shows when each one started.
 - **That a line is true.** The readings hold the gateway to one history. What the lines say is held against the agent's own
   account and the door's signed records in `../seki-heartbeat/accounts.py`.
-- **That we did not switch it off.** The workflow is ours. An hour without a reading can be seen in GitHub's list of the
+- **That we did not switch it off.** The workflow is ours, and so is the Worker that starts it on time. An hour without a reading can be seen in GitHub's list of the
   runs, and `read` looks at every day that it has not seen closed, however long the gap was.
 - **The end of the series.** When the newest files are taken away, nothing in the files that are left says so. Each run prints the
   name and the SHA-256 of the file it wrote in GitHub's log of the run, which we cannot edit.

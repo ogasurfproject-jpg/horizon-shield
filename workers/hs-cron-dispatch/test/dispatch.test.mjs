@@ -40,8 +40,8 @@ function fakeGitHub(answers) {
   for (const j of JOBS) for (let h = 0; h < 24; h++) if (j.hour === null || j.hour === h) due.add(h * 60 + j.minute);
   t("every job time is a minute some cron fires", [...due].every((m) => fired.has(m)), [...due].filter((m) => !fired.has(m)));
   t("every cron minute has a job (no empty invocations)", [...fired].every((m) => due.has(m)), [...fired].filter((m) => !due.has(m)));
-  t("86 dispatches a day (72 hourly: jidec-stamp at :17, pending-mirror and status-probe at :53; 14 daily)", JOBS.reduce((a, j) => a + (j.hour === null ? 24 : 1), 0) === 86);
-  const want = { "01:37": ["receipt-anchor"], "03:17": ["jidec-stamp", "survive-drill"], "03:23": ["issuer-keys"], "04:05": ["tooshi-daily"], "04:35": ["tooshi-daily-second"], "21:17": ["jidec-stamp", "seki-heartbeat"], "19:10": ["ots-nightly"], "19:17": ["jidec-stamp"], "00:17": ["jidec-stamp", "yakumo-guardian-00"], "12:17": ["jidec-stamp", "yakumo-guardian-12"], "18:17": ["jidec-stamp", "yakumo-guardian-18"], "06:17": ["jidec-stamp", "bot-watch", "yakumo-guardian-06"], "05:17": ["jidec-stamp"], "07:17": ["jidec-stamp"], "04:36": [], "02:17": ["jidec-stamp"], "02:53": ["peer-head-anchor", "pending-mirror", "status-probe"], "03:53": ["pending-mirror", "status-probe"], "11:53": ["pending-mirror", "status-probe"], "23:53": ["pending-mirror", "status-probe"], "18:53": ["pending-mirror", "status-probe", "tsunagi-board"], "17:53": ["pending-mirror", "status-probe"], "02:54": [] };
+  t("110 dispatches a day (96 hourly: jidec-stamp at :17, pending-mirror, status-probe and log-witness at :53; 14 daily)", JOBS.reduce((a, j) => a + (j.hour === null ? 24 : 1), 0) === 110);
+  const want = { "01:37": ["receipt-anchor"], "03:17": ["jidec-stamp", "survive-drill"], "03:23": ["issuer-keys"], "04:05": ["tooshi-daily"], "04:35": ["tooshi-daily-second"], "21:17": ["jidec-stamp", "seki-heartbeat"], "19:10": ["ots-nightly"], "19:17": ["jidec-stamp"], "00:17": ["jidec-stamp", "yakumo-guardian-00"], "12:17": ["jidec-stamp", "yakumo-guardian-12"], "18:17": ["jidec-stamp", "yakumo-guardian-18"], "06:17": ["jidec-stamp", "bot-watch", "yakumo-guardian-06"], "05:17": ["jidec-stamp"], "07:17": ["jidec-stamp"], "04:36": [], "02:17": ["jidec-stamp"], "02:53": ["peer-head-anchor", "pending-mirror", "status-probe", "log-witness"], "03:53": ["pending-mirror", "status-probe", "log-witness"], "11:53": ["pending-mirror", "status-probe", "log-witness"], "23:53": ["pending-mirror", "status-probe", "log-witness"], "18:53": ["pending-mirror", "status-probe", "tsunagi-board", "log-witness"], "17:53": ["pending-mirror", "status-probe", "log-witness"], "02:54": [] };
   for (const [hm, ids] of Object.entries(want)) t("jobs at " + hm + " UTC: " + (ids.join(", ") || "none"), JSON.stringify(jobsAt(T("2026-11-05T" + hm + ":00Z")).map((j) => j.id)) === JSON.stringify(ids));
   const wr = readFileSync(path.join(ROOT, "wrangler.jsonc"), "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
   const cfg = JSON.parse(wr);
@@ -145,7 +145,7 @@ for (const code of [401, 403, 404, 422]) {
   t("06:17: yakumo-guardian.yml dispatches, ref main, inputs {}", gh.calls[2].url.endsWith("/actions/workflows/yakumo-guardian.yml/dispatches") && gh.calls[2].init.body === '{"ref":"main","inputs":{}}');
   const st = await statusView({ store: s, now: T("2026-11-05T06:30:00Z"), tokenConfigured: true });
   const bw = st.jobs.find((j) => j.job === "bot-watch");
-  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.5", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.5" && bw.repo === REPO, bw);
+  t("status: bot-watch has its row, at 06:17, last ok slot 06:17, version 0.3.6", bw && bw.at_utc === "06:17" && bw.last_ok_slot === "2026-11-05T06:17Z" && st.version === "0.3.6" && bw.repo === REPO, bw);
 }
 
 {
@@ -174,31 +174,32 @@ for (const code of [401, 403, 404, 422]) {
   const shape = (j) => [j.id, j.file, j.hour, j.minute, j.period_h, JSON.stringify(j.inputs(T("2026-12-04T02:53:00Z")))];
   t("peer-head-anchor: peer-head-anchor.yml at 02:53 UTC, a day, inputs {}", JSON.stringify(shape(pick("peer-head-anchor"))) === JSON.stringify(["peer-head-anchor", "peer-head-anchor.yml", 2, 53, 24, "{}"]));
   t("pending-mirror: pending-mirror.yml every hour at :53, inputs {}", JSON.stringify(shape(pick("pending-mirror"))) === JSON.stringify(["pending-mirror", "pending-mirror.yml", null, 53, 1, "{}"]));
+  t("log-witness: log-witness.yml every hour at :53, inputs {}", JSON.stringify(shape(pick("log-witness"))) === JSON.stringify(["log-witness", "log-witness.yml", null, 53, 1, "{}"]));
   t("status-probe: status-probe.yml every hour at :53, inputs {} (its input commit keeps its default false)", JSON.stringify(shape(pick("status-probe"))) === JSON.stringify(["status-probe", "status-probe.yml", null, 53, 1, "{}"]));
   t("the hourly line fires at :17 and :53 only, 48 minutes a day, and there are still 5 cron lines", CRONS.length === 5 && CRONS[0] === "17,53 * * * *" && cronMinutes(CRONS[0]).length === 48 && cronMinutes(CRONS[0]).every((m) => m % 60 === 17 || m % 60 === 53));
-  t("no job at :53 other than these four (0.3.4 adds tsunagi-board); nothing new at :17", JOBS.filter((j) => j.minute === 53).map((j) => j.id).join() === "peer-head-anchor,pending-mirror,status-probe,tsunagi-board" && JOBS.filter((j) => j.minute === 17).length === 8);
+  t("no job at :53 other than these five (0.3.4 adds tsunagi-board, 0.3.6 log-witness); nothing new at :17", JOBS.filter((j) => j.minute === 53).map((j) => j.id).join() === "peer-head-anchor,pending-mirror,status-probe,tsunagi-board,log-witness" && JOBS.filter((j) => j.minute === 17).length === 8);
   t(":53 is outside the minutes 24 to 50 in which the deploy script may start, and off :17", JOBS.filter((j) => j.minute === 53).every((j) => j.minute > 50 && j.minute !== 17));
-  for (const [f, crons] of [["peer-head-anchor.yml", ['"53 2 * * *"', '"29 11 * * *"']], ["pending-mirror.yml", ['"23 * * * *"']], ["status-probe.yml", ['"23 * * * *"']]]) {  // 0.3.5: tsunagi-board's fallback is the tsunagi repository's own schedule
+  for (const [f, crons] of [["peer-head-anchor.yml", ['"53 2 * * *"', '"29 11 * * *"']], ["pending-mirror.yml", ['"23 * * * *"']], ["status-probe.yml", ['"23 * * * *"']], ["log-witness.yml", ['"37 * * * *"']]]) {  // 0.3.5: tsunagi-board's fallback is the tsunagi repository's own schedule
     const y = readFileSync(path.join(REPO_ROOT, ".github", "workflows", f), "utf8");
     t(f + ": GitHub's own schedule stays as the late fallback (" + crons.join(", ") + ")", crons.every((c) => y.includes("- cron: " + c)));
   }
-  const s = memoryStore(), gh = fakeGitHub([204, 204, 204]);
+  const s = memoryStore(), gh = fakeGitHub([204, 204, 204, 204]);
   const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T02:53:00Z"), now: T("2026-12-04T02:53:01Z"), doFetch: gh, sleep: noSleep });
-  t("02:53: peer-head-anchor, pending-mirror and status-probe dispatched, 3 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["peer-head-anchor:dispatched","pending-mirror:dispatched","status-probe:dispatched"]' && gh.calls.length === 3, r);
-  t("02:53: each to its workflow's dispatches, ref main, inputs {}", ["peer-head-anchor.yml", "pending-mirror.yml", "status-probe.yml"].every((f, i) => gh.calls[i].url === "https://api.github.com/repos/" + REPO + "/actions/workflows/" + f + "/dispatches" && gh.calls[i].init.body === '{"ref":"main","inputs":{}}'));
+  t("02:53: peer-head-anchor, pending-mirror, status-probe and log-witness dispatched, 4 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["peer-head-anchor:dispatched","pending-mirror:dispatched","status-probe:dispatched","log-witness:dispatched"]' && gh.calls.length === 4, r);
+  t("02:53: each to its workflow's dispatches, ref main, inputs {}", ["peer-head-anchor.yml", "pending-mirror.yml", "status-probe.yml", "log-witness.yml"].every((f, i) => gh.calls[i].url === "https://api.github.com/repos/" + REPO + "/actions/workflows/" + f + "/dispatches" && gh.calls[i].init.body === '{"ref":"main","inputs":{}}'));
   const again = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T02:53:00Z"), now: T("2026-12-04T02:53:20Z"), doFetch: gh, sleep: noSleep });
-  t("02:53 again: duplicate_slot for all three, no call", again.length === 3 && again.every((x) => x.result === "duplicate_slot") && gh.calls.length === 3, again);
+  t("02:53 again: duplicate_slot for all four, no call", again.length === 4 && again.every((x) => x.result === "duplicate_slot") && gh.calls.length === 4, again);
   const r3 = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T03:53:00Z"), now: T("2026-12-04T03:53:01Z"), doFetch: gh, sleep: noSleep });
-  t("03:53: pending-mirror and status-probe only, 2 calls", JSON.stringify(r3.map((x) => x.job)) === '["pending-mirror","status-probe"]' && gh.calls.length === 5, r3);
+  t("03:53: pending-mirror, status-probe and log-witness only, 3 calls", JSON.stringify(r3.map((x) => x.job)) === '["pending-mirror","status-probe","log-witness"]' && gh.calls.length === 7, r3);
   const r17 = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T04:17:00Z"), now: T("2026-12-04T04:17:01Z"), doFetch: gh, sleep: noSleep });
-  t("04:17 on the same line: jidec-stamp only, as before", JSON.stringify(r17.map((x) => x.job)) === '["jidec-stamp"]' && gh.calls.length === 6, r17);
+  t("04:17 on the same line: jidec-stamp only, as before", JSON.stringify(r17.map((x) => x.job)) === '["jidec-stamp"]' && gh.calls.length === 8, r17);
   const st = await statusView({ store: s, now: T("2026-12-04T04:30:00Z"), tokenConfigured: true });
   const ph = st.jobs.find((j) => j.job === "peer-head-anchor"), pm = st.jobs.find((j) => j.job === "pending-mirror"), sp = st.jobs.find((j) => j.job === "status-probe");
   t("status: peer-head-anchor at 02:53, last ok slot 02:53, not late", ph && ph.at_utc === "02:53" && ph.last_ok_slot === "2026-12-04T02:53Z" && ph.late === false, ph);
   t("status: pending-mirror and status-probe every hour at :53, last ok slot 03:53, not late", pm && sp && pm.at_utc === "every hour:53" && sp.at_utc === "every hour:53" && pm.last_ok_slot === "2026-12-04T03:53Z" && sp.last_ok_slot === "2026-12-04T03:53Z" && !pm.late && !sp.late, [pm, sp]);
   const stL = await statusView({ store: s, now: T("2026-12-04T05:54:00Z"), tokenConfigured: true });
-  t("status at 05:54 with no call since 03:53: pending-mirror and status-probe late (1 h + 1 h grace), peer-head-anchor not", stL.late_jobs.includes("pending-mirror") && stL.late_jobs.includes("status-probe") && !stL.late_jobs.includes("peer-head-anchor"), stL.late_jobs);
-  t("status: 17 jobs (0.3.4 adds tsunagi-board)", st.jobs.length === 17 && new Set(JOBS.map((j) => j.id)).size === 17);
+  t("status at 05:54 with no call since 03:53: pending-mirror, status-probe and log-witness late (1 h + 1 h grace), peer-head-anchor not", stL.late_jobs.includes("pending-mirror") && stL.late_jobs.includes("status-probe") && stL.late_jobs.includes("log-witness") && !stL.late_jobs.includes("peer-head-anchor"), stL.late_jobs);
+  t("status: 18 jobs (0.3.4 adds tsunagi-board, 0.3.6 log-witness)", st.jobs.length === 18 && new Set(JOBS.map((j) => j.id)).size === 18);
 }
 {
   // 0.3.4: tsunagi-board.yml at 18:53 UTC on the hourly line (no new cron line). Its workflow makes one board a day: a
@@ -208,12 +209,12 @@ for (const code of [401, 403, 404, 422]) {
   t("tsunagi-board: tsunagi-board.yml at 18:53 UTC, a day, inputs {}", JSON.stringify(shape(pick("tsunagi-board"))) === JSON.stringify(["tsunagi-board", "tsunagi-board.yml", 18, 53, 24, "{}"]));
   const s = memoryStore(), gh = fakeGitHub([204, 204, 204]);
   const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-05T18:53:00Z"), now: T("2026-12-05T18:53:01Z"), doFetch: gh, sleep: noSleep });
-  t("18:53: pending-mirror, status-probe and tsunagi-board dispatched, 3 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["pending-mirror:dispatched","status-probe:dispatched","tsunagi-board:dispatched"]' && gh.calls.length === 3, r);
+  t("18:53: pending-mirror, status-probe, tsunagi-board and log-witness dispatched, 4 calls", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["pending-mirror:dispatched","status-probe:dispatched","tsunagi-board:dispatched","log-witness:dispatched"]' && gh.calls.length === 4, r);
   // 0.3.5: in the tsunagi repository, where the board is made since 2026-12-20
   t("18:53: tsunagi-board to the tsunagi repository's tsunagi-board.yml dispatches, ref main, inputs {}",
     gh.calls[2].url === "https://api.github.com/repos/ogasurfproject-jpg/tsunagi/actions/workflows/tsunagi-board.yml/dispatches"
     && gh.calls[2].init.body === '{"ref":"main","inputs":{}}' && TSUNAGI_REPO === "ogasurfproject-jpg/tsunagi");
-  t("18:53: pending-mirror and status-probe still to horizon-shield", gh.calls.slice(0, 2).every((c) => c.url.startsWith("https://api.github.com/repos/" + REPO + "/actions/workflows/")));
+  t("18:53: pending-mirror, status-probe and log-witness still to horizon-shield", [0, 1, 3].map((i) => gh.calls[i]).every((c) => c.url.startsWith("https://api.github.com/repos/" + REPO + "/actions/workflows/")));
   t("tsunagi-board is the only job in another repository", JOBS.filter((j) => repoOf(j) !== REPO).map((j) => j.id).join() === "tsunagi-board");
   const log = (await s.getDay("2026-12-05")).entries.filter((e) => e.job === "tsunagi-board" && e.result === "dispatched");
   t("18:53: the log names the repository of tsunagi-board", log.length === 1 && log[0].repo === TSUNAGI_REPO);
@@ -222,14 +223,14 @@ for (const code of [401, 403, 404, 422]) {
   const s2 = memoryStore(), g2 = fakeGitHub([204, 204, 204]);
   await runCron({ store: s2, token: TOKEN, tokens: { [TSUNAGI_REPO]: OWN }, cron: "17,53 * * * *", scheduledTime: T("2026-12-05T18:53:00Z"), now: T("2026-12-05T18:53:01Z"), doFetch: g2, sleep: noSleep });
   t("18:53: with GH_DISPATCH_TOKEN_TSUNAGI, tsunagi-board uses it and the others do not",
-    g2.calls[2].init.headers.authorization === "Bearer " + OWN && g2.calls.slice(0, 2).every((c) => c.init.headers.authorization === "Bearer " + TOKEN));
+    g2.calls[2].init.headers.authorization === "Bearer " + OWN && [0, 1, 3].map((i) => g2.calls[i]).every((c) => c.init.headers.authorization === "Bearer " + TOKEN));
   t("tokenFor: an empty token of its own falls back to GH_DISPATCH_TOKEN", tokenFor(pick("tsunagi-board"), TOKEN, { [TSUNAGI_REPO]: "" }) === TOKEN
     && tokenFor(pick("jidec-stamp"), TOKEN, { [TSUNAGI_REPO]: OWN }) === TOKEN);
   const s3 = memoryStore(), g3 = fakeGitHub([204, 204, 404]);
   const r3 = await runCron({ store: s3, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-05T18:53:00Z"), now: T("2026-12-05T18:53:01Z"), doFetch: g3, sleep: noSleep });
   const q3 = [...s3._retries.values()];
   t("18:53: a token that does not reach the tsunagi repository gets 404: failed, not retried, nothing queued, the token not in the log",
-    r3[2].result === "failed" && r3[2].http === 404 && g3.calls.length === 3 && q3.length === 0 && !JSON.stringify((await s3.getDay("2026-12-05")).entries).includes(TOKEN));
+    r3[2].result === "failed" && r3[2].http === 404 && r3[3].result === "dispatched" && g3.calls.length === 4 && q3.length === 0 && !JSON.stringify((await s3.getDay("2026-12-05")).entries).includes(TOKEN));
   const y = readFileSync(path.join(REPO_ROOT, ".github", "workflows", "tsunagi-board.yml"), "utf8");
   t("horizon-shield's tsunagi-board.yml has no schedule any more (the board is made in the tsunagi repository), and can still be run by hand",
     !/^\s*schedule:/m.test(y) && /^\s*workflow_dispatch:/m.test(y) && y.includes("ogasurfproject-jpg/tsunagi"));
@@ -249,9 +250,9 @@ for (const code of [401, 403, 404, 422]) {
   // 0.3.3: a 5xx on one :53 job does not stop the others; its retry is queued at +5 min from the slot
   const s = memoryStore(), gh = fakeGitHub([204, 500, 500, 204]);
   const r = await runCron({ store: s, token: TOKEN, cron: "17,53 * * * *", scheduledTime: T("2026-12-04T02:53:00Z"), now: T("2026-12-04T02:53:05Z"), doFetch: gh, sleep: noSleep });
-  t("02:53 with pending-mirror answering 500, 500: peer-head-anchor and status-probe dispatched, pending-mirror failed and queued for 02:58", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["peer-head-anchor:dispatched","pending-mirror:failed","status-probe:dispatched"]' && r[1].retry_next === "2026-12-04T02:58:00.000Z" && s._alarm === T("2026-12-04T02:58:00Z") && gh.calls.length === 4, r);
+  t("02:53 with pending-mirror answering 500, 500: peer-head-anchor, status-probe and log-witness dispatched, pending-mirror failed and queued for 02:58", JSON.stringify(r.map((x) => x.job + ":" + x.result)) === '["peer-head-anchor:dispatched","pending-mirror:failed","status-probe:dispatched","log-witness:dispatched"]' && r[1].retry_next === "2026-12-04T02:58:00.000Z" && s._alarm === T("2026-12-04T02:58:00Z") && gh.calls.length === 5, r);
   const rr = await runRetries({ store: s, token: TOKEN, now: T("2026-12-04T02:58:00Z"), doFetch: gh });
-  t("02:58: the pending-mirror retry dispatched, 5 calls", rr.length === 1 && rr[0].job === "pending-mirror" && rr[0].result === "dispatched" && rr[0].retry === 1 && gh.calls.length === 5, rr);
+  t("02:58: the pending-mirror retry dispatched, 6 calls", rr.length === 1 && rr[0].job === "pending-mirror" && rr[0].result === "dispatched" && rr[0].retry === 1 && gh.calls.length === 6, rr);
 }
 
 // ---- the delayed retries at +5 and +15 min from the slot (0.3.0)
@@ -368,11 +369,11 @@ for (const code of [404, 401]) {
     const cron = CRONS.find((c) => cronMinutes(c).includes(m));
     await runCron({ store: s, token: TOKEN, cron, scheduledTime: ms, now: ms, doFetch: gh, sleep: noSleep });
   }
-  t("a whole day: 86 calls", gh.calls.length === 86, gh.calls.length);
+  t("a whole day: 110 calls", gh.calls.length === 110, gh.calls.length);
   const st = await statusView({ store: s, now: T("2026-11-05T23:30:00Z"), tokenConfigured: true });
   t("status after a whole day: nothing late, nothing failed", st.late_jobs.length === 0 && st.failed_in_view === 0 && st.version === VERSION, st.late_jobs);
   const st2 = await statusView({ store: s, now: T("2026-11-06T02:40:00Z"), tokenConfigured: true });
-  t("status at 02:40 the next day with no calls since: jidec-stamp (2 h), receipt-anchor (01:37 + 25 h), yakumo-guardian-00 (00:17 + 25 h), pending-mirror and status-probe (23:53 + 2 h) late; peer-head-anchor (02:53 + 25 h) not yet", JSON.stringify(st2.late_jobs) === JSON.stringify(["jidec-stamp", "receipt-anchor", "yakumo-guardian-00", "pending-mirror", "status-probe"]), st2.late_jobs);
+  t("status at 02:40 the next day with no calls since: jidec-stamp (2 h), receipt-anchor (01:37 + 25 h), yakumo-guardian-00 (00:17 + 25 h), pending-mirror, status-probe and log-witness (23:53 + 2 h) late; peer-head-anchor (02:53 + 25 h) not yet", JSON.stringify(st2.late_jobs) === JSON.stringify(["jidec-stamp", "receipt-anchor", "yakumo-guardian-00", "pending-mirror", "status-probe", "log-witness"]), st2.late_jobs);
   const res = await handleFetch({ request: new Request("https://x/status"), store: s, token: TOKEN, now: T("2026-11-05T23:30:00Z"), doFetch: gh });
   const body = await res.text();
   t("GET /status: 200 JSON, token_configured true, the token not in it", res.status === 200 && JSON.parse(body).token_configured === true && !body.includes(TOKEN));
