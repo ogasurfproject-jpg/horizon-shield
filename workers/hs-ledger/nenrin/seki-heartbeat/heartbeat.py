@@ -471,9 +471,11 @@ def judge_mismatch(st, hl, body):
             ("mismatch: the door was not asked (no X-Seki-Decision)", "x-seki-decision" not in hl, hl.get("x-seki-decision"))], err
 
 
-def mismatch_scene(contract, key, expiry, token, check, get=None, post=None):
+def mismatch_scene(contract, key, expiry, token, check, get=None, post=None, keep=None):
     """Run the scene mismatch after the three calls: (the row for RUN.json calls, the scene's result). check(name, ok, detail)
-    is run()'s, so a failure here fails the run. Never raises: the three calls are filed already."""
+    is run()'s, so a failure here fails the run. Never raises: the three calls are filed already. keep(text) is given the
+    signed request before the call is sent, as run() keeps the other three (2026-12-29: without it the body the gateway's
+    coverage log names for this call could not be rebuilt; see accounts.py)."""
     post = post or (lambda url, body: http("POST", url, body, {"content-type": "application/json", "x-store-token": token}))
     scene = {"service": MISMATCH_SERVICE, "scene": "mismatch", "tickets": MISMATCH_TICKETS, "status": None, "error": None}
     ready, not_yet = gateway_content_match(get)
@@ -483,6 +485,11 @@ def mismatch_scene(contract, key, expiry, token, check, get=None, post=None):
         return scene, "not_yet"
     nonce = secrets.token_hex(16)
     req = A.build_action_request(contract, MISMATCH_SERVICE, nonce, expiry, key, target=TARGET, amount=MISMATCH_TICKETS)
+    if keep:
+        try:
+            keep(canonical(req))
+        except OSError as e:
+            print("  note scene mismatch: its request was not kept (%s)" % type(e).__name__)
     try:
         st, hd, rb = post("%s/report?store=%s&service=%s" % (GATEWAY, STORE, MISMATCH_SERVICE), json.dumps(mismatch_body(req, contract)))
     except Exception as e:
@@ -907,7 +914,10 @@ def run(root, date, now=None, sleep=time.sleep):
                 call["execution_url"] = AGREEMENT + "/execution/" + call["execution_sha256"]
         record["result"] = "as expected" if not fails else "NOT as expected: " + "; ".join(fails)
         # the scene mismatch (see the note at MISMATCH): its failures are its own, so settle still reads the three calls
-        scene, record["scene_result"] = mismatch_scene(contract, key, expiry, token, check)
+        def keep_mismatch(text):
+            with open(os.path.join(out, "request_mismatch.json"), "w", encoding="utf-8") as f:
+                f.write(text)
+        scene, record["scene_result"] = mismatch_scene(contract, key, expiry, token, check, keep=keep_mismatch)
         record["calls"].append(scene)
         with signals_held():
             with open(os.path.join(out, "RUN.json"), "w", encoding="utf-8") as f:
@@ -1508,10 +1518,16 @@ def _selftest():
         def chk(name, ok, detail=""):
             seen.append((name, ok))
             return ok
-        row, res = mismatch_scene(contract, NoKey(), 100, "t", chk, get=health, post=post)
+        row, res = mismatch_scene(contract, NoKey(), 100, "t", chk, get=health, post=post, keep=kept.append)
         return row, res, sent, seen
     OK400 = (400, {"Content-Type": "application/json"}, json.dumps({"ok": False, "error": "content_mismatch", "why": "x", "spent": 0}).encode())
+    kept = []
     row, res, sent, seen = scene(H(200, {"seki_content_match": True}), OK400)
+    assert len(kept) == 1 and hashlib.sha256(kept[0].encode()).hexdigest() == row["request_sha256"] and json.loads(kept[0]) == sent[0][1]["seki"]["action_request"]
+    def no_disk(_text):
+        raise OSError("no space")
+    r2, res2 = mismatch_scene(contract, NoKey(), 100, "t", lambda n, ok, d="": ok, get=H(200, {"seki_content_match": True}), post=lambda u, b: OK400, keep=no_disk)
+    assert res2 == "as expected" and r2["status"] == 400                                          # a request not kept stops nothing
     assert res == "as expected" and [ok for _n, ok in seen] == [True, True, True] and len(sent) == 1
     assert (row["service"], row["scene"], row["status"], row["error"], row["decision"], row["tickets_spent"]) == ("compare", "mismatch", 400, "content_mismatch", None, None)
     url, body = sent[0]

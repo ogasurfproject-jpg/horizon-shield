@@ -1,0 +1,12 @@
+{
+ "report": {
+  "koji_type": "gaiheki_30tsubo",
+  "teiji_kingaku": 1200000
+ },
+ "audit": {
+  "note": "SEKI heartbeat: the door refuses this call, so no report is made and nothing is spent"
+ },
+ "compare": {
+  "note": "SEKI heartbeat: the door refuses this call, so no report is made and nothing is spent"
+ }
+}
