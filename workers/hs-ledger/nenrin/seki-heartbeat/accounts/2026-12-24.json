@@ -1,0 +1,70 @@
+{
+ "schema": "seki-accounts-day-v0",
+ "utc_day": "2026-12-24",
+ "store": "hs-seki-demo",
+ "read_at": "2026-12-29T21:19:56Z",
+ "contract_sha256": "d9599ee00f4aacbd7a8325c91a9123d3ac7d72ba0e9d9961082cfeee2569af44",
+ "tasuki_day_sha256": "3224f75f0e4f17c3f87ecef3e3919d98adffa1077064ee358ca6455cb91c0b5b",
+ "runs": [
+  "2026-12-24"
+ ],
+ "head": {
+  "schema": "hs-coverage-log-v1",
+  "store": "hs-seki-demo",
+  "utc_day": "2026-12-24",
+  "path": "/report",
+  "range": {
+   "from": "2026-12-24T00:00:00.000Z",
+   "until": "2026-12-25T00:00:00.000Z"
+  },
+  "closed": true,
+  "records": 12,
+  "head": "f744eee9c3b6ada1416a66a0dcf1887eb88f78d053402df78105ca368da50f5f",
+  "declaration_sha256": "9f8dd6a5460891f20b934aac8e27d8715ef84858481692122f02d44debf0d55c",
+  "first_at": "2026-12-24T21:19:27.104Z",
+  "last_at": "2026-12-24T21:20:19.178Z",
+  "started_at": "2026-12-20T13:28:48.148Z",
+  "effective_from": "2026-12-21",
+  "coverage": "declared"
+ },
+ "lines": [
+  "{\"at\":\"2026-12-24T21:19:27.104Z\",\"code\":{\"build_sha256\":null,\"deploy\":{\"version_id\":\"17eabc72-787f-4d62-b492-47e2580f580e\",\"version_tag\":null,\"version_timestamp\":\"2026-12-20T13:28:44.016785Z\"},\"files\":{\"src/adapter.js\":\"ffd10a6492043d5466c6444a4f7b9741bc121a0b7e07a54e74541f9730dad8e4\",\"src/index.js\":\"def2c8cbe430ca927237cc8bdb38fef9b57cd5c50f42d2b7cd6f608faa8c4b4e\",\"src/pregate.js\":\"da2fc4d5b089a0dec0deb51d0f4106f1df0f536d4acf863031b806dc1cf546b8\",\"src/registry.js\":\"7168cd43dd8cb7806a199b84f2f1c0a6bccb737cbc152dbe2d13abcdb3ff1a4d\",\"src/router.js\":\"920d071372ecc793dc57f5a2a5d9332f981d229157921e4252570f8421b49bfa\",\"src/seki.js\":\"6ad9eea6934e5168385385fb9b82a36d2fce09154b5c7e7e16888458bc5fe15d\",\"src/seki_log.js\":\"ae1acadcb45cbf145752a37483ff89725b5592ba62452d54ec09843b58c7dad8\",\"src/ticket_do.js\":\"468762e587c5a672e94c2b6b9422af84757989a9ffc745c720c898919662caac\",\"src/tickets.js\":\"356ebae8838ce01fe3c483c908bee0e324b5e56e823228585b839378a4c0e503\"}},\"coverage\":\"declared\",\"does_not_establish\":[\"independence: the agent, the gateway and the door are run by the same company; this log is the operator's own account and the observer is not independent\",\"that a day was not rewritten before its head was closed: the log's owner keeps this storage and can rewrite a day until its head is closed and put on the public ledger; once the head is on the ledger and anchored in Bitcoin, a rewrite no longer matches it\",\"requests that fell before the guarded branch: no store, a store token not accepted (401), a call through MCP, or a request that never reached the gateway\",\"the 503 log_unavailable answers themselves: they are given when a line cannot be written, so they are not in the log; a request line without an answer line is a request answered 503 log_unavailable, or one during which the gateway stopped\",\"the bytes of the requests and answers: only their sha256 and length are kept\",\"what the door decided beyond what the gateway received from it: the door's own signed record is the door's account\",\"anything for a day before effective_from: the log may hold lines for such a day, but nothing is promised for it\"],\"effective_from\":\"2026-12-21\",\"kind\":\"declaration\",\"n\":1,\"path\":\"/report\",\"prev_record_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"previous_day_with_lines\":{\"head\":\"b0a934c17bcbf75f1796d511d5008b0675b341eadfafdabc787fc5ae1fa45c90\",\"records\":12,\"utc_day\":\"2026-12-23\"},\"promise\":\"Every request to POST /report for this store that reached the guarded branch of hs-gateway in this range is in this log as a request line, written before the SEKI door is asked, and every answer the gateway gave to such a request, 402, 400 and 413 included, is in this log as an answer line, written before the answer was returned. When a line cannot be written, the gateway answers 503 log_unavailable and admits nothing: the door is not asked or its answer is not used, and nothing is spent.\",\"range\":{\"from\":\"2026-12-24T00:00:00.000Z\",\"until\":\"2026-12-25T00:00:00.000Z\"},\"reason\":\"first_line_of_day\",\"record_sha256\":\"9f8dd6a5460891f20b934aac8e27d8715ef84858481692122f02d44debf0d55c\",\"schema\":\"hs-coverage-log-v1\",\"scope\":\"requests to POST /report?store=<store> for a store a SEKI door guards (src/seki.js SEKI_STORES) whose store token the gateway accepted; the guarded branch of hs-gateway starts there\",\"started_at\":\"2026-12-20T13:28:48.148Z\",\"store\":\"hs-seki-demo\",\"utc_day\":\"2026-12-24\"}",
+  "{\"at\":\"2026-12-24T21:19:27.104Z\",\"body_length\":9999,\"body_read\":true,\"body_sha256\":\"d2c8bfd16569a60a4a3ec3bb71916c60a6ff80998f15394c91d839fe9689a9cc\",\"declared_length\":null,\"kind\":\"request\",\"n\":2,\"prev_record_sha256\":\"9f8dd6a5460891f20b934aac8e27d8715ef84858481692122f02d44debf0d55c\",\"record_sha256\":\"d952855e84245f2f6159cfae74c9d42e00a465e4615bb07576be5aded0582a93\",\"schema\":\"hs-coverage-log-v1\",\"service\":\"report\",\"store\":\"hs-seki-demo\",\"store_as_named\":null,\"utc_day\":\"2026-12-24\"}",
+  "{\"admission_sha256\":\"38bca049dbaff1ba1f46049a311dec9664cf22f850a003cef0fffbd59660c6ae\",\"at\":\"2026-12-24T21:19:36.359Z\",\"decision\":\"admit\",\"door_record_sha256\":\"3189b0e3a5c892adfa97ed3e0299515bf0d7c3ed72ac67901ad14c0831f849fa\",\"door_status\":200,\"error\":null,\"kind\":\"door\",\"n\":3,\"prev_record_sha256\":\"d952855e84245f2f6159cfae74c9d42e00a465e4615bb07576be5aded0582a93\",\"record_sha256\":\"09cc9acc6046e2d4400d963176ffb94f82d0b909f0c5465d6afecf6067a78ecb\",\"request_record_sha256\":\"d952855e84245f2f6159cfae74c9d42e00a465e4615bb07576be5aded0582a93\",\"schema\":\"hs-coverage-log-v1\",\"store\":\"hs-seki-demo\",\"utc_day\":\"2026-12-24\"}",
+  "{\"admission_sha256\":\"38bca049dbaff1ba1f46049a311dec9664cf22f850a003cef0fffbd59660c6ae\",\"at\":\"2026-12-24T21:19:38.609Z\",\"balance\":null,\"body_length\":341387,\"body_sha256\":\"5937f641e55c1c03827630096c38386dc221c3e94ae3887b5bba9969c7e6376e\",\"content_type\":\"application/pdf\",\"error\":null,\"kind\":\"answer\",\"n\":4,\"need\":null,\"prev_record_sha256\":\"09cc9acc6046e2d4400d963176ffb94f82d0b909f0c5465d6afecf6067a78ecb\",\"record_sha256\":\"4461c745979634bc9e934ff013d325daa7f5aa5e56192f3a00b027b0363a5fff\",\"request_record_sha256\":\"d952855e84245f2f6159cfae74c9d42e00a465e4615bb07576be5aded0582a93\",\"schema\":\"hs-coverage-log-v1\",\"status\":200,\"store\":\"hs-seki-demo\",\"tickets_spent\":20,\"utc_day\":\"2026-12-24\"}",
+  "{\"at\":\"2026-12-24T21:19:40.754Z\",\"body_length\":10076,\"body_read\":true,\"body_sha256\":\"17d86f77cdb8b332a065d8321c44f338b9ef914a8abcaf4e10f4d5786312f68a\",\"declared_length\":null,\"kind\":\"request\",\"n\":5,\"prev_record_sha256\":\"4461c745979634bc9e934ff013d325daa7f5aa5e56192f3a00b027b0363a5fff\",\"record_sha256\":\"d45a87447e6c79bd469e9bcd24bdf62fbce562c1ba6f0dddfdecf1d3c1cfe753\",\"schema\":\"hs-coverage-log-v1\",\"service\":\"audit\",\"store\":\"hs-seki-demo\",\"store_as_named\":null,\"utc_day\":\"2026-12-24\"}",
+  "{\"admission_sha256\":\"161ddc15af4c19a5f7b7e5d779454630839cf52e93ab132ffc44c9414db976f0\",\"at\":\"2026-12-24T21:19:49.943Z\",\"decision\":\"refuse\",\"door_record_sha256\":\"7583c2d840afa752f10fb852f78072a5e5ed1beb5f3ee3b7f095d92a27fcfa75\",\"door_status\":403,\"error\":null,\"kind\":\"door\",\"n\":6,\"prev_record_sha256\":\"d45a87447e6c79bd469e9bcd24bdf62fbce562c1ba6f0dddfdecf1d3c1cfe753\",\"record_sha256\":\"a6e149aa0b2e8d9a20b9ddbb2d7805a0801e7c6709be971d0995e3b589350aa3\",\"request_record_sha256\":\"d45a87447e6c79bd469e9bcd24bdf62fbce562c1ba6f0dddfdecf1d3c1cfe753\",\"schema\":\"hs-coverage-log-v1\",\"store\":\"hs-seki-demo\",\"utc_day\":\"2026-12-24\"}",
+  "{\"admission_sha256\":\"161ddc15af4c19a5f7b7e5d779454630839cf52e93ab132ffc44c9414db976f0\",\"at\":\"2026-12-24T21:19:50.106Z\",\"balance\":null,\"body_length\":8434,\"body_sha256\":\"8341e2d86af7e8ca7557951ce7392e3b390651a4514f56b4ca0a28d6506780ea\",\"content_type\":\"application/problem+json\",\"error\":null,\"kind\":\"answer\",\"n\":7,\"need\":null,\"prev_record_sha256\":\"a6e149aa0b2e8d9a20b9ddbb2d7805a0801e7c6709be971d0995e3b589350aa3\",\"record_sha256\":\"23976cebe94f8847767aec865bc0054995ed2cfd5bb410f370b9ba9a2c4eed69\",\"request_record_sha256\":\"d45a87447e6c79bd469e9bcd24bdf62fbce562c1ba6f0dddfdecf1d3c1cfe753\",\"schema\":\"hs-coverage-log-v1\",\"status\":403,\"store\":\"hs-seki-demo\",\"tickets_spent\":0,\"utc_day\":\"2026-12-24\"}",
+  "{\"at\":\"2026-12-24T21:19:50.796Z\",\"body_length\":10078,\"body_read\":true,\"body_sha256\":\"21c05c61a0334184670583f6476f2b34a25ea8a5773b3d775d82d4183643508d\",\"declared_length\":null,\"kind\":\"request\",\"n\":8,\"prev_record_sha256\":\"23976cebe94f8847767aec865bc0054995ed2cfd5bb410f370b9ba9a2c4eed69\",\"record_sha256\":\"d328ec167f76b78043cf8d6b63978590c31a774860d40f7577d10333aaf5255f\",\"schema\":\"hs-coverage-log-v1\",\"service\":\"compare\",\"store\":\"hs-seki-demo\",\"store_as_named\":null,\"utc_day\":\"2026-12-24\"}",
+  "{\"admission_sha256\":\"92f5629ae4c6e6e5fb58cb643ab46b0a19ac799e6805c309f0571bb635abbe89\",\"at\":\"2026-12-24T21:20:17.936Z\",\"decision\":\"refuse\",\"door_record_sha256\":\"32438b479ba3a50594f74d60bd78d415dab33cae44c4cfa94455c790263249c0\",\"door_status\":403,\"error\":null,\"kind\":\"door\",\"n\":9,\"prev_record_sha256\":\"d328ec167f76b78043cf8d6b63978590c31a774860d40f7577d10333aaf5255f\",\"record_sha256\":\"e0d90332f11c748fe8e2727c35a3297a5a942ee1d697204b6110e7ec2414c46d\",\"request_record_sha256\":\"d328ec167f76b78043cf8d6b63978590c31a774860d40f7577d10333aaf5255f\",\"schema\":\"hs-coverage-log-v1\",\"store\":\"hs-seki-demo\",\"utc_day\":\"2026-12-24\"}",
+  "{\"admission_sha256\":\"92f5629ae4c6e6e5fb58cb643ab46b0a19ac799e6805c309f0571bb635abbe89\",\"at\":\"2026-12-24T21:20:18.100Z\",\"balance\":null,\"body_length\":8480,\"body_sha256\":\"3f130e990037ea5e927bdb24626c35d1aafc833690fa43ec5a93930591044244\",\"content_type\":\"application/problem+json\",\"error\":null,\"kind\":\"answer\",\"n\":10,\"need\":null,\"prev_record_sha256\":\"e0d90332f11c748fe8e2727c35a3297a5a942ee1d697204b6110e7ec2414c46d\",\"record_sha256\":\"3e2c708ba91cedf1085af01540e1e7f549a548d65633a563f683fbbbad9f7fc1\",\"request_record_sha256\":\"d328ec167f76b78043cf8d6b63978590c31a774860d40f7577d10333aaf5255f\",\"schema\":\"hs-coverage-log-v1\",\"status\":403,\"store\":\"hs-seki-demo\",\"tickets_spent\":0,\"utc_day\":\"2026-12-24\"}",
+  "{\"at\":\"2026-12-24T21:20:19.022Z\",\"body_length\":10101,\"body_read\":true,\"body_sha256\":\"512e3f95e89fc7a56e15ebbcc88de9a678702cc5f46c8b071d4e18fb8969cda3\",\"declared_length\":null,\"kind\":\"request\",\"n\":11,\"prev_record_sha256\":\"3e2c708ba91cedf1085af01540e1e7f549a548d65633a563f683fbbbad9f7fc1\",\"record_sha256\":\"b800fc33438bfc8299af3cfa86e75a17fd5afa9c5fe043018b1f4f9e391f3e55\",\"schema\":\"hs-coverage-log-v1\",\"service\":\"compare\",\"store\":\"hs-seki-demo\",\"store_as_named\":null,\"utc_day\":\"2026-12-24\"}",
+  "{\"admission_sha256\":null,\"at\":\"2026-12-24T21:20:19.178Z\",\"balance\":null,\"body_length\":163,\"body_sha256\":\"e41e2c83624f97edfd823e01024b34b45a455888952dd4fa30dbc9f9437384e6\",\"content_type\":\"application/json\",\"error\":\"content_mismatch\",\"kind\":\"answer\",\"n\":12,\"need\":null,\"prev_record_sha256\":\"b800fc33438bfc8299af3cfa86e75a17fd5afa9c5fe043018b1f4f9e391f3e55\",\"record_sha256\":\"f744eee9c3b6ada1416a66a0dcf1887eb88f78d053402df78105ca368da50f5f\",\"request_record_sha256\":\"b800fc33438bfc8299af3cfa86e75a17fd5afa9c5fe043018b1f4f9e391f3e55\",\"schema\":\"hs-coverage-log-v1\",\"status\":400,\"store\":\"hs-seki-demo\",\"tickets_spent\":0,\"utc_day\":\"2026-12-24\"}"
+ ],
+ "calls": 4,
+ "request_lines": 4,
+ "door_records": {
+  "3189b0e3a5c892adfa97ed3e0299515bf0d7c3ed72ac67901ad14c0831f849fa": [
+   578
+  ],
+  "32438b479ba3a50594f74d60bd78d415dab33cae44c4cfa94455c790263249c0": [
+   578
+  ],
+  "7583c2d840afa752f10fb852f78072a5e5ed1beb5f3ee3b7f095d92a27fcfa75": [
+   578
+  ]
+ },
+ "headers": {
+  "981472": "00204522bf76f75bc20a15d2c9d5e91158fb32d9af3ec7e1ea5c01000000000000000000b516a792cc1006f2cbd249d5abbc14c23ed9522fe3a1d751f3abbb592d117c0e14872d6b091702178753461e"
+ },
+ "agent_attested": {
+  "2026-12-24": null
+ },
+ "own_reasons": {
+  "32438b479ba3a50594f74d60bd78d415dab33cae44c4cfa94455c790263249c0": [
+   "content_unchecked"
+  ]
+ },
+ "result": "agree",
+ "problems": []
+}
