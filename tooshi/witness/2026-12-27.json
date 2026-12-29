@@ -1,0 +1,73 @@
+{
+ "checked_at": "2026-12-29T04:06:42Z",
+ "day": "2026-12-27",
+ "domains": {
+  "vate-witness.pages.dev": {
+   "basis_url": null,
+   "checked_at": null,
+   "counted": false,
+   "insider_name": false,
+   "not_counted": false,
+   "operator_name": null,
+   "operator_named": false
+  }
+ },
+ "line": {
+  "runner-1": {
+   "matched_operators": 0,
+   "own": 0
+  },
+  "runner-2": {
+   "matched_operators": 0,
+   "own": 0
+  }
+ },
+ "not_counted_read": true,
+ "note": "Domains are self-declared; we have not verified who operates them.",
+ "records": {
+  "runner-1": "9e3510fb402e0dc89495c8b85cb59002aa76b8605776340b0e3a8455a4191795",
+  "runner-2": "197aa37546b53c75ded2f8209227d3afa4567b8d52f7c2c1f69c390a403c7899"
+ },
+ "result_sha256": "ae22347d2ac13c0d455f251a563e9a31be0a0d98690293f5915de7c048297d45",
+ "rows": [
+  {
+   "answer_sha256": "504bbeb49347653458348b0f8d60660fc422ec3f9f3214e808a0bb3af0073592",
+   "counted": true,
+   "domain": "vate-witness.pages.dev",
+   "implementation_sha256": "cb0bad1332de5241f9662640d88748031633e5b0059d77786ab376385a417e78",
+   "kit": "own",
+   "ledger_head": {
+    "head": "e69aff39ab77d922eeeb1912c9a1e9c7f76a4d46daa31223b4012225915536b2",
+    "n": 602
+   },
+   "origin": "own",
+   "outcome": "match",
+   "revocation": "checked",
+   "runner_id": "runner-1",
+   "schema": "witness-answer-v0.2",
+   "state": "ok",
+   "steps": []
+  },
+  {
+   "answer_sha256": "a471f6e43f2aa49fcd934988a02a9b57a1bd3d68fd45d2be9988a96b09dc6e40",
+   "counted": true,
+   "domain": "vate-witness.pages.dev",
+   "implementation_sha256": "cb0bad1332de5241f9662640d88748031633e5b0059d77786ab376385a417e78",
+   "kit": "own",
+   "ledger_head": {
+    "head": "e69aff39ab77d922eeeb1912c9a1e9c7f76a4d46daa31223b4012225915536b2",
+    "n": 602
+   },
+   "origin": "own",
+   "outcome": "match",
+   "revocation": "checked",
+   "runner_id": "runner-2",
+   "schema": "witness-answer-v0.2",
+   "state": "ok",
+   "steps": []
+  }
+ ],
+ "rule": "A domain is counted when a person found a named operator on its pages (operator_named, with basis_url and checked_at), its operator_name is not an insider of the operator or Yakumo (insider_name), and it is not in NOT_COUNTED.json. matched_operators counts the distinct operator_name of counted domains with an ok row, per runner; own counts those rows of origin own.",
+ "schema": "tooshi-witness-day-v0",
+ "state": "ok"
+}
