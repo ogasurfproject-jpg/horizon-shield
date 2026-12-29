@@ -145,6 +145,10 @@ def main():
         check("line %d: torchwood's reader takes the proof, and so does ours" % number, rc == 0 and out.split() == ["GOOD", extra.hex()] and len(times) == 4, out)
         rc, out = foreign(policy, where, extra[:32], record + b" ")
         check("line %d: another record under the same proof is refused" % number, rc == 1 and "REFUSED" in out, out)
+    second = "log %s\n%s" % (c.vkey("log.example/another", c.ED25519, c.ed25519_public(b"2" * 32)), text)
+    c.verify(c.Policy(second.encode()), proof)
+    rc, out = foreign(write("policy2", second), where, extra[:32], record)
+    print("note  a policy that names two logs, and tlog-policy takes a head signed by any one of them: we take the proof, torchwood %s" % ("too" if rc == 0 else "does not (%s)" % out.strip()))
     other, changed = path("s2"), path("changed.jsonl")
     with open(file, encoding="utf-8") as f, open(changed, "w", encoding="utf-8") as g:
         g.write(f.read().replace('"n":77,"tool":"read"', '"n":77,"tool":"list"'))

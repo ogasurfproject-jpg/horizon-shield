@@ -109,15 +109,23 @@ def ed25519_sign(seed, message):
     return big_r + ((r + _k(big_r, public, message) * a) % ORDER).to_bytes(32, "little")
 
 
-def ed25519_good(public, message, signature):
-    if len(public) != 32 or len(signature) != 64:
-        return False
+def _point(public):
     y = int.from_bytes(public, "little")
-    x, s = _x(y & (1 << 255) - 1, y >> 255), int.from_bytes(signature[32:], "little")
-    if x is None or s >= ORDER:
+    x, y = _x(y & (1 << 255) - 1, y >> 255), y & (1 << 255) - 1
+    return None if x is None else (x, y, 1, x * y % P)
+
+
+def ed25519_key(public):
+    """32 bytes that are a point, and not one of the eight of small order: for those a signature can be made without a secret."""
+    a = _point(public)
+    return a is not None and _bytes(_mul(8, a)) != _bytes((0, 1, 1, 0))
+
+
+def ed25519_good(public, message, signature):
+    a, s = _point(public), int.from_bytes(signature[32:], "little")
+    if a is None or len(signature) != 64 or s >= ORDER:
         return False
-    y &= (1 << 255) - 1
-    minus_a = (P - x, y, 1, (P - x) * y % P)
+    minus_a = (P - a[0], a[1], 1, P - a[3])
     return _bytes(_add(_mul(s, BASE), _mul(_k(signature[:32], public, message), minus_a))) == signature[:32]
 
 
@@ -256,6 +264,8 @@ class Key:
         self.id = key_id(self.name, self.kind, self.public)
         if part[1] != self.id.hex():
             raise Wrong("the key of %s does not have the id it names" % self.name)
+        if self.kind != COSIGN_MLDSA44 and not ed25519_key(self.public):
+            raise Wrong("the key of %s is not a key: no point, or one under which anybody can sign" % self.name)
 
     def good(self, point, signature):
         """(it holds, the time in it or None)"""
