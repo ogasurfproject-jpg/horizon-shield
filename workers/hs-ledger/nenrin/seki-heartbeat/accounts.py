@@ -25,13 +25,19 @@ closing a day can write the rest of the chain again, and the log looks whole. He
     of the run (Sigstore), and the entry stands in the public Rekor log minutes after the calls. RUN.json.sigstore.json
     must name these bytes, this repository's workflow on main and a GitHub hosted runner, and its time must follow the
     calls. So the account cannot be written afterwards, and it names the commit of the code that wrote it. The certificate
-    chain is checked by `gh attestation verify`, not here.
+    chain is checked by `gh attestation verify`, not here;
+  - since 2026-12-29 each decision of the door is made again here, from the agent's request, the signed contract and
+    clause_eval_v0.py alone. What the contract refuses must be refused for that reason, and a door that is stricter than
+    the contract must name a reason of its own (its content check, its exposure count); those are listed in the result,
+    because nobody outside can make them again. Settlement reads only what was executed, so until then a refusal of
+    something the contract allows would have been seen by nobody.
 
 What it does not establish. The three are programs of one company, The HORIZONs Co., Ltd., and so is the ledger: agreement
 is still that company's own account (self_reported). What changes is what a false log would take. A record the door made
 and never published, and a call by someone other than the agent that all three leave out, are not seen here.
 
   accounts.py check [--last 14] [--day YYYY-MM-DD]  read the closed days not yet written, say what differs
+  accounts.py decisions                            no network: every decision in runs/, made again from its contract
   accounts.py --selftest                           no network: the recorded day 2026-12-22 and changed copies of it
 
 accounts/<day>.json keeps the lines and the head as served, so a day can be read again when the log is no longer there. A
@@ -53,6 +59,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "musubi-v0"), os.path.join(HERE, "..", "tasuki-day-v0")]
 from admission_verify_v0 import action_digest, request_signed, verify_admission_text  # noqa: E402
+from clause_eval_v0 import clause_path, evaluate_action  # noqa: E402
 from contract_v0 import contract_sha256  # noqa: E402
 from header_view_fetch import SOURCES, fetch_source  # noqa: E402
 from tasuki_day_verify import fulcio_fields, read_bundle  # noqa: E402
@@ -223,13 +230,59 @@ def door_problems(records, listings, headers, lines, contract, door_key):
                   if x["door_record_sha256"] not in records]
 
 
+# The reason each clause of the grant gives (musubi-v0/ADMISSION.md), and the reasons that come from the relying party's own
+# policy: only it can know them. content_off_topic alone is a mark and refuses nothing.
+CLAUSE_REASON = {"revoked": "grant_revoked", "after_expiry": "contract_expired", "prohibited": "prohibited_action",
+                 "conditional": "conditional_needs_approval", "unauthorized": "outside_grant", "over_limit": "amount_over_limit"}
+OWN_REASONS = {"content_flagged", "content_unchecked", "content_scope_conflict", "content_rule_conflict", "content_off_topic",
+               "exposure_full", "nonce_reused", "key_revoked", "immune_hold", "immune_reject"}
+STRICT = {"admit": 0, "escalate": 1, "refuse": 2}
+
+
+def decided_again(contract, request, height):
+    """(decision, reasons, clause) of the contract alone for this signed request at this height."""
+    act = request["action"]
+    clauses = evaluate_action(contract, act["action"], request.get("approvals") or (), height, amount=act["amount"])["clauses"]
+    decision = "admit" if not clauses else "escalate" if clauses == ["conditional"] else "refuse"
+    return decision, [CLAUSE_REASON[c] for c in clauses] or ["within_grant"], clause_path(contract, act["action"])
+
+
+def decision_problems(records, requests, contract):
+    """(problems, {record: the door's own reasons}): each signed decision against the one the contract gives. A record
+    whose request is not kept is not judged here; agent_problems says that it is missing."""
+    out, own, by_nonce = [], {}, {r["nonce"]: r for r in requests}
+    digest = contract_sha256(contract)
+    for name, body in sorted(records.items()):
+        record = json.loads(body)
+        request = by_nonce.get(record["action_ref"]["nonce"])
+        if request is None or action_digest(digest, request) != record["action_ref"]["action_binding_digest"]:
+            continue
+        decision, reasons, clause = decided_again(contract, request, record["chain_view"]["height"])
+        extra = [r for r in record["reasons"] if r not in reasons]
+        missing = [r for r in reasons if r not in record["reasons"] and r != "within_grant"]
+        stricter = STRICT.get(record["decision"], -1) - STRICT[decision]
+        says = "the door's record %s says %s (%s) and the contract gives %s (%s)" % (
+            name[:12], record["decision"], ", ".join(record["reasons"]), decision, ", ".join(reasons))
+        if record["revocations_seen"]:
+            out.append("the door's record %s names a revocation, and no revocation is read here" % name[:12])
+        elif stricter < 0 or missing or [r for r in extra if r not in OWN_REASONS] or (stricter > 0 and set(extra) <= {"content_off_topic"}) \
+                or (record["decision"] == "admit") != ("within_grant" in record["reasons"]):
+            out.append(says)
+        if record["clause"] != clause:
+            out.append("the door's record %s names the clause %s and the contract has %s for this action" % (name[:12], record["clause"], clause))
+        if extra:
+            own[name] = extra
+    return out, own
+
+
 REPO = "https://github.com/ogasurfproject-jpg/horizon-shield"
 WORKFLOW = REPO + "/.github/workflows/seki-heartbeat.yml@refs/heads/main"
 ATTEST_WITHIN = 3 * 3600        # seconds from the start of the run to its entry in Rekor
 
 
-def attested(run_bytes, ran_at, bundle, workflow=WORKFLOW):
-    """(problems, facts) of the bundle GitHub's runner made of a RUN.json: which run signed these bytes, and when."""
+def attested(run_bytes, ran_at, bundle, workflow=WORKFLOW, name="RUN.json"):
+    """(problems, facts) of the bundle GitHub's runner made of a RUN.json: which run signed these bytes, and when.
+    ../log-witness-v0 reads its own files with it, under another workflow and name."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -242,7 +295,7 @@ def attested(run_bytes, ran_at, bundle, workflow=WORKFLOW):
         pem = base64.b64decode(entry["signatures"][0]["verifier"]).decode("ascii")
         logged = base64.b64decode("".join(x for x in pem.splitlines() if "-----" not in x))
         at, signature = int(tlog["integratedTime"]), base64.b64decode(env["signatures"][0]["sig"])
-        digests = [s["digest"]["sha256"] for s in statement["subject"] if s["name"] == "RUN.json"]
+        digests = [s["digest"]["sha256"] for s in statement["subject"] if s["name"] == name]
     except (KeyError, IndexError, TypeError, ValueError) as e:
         return ["the attestation of the agent's account cannot be read (%s)" % type(e).__name__], None
     out = []
@@ -453,9 +506,12 @@ def read_day(day, get=http_get, runs=None, chunks=None):
     found += agent_problems([r for _n, r in mine], kept, PAYLOAD, records, lines, contract, MISMATCH_NOTE)
     found += door_problems(records, listings, headers, lines, contract, door_key)
     found += unnamed_problems(listings, known, digest, get)
+    more, own = decision_problems(records, kept.values(), contract)
+    found += more
     return dict(result, calls=sum(len(r["calls"]) for _n, r in mine), request_lines=sum(x["kind"] == "request" for x in lines),
                 door_records={d: listings.get(d, []) for d in sorted(records)},
-                headers={str(h): headers[h].hex() for h in sorted(headers)}, agent_attested=signed, result="differ" if found else "agree", problems=found)
+                headers={str(h): headers[h].hex() for h in sorted(headers)}, agent_attested=signed,
+                own_reasons=own, result="differ" if found else "agree", problems=found)
 
 
 def closed_days(last, now):
@@ -512,6 +568,35 @@ def check(days, out, get=http_get, now=None, **where):
             print("::error::%s: the three accounts differ" % day)
             bad = 1
     return bad
+
+
+def decisions(root):
+    """Every decision of the door that runs/ holds, made again from the contract it names: (exit code, what to print)."""
+    from heartbeat import CONTRACT_PATHS
+    contracts = {}
+    for path in CONTRACT_PATHS:
+        with open(path, encoding="utf-8") as f:
+            contract = json.load(f)
+        contracts[contract_sha256(contract)] = contract
+    out, count, days, alone = [], {}, 0, []
+    for name in sorted(os.listdir(root)):
+        if not os.path.isfile(os.path.join(root, name, "RUN.json")):
+            continue
+        kept, records = kept_files([name], root)
+        nonces, days = {r["nonce"] for r in kept.values()}, days + 1
+        for digest, body in records.items():
+            record = json.loads(body)
+            contract = contracts.get(record["contract_ref"]["contract_sha256"])
+            if contract is None or record["action_ref"]["nonce"] not in nonces:
+                out.append("%s: the contract or the request of the record %s is not here" % (name, digest[:12]))
+                continue
+            problems, own = decision_problems({digest: body}, kept.values(), contract)
+            out += ["%s: %s" % (name, p) for p in problems]
+            count[record["decision"]] = count.get(record["decision"], 0) + 1
+            alone += ["%s %s: %s, %s" % (name, record["decision"], digest[:12], ", ".join(r)) for r in own.values()]
+    say = ["%d decisions of %d days made again from their contracts: %s" % (sum(count.values()), days, ", ".join("%s %d" % x for x in sorted(count.items())))]
+    say += ["%d of them name a reason of the door's own policy, which cannot be made again here:" % len(alone)] + ["  " + x for x in alone]
+    return (1 if out else 0), say + (["DIFFERS  " + x for x in out] or ["DECISIONS_OK"])
 
 
 # ------------------------------------------------------------------------------------------- the offline test
@@ -650,6 +735,26 @@ def selftest():
         r = read(network(*forged(one_more)))
         say(r["result"] == "differ", "the same log without the agent's word for the first try does not")
 
+        # each decision made again from the contract: a door that signs another one is seen, also when every signature holds
+        requests, records = kept_files(["2026-12-22"], runs)
+        with open(CONTRACT, encoding="utf-8") as f:
+            contract = json.load(f)
+        say(decision_problems(records, requests.values(), contract) == ([], {}), "the six decisions of the day are the contract's")
+
+        def signs(service, **members):
+            path = "admission_%s.json" % service
+            record = dict(json.loads(load(runs, "2026-12-22", path)), **members)
+            return decision_problems({"f" * 64: json.dumps(record).encode()}, requests.values(), contract)
+        for text, got, want in (
+                ("a refusal of what the contract allows, with a reason of the contract", signs("report", decision="refuse", reasons=["outside_grant"]), True),
+                ("a refusal of what the contract allows, with no reason but the grant", signs("report", decision="refuse"), True),
+                ("a refusal that names only a mark", signs("report", decision="refuse", reasons=["content_off_topic"]), True),
+                ("an admission of what the contract prohibits", signs("compare", decision="admit", reasons=["within_grant"]), True),
+                ("a refusal for another reason than the contract's", signs("compare", reasons=["contract_expired"]), True),
+                ("a refusal that names another clause", signs("compare", clause="grant.prohibited_actions[0]"), True),
+                ("a refusal by the door's own content check", signs("report", decision="refuse", reasons=["content_flagged"]), False)):
+            say(bool(got[0]) == want and (want or got[1] == {"f" * 64: ["content_flagged"]}), "%s: %s" % (text, got[0][:1] or "listed as the door's own"))
+
         # the scene's request, kept since 2026-12-29: its body is rebuilt too (signed here with a key of the test)
         from heartbeat import MISMATCH_NOTE, PAYLOAD
         request = json.loads(load(RECORDED, "agent", "line_19_compare.json"))
@@ -751,7 +856,7 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser(description="three accounts of a closed UTC day of the SEKI heartbeat, read against each other")
-    ap.add_argument("command", nargs="?", choices=["check"])
+    ap.add_argument("command", nargs="?", choices=["check", "decisions"])
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--last", type=int, default=14)
     ap.add_argument("--day", action="append", help="this closed day instead of the last ones (may be given more than once)")
@@ -759,8 +864,12 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         return selftest()
+    if a.command == "decisions":
+        rc, text = decisions(os.path.join(HERE, "runs"))
+        print("\n".join(text))
+        return rc
     if a.command != "check":
-        ap.error("check or --selftest")
+        ap.error("check, decisions or --selftest")
     return check(a.day or closed_days(a.last, time.time()), a.out)
 
 

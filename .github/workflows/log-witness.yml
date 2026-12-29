@@ -1,0 +1,118 @@
+name: log witness
+
+# Every hour this runner reads the coverage logs of hs-gateway (GET /seki/log, public) while their day is still open, and
+# keeps where each one stood: the number and the SHA-256 of its last line. The file is signed with the identity of this run
+# (GitHub's attest action), so it stands in the public Rekor log within a minute, and it goes on the branch
+# records/log-witness. The next readings look for the same lines again (workers/hs-ledger/nenrin/log-witness-v0/).
+#
+# Why. The owner of the log can write a day again until its head is closed and on the public ledger, up to thirty-one hours
+# after a call. After a reading, a changed line, a call taken out or a line put in no longer fits a log that others run.
+#
+# A file is written only when a log has a new line or a day has closed. No secret: the workflow token pushes to
+# records/log-witness, and the short-lived OIDC token of the attest action names this run. main is not touched, and a push
+# with the workflow token starts no other workflow. An hour in which the gateway does not answer is no error; a day is.
+# A log that no longer holds a line it held turns the run red once, and the file keeps the lines as they were served then.
+
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: log-witness
+  cancel-in-progress: false
+
+env:
+  BRANCH: records/log-witness
+  KIT: workers/hs-ledger/nenrin/log-witness-v0
+  SIGNER: .github/workflows/log-witness.yml
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: main
+          persist-credentials: false
+      - name: self test (no network)
+        run: python3 -B "main/$KIT/log_witness.py" --selftest
+      - name: check out records/log-witness (an empty orphan branch the first time)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir rec && cd rec && git init -q
+          git config user.name "hs-log-witness"
+          git config user.email "contact@the-horizons-innovation.com"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          git config "http.https://github.com/.extraheader" "AUTHORIZATION: basic $AUTH"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          rc=0; git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null || rc=$?
+          case "$rc" in
+            0) git fetch -q origin "$BRANCH" && git checkout -q -b "$BRANCH" FETCH_HEAD ;;
+            2) git checkout -q --orphan "$BRANCH" ;;      # GitHub answered: there is no such branch yet
+            *) echo "::error::GitHub did not answer (git ls-remote ended with $rc)"; exit 1 ;;
+          esac
+          mkdir -p log-witness
+      - name: read the logs
+        id: read
+        shell: bash
+        run: |
+          set +e
+          python3 -B "main/$KIT/log_witness.py" read --kept rec/log-witness > "$RUNNER_TEMP/read.txt"
+          rc=$?
+          cat "$RUNNER_TEMP/read.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          F=$(sed -n 's/^written=//p' "$RUNNER_TEMP/read.txt")
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          echo "file=$F" >> "$GITHUB_OUTPUT"
+          [ -z "$F" ] || (cd rec/log-witness && sha256sum "$F") | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -q '^written=' "$RUNNER_TEMP/read.txt"
+      - name: sign the file with the identity of this run (Sigstore, public Rekor); a failure here does not stop the record
+        id: attest
+        if: steps.read.outputs.file != ''
+        continue-on-error: true
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: rec/log-witness/${{ steps.read.outputs.file }}
+      - name: keep the bundle, and check it with GitHub's own program
+        id: bundle
+        if: steps.read.outputs.file != '' && steps.attest.outcome == 'success'
+        continue-on-error: true
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          FILE: rec/log-witness/${{ steps.read.outputs.file }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cp "$BUNDLE" "$FILE.sigstore.json"
+          gh attestation verify "$FILE" -R "$GITHUB_REPOSITORY" --bundle "$FILE.sigstore.json" \
+            --signer-workflow "$GITHUB_REPOSITORY/$SIGNER" --source-ref "$GITHUB_REF" --deny-self-hosted-runners \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: push to records/log-witness
+        if: steps.read.outputs.file != ''
+        run: |
+          set -uo pipefail
+          cd rec
+          git add -- log-witness
+          git commit -q -m "log-witness: ${{ steps.read.outputs.file }}"
+          ok=0
+          # Only this workflow writes there, one run at a time. A push that does not fit is not made to fit: the file names
+          # the one before it. The next hour reads again.
+          for i in 1 2 3; do
+            if git push -q origin "HEAD:refs/heads/$BRANCH"; then ok=1; break; fi
+            sleep 10
+          done
+          [ "$ok" = 1 ] || { echo "::error::push to $BRANCH failed 3 times"; exit 1; }
+      - name: a log that changed, a day without a reading, or a bundle that does not verify is a failed run
+        if: steps.read.outputs.rc != '0' || steps.bundle.outcome == 'failure'
+        run: |
+          echo "::error::read ended with ${{ steps.read.outputs.rc }}, the check of the bundle: ${{ steps.bundle.outcome }}"
+          exit 1

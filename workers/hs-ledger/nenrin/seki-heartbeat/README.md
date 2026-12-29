@@ -168,6 +168,22 @@ The request of the scene `mismatch` was not kept before 2026-12-29. An Ed25519 s
 message, so the fifty requests from 2026-11-08 to 2026-12-28 were signed again (`heartbeat.py rebuild-scene`), and each has
 the SHA-256 that `RUN.json` recorded on its day. They are in `runs/<day>/request_mismatch.json`.
 
+Each decision of the door is also made again from the agent's signed request, the signed contract and
+`../musubi-v0/clause_eval_v0.py`, and nothing else (since 2026-12-29). Settlement reads only what was executed, so before
+that nobody checked a refusal: a door that refuses what the contract allows would have been seen by no program. Where the
+door is stricter than the contract it has to name a reason of its own (its content check, its exposure count). Those
+reasons cannot be made again by anyone outside, so they are listed one by one:
+
+```
+python3 accounts.py decisions           # no network: every decision in runs/
+```
+
+On 2026-12-29 that was 229 decisions of 77 days (74 admit, 153 refuse, 2 escalate). All 229 are what the contract gives,
+and five of them carry a reason of the door's own content check.
+
+The log can still be changed between a call and the reading of the closed day. `../log-witness-v0/` reads it every hour for
+that reason.
+
 ## What this does not establish
 
 That anyone outside uses the door. It is our own door, our own agent and our own contract, exercised on a schedule.
