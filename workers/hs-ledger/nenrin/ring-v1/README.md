@@ -1,5 +1,7 @@
 # nenrin-ring-v1
 
+**The builder has moved.** Since 2026-12-29 its home is [mcp-conduct-register](https://github.com/ogasurfproject-jpg/mcp-conduct-register), `scripts/make_ring.py`: the file there also builds the months after August 2026, closes a month by itself, and is held against a second builder by another author every day. What is here is the last version made in this directory (`make_ring.py`, sha256 765f85f4...). It rebuilds the eight August 2026 rings byte for byte and stays as it is. Do not use it for later months: its handling of witness records had faults, which that repository's README lists. The file that the paper (SSRN 7419998) names, sha256 69719fed..., is the version before it, in commit eff8f193 of this repository.
+
 Layer 3 of `NENRIN_SPEC_v1.md` (sha256 9ccba2e3...), implemented. One ring per endpoint per calendar month, built only from the gate's `/history` export. Counts with denominators, never rates, scores or ranks. Each ring carries the sha256 of the previous ring's file, so eighteen months of rings cannot be produced in an afternoon by anyone, including the operator.
 
 ## Why the export must be taken in time
@@ -36,7 +38,7 @@ It does not measure quality. A shim that answers every instant and an honest ser
 
 ## Where this lives
 
-Development home: this directory. Published record: `mcp-conduct-register` (`history/`, `rings/`, and a copy of `make_ring.py` under `scripts/`), which is the public dataset with the DOI and the daily archive job.
+The builder, the rings of every month and the daily jobs: `mcp-conduct-register`, which is also the public dataset with the DOI. This directory: the version of September 2026, kept because the paper and the ledger entries point here.
 
 ## Record
 
