@@ -18,8 +18,8 @@ closing a day can write the rest of the chain again, and the log looks whole. He
   - each kept request is signed with the contractor's key of the contract, and the body rebuilt from it has the digest and
     the length the gateway wrote down when the call arrived (the request of the scene mismatch is kept since 2026-12-29);
   - each record of the door is accepted by admission_verify_v0 under the door's key and the contract, names the digest and
-    the nonce of the agent's request and the action of the call, names a block whose header this repository holds and
-    that came before the line, and is listed once in the ledger's batches of that day;
+    the nonce of the agent's request and the action of the call, names a block by the SHA-256 of its header, came after
+    that block, and is listed once in the ledger's batches of that day;
   - no batch since the start of the day lists a record of the door under this contract that no run of the agent names.
 
 What it does not establish. The three are programs of one company, The HORIZONs Co., Ltd., and so is the ledger: agreement
@@ -47,6 +47,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "musubi-v0")]
 from admission_verify_v0 import action_digest, request_signed, verify_admission_text  # noqa: E402
 from contract_v0 import contract_sha256  # noqa: E402
+from header_view_fetch import SOURCES, fetch_source  # noqa: E402
 
 GATEWAY = "https://hs-gateway.oga-surf-project.workers.dev"
 LEDGER = "https://ledger.horizonshield.dev"
@@ -208,7 +209,7 @@ def door_problems(records, listings, headers, lines, contract, door_key):
         seen = record["chain_view"]
         header = headers.get(seen["height"])
         if header is None or sha256(header) != seen["header_sha256"]:
-            out.append("%s names a block that this repository does not hold" % name)
+            out.append("%s names a header that block %s does not have" % (name, seen["height"]))
         elif when(line["at"]) < int.from_bytes(header[68:72], "little") - SLACK:
             out.append("line %d is older than the block its record names" % line["n"])
     return out + ["line %d says that the door decided, and there is no record of it" % x["n"] for x in door_lines
@@ -329,13 +330,33 @@ def unnamed_problems(listings, known, contract_digest, get):
     return out
 
 
-def held_headers(heights, root):
+def headers_of(records, root, get):
+    """{height: 80 bytes} of the blocks these records name. This repository holds full thousands (view-chunks); a newer
+    block is asked of an explorer. The record states the SHA-256 of the header, so one explorer that gives these bytes is
+    enough; one that gives others is passed over, and a block nobody gives leaves the day open."""
+    named = {}
+    for body in records.values():
+        seen = json.loads(body)["chain_view"]
+        named.setdefault(seen["height"], set()).add(seen["header_sha256"])
     out = {}
     for name in sorted(os.listdir(root)):
         m = re.match(r"^([0-9]+)-([0-9]+)\.json\Z", name)
-        if m and any(int(m.group(1)) <= h <= int(m.group(2)) for h in heights):
+        if m and any(int(m.group(1)) <= h <= int(m.group(2)) for h in named):
             with open(os.path.join(root, name), encoding="utf-8") as f:
-                out.update({r["height"]: bytes.fromhex(r["hex"]) for r in json.load(f)["headers"] if r["height"] in heights})
+                out.update({r["height"]: bytes.fromhex(r["hex"]) for r in json.load(f)["headers"] if r["height"] in named})
+    for height in sorted(set(named) - set(out)):
+        got, why = {}, []
+        for source, base in SOURCES.items():
+            try:
+                got[source] = fetch_source(base, height, height, lambda url: (get(url) or b"").decode("utf-8"))[height]
+            except Exception as e:
+                why.append("%s: %s" % (source, str(e)[:120]))
+                continue
+            if sha256(got[source]) in named[height]:
+                break
+        if not got:
+            raise NotRead("no explorer gave the header of block %d (%s)" % (height, "; ".join(why)))
+        out[height] = next((h for h in got.values() if sha256(h) in named[height]), next(iter(got.values())))
     return out
 
 
@@ -364,12 +385,13 @@ def read_day(day, get=http_get, runs=None, chunks=None):
     listings = read_batches(day, get)
     known = {c.get("record_sha256") for n in os.listdir(runs) if os.path.isfile(os.path.join(runs, n, "RUN.json"))
              for c in json.load(open(os.path.join(runs, n, "RUN.json"), encoding="utf-8"))["calls"]}
-    headers = held_headers({json.loads(b)["chain_view"]["height"] for b in records.values()}, chunks)
+    headers = headers_of(records, chunks, get)
     found += agent_problems([r for _n, r in mine], kept, PAYLOAD, records, lines, contract, MISMATCH_NOTE)
     found += door_problems(records, listings, headers, lines, contract, door_key)
     found += unnamed_problems(listings, known, digest, get)
     return dict(result, calls=sum(len(r["calls"]) for _n, r in mine), request_lines=sum(x["kind"] == "request" for x in lines),
-                door_records={d: listings.get(d, []) for d in sorted(records)}, result="differ" if found else "agree", problems=found)
+                door_records={d: listings.get(d, []) for d in sorted(records)},
+                headers={str(h): headers[h].hex() for h in sorted(headers)}, result="differ" if found else "agree", problems=found)
 
 
 def closed_days(last, now):
@@ -553,6 +575,46 @@ def selftest():
         body = json.loads(body_of("compare", request, contract, PAYLOAD, MISMATCH_NOTE))
         say(body["note"] == MISMATCH_NOTE and body["seki"]["content"] == PAYLOAD["compare"] and list(body) == ["note", "seki"],
             "the body of the scene mismatch differs from its content in the note only")
+
+        # a block newer than the full thousands the repository holds is asked of the explorers
+        empty = os.path.join(td, "chunks")
+        os.makedirs(empty)
+        view = {h["height"]: bytes.fromhex(h["hex"]) for h in json.loads(load(RECORDED, "header_view.json"))["headers"]}
+
+        def fields(h, **other):
+            b = view[h]
+            f = {"height": h, "version": int.from_bytes(b[:4], "little", signed=True), "previousblockhash": b[4:36][::-1].hex(),
+                 "merkle_root": b[36:68][::-1].hex(), "timestamp": int.from_bytes(b[68:72], "little"),
+                 "bits": int.from_bytes(b[72:76], "little"), "nonce": int.from_bytes(b[76:], "little")}
+            f["id"] = hashlib.sha256(hashlib.sha256(b).digest()).digest()[::-1].hex()
+            return dict(f, **other)
+
+        def explorers(first, second):
+            ledger = network()
+
+            def get(url):
+                m = re.search(r"/api/blocks/([0-9]+)\Z", url)
+                if not m:
+                    return ledger(url)
+                answer = (first if url.startswith(SOURCES["blockstream"]) else second)(int(m.group(1)))
+                if answer is None:
+                    raise NotRead("test: no answer")
+                return json.dumps([answer]).encode()
+            return get
+        right, down = fields, lambda h: None
+
+        def another(h):
+            return dict(fields(h + 1), height=h)        # the header of the next block under this height
+        for text, get, want in (("one explorer that does not answer", explorers(down, right), "agree"),
+                                ("one explorer that gives another block", explorers(another, right), "agree"),
+                                ("two that give another block", explorers(another, another), "differ")):
+            r = read_day(day, get, runs=runs, chunks=empty)
+            say(r["result"] == want and sorted(r["headers"]) == ["981127", "981226"], "%s: %s" % (text, r["result"]))
+        try:
+            read_day(day, explorers(down, down), runs=runs, chunks=empty)
+            say(False, "no explorer at all leaves the day open")
+        except NotRead as e:
+            say("no explorer gave the header of block 981127" in str(e), "no explorer at all leaves the day open")
 
         # check(): written once, asked once; what differs is said once; what cannot be read is open, then an error
         def check(*a, **k):
