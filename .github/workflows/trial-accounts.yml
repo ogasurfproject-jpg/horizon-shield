@@ -30,7 +30,7 @@ jobs:
         run: |
           set -o pipefail
           D=workers/hs-ledger/nenrin/seki-heartbeat
-          python3 "$D/accounts.py" check --last 9 --out "$RUNNER_TEMP/accounts" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 "$D/accounts.py" check --out "$RUNNER_TEMP/accounts" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: what was written
         run: |
           ls -l "$RUNNER_TEMP/accounts" || true

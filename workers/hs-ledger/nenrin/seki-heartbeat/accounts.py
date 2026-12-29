@@ -26,11 +26,12 @@ What it does not establish. The three are programs of one company, The HORIZONs 
 is still that company's own account (self_reported). What changes is what a false log would take. A record the door made
 and never published, and a call by someone other than the agent that all three leave out, are not seen here.
 
-  accounts.py check [--last 3] [--day YYYY-MM-DD]   read the closed days, write accounts/<day>.json, say what differs
+  accounts.py check [--last 14] [--day YYYY-MM-DD]  read the closed days not yet written, say what differs
   accounts.py --selftest                           no network: the recorded day 2026-12-22 and changed copies of it
 
 accounts/<day>.json keeps the lines and the head as served, so a day can be read again when the log is no longer there. A
-day that agrees is written once. Exit 1 when a day differs, or when a day is still not read OPEN_DAYS after it closed.
+day that agrees is written once and not asked for again. Exit 1 when a day differs, or when a day could not be read for
+OPEN_DAYS, each once.
 """
 import argparse
 import datetime
@@ -400,9 +401,26 @@ def closed_days(last, now):
     return [d for d in days if d >= FIRST_DAY]
 
 
+def once(get):
+    """get, asked once for each address in one run: the days share the ledger's entries."""
+    kept = {}
+
+    def ask(url):
+        if url not in kept:
+            kept[url] = get(url)
+        return kept[url]
+    return ask
+
+
+def write(path, result):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+
+
 def check(days, out, get=http_get, now=None, **where):
-    """Read these closed days. A day is written once it agrees; one that differs is read again while it is among the days."""
-    now, bad = time.time() if now is None else now, 0
+    """Read these closed days. A day is written once it agrees. One that differs, or that could not be read OPEN_DAYS after
+    it began, is an error once; it is read again while it is among the days."""
+    now, bad, get = time.time() if now is None else now, 0, once(get)
     os.makedirs(out, exist_ok=True)
     for day in days:
         path = os.path.join(out, day + ".json")
@@ -415,7 +433,9 @@ def check(days, out, get=http_get, now=None, **where):
         except NotRead as e:
             age = int((now - when(day + "T00:00:00Z")) // 86400)
             print("%s: not read, %s" % (day, e))
-            if age >= OPEN_DAYS:
+            if age >= OPEN_DAYS and not old:
+                write(path, {"schema": SCHEMA, "utc_day": day, "store": STORE, "read_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                             "result": "not_read", "problems": [str(e)]})
                 print("::error::%s is %d days old and could not be read" % (day, age))
                 bad = 1
             continue
@@ -424,8 +444,7 @@ def check(days, out, get=http_get, now=None, **where):
             "".join("\n  " + p for p in new["problems"])))
         if old and old["problems"] == new["problems"]:
             continue                    # said before, and nothing new
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(json.dumps(new, indent=1, ensure_ascii=False) + "\n")
+        write(path, new)
         if new["result"] == "differ":
             print("::error::%s: the three accounts differ" % day)
             bad = 1
@@ -625,6 +644,7 @@ def selftest():
         get = network()
         first = check([day], out, get, noon, runs=runs)
         asked = len(get.asked)
+        say(len(get.asked) == len(set(get.asked)), "one address is asked once in a run")
         say(first == 0 and check([day], out, get, noon, runs=runs) == 0 and len(get.asked) == asked, "a day that agrees is written once and not asked for again")
         os.unlink(os.path.join(out, day + ".json"))
         texts, top = forged(cut(20))
@@ -634,7 +654,9 @@ def selftest():
         os.unlink(os.path.join(out, day + ".json"))
         missing = network(gone=("/tasuki-day/",))
         say(check([day], out, missing, noon, runs=runs) == 0 and not os.listdir(out), "a day whose record is not there yet stays open")
-        say(check([day], out, missing, noon + 2 * 86400, runs=runs) == 1, "and is an error when it is still open after %d days" % OPEN_DAYS)
+        late = noon + 2 * 86400
+        say([check([day], out, missing, late, runs=runs) for _ in range(2)] == [1, 0], "and is an error, once, when it is still open after %d days" % OPEN_DAYS)
+        say(check([day], out, network(), late, runs=runs) == 0 and json.loads(load(out, day + ".json"))["result"] == "agree", "and is still read when it can be")
         say(closed_days(3, noon) == ["2026-12-21", "2026-12-22"] and closed_days(1, when("2027-01-01T00:00:00Z")) == ["2026-12-31"], "the closed days")
     print("ACCOUNTS_SELFTEST_OK" if not bad else "ACCOUNTS_SELFTEST_FAILED")
     return 1 if bad else 0
@@ -644,7 +666,7 @@ def main():
     ap = argparse.ArgumentParser(description="three accounts of a closed UTC day of the SEKI heartbeat, read against each other")
     ap.add_argument("command", nargs="?", choices=["check"])
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--last", type=int, default=OPEN_DAYS)
+    ap.add_argument("--last", type=int, default=14)
     ap.add_argument("--day", action="append", help="this closed day instead of the last ones (may be given more than once)")
     ap.add_argument("--out", default=os.path.join(HERE, "accounts"))
     a = ap.parse_args()
