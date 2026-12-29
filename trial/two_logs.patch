@@ -1,0 +1,63 @@
+diff --git a/policy.go b/policy.go
+index b17ae07..d5ca590 100644
+--- a/policy.go
++++ b/policy.go
+@@ -212,7 +212,8 @@ func ParsePolicy(p []byte) (Policy, error) {
+ 			return nil, fmt.Errorf("line %d: unknown keyword: %q", i+1, fields[0])
+ 		}
+ 	}
+-	logPolicy := ThresholdPolicy(len(logs), logs...)
++	// A checkpoint has one origin, so any one of the listed logs is enough.
++	logPolicy := ThresholdPolicy(min(1, len(logs)), logs...)
+ 	switch quorum {
+ 	case "":
+ 		return nil, errors.New("no quorum defined in policy")
+diff --git a/policy_test.go b/policy_test.go
+index 9a469bc..ac6ad89 100644
+--- a/policy_test.go
++++ b/policy_test.go
+@@ -155,3 +155,44 @@ func TestParsePolicyMLDSAWithWitness(t *testing.T) {
+ 		t.Error("expected error verifying checkpoint without witness cosignature")
+ 	}
+ }
++
++func TestParsePolicyTwoLogs(t *testing.T) {
++	origins := []string{"example.com/log1", "example.com/log2"}
++	var logs string
++	var signers []note.Signer
++	for _, origin := range origins {
++		skey, vkey, err := note.GenerateKey(rand.Reader, origin)
++		if err != nil {
++			t.Fatal(err)
++		}
++		signer, err := note.NewSigner(skey)
++		if err != nil {
++			t.Fatal(err)
++		}
++		logs += "log " + vkey + "\n"
++		signers = append(signers, signer)
++	}
++	policy, err := torchwood.ParsePolicy([]byte(logs + "quorum none\n"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	for i, origin := range origins {
++		checkpoint := torchwood.Checkpoint{
++			Origin: origin,
++			Tree:   tlog.Tree{N: 123, Hash: tlog.RecordHash([]byte("test data"))},
++		}
++		for j, signer := range signers {
++			signed, err := note.Sign(&note.Note{Text: checkpoint.String()}, signer)
++			if err != nil {
++				t.Fatal(err)
++			}
++			_, _, err = torchwood.VerifyCheckpoint(signed, policy)
++			if i == j && err != nil {
++				t.Errorf("checkpoint of %s signed by its own log: %v", origin, err)
++			}
++			if i != j && err == nil {
++				t.Errorf("checkpoint of %s signed by the other log was accepted", origin)
++			}
++		}
++	}
++}

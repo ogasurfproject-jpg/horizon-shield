@@ -1,8 +1,5 @@
-name: trial any-log witnesses
+name: trial torchwood policy
 
-# any_log_c2sp.py says that it speaks the formats of public witnesses (c2sp.org). Its own test has a witness of our making, so
-# that test cannot show it. Here the two witness programs that others run are started on the runner, litewitness and
-# omniwitness, each with an Ed25519 and with an ML-DSA-44 key, and what comes out is read by torchwood's library.
 on:
   push:
     branches: [trial/any-log-witnesses]
@@ -11,14 +8,13 @@ permissions:
   contents: read
 
 jobs:
-  interop:
+  two-logs:
     runs-on: ubuntu-latest
     continue-on-error: true
-    timeout-minutes: 25
+    timeout-minutes: 15
     defaults:
       run:
         shell: bash
-        working-directory: workers/hs-ledger/nenrin/any-log-v0/interop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,15 +23,15 @@ jobs:
         with:
           go-version: "1.27.x"
           cache: false
-      - name: The witnesses, at fixed versions
+      - name: The test alone, on v0.11.0
         run: |
-          go install filippo.io/torchwood/cmd/{litewitness,witnessctl,liteagent}@v0.11.0
-          go install github.com/transparency-dev/witness/cmd/{omniwitness,generate_keys}@062b854fac253b66e92285ff124869c817630917
-      - name: The reader made with torchwood's library
-        working-directory: workers/hs-ledger/nenrin/any-log-v0/interop/check
+          git clone -q --depth 1 --branch v0.11.0 https://github.com/FiloSottile/torchwood.git a
+          cd a && git apply ../trial/only_test.patch && (go test -run TestParsePolicy . || echo "RED AS EXPECTED")
+      - name: The test and the fix, and all tests of the module's root
         run: |
-          go mod tidy
-          for f in go.mod go.sum; do echo "== $f"; cat $f; done
-          go build -o "$(go env GOPATH)/bin/check" .
-      - name: A log before four witnesses
-        run: PATH="$(go env GOPATH)/bin:$PATH" python3 run.py
+          git clone -q --depth 1 --branch v0.11.0 https://github.com/FiloSottile/torchwood.git b
+          cd b && git apply ../trial/two_logs.patch && go vet . && go test -v -run TestParsePolicy . && go test .
+      - name: The same on main
+        run: |
+          git clone -q --depth 1 https://github.com/FiloSottile/torchwood.git c
+          cd c && git log -1 --format=%H && git apply ../trial/two_logs.patch && go test .
