@@ -10,8 +10,19 @@ mkdir -p "$OUT_DIR"
 WALKER_URL="${CW_WALKER_URL:-https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/${CW_WALKER_REF:-main}/workers/hs-ledger/nenrin/a2a-conduct-walk/a2a_conduct_walk.py}"
 WALKER="$OUT_DIR/a2a_conduct_walk.py"
 
+# One answer 503 from the file server (seen on 2026-12-28) is no reason to walk nothing: five tries, 5, 10, 15 and 20 s apart.
+fetch() {
+  local n
+  for n in 1 2 3 4 5; do
+    curl -fsSL "$1" -o "$2" && return 0
+    [ "$n" = 5 ] && return 1
+    echo "try $n of 5 did not get the file; the next one is in $((n * ${CW_RETRY_STEP:-5})) s"
+    sleep $((n * ${CW_RETRY_STEP:-5}))
+  done
+}
+
 echo "fetching walker: $WALKER_URL"
-if ! curl -fsSL "$WALKER_URL" -o "$WALKER"; then
+if ! fetch "$WALKER_URL" "$WALKER"; then
   echo "::error::could not fetch the reference walker; nothing was walked"
   exit 3
 fi
@@ -104,7 +115,7 @@ if [ "${CW_BIND_TASK:-false}" = "true" ]; then
     BIND_BASE="https://raw.githubusercontent.com/ogasurfproject-jpg/horizon-shield/${CW_WALKER_REF:-main}/workers/hs-ledger/nenrin/a2a-conduct-walk"
     OK_BIND=1
     for M in task_bind.py task_witness_emit.py; do
-      if ! curl -fsSL "$BIND_BASE/$M" -o "$OUT_DIR/$M"; then echo "::warning::could not fetch $M; task binding skipped"; OK_BIND=0; break; fi
+      if ! fetch "$BIND_BASE/$M" "$OUT_DIR/$M"; then echo "::warning::could not fetch $M; task binding skipped"; OK_BIND=0; break; fi
     done
     if [ "$OK_BIND" = "1" ] && [ -n "${CW_TASK_BIND_SHA256:-}" ]; then
       G=$(sha256sum "$OUT_DIR/task_bind.py" | cut -d' ' -f1)

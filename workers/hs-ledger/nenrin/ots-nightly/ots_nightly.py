@@ -13,12 +13,16 @@ repository, at once on raw.githubusercontent.com).
           - nenrin_verify.furui_day.bitcoin_header (0.9.0): two explorers name the same block hash at that height and
             serve the same 80 byte header, the header hashes (sha256d) to that hash, meets the target its own bits name,
             and its merkle root is the one the proof commits to.
+        It asks for at most BUDGET seconds. What is left then is not_checked with the code out_of_time, and an entry
+        that was not checked keeps its last ok answer under last_ok.
         Writes the result (schema nenrin-ots-nightly-v1) and prints "OTS_NIGHTLY <verdict> <result_sha256>".
         Exit 0 green or notice, 1 red, 2 the check itself could not run (the ledger did not answer).
     python3 -I -B workers/hs-ledger/nenrin/ots-nightly/ots_nightly.py decide --trigger schedule|dispatch|force --now <UTC ISO> --have-night 0|1
         prints "run <why>" or "skip <why>". schedule and dispatch run once a night (the night is the UTC date of the
         start), never between 00:20 and 01:05 UTC (the ledger's daily batch); force always runs and the earlier result
         of the night is kept under earlier.
+    python3 -I -B workers/hs-ledger/nenrin/ots-nightly/ots_nightly.py have --result night.json --night YYYY-MM-DD
+        prints 1 when the file is a whole result of that night, 0 when there is none or it ran out of time.
     python3 -I -B workers/hs-ledger/nenrin/ots-nightly/ots_nightly.py write --result result.json --run-url URL --dir ots-nightly
         writes ots-nightly/nights/<night>.json, ots-nightly/latest.json (the same bytes) and ots-nightly/index.json, and
         prints "OTS_NIGHTLY_KEPT <night> <result_sha256>".
@@ -29,7 +33,8 @@ Verdict: red when a check fails on bytes the ledger serves (an entry that does n
 not commit to the claim or does not reach the entry's block, a header both explorers agree on whose merkle root is not
 the proof's or that does not hash to the block they name or misses its own target), or when an entry that was ok the
 night before is now red or its block hash changed. notice when something could not be checked (an explorer down or
-malformed after three tries with no third one to take its place, the two explorers disagreeing, a block with fewer than 6 confirmations). green when every
+malformed after three tries with no third one to take its place, the two explorers disagreeing, a block with fewer than
+6 confirmations, the time that ran out). green when every
 anchored entry is ok. Entries not yet anchored (pending, unstamped) are counted, never red.
 
 Limits (also in the result): two explorers that serve the same made up header are believed; the chain is not walked from
@@ -39,7 +44,7 @@ Bitcoin node, or `ots verify` pointed at one, has none of these limits.
 Standard library and nenrin_verify (0.9.0 or later; the copy in this repository unless --installed). Writes only --out
 and under --dir.
 """
-import argparse, datetime, hashlib, json, os, re, sys, tempfile, threading, time
+import argparse, datetime, hashlib, json, os, re, signal, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -71,6 +76,18 @@ SOURCE_CODE = re.compile(r"(mempool|blockstream|emzy)_(height_http_[0-9]+|header
 SPARE = ("emzy", "https://mempool.emzy.de/api")
 SPARE_HOST = "mempool.emzy.de"
 SOURCE_WAITS, SOURCE_WAIT = 2, 60
+# 2026-12-29. On three nights (2026-11-21, 2026-12-19, 2026-12-28) the check was still asking when GitHub stopped the job
+# after 40 minutes, and everything it had checked by then was lost. Two of the three explorers without an answer are
+# enough for that: each call then waits for its timeouts, three times over, for every block. Now:
+#   - one GET to an explorer may take WALL seconds in all (a timeout of a socket counts for one address and one read);
+#   - an explorer that gave no answer QUIET_AFTER times in a row gets one try per call, until it answers again;
+#   - after BUDGET seconds nothing new is asked. What is left is not_checked with the code LATE, the result says
+#     out_of_time, and it is kept like any other;
+#   - the next run of the same night starts again (have), and it takes the entries first that were not ok in the last one;
+#   - an entry that was not checked keeps its last ok answer under last_ok, so that a block that changes during such a
+#     night is still seen the night after.
+BUDGET, WALL, QUIET_AFTER = 25 * 60, 45, 3
+LATE = "out_of_time"
 DISAGREE = ("explorers_name_different_blocks", "explorers_serve_different_headers")
 LIMITS = [
     "two explorers that serve the same made up header are believed",
@@ -100,17 +117,40 @@ def load_nv(installed):
     return nenrin_verify.__version__, F
 
 
+def walled(F, fn, seconds=WALL):
+    """fn(url), given up with a NetError after so many seconds in all (in the main thread, where a timer can do that)"""
+    def get(url):
+        if threading.current_thread() is not threading.main_thread() or not hasattr(signal, "setitimer"):
+            return fn(url)
+
+        def up(*_a):
+            raise F.NetError("%s: no whole answer in %g s" % (url, seconds))
+        old = signal.signal(signal.SIGALRM, up)
+        signal.setitimer(signal.ITIMER_REAL, seconds)
+        try:
+            return fn(url)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, old)
+    return get
+
+
 class Net:
-    """GETs with three tries (a network error, 429 or 5xx), one memo per URL for the run, and a gap per explorer."""
+    """GETs with three tries (a network error, 429 or 5xx), one memo per URL for the run, and a gap per explorer. An
+    explorer without an answer QUIET_AFTER times in a row gets one try per call, until it answers again."""
 
     def __init__(self, F, ledger_get=None, explorer_get=None, sleep=time.sleep, clock=time.monotonic):
         self.F = F
         self.lget = ledger_get or F.http_get
-        self.xget = explorer_get or F.http_get_explorer
+        self.xget = explorer_get or walled(F, F.http_get_explorer)
         self.sleep, self.clock = sleep, clock
         self.memo, self.last = {}, {}
         self.count = {"ledger": 0, "mempool": 0, "blockstream": 0, "emzy": 0, "retries": 0}
         self.lock = threading.Lock()
+        self.quiet, self.deadline = {}, None
+
+    def late(self):
+        return self.deadline is not None and self.clock() >= self.deadline
 
     def _add(self, k):
         with self.lock:
@@ -118,7 +158,7 @@ class Net:
 
     def _tries(self, fn, url, label):
         err = None
-        for i in range(TRIES):
+        for i in range(1 if self.quiet.get(label, 0) >= QUIET_AFTER else TRIES):
             if i:
                 self._add("retries")
                 self.sleep(WAITS[i - 1])
@@ -132,7 +172,10 @@ class Net:
                 err = None
                 last = (s, b)
                 continue
+            self.quiet[label] = 0
             return s, b
+        if label != "ledger":
+            self.quiet[label] = self.quiet.get(label, 0) + 1
         if err is not None:
             raise err
         return last
@@ -192,8 +235,8 @@ class Sources:
     """The explorers of one run: the two of furui_day first, the spare after them, and an explorer that gave no answer
     earlier in this run after the others (see SPARE)."""
 
-    def __init__(self, F, sleep=time.sleep):
-        self.all = tuple(F.EXPLORERS) + (SPARE,)
+    def __init__(self, F, sleep=time.sleep, late=lambda: False):
+        self.all, self.late = tuple(F.EXPLORERS) + (SPARE,), late
         self.silent, self.waits_left, self.sleep = [], SOURCE_WAITS, sleep
         self.used, self.no_answer, self.last_error = {}, [], ""
 
@@ -240,7 +283,7 @@ def header_two(F, src, h, merkle_root, rec):
             if not rest:
                 break
             pair = [p for p in pair if p[0] != who] + [rest.pop(0)]
-        if src.waits_left < 1:
+        if src.waits_left < 1 or src.late():
             return first
         src.waits_left -= 1
         print("note: fewer than two explorers answered for block %d (%s); asking again in %d s" % (h, code, SOURCE_WAIT))
@@ -251,6 +294,9 @@ def _entry(net, F, n):
     """-> the entry's line (without the header part) and the proof's merkle root at its block, or None"""
     line = {"n": n, "claim_sha256": None, "ots_status": None, "bitcoin_block": None, "ots_sha256": None,
             "merkle_root": None, "state": None, "code": None}
+    if net.late():
+        line.update(state="not_checked", code=LATE)
+        return line
     s, b = net.ledger(LEDGER + "/ledger/%d?format=json" % n)
     try:
         e = F.parse_json(b) if s == 200 else None
@@ -298,11 +344,30 @@ def _entry(net, F, n):
     return line
 
 
-def check(trigger, previous=None, only=None, installed=False, net=None, now=None, F=None, version=None):
+def _last_ok(previous):
+    """n -> (block, block hash, sha256 of the proof, night) of the last ok answer an earlier result holds: its ok entries,
+    and what it carried for the entries it did not check"""
+    out = {}
+    if not isinstance(previous, dict):
+        return out
+    for n, x in (previous.get("last_ok") if isinstance(previous.get("last_ok"), dict) else {}).items():
+        if isinstance(x, dict) and re.fullmatch(r"[1-9][0-9]{0,6}", n):
+            out[int(n)] = (x.get("bitcoin_block"), x.get("block_hash"), x.get("ots_sha256"), x.get("night"))
+    blocks = previous.get("blocks") if isinstance(previous.get("blocks"), dict) else {}
+    for ln in previous.get("entries") or []:
+        if isinstance(ln, dict) and ln.get("state") == "ok":
+            b = blocks.get(str(ln.get("bitcoin_block"))) or {}
+            out[ln.get("n")] = (ln.get("bitcoin_block"), b.get("block_hash"), ln.get("ots_sha256"), previous.get("night"))
+    return out
+
+
+def check(trigger, previous=None, only=None, installed=False, net=None, now=None, F=None, version=None, budget=BUDGET):
     if F is None:
         version, F = load_nv(installed)
     net = net or Net(F)
     started = now or datetime.datetime.now(datetime.timezone.utc)
+    t0 = net.clock()
+    net.deadline = t0 + budget
     s, top = net.ledger(LEDGER + "/ledger")
     try:
         top = F.parse_json(top) if s == 200 else None
@@ -316,13 +381,16 @@ def check(trigger, previous=None, only=None, installed=False, net=None, now=None
         lo, hi = only
         ns = [n for n in ns if lo <= n <= hi]
     tip = _tip(net, F)
-    src = Sources(F, net.sleep)
+    src = Sources(F, net.sleep, net.late)
     known = [t for t in tip.values() if t is not None]
     tipmin = min(known) if known else None
     with ThreadPoolExecutor(max_workers=4) as ex:
         lines = list(ex.map(lambda n: _entry(net, F, n), ns))
     blocks = {}
-    for ln in lines:
+    prev = _last_ok(previous)
+    # the entries that were not ok in the last result come first: a run that ends early has then checked other ones
+    done = {ln.get("n") for ln in (previous.get("entries") or [] if isinstance(previous, dict) else []) if isinstance(ln, dict) and ln.get("state") == "ok"}
+    for ln in sorted(lines, key=lambda x: (x["n"] in done, x["n"])):
         if ln["state"] is not None:
             continue
         h = ln["bitcoin_block"]
@@ -334,8 +402,10 @@ def check(trigger, previous=None, only=None, installed=False, net=None, now=None
                 blocks[k].update(state="not_checked", code="no_tip_from_either_explorer")
             elif tipmin - h + 1 < MIN_CONF:
                 blocks[k].update(state="too_recent", code="confirmations_%d" % max(0, tipmin - h + 1))
-        blocks[k]["entries"].append(ln["n"])
         b = blocks[k]
+        b["entries"] = sorted(b["entries"] + [ln["n"]])
+        if b["state"] is None and net.late():
+            b.update(state="not_checked", code=LATE)
         if b["state"] in ("not_checked", "too_recent") and b["code"] and b["header"] is None:
             ln.update(state=b["state"], code=b["code"])
             continue
@@ -349,7 +419,7 @@ def check(trigger, previous=None, only=None, installed=False, net=None, now=None
         if code == "explorer_unreachable":
             seen["error"] = (0, src.last_error.encode("utf-8", "replace"))
         if st == "ok":
-            b.update(state="ok", block_hash=facts["block_hash"], header=facts["header"], merkle_root=ln["merkle_root"])
+            b.update(state="ok", code=None, block_hash=facts["block_hash"], header=facts["header"], merkle_root=ln["merkle_root"])
             ln.update(state="ok", code=None)
         elif code == "explorer_unreachable" or SOURCE_CODE.fullmatch(code or ""):
             b.update(state="not_checked", code=code)
@@ -366,13 +436,6 @@ def check(trigger, previous=None, only=None, installed=False, net=None, now=None
                 hx = [bytes(r[1]).decode("latin-1") for u, r in sorted(seen.items()) if u.endswith("/header") and r[0] == 200]
                 b["header"] = hx[0] if hx else None
             ln.update(state="red", code=code)
-    prev = {}
-    if isinstance(previous, dict):
-        prev_blocks = previous.get("blocks") if isinstance(previous.get("blocks"), dict) else {}
-        for pl in previous.get("entries") or []:
-            if isinstance(pl, dict) and pl.get("state") == "ok":
-                pb = prev_blocks.get(str(pl.get("bitcoin_block"))) or {}
-                prev[pl.get("n")] = (pl.get("bitcoin_block"), pb.get("block_hash"), pl.get("ots_sha256"))
     for ln in lines:
         p = prev.get(ln["n"])
         if not p:
@@ -384,6 +447,8 @@ def check(trigger, previous=None, only=None, installed=False, net=None, now=None
             ln["code"] = ln["code"] + "_was_ok_last_night"
         elif ln["state"] in ("pending", "unstamped", "other"):
             ln.update(state="red", code="was_anchored_last_night")
+    carried = {str(ln["n"]): dict(zip(("bitcoin_block", "block_hash", "ots_sha256", "night"), prev[ln["n"]]))
+               for ln in lines if ln["state"] in ("not_checked", "too_recent") and ln["n"] in prev}
     for ln in lines:
         ln.pop("merkle_root", None)
     counts = {k: 0 for k in ("entries", "confirmed", "ok", "red", "not_checked", "too_recent", "pending", "unstamped", "other")}
@@ -408,6 +473,9 @@ def check(trigger, previous=None, only=None, installed=False, net=None, now=None
         "tip": tip,
         "min_confirmations": MIN_CONF,
         "verdict": verdict,
+        "out_of_time": any(ln["code"] == LATE for ln in lines),
+        "seconds": round(net.clock() - t0),
+        "last_ok": carried,
         "counts": counts,
         "requests": dict(net.count),
         "blocks": blocks,
@@ -432,7 +500,17 @@ def decide(trigger, now, have_night):
         return "skip", "a %s run at %s UTC is in the ledger's batch (00:20 to 01:05 UTC); the next schedule or dispatch checks the night" % (trigger, now.strftime("%H:%M"))
     if have_night:
         return "skip", "%s already has a result; the %s run does nothing" % (now.strftime("%Y-%m-%d"), trigger)
-    return "run", "%s has no result yet" % now.strftime("%Y-%m-%d")
+    return "run", "%s has no whole result yet" % now.strftime("%Y-%m-%d")
+
+
+def have(path, night):
+    """whether path holds a whole result of the night: one that ran out of time is not whole, so a later run goes on"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            r = json.load(f)
+    except (OSError, ValueError):
+        return False
+    return isinstance(r, dict) and r.get("schema") == SCHEMA and r.get("night") == night and not r.get("out_of_time")
 
 
 def _atomic(path, text):
@@ -551,10 +629,36 @@ def _getter(table, F):
     return g
 
 
-def _run(F, version, W, E, previous=None, naps=None):
-    net = Net(F, _getter(W, F), _getter(E, F), sleep=(naps.append if naps is not None else (lambda s: None)), clock=lambda: 0.0)
+class _Slow:
+    """a clock for the self test: a call that ends without an answer costs WALL seconds, a wait what it says"""
+
+    def __init__(self):
+        self.t, self.waits = 0.0, []
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.waits.append((self.t, s))
+        self.t += s
+
+    def over(self, get, F):
+        def g(url):
+            try:
+                return get(url)
+            except F.NetError:
+                self.t += WALL
+                raise
+        return g
+
+
+def _run(F, version, W, E, previous=None, naps=None, slow=None, budget=BUDGET):
+    if slow:
+        net = Net(F, _getter(W, F), slow.over(_getter(E, F), F), sleep=slow.sleep, clock=slow)
+    else:
+        net = Net(F, _getter(W, F), _getter(E, F), sleep=(naps.append if naps is not None else (lambda s: None)), clock=lambda: 0.0)
     now = datetime.datetime(2026, 11, 5, 19, 10, tzinfo=datetime.timezone.utc)
-    res = check("schedule", previous=previous, net=net, now=now, F=F, version=version)
+    res = check("schedule", previous=previous, net=net, now=now, F=F, version=version, budget=budget)
     res["result_sha256"] = result_sha256(res)
     return res, net
 
@@ -709,6 +813,81 @@ def selftest(installed=False):
     except F.NetError:
         raised = True
     ok(raised, "the ledger without a count stops the check (exit 2)")
+    # 2026-12-29, a night that runs out of time (see BUDGET). Two of the three explorers give no answer.
+    E13 = spare(E6, **{SPARE[1] + "/block-height/%d" % hh: "down" for hh in X2})
+    c13 = _Slow()
+    r13, n13 = _run(F, version, W2, E13, slow=c13, budget=600)
+    left = [x["n"] for x in r13["entries"] if x["code"] == LATE]
+    ok(r13["verdict"] == "notice" and r13["out_of_time"] is True and left and r13["counts"]["not_checked"] == 3 and r13["counts"]["pending"] == 1
+       and r13["seconds"] < 600 + 3 * 3 * (WALL + max(WAITS)),
+       "late: after the budget nothing new is asked, the rest is not_checked (%s), and there is a result after %d s" % (left, r13["seconds"]))
+    many = dict(E13)
+    m13 = Net(F, _getter(W2, F), _getter(many, F), sleep=lambda s: None, clock=lambda: 0.0)
+    for hh in sorted(X2):
+        try:
+            m13.explorer("https://blockstream.info/api/block-height/%d" % hh)
+        except F.NetError:
+            pass
+    before = m13.count["blockstream"]
+    ok(before == QUIET_AFTER * TRIES and n13.count["blockstream"] <= QUIET_AFTER * TRIES + 3, "quiet: three calls without an answer are tried three times each (%d)" % before)
+    many["https://blockstream.info/api/x"] = many["https://blockstream.info/api/y"] = "down"
+    try:
+        m13.quiet["blockstream"] = QUIET_AFTER
+        m13.explorer("https://blockstream.info/api/x")
+    except F.NetError:
+        pass
+    ok(m13.count["blockstream"] == before + 1, "quiet: after that one try per call")
+    many["https://blockstream.info/api/z"] = (200, b"1")
+    m13.explorer("https://blockstream.info/api/z")
+    try:
+        m13.explorer("https://blockstream.info/api/y")
+    except F.NetError:
+        pass
+    ok(m13.count["blockstream"] == before + 1 + 1 + TRIES, "quiet: an explorer that answers again gets its three tries back")
+    ok([s for at, s in c13.waits if s == SOURCE_WAIT] and not [s for at, s in c13.waits if s == SOURCE_WAIT and at >= 600],
+       "late: no waiting for a second answer once the time is over")
+    # a ledger so slow that the time is over before the last entries are read
+    c20 = _Slow()
+    n20 = Net(F, lambda u: (setattr(c20, "t", c20.t + 100.0), _getter(W2, F)(u))[1], _getter(E2, F), sleep=c20.sleep, clock=c20)
+    r20 = check("schedule", net=n20, now=datetime.datetime(2026, 11, 5, 19, 10, tzinfo=datetime.timezone.utc), F=F, version=version, budget=250)
+    ok(r20["out_of_time"] is True and n20.count["ledger"] < 9 and r20["entries"][4]["code"] == LATE and r20["counts"]["red"] == 0,
+       "late: a slow ledger ends the same way, and an entry that was not read is not red (%d GETs)" % n20.count["ledger"])
+    # the night after a night without time: the block of an entry that was not checked changed in between
+    p14 = json.loads(json.dumps(g))
+    p14["night"] = "2026-11-03"
+    r14, _ = _run(F, version, W2, E13, previous=p14, slow=_Slow(), budget=1)
+    ok(sorted(r14["last_ok"]) == ["1", "2", "3"] and r14["last_ok"]["3"]["night"] == "2026-11-03" and r14["counts"]["red"] == 0,
+       "last_ok: an entry that was not checked keeps its last ok answer and the night of it")
+    r15, _ = _run(F, version, W2, E13, previous=r14, slow=_Slow(), budget=1)
+    ok(r15["last_ok"] == r14["last_ok"], "last_ok: it is carried over a second night like that")
+    r15["last_ok"]["3"]["block_hash"] = "00" * 32
+    r16, _ = _run(F, version, W2, E2, previous=r15)
+    ok(r16["verdict"] == "red" and [x for x in r16["entries"] if x["n"] == 3][0]["code"] == "block_changed_since_last_night" and r16["counts"]["ok"] == 2,
+       "last_ok: a block that changed during nights without an answer is red the night after")
+    r17, _ = _run(F, version, W2, E2, previous=r14)
+    ok(r17["verdict"] == "green" and r17["last_ok"] == {} and r17["out_of_time"] is False and r17["answers_sha256"] == g["answers_sha256"],
+       "last_ok: nothing changed is green, with the answers of any other green night")
+    # the order in which the entries are asked does not change the answers (1 and 2 share a block, and only 1 is in it)
+    p18 = {"entries": [{"n": 1, "state": "ok"}], "blocks": {}}
+    r18, _ = _run(F, version, W, E, previous={"entries": [], "blocks": {}})
+    r19, _ = _run(F, version, W, E, previous=p18)
+    ok(r18["answers_sha256"] == r19["answers_sha256"] == r["answers_sha256"], "order: asking the unchecked entries first gives the same answers")
+    t1 = time.monotonic()
+    try:
+        walled(F, lambda u: time.sleep(20), 0.2)("https://blockstream.info/api/slow")
+        cut = False
+    except F.NetError:
+        cut = time.monotonic() - t1 < 10
+    ok(cut and walled(F, lambda u: (200, b"1"), 5)("u") == (200, b"1") and signal.getitimer(signal.ITIMER_REAL)[0] == 0,
+       "wall: a GET without a whole answer is given up, and the timer is off afterwards")
+    with tempfile.TemporaryDirectory() as d:
+        q = os.path.join(d, "n.json")
+        got = [have(q, g["night"])]
+        for x in (g, r13, dict(g, night="2026-11-04")):
+            with open(q, "w", encoding="utf-8") as f:
+                json.dump(x, f)
+            got.append(have(q, g["night"]))
+    ok(got == [False, True, False, False], "have: a whole result of the night counts, one that ran out of time does not, so a later run goes on (%s)" % got)
     # decide
     t = lambda h, m: datetime.datetime(2026, 11, 5, h, m, tzinfo=datetime.timezone.utc)
     ok(decide("schedule", t(19, 10), False)[0] == "run" and decide("dispatch", t(19, 10), True)[0] == "skip"
@@ -762,6 +941,9 @@ def main(argv):
     d.add_argument("--trigger", required=True)
     d.add_argument("--now", required=True)
     d.add_argument("--have-night", required=True, choices=("0", "1"))
+    h = sub.add_parser("have")
+    h.add_argument("--result", required=True)
+    h.add_argument("--night", required=True)
     w = sub.add_parser("write")
     w.add_argument("--result", required=True)
     w.add_argument("--run-url", required=True)
@@ -771,6 +953,9 @@ def main(argv):
         now = datetime.datetime.strptime(a.now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
         verb, why = decide(a.trigger, now, a.have_night == "1")
         print(verb + " " + why)
+        return 0
+    if a.cmd == "have":
+        print(int(have(a.result, a.night)))
         return 0
     if a.cmd == "write":
         night, rs = write(a.result, a.run_url, a.dir)
@@ -797,7 +982,7 @@ def main(argv):
         return 2
     res["result_sha256"] = result_sha256(res)
     _atomic(os.path.abspath(a.out), json.dumps(res, sort_keys=True, indent=1, ensure_ascii=False) + "\n")
-    print("counts %s requests %s" % (canon(res["counts"]), canon(res["requests"])))
+    print("counts %s requests %s seconds %d%s" % (canon(res["counts"]), canon(res["requests"]), res["seconds"], " " + LATE if res["out_of_time"] else ""))
     for ln in res["entries"]:
         if ln["state"] in ("red", "not_checked", "too_recent"):
             print("  entry %d block %s %s %s" % (ln["n"], ln["bitcoin_block"], ln["state"], ln["code"]))

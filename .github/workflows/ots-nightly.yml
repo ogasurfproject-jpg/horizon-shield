@@ -5,7 +5,8 @@ name: ots-nightly
 # repository). It reads public endpoints only (the ledger, mempool.space and blockstream.info, GET; mempool.emzy.de only
 # for a block one of those two gives no answer for, see SPARE in ots_nightly.py) and uses no secret.
 # The night is the UTC date of the start. A schedule or a dispatch with mode nightly does nothing when the night already
-# has a result (ots-nightly/nights/<night>.json on main) or when it starts in the ledger's batch (00:20 to 01:05 UTC);
+# has a whole result (ots-nightly/nights/<night>.json on main; one that ran out of time, out_of_time, is not whole and
+# the next run of the night goes on from it) or when it starts in the ledger's batch (00:20 to 01:05 UTC);
 # a dispatch with mode force always runs and keeps the earlier result of the night under earlier. The intended start is
 # a dispatch with mode nightly at 19:10 UTC from a Worker cron. The two schedules are the fallback for a night the
 # dispatch does not come: GitHub starts daily schedules 4 to 8 hours late (10-28 to 11-04), so 13:10 lands in the
@@ -39,7 +40,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 40   # the check itself stops asking after 25 minutes (BUDGET in ots_nightly.py) and keeps what it has
     permissions:
       contents: read
     outputs:
@@ -72,7 +73,8 @@ jobs:
           NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           D=${NOW:0:10}
           git fetch --no-tags --depth=1 origin main
-          if git cat-file -e "FETCH_HEAD:ots-nightly/nights/$D.json" 2>/dev/null; then HAVE=1; else HAVE=0; fi
+          git show "FETCH_HEAD:ots-nightly/nights/$D.json" > night.json 2>/dev/null || true
+          HAVE=$(python -I -B workers/hs-ledger/nenrin/ots-nightly/ots_nightly.py have --result night.json --night "$D")
           if git cat-file -e "FETCH_HEAD:ots-nightly/latest.json" 2>/dev/null; then git show "FETCH_HEAD:ots-nightly/latest.json" > previous.json; fi
           OUT=$(python -I -B workers/hs-ledger/nenrin/ots-nightly/ots_nightly.py decide --trigger "$T" --now "$NOW" --have-night "$HAVE")
           echo "$OUT"
@@ -87,9 +89,9 @@ jobs:
           T: ${{ steps.decide.outputs.trigger }}
         run: |
           set +e
-          python -I -B workers/hs-ledger/nenrin/ots-nightly/ots_nightly.py check --trigger "$T" --previous previous.json --out ots_result.json > ots_out.txt 2>&1
-          rc=$?
-          cat ots_out.txt
+          # seen in the log while it runs, so that a job that is stopped shows how far it came
+          python -u -I -B workers/hs-ledger/nenrin/ots-nightly/ots_nightly.py check --trigger "$T" --previous previous.json --out ots_result.json 2>&1 | tee ots_out.txt
+          rc=${PIPESTATUS[0]}
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           { echo '```'; head -n 1 ots_out.txt; tail -n 1 ots_out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit 0
