@@ -1,0 +1,54 @@
+name: "trial: the scene's requests, signed again"
+
+# A trial, on this branch only. The agent's key is the repository secret the daily run uses (seki-heartbeat.yml); it is
+# given to one step, which prints days and counts and writes a request only when it has the SHA-256 the day recorded.
+# The second job tries the attest action on a run's own account, before it goes into the daily run.
+
+on:
+  push:
+    branches: ["trial/scene"]
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: write        # pushes the requests to this branch
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: install
+        run: python -m pip install --disable-pip-version-check "cryptography==46.0.7"
+      - name: sign them again
+        env:
+          SEKI_AGENT_SEED_B64: ${{ secrets.SEKI_AGENT_SEED_B64 }}
+        run: python3 workers/hs-ledger/nenrin/seki-heartbeat/heartbeat.py rebuild-scene
+      - name: which files are new
+        id: new
+        run: |
+          D=workers/hs-ledger/nenrin/seki-heartbeat
+          git status --porcelain -- "$D" | head -70
+          mkdir -p trial && cp "$D/runs/2026-12-28/RUN.json" trial/RUN.json
+      - name: attest one account
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: trial/RUN.json
+      - name: push to this branch
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" trial/RUN.json.sigstore.json
+          git config user.name "hs-seki-heartbeat"
+          git config user.email "contact@the-horizons-innovation.com"
+          git add -A trial workers/hs-ledger/nenrin/seki-heartbeat/runs
+          git commit -q -m "trial: the requests and one bundle"
+          git push -q origin HEAD:refs/heads/trial/scene
