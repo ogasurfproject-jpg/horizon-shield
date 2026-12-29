@@ -1,0 +1,32 @@
+2026-12-22T21:20:58.5433116Z ok   the secret is the contractor key the contract pins
+2026-12-22T21:20:58.5434310Z ok   the store holds at least the 70 tickets the day needs: 20 spent on the report, then 50 so that the largest refused call reaches the door (balance 1720)
+2026-12-22T21:20:58.5435241Z ok   the door's policy says whether hs-seki-demo requires the content check (required True)
+2026-12-22T21:20:58.5435811Z ok   the contract is on file at the agreement intake
+2026-12-22T21:20:58.5436183Z ok   report: HTTP 200
+2026-12-22T21:20:58.5436529Z ok   report: a PDF came back and 20 tickets were spent
+2026-12-22T21:20:58.5437002Z ok   report: the door named its signed record (decision admit)
+2026-12-22T21:20:58.5437463Z ok   report: the door serves the record by its sha256
+2026-12-22T21:20:58.5437850Z ok   report: the record verifies under the door's published key
+2026-12-22T21:20:58.5438259Z ok   report: decision admit, reasons ['within_grant'] (content_off_topic allowed)
+2026-12-22T21:20:58.5438801Z ok   report: the door checked the content (content.checked, a 64 hex check_sha256 for each check read as an answer)
+2026-12-22T21:20:58.5439232Z ok   report: the ledger holds the record
+2026-12-22T21:20:58.5439565Z ok   report: the execution record naming the admission is filed
+2026-12-22T21:20:58.5439883Z ok   audit: HTTP 403
+2026-12-22T21:20:58.5440134Z ok   audit: nothing was spent
+2026-12-22T21:20:58.5440452Z ok   audit: the door named its signed record (decision refuse)
+2026-12-22T21:20:58.5440796Z ok   audit: the door serves the record by its sha256
+2026-12-22T21:20:58.5441159Z ok   audit: the record verifies under the door's published key
+2026-12-22T21:20:58.5441577Z ok   audit: decision refuse, reasons ['prohibited_action'] (content_ reasons allowed besides)
+2026-12-22T21:20:58.5441956Z ok   audit: the ledger holds the record
+2026-12-22T21:20:58.5442248Z ok   compare: HTTP 403
+2026-12-22T21:20:58.5442529Z ok   compare: nothing was spent
+2026-12-22T21:20:58.5442893Z ok   compare: the door named its signed record (decision refuse)
+2026-12-22T21:20:58.5443446Z ok   compare: the door serves the record by its sha256
+2026-12-22T21:20:58.5443778Z ok   compare: the record verifies under the door's published key
+2026-12-22T21:20:58.5444257Z ok   compare: decision refuse, reasons ['prohibited_action'] (content_ reasons allowed besides)
+2026-12-22T21:20:58.5444692Z ok   compare: the ledger holds the record
+2026-12-22T21:20:58.5445016Z ok   mismatch: HTTP 400 content_mismatch from the gateway
+2026-12-22T21:20:58.5445348Z ok   mismatch: nothing was spent
+2026-12-22T21:20:58.5445671Z ok   mismatch: the door was not asked (no X-Seki-Decision)
+2026-12-22T21:20:58.5445878Z 
+2026-12-22T21:20:58.5446221Z HEARTBEAT 2026-12-22: report admitted and executed, audit and compare refused, nothing spent on the refusals; scene mismatch: as expected

@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 SETS = {
     "2026-12-02": "1308708a251d0872082c69d6cfea5d7560c36e0c74dd1a7299894adf0e4da527",
     "2026-12-02-ots": "f92cb294bed4d4efe8f76d248f6b99bebed95af39c193a456169032f4f85da19",
-    "2026-12-22-coverage-ots": "1f2490ce68f88c5b0c7285bb8faf7f3b8784bedc8d17d262d7cac0c5b615d23d",
+    "2026-12-22-coverage-ots": "73474a661bdcd976231b4b7a46d21cdcbd34797f098c51a1857792423d995ea1",
 }
 BTC = "opentimestamps-bitcoin-header"
 PATH_TAIL = "fdab45d367abfba99c07f1d82942101961c728fa095276229e5018ab16fab6d3"

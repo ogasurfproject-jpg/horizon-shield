@@ -105,6 +105,7 @@ UA = "seki-heartbeat/1 (+https://github.com/ogasurfproject-jpg/horizon-shield)"
 # (a run before the gateway is deployed). The scene's result is kept apart from the three calls' result, which settle
 # reads, so a gateway fault never holds back the settlement of the door's records; it still fails the run (exit 1).
 MISMATCH_SERVICE, MISMATCH_TICKETS = "compare", 50
+EXPIRY_BLOCKS = 18      # a request of the day expires this many blocks after the tip it was made at (tip_height_at_request)
 MISMATCH_NOTE = "SEKI heartbeat, scene mismatch: this body is not its seki.content, so the gateway refuses it before the door"
 # The tickets a day needs before its first call. The gateway asks the door only when the balance covers the price of the
 # call, so a refused call needs its price in the balance even though nothing is spent on it. On 2026-12-02 the store held
@@ -502,6 +503,40 @@ def mismatch_scene(contract, key, expiry, token, check, get=None, post=None, kee
     return scene, "as expected" if not bad else "NOT as expected: " + "; ".join(bad)
 
 
+def rebuild_scene_requests(root, key, contracts=None):
+    """Write request_mismatch.json for the runs made before it was kept (2026-11-08 to 2026-12-28): (written, not the same).
+
+    An Ed25519 signature is a function of the key and the message (RFC 8032), so the request the agent signed that day can be
+    signed again: its nonce, its tip and its contract are in RUN.json, and so is the SHA-256 of the request as it was sent.
+    A file is written only when the rebuilt bytes have that SHA-256, so it is the request of the day or it is not there."""
+    from cryptography.hazmat.primitives import serialization
+    pub = base64.b64encode(key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
+    known = {}
+    for contract in contracts if contracts is not None else [parse_strict(open(p, encoding="utf-8").read()) for p in CONTRACT_PATHS]:
+        known[contract_sha256(contract)] = contract
+    written, other = [], []
+    for day in sorted(os.listdir(root)):
+        run_path, out = os.path.join(root, day, "RUN.json"), os.path.join(root, day, "request_mismatch.json")
+        if not os.path.isfile(run_path) or os.path.exists(out):
+            continue
+        with open(run_path, encoding="utf-8") as f:
+            record = json.load(f)
+        row = next((c for c in record["calls"] if c.get("scene") == "mismatch" and c.get("request_sha256")), None)
+        if row is None:
+            continue
+        contract, tip = known.get(record.get("contract_sha256")), record.get("tip_height_at_request")
+        ours = contract is not None and any(p["role"] == "contractor" and p["public_key_ed25519_b64"] == pub for p in contract["parties"])
+        text = canonical(A.build_action_request(contract, row["service"], row["nonce"], tip + EXPIRY_BLOCKS, key, target=TARGET,
+                                                amount=row["tickets"])) if ours and isinstance(tip, int) else ""
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != row["request_sha256"]:
+            other.append(day)
+            continue
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(text)
+        written.append(day)
+    return written, other
+
+
 def contract_on_file(ctext, post=None):
     """(ok, detail): the agreement intake holds the contract, or files it now. Asked BEFORE any call is made (2026-11-13).
     On 2026-11-12 the intake's checker did not know two grant keys of the new contract and refused it (422
@@ -810,7 +845,7 @@ def run(root, date, now=None, sleep=time.sleep):
             sleep(late)
             tip = tip_height()
             record["ran_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        expiry = tip + 18
+        expiry = tip + EXPIRY_BLOCKS
         record["tip_height_at_request"] = tip
         for service, price, want_decision, want_reasons, want_status in EXPECT:
             nonce = secrets.token_hex(16)
@@ -1545,6 +1580,31 @@ def _selftest():
     row3 = scene(H(200, {"seki_content_match": True}), (403, {"X-Seki-Decision": "refuse"}, b"{}"))[0]
     assert (row3["status"], row3["decision"]) == (403, "refuse")
     assert scene(H(200, {"seki_content_match": True}), "down")[0]["status"] is None
+    # the scene's requests that were not kept are signed again (rebuild_scene_requests): only the bytes the day recorded are written
+    from cryptography.hazmat.primitives import serialization as _ser
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey as _Key
+    mine, another = _Key.from_private_bytes(b"\x01" * 32), _Key.from_private_bytes(b"\x02" * 32)
+    c1 = json.loads(canonical(contract))
+    next(p for p in c1["parties"] if p["role"] == "contractor")["public_key_ed25519_b64"] = base64.b64encode(
+        mine.public_key().public_bytes(_ser.Encoding.Raw, _ser.PublicFormat.Raw)).decode()
+    sent_text = []
+    made, _res = mismatch_scene(c1, mine, 900 + EXPIRY_BLOCKS, "t", lambda n, ok, d="": ok, get=H(200, {"seki_content_match": True}),
+                                post=lambda u, b: OK400, keep=sent_text.append)
+    with tempfile.TemporaryDirectory() as td:
+        def day(name, **change):
+            os.makedirs(os.path.join(td, name))
+            with open(os.path.join(td, name, "RUN.json"), "w", encoding="utf-8") as f:
+                json.dump(dict({"contract_sha256": contract_sha256(c1), "tip_height_at_request": 900, "calls": [dict(made)]}, **change), f)
+        day("2026-11-08")
+        day("2026-11-09", tip_height_at_request=901)                                               # another expiry
+        day("2026-11-10", calls=[dict(made, nonce="0" * 32)])                                      # another nonce
+        day("2026-11-11", contract_sha256="0" * 64)                                                # a contract not known
+        day("2026-11-12", calls=[{"service": "report", "status": 200}])                            # no scene
+        assert rebuild_scene_requests(td, another, [c1]) == ([], ["2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11"])
+        assert rebuild_scene_requests(td, mine, [c1]) == (["2026-11-08"], ["2026-11-09", "2026-11-10", "2026-11-11"])
+        with open(os.path.join(td, "2026-11-08", "request_mismatch.json"), encoding="utf-8") as f:
+            assert f.read() == sent_text[0]
+        assert rebuild_scene_requests(td, mine, [c1])[0] == [] and not os.path.exists(os.path.join(td, "2026-11-09", "request_mismatch.json"))
     for g in (H(200, {"name": "hs-gateway"}), down):          # the gateway has no match yet: not run, not a failure
         row4, res4, sent4, seen4 = scene(g, OK400)
         assert res4 == "not_yet" and sent4 == [] and seen4 == [] and row4["status"] is None and row4["not_yet"].startswith("GET /health") and row4["scene"] == "mismatch"
@@ -2428,7 +2488,7 @@ def open_days(root):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", nargs="?", choices=["run", "settle", "index", "gaps", "open-days"])
+    ap.add_argument("cmd", nargs="?", choices=["run", "settle", "index", "gaps", "open-days", "rebuild-scene"])
     ap.add_argument("--root", default=os.path.join(HERE, "runs"))
     ap.add_argument("--date", default=responsible_day(datetime.datetime.now(datetime.timezone.utc)))
     ap.add_argument("--through", default=None, help="gaps: the last day to check (default: the day a run started now is for)")
@@ -2453,6 +2513,15 @@ def main():
         return 1 if missed else 0
     if a.cmd == "index":
         write_index(a.root); return 0
+    if a.cmd == "rebuild-scene":
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        seed = base64.b64decode(os.environ.get("SEKI_AGENT_SEED_B64", "").strip(), validate=True)
+        if len(seed) != 32:
+            print("FAIL: SEKI_AGENT_SEED_B64 is not a 32 byte seed"); return 1
+        written, other = rebuild_scene_requests(a.root, Ed25519PrivateKey.from_private_bytes(seed))
+        print("rebuilt with the SHA-256 the day recorded: %d day(s) %s" % (len(written), " ".join(written)))
+        print("not the same bytes, so not written: %d day(s) %s" % (len(other), " ".join(other)))
+        return 1 if other else 0
     if a.cmd == "open-days":
         left = open_days(a.root)
         for d, why in left:

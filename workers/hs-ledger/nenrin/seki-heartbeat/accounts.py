@@ -16,11 +16,16 @@ closing a day can write the rest of the chain again, and the log looks whole. He
   - the agent's calls are the request lines of the log, one for one and in order: service, status, error, decision,
     tickets, the door's record, and the digest of a report that came back. No line is left over;
   - each kept request is signed with the contractor's key of the contract, and the body rebuilt from it has the digest and
-    the length the gateway wrote down when the call arrived (the request of the scene mismatch is kept since 2026-12-29);
+    the length the gateway wrote down when the call arrived;
   - each record of the door is accepted by admission_verify_v0 under the door's key and the contract, names the digest and
     the nonce of the agent's request and the action of the call, names a block by the SHA-256 of its header, came after
     that block, and is listed once in the ledger's batches of that day;
-  - no batch since the start of the day lists a record of the door under this contract that no run of the agent names.
+  - no batch since the start of the day lists a record of the door under this contract that no run of the agent names;
+  - since 2026-12-29 the agent's account is signed where it is written. GitHub's runner attests RUN.json with the identity
+    of the run (Sigstore), and the entry stands in the public Rekor log minutes after the calls. RUN.json.sigstore.json
+    must name these bytes, this repository's workflow on main and a GitHub hosted runner, and its time must follow the
+    calls. So the account cannot be written afterwards, and it names the commit of the code that wrote it. The certificate
+    chain is checked by `gh attestation verify`, not here.
 
 What it does not establish. The three are programs of one company, The HORIZONs Co., Ltd., and so is the ledger: agreement
 is still that company's own account (self_reported). What changes is what a false log would take. A record the door made
@@ -34,6 +39,7 @@ day that agrees is written once and not asked for again. Exit 1 when a day diffe
 OPEN_DAYS, each once.
 """
 import argparse
+import base64
 import datetime
 import hashlib
 import json
@@ -45,10 +51,11 @@ import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.join(HERE, "..", "musubi-v0")]
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "musubi-v0"), os.path.join(HERE, "..", "tasuki-day-v0")]
 from admission_verify_v0 import action_digest, request_signed, verify_admission_text  # noqa: E402
 from contract_v0 import contract_sha256  # noqa: E402
 from header_view_fetch import SOURCES, fetch_source  # noqa: E402
+from tasuki_day_verify import fulcio_fields, read_bundle  # noqa: E402
 
 GATEWAY = "https://hs-gateway.oga-surf-project.workers.dev"
 LEDGER = "https://ledger.horizonshield.dev"
@@ -161,8 +168,7 @@ def agent_problems(run_files, kept, payloads, records, lines, contract, note):
             says["the report"], logged["the report"] = call["report_sha256"], answer["body_sha256"]
         out += ["line %d and the agent differ on %s" % (n, k) for k in says if says[k] != logged[k]]
         if request is None:
-            if call.get("scene") != "mismatch":        # the scene's request is kept since 2026-12-29
-                out.append("the agent's signed request of line %d is not kept" % n)
+            out.append("the agent's signed request of line %d is not kept" % n)
             continue
         if request["nonce"] != call["nonce"] or not request_signed(contract, request):
             out.append("the request of line %d is not the one the agent signed" % n)
@@ -215,6 +221,61 @@ def door_problems(records, listings, headers, lines, contract, door_key):
             out.append("line %d is older than the block its record names" % line["n"])
     return out + ["line %d says that the door decided, and there is no record of it" % x["n"] for x in door_lines
                   if x["door_record_sha256"] not in records]
+
+
+REPO = "https://github.com/ogasurfproject-jpg/horizon-shield"
+WORKFLOW = REPO + "/.github/workflows/seki-heartbeat.yml@refs/heads/main"
+ATTEST_WITHIN = 3 * 3600        # seconds from the start of the run to its entry in Rekor
+
+
+def attested(run_bytes, ran_at, bundle, workflow=WORKFLOW):
+    """(problems, facts) of the bundle GitHub's runner made of a RUN.json: which run signed these bytes, and when."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    try:
+        env, tlog = bundle["dsseEnvelope"], bundle["verificationMaterial"]["tlogEntries"][0]
+        payload, kind = base64.b64decode(env["payload"]), env["payloadType"].encode()
+        der = base64.b64decode(bundle["verificationMaterial"]["certificate"]["rawBytes"])
+        named, statement = fulcio_fields(der), json.loads(payload)
+        entry = json.loads(base64.b64decode(tlog["canonicalizedBody"]))["spec"]
+        pem = base64.b64decode(entry["signatures"][0]["verifier"]).decode("ascii")
+        logged = base64.b64decode("".join(x for x in pem.splitlines() if "-----" not in x))
+        at, signature = int(tlog["integratedTime"]), base64.b64decode(env["signatures"][0]["sig"])
+        digests = [s["digest"]["sha256"] for s in statement["subject"] if s["name"] == "RUN.json"]
+    except (KeyError, IndexError, TypeError, ValueError) as e:
+        return ["the attestation of the agent's account cannot be read (%s)" % type(e).__name__], None
+    out = []
+    want = {"issuer": "https://token.actions.githubusercontent.com", "runnerEnvironment": "github-hosted",
+            "sourceRepositoryURI": REPO, "buildConfigURI": workflow, "buildSignerURI": workflow}
+    out += ["the attestation names another %s" % k for k in want if named.get(k) != want[k]]
+    if digests != [sha256(run_bytes)]:
+        out.append("the attestation is about other bytes than the agent's account")
+    if entry["payloadHash"] != {"algorithm": "sha256", "value": sha256(payload)} or logged != der:
+        out.append("the attestation is not the one in its Rekor entry")
+    try:
+        x509.load_der_x509_certificate(der).public_key().verify(
+            signature, b"DSSEv1 %d %s %d %s" % (len(kind), kind, len(payload), payload), ec.ECDSA(hashes.SHA256()))
+    except Exception:
+        out.append("the attestation is not signed with the key of its certificate")
+    if not 0 <= at - when(ran_at) <= ATTEST_WITHIN:
+        out.append("the attestation was not entered in Rekor within %d hours of the calls" % (ATTEST_WITHIN // 3600))
+    return out, {"run": named.get("runInvocationURI"), "commit": named.get("sourceRepositoryDigest"), "rekor_log_index": int(tlog["logIndex"]),
+                 "entered_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at))}
+
+
+def attestations(names, root):
+    """({run: what its bundle says, or None when it has none}, problems) of these runs."""
+    facts, out = {}, []
+    for name in names:
+        path = os.path.join(root, name, "RUN.json")
+        facts[name] = None
+        if os.path.isfile(path + ".sigstore.json"):
+            with open(path, "rb") as f:
+                body = f.read()
+            found, facts[name] = attested(body, json.loads(body)["ran_at"], read_bundle(path + ".sigstore.json"))
+            out += ["%s: %s" % (name, p) for p in found]
+    return facts, out
 
 
 # ------------------------------------------------------------------------------------------- reading one day
@@ -387,12 +448,14 @@ def read_day(day, get=http_get, runs=None, chunks=None):
     known = {c.get("record_sha256") for n in os.listdir(runs) if os.path.isfile(os.path.join(runs, n, "RUN.json"))
              for c in json.load(open(os.path.join(runs, n, "RUN.json"), encoding="utf-8"))["calls"]}
     headers = headers_of(records, chunks, get)
+    signed, more = attestations([n for n, _ in mine], runs)
+    found += more
     found += agent_problems([r for _n, r in mine], kept, PAYLOAD, records, lines, contract, MISMATCH_NOTE)
     found += door_problems(records, listings, headers, lines, contract, door_key)
     found += unnamed_problems(listings, known, digest, get)
     return dict(result, calls=sum(len(r["calls"]) for _n, r in mine), request_lines=sum(x["kind"] == "request" for x in lines),
                 door_records={d: listings.get(d, []) for d in sorted(records)},
-                headers={str(h): headers[h].hex() for h in sorted(headers)}, result="differ" if found else "agree", problems=found)
+                headers={str(h): headers[h].hex() for h in sorted(headers)}, agent_attested=signed, result="differ" if found else "agree", problems=found)
 
 
 def closed_days(last, now):
@@ -542,6 +605,7 @@ def selftest():
                 ("a log with another status", put(23, status=402), "differ on status"),
                 ("a log with another error for the scene", put(23, error="insufficient_tickets"), "differ on error"),
                 ("a log with another body", put(19, body_sha256=sha256(b"another")), "is not the one the agent sent"),
+                ("a log with another body for the scene", put(22, body_sha256=sha256(b"another")), "the body of line 22 is not the one the agent sent"),
                 ("a log with another report", put(15, body_sha256=sha256(b"another")), "differ on the report"),
                 ("a log with a time before the block the record names", put(20, at="2026-12-22T09:00:00.000Z"), "is older than the block"),
                 ("a log with a request nobody made", lambda ls: ls.extend([dict(ls[21], at="2026-12-22T23:00:00.000Z")]), "the agent made 8 calls and the log has 9")):
@@ -634,6 +698,29 @@ def selftest():
             say(False, "no explorer at all leaves the day open")
         except NotRead as e:
             say("no explorer gave the header of block 981127" in str(e), "no explorer at all leaves the day open")
+
+        # the agent's account signed on GitHub's runner: a real bundle, made by a trial of the step on 2026-12-29
+        bundle = read_bundle(os.path.join(HERE, "fixtures", "RUN_2026-12-28.trial.sigstore.json"))
+        account, trial = load(HERE, "runs", "2026-12-28", "RUN.json"), REPO + "/.github/workflows/trial-scene.yml@refs/heads/trial/scene"
+        begun = "2026-12-29T08:10:00Z"
+        bad_bundles = []
+        for change in (lambda b: b["dsseEnvelope"].update(payload=base64.b64encode(base64.b64decode(b["dsseEnvelope"]["payload"]).replace(
+                           b'"name":"RUN.json"', b'"name": "RUN.json"')).decode()),
+                       lambda b: b["dsseEnvelope"]["signatures"][0].update(sig=base64.b64encode(b"0" * 70).decode()),
+                       lambda b: b["verificationMaterial"].pop("tlogEntries")):
+            copy = json.loads(json.dumps(bundle))
+            change(copy)
+            bad_bundles.append(attested(account, begun, copy, trial)[0])
+        good, facts = attested(account, begun, bundle, trial)
+        say(good == [] and facts["run"].endswith("/actions/runs/52478977590/attempts/1") and facts["entered_at"].startswith("2026-12-29T08:"),
+            "an account signed on GitHub's runner: %s %s" % (good, facts))
+        say(all(bad_bundles), "a statement, a signature or a log entry changed is noticed: %s" % [b[0] for b in bad_bundles])
+        say(len(attested(account, begun, bundle)[0]) == 2 and attested(account + b" ", begun, bundle, trial)[0] == ["the attestation is about other bytes than the agent's account"]
+            and attested(account, "2026-12-28T21:19:00Z", bundle, trial)[0] == ["the attestation was not entered in Rekor within 3 hours of the calls"],
+            "another workflow, other bytes, and an entry long after the calls are noticed")
+        shutil.copyfile(os.path.join(HERE, "fixtures", "RUN_2026-12-28.trial.sigstore.json"), os.path.join(again, "2026-12-22", "RUN.json.sigstore.json"))
+        found = read(network(*forged(one_more)), again)
+        say(found["result"] == "differ" and all("2026-12-22: the attestation" in p for p in found["problems"]), "a bundle of another run beside a day is noticed")
 
         # check(): written once, asked once; what differs is said once; what cannot be read is open, then an error
         def check(*a, **k):

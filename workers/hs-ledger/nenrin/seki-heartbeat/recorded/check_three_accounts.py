@@ -13,10 +13,11 @@ also holds the ledger entries that put the door's records and the log's head in 
   the agent    the calls the agent says it made are the request lines of the log, one for one and in order. Service,
                status, error, decision, tickets, the door's record and the digest of a report that came back are the same
                on both sides, and no line of the log is left over;
-  the request  six of the eight calls are kept as the agent signed them. The signature is the contractor's under
+  the request  each of the eight calls is here as the agent signed it. The signature is the contractor's under
                contract.json, and the body rebuilt from the signed request has the digest and the length the gateway
-               wrote down when it arrived. The two calls of the scene mismatch are not kept, so for these two only the
-               agent's word about its own call stands beside the log;
+               wrote down when it arrived;
+  the runner   the lines GitHub's own log of the two runs has for the calls (agent/github_log_*.txt, copied from there) give
+               the same statuses, and for the scene mismatch that the door was not asked;
   the door     each record is accepted by our admission verifier (nenrin/musubi-v0/admission_verify_v0.py) under the key
                in seki-door.json and the contract, names the digest and the nonce of the agent's signed request, and names
                a block of header_view.json that came before the line. Every door line has its record and every record has
@@ -93,9 +94,10 @@ def in_order(o, *keys):
     return {k: o[k] for k in keys}
 
 
-def body_of(service, request, contract, payloads):
+def body_of(service, request, contract, payloads, note=None):
     """The bytes the agent sent: the payload, and beside it the signed request, the contract and the payload again. The
-    kept request is canonical JSON, so its members go back into the order in which the agent wrote them."""
+    kept request is canonical JSON, so its members go back into the order in which the agent wrote them. The scene mismatch
+    sends another note in the payload than in the copy beside it."""
     b = request["action_binding"]
     r = {"contract_ref": in_order(request["contract_ref"], "contract_id", "contract_sha256"),
          "action": in_order(request["action"], "action", "target", "amount"), "nonce": request["nonce"],
@@ -104,13 +106,14 @@ def body_of(service, request, contract, payloads):
          "signatures": [in_order(s, "role", "sig_b64") for s in request["signatures"]]}
     seki = {"action_request": r, "presentation": [{"adapter": "musubi-native", "material": {"contract": contract}}],
             "content": dict(payloads[service])}
-    return json.dumps(dict(payloads[service], seki=seki)).encode()
+    body = dict(payloads[service], seki=seki)
+    return json.dumps(dict(body, note=note) if note else body).encode()
 
 
 def agent_problems(files, lines, contract):
     """The agent's calls against the request lines, and what the log says came back against what the agent got."""
     out, used = [], {1}
-    payloads = json.loads(files["agent/payloads.json"])
+    payloads, note = json.loads(files["agent/payloads.json"]), json.loads(files["agent/scene_mismatch.json"])["note"]
     calls = [c for name in RUNS for c in json.loads(files[name])["calls"]]
     requests = [x for x in lines if x["kind"] == "request"]
     if len(calls) != len(requests):
@@ -133,21 +136,42 @@ def agent_problems(files, lines, contract):
         if "report_sha256" in call:
             says["the report"], logged["the report"] = call["report_sha256"], answer["body_sha256"]
         out += ["line %d and the agent differ on %s" % (n, k) for k in says if says[k] != logged[k]]
-        kept = files.get("agent/line_%02d_%s.json" % (n, line["service"]))
+        scene = call.get("scene") == "mismatch"
+        kept = files.get("agent/line_%02d_%s%s.json" % (n, line["service"], "_mismatch" if scene else ""))
         if kept is None:
-            if call.get("scene") != "mismatch":
-                out.append("the agent's signed request of line %d is not here" % n)
+            out.append("the agent's signed request of line %d is not here" % n)
             continue
         request = json.loads(kept)
         if sha256(kept) != call["request_sha256"] or request["nonce"] != call["nonce"] or not request_signed(contract, request):
             out.append("the request of line %d is not the one the agent signed" % n)
-        body = body_of(call["service"], request, contract, payloads)
+        body = body_of(call["service"], request, contract, payloads, note if scene else None)
         if (sha256(body), len(body)) != (line["body_sha256"], line["body_length"]):
             out.append("the body of line %d is not the one the agent sent" % n)
+        if scene:
+            continue
         record = json.loads(files.get(door_file(line, door), b"{}"))
         if record.get("action_ref") != {"action_binding_digest": action_digest(contract_sha256(contract), request), "nonce": request["nonce"]}:
             out.append("the door's record for line %d does not name the agent's request" % n)
     return out + ["line %d belongs to no call of the agent" % x["n"] for x in lines if x["n"] not in used]
+
+
+def runner_problems(files):
+    """GitHub's own log of the two runs against the agent's account."""
+    out = []
+    for name in RUNS:
+        said = [x[29:].strip() for x in files[name.replace("RUN_", "github_log_").replace(".json", ".txt")].decode("utf-8").splitlines()]
+        want = []
+        for c in json.loads(files[name])["calls"]:
+            if c.get("scene") == "mismatch":
+                want.append("mismatch: HTTP %d %s from the gateway" % (c["status"], c["error"]))
+                want += [] if c["decision"] else ["mismatch: nothing was spent", "mismatch: the door was not asked (no X-Seki-Decision)"]
+            else:
+                want.append("%s: HTTP %d" % (c["service"], c["status"]))
+        got = [x[5:] for x in said if x.startswith("ok   ")]
+        out += ["GitHub's log of %s does not say: %s" % (name[-15:-5], w) for w in want if w not in got]
+        if any(x.startswith("NG   ") for x in said):
+            out.append("GitHub's log of %s has a check that failed" % name[-15:-5])
+    return out
 
 
 def door_file(line, door):
@@ -202,7 +226,7 @@ def problems(files):
     contract = json.loads(files["contract.json"])
     out, lines = log_problems(files)
     more, rest = door_problems(files, lines, contract)
-    return out + agent_problems(files, lines, contract) + more, rest, contract
+    return out + agent_problems(files, lines, contract) + runner_problems(files) + more, rest, contract
 
 
 def rewritten(files, change):
@@ -284,6 +308,10 @@ def main():
         "a log that says the call of line 19 was a report": (rewritten(files, put(19, service="report")), "differ on service"),
         "a log that names another body for the call of line 19":
             (rewritten(files, put(19, body_sha256=sha256(b"another"))), "is not the one the agent sent"),
+        "a log that names another body for the call of line 22":
+            (rewritten(files, put(22, body_sha256=sha256(b"another"))), "the body of line 22 is not the one the agent sent"),
+        "a log and an agent that both say the call of line 22 was answered 402":
+            (dict(rewritten(files, put(23, status=402)), **{run: json.dumps(told).encode()}), "GitHub's log of 2026-12-22 does not say"),
         "a log that names another report than the one the agent got":
             (rewritten(files, put(15, body_sha256=sha256(b"another"))), "differ on the report"),
         "a log that moves the door's decision of line 20 past the block of the batch":

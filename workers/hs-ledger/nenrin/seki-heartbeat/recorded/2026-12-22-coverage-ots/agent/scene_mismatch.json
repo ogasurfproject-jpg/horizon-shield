@@ -1,0 +1,4 @@
+{
+ "service": "compare",
+ "note": "SEKI heartbeat, scene mismatch: this body is not its seki.content, so the gateway refuses it before the door"
+}
