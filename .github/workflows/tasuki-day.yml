@@ -72,12 +72,12 @@ jobs:
           echo "::add-mask::$AUTH"
           git config "http.https://github.com/.extraheader" "AUTHORIZATION: basic $AUTH"
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
-            git fetch -q origin "$BRANCH"
-            git checkout -q -b "$BRANCH" FETCH_HEAD
-          else
-            git checkout -q --orphan "$BRANCH"
-          fi
+          rc=0; git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null || rc=$?
+          case "$rc" in
+            0) git fetch -q origin "$BRANCH" && git checkout -q -b "$BRANCH" FETCH_HEAD ;;
+            2) git checkout -q --orphan "$BRANCH" ;;      # GitHub answered: there is no such branch yet
+            *) echo "::error::GitHub did not answer (git ls-remote ended with $rc)"; exit 1 ;;
+          esac
           mkdir -p "$SERIES"
       - name: make the records of the closed days not yet in the series
         id: make
