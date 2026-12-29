@@ -86,7 +86,7 @@ def lite(name, kind, port, own):
         run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", name, "-f", path(name + ".pem"))
         finger = run("ssh-keygen", "-l", "-f", path(name + ".pem.pub")).split()[1]
     else:
-        finger = re.search(r"SHA256:\S+", run("witnessctl", "gen-witness-key", "-name", "lite.example/" + name, "-key-file", path(name + ".pem"))).group(0)
+        finger = re.search(r"SHA256:[A-Za-z0-9+/]{43}", run("witnessctl", "gen-witness-key", "-name", "lite.example/" + name, "-key-file", path(name + ".pem"))).group(0)
     run("witnessctl", "add-log", "-db", path(name + ".db"), "-origin", ORIGIN)
     run("witnessctl", "add-key", "-db", path(name + ".db"), "-origin", ORIGIN, "-key", own)
     start(name + "-agent", "liteagent", "-listen", path(name + ".sock"), "-key-file", path(name + ".pem"))
