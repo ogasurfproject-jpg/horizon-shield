@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import worker from "../src/worker.js";
-import { KEY_HISTORY, KEY_HISTORY_ANCHORS, anchorsFor, attributable, cardJwksKeys, findKey } from "../src/key_history.js";
+import { KEY_HISTORY, KEY_HISTORY_ANCHORS, anchorsFor, attributable, cardJwksKeys, earlierKeys, findKey } from "../src/key_history.js";
 import { canonicalUtf8, sha256Hex } from "../src/witness.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -21,7 +21,7 @@ const t = (name, ok, d) => { ok ? pass++ : fail++; console.log((ok ? "  ok   " :
 // route
 let r = await get("/.well-known/key-history.json", ENV_OK);
 const doc = JSON.parse(r.text);
-t("route: 200, schema key-history-v1, 4 keys (agent-card, agreement, witness, operator)", r.s === 200 && doc.schema === "key-history-v1" && doc.keys.length === 4 && ["agent-card", "agreement", "witness", "operator"].every((u) => doc.keys.some((k) => k.use === u)), r.text.slice(0, 200));
+t("route: 200, schema key-history-v1, 5 keys (agent-card, agreement, witness and an earlier one, operator)", r.s === 200 && doc.schema === "key-history-v1" && doc.keys.length === 5 && ["agent-card", "agreement", "witness", "operator"].every((u) => doc.keys.some((k) => k.use === u)), r.text.slice(0, 200));
 const recomputed = await sha256Hex(canonicalUtf8({ schema: doc.schema, subject: doc.subject, keys: doc.keys, rule: doc.rule }));
 t("route: history_sha256 recomputes from the served keys and rule (what the ledger anchors)", doc.history_sha256 === recomputed && /^[0-9a-f]{64}$/.test(recomputed), doc.history_sha256 + " vs " + recomputed);
 t("route: every configured key matches the active key in the history", doc.env_consistency.every((c) => c.configured === true && c.matches_active === true), JSON.stringify(doc.env_consistency));
@@ -76,5 +76,17 @@ t("anchors: a deposit outside this domain, when listed, is a Zenodo DOI with its
 t("anchors: says what the anchor does not establish (theft)", typeof doc.anchors.does_not_establish === "string" && doc.anchors.does_not_establish.includes("stolen"));
 console.log("  info  served history " + doc.history_sha256.slice(0, 12) + (doc.anchors.covers_served_list ? " is anchored (JIDEC entry " + doc.anchors.current.map((a) => a.jidec_entry).join(",") + ")" : " is NOT yet anchored"));
 
-console.log("\n=== " + pass + " / " + (pass + fail) + " 合格 (key history、扉 0.4.18) ===");
+// 0.4.27: the first key of the witness page, which this history had left out
+const OLD = "pmhGlFaNCqEUiWeCAqzMDjmFDrO8WuwiRFKsVnAjkmM=", NOW = pick("witness").public_key_ed25519_b64;
+t("history: one active key per use, and it is listed first", ["agent-card", "agreement", "witness", "operator"].every((u) => KEY_HISTORY.filter((k) => k.use === u && k.status === "active").length === 1 && pick(u).status === "active"));
+for (const [entry, block] of [[45, "2026-09-17T01:24:00Z"], [47, "2026-09-18T02:51:00Z"]])
+  t("earlier witness key: the record in ledger entry " + entry + " is attributable at the time of its Bitcoin block", attributable({ public_key_ed25519_b64: OLD }, block).attributable === true);
+t("earlier witness key: bytes proven later than its last record are not", attributable({ public_key_ed25519_b64: OLD }, "2026-09-18T04:00:00Z").attributable === false);
+t("the witness key in use: bytes proven while the earlier one was still signing are not", attributable({ public_key_ed25519_b64: NOW }, "2026-09-16T12:00:00Z").attributable === false);
+t("earlierKeys: retired ones of the same use, never an active or a revoked one", JSON.stringify(earlierKeys("agent-card", synth).length) === "1" && earlierKeys("witness", H).length === 0 && earlierKeys("witness").length === 1 && earlierKeys("operator").length === 0);
+r = await get("/keys/witness.json", ENV_OK);
+const page = JSON.parse(r.text);
+t("key page: the key in use stays alone at the top, the earlier one stands under earlier_keys with its last day", page.public_key_ed25519_b64 === NOW && page.earlier_keys.length === 1 && page.earlier_keys[0].public_key_ed25519_b64 === OLD && page.earlier_keys[0].retired_at === "2026-09-18T03:00:00Z");
+
+console.log("\n=== " + pass + " / " + (pass + fail) + " 合格 (key history、扉 0.4.27) ===");
 process.exit(fail ? 1 : 0);

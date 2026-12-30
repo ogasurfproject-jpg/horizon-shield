@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { earlierKeys } from "../src/key_history.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = readFileSync(path.join(HERE, "..", "src", "worker.js"), "utf8");
@@ -29,8 +30,8 @@ const run = async (env) => {
   const CORS_HEADERS = { "access-control-allow-origin": "*" };
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: JSON_HEADERS });
   const path2 = "/keys/witness.json";
-  const fn = new Function("path", "env", "json", "JSON_HEADERS", "CORS_HEADERS", "Response", body + "\n return null;");
-  return await fn(path2, env, json, JSON_HEADERS, CORS_HEADERS, Response);
+  const fn = new Function("path", "env", "json", "JSON_HEADERS", "CORS_HEADERS", "Response", "earlierKeys", body + "\n return null;");
+  return await fn(path2, env, json, JSON_HEADERS, CORS_HEADERS, Response, earlierKeys);
 };
 
 {

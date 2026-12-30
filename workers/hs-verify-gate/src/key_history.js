@@ -48,8 +48,23 @@ export const KEY_HISTORY = [
     public_key_ed25519_b64: "jYoi4mw714eyuAUJoWwj58BGswDo4n27RNmAmIWZg4w=",
     served_at: ["https://gate.horizonshield.dev/keys/witness.json"],
     signs: "conduct-witness records, nenrin-witness-observation-v1 replies, and task-bound observations (witness_sig)",
-    since: "2026-09-16", since_commit: "fe2de792",
+    since: "2026-09-17", since_commit: "2e3e420b",
     status: "active", retired_at: null, revoked_at: null, compromised_from: null, reason: null,
+  },
+  // The key page began on 2026-09-16 with this key, set in the server's configuration and not in a commit. It signed two
+  // records of ours (ledger entries 45 and 47). It was replaced before this history was first written, and the history
+  // left it out until 0.4.27. retired_at is the time of the last record it is known to have signed: the day of the
+  // change was not written down, and an earlier date withdraws, it never extends.
+  {
+    use: "witness",
+    kid: "witness-2026-09-16",
+    alg: "Ed25519",
+    public_key_ed25519_b64: "pmhGlFaNCqEUiWeCAqzMDjmFDrO8WuwiRFKsVnAjkmM=",
+    served_at: ["https://gate.horizonshield.dev/keys/witness.json"],
+    signs: "two conduct-witness records, bundled in JIDEC ledger entries 45 (2026-09-17) and 47 (2026-09-18)",
+    since: "2026-09-16", since_commit: "fe2de792",
+    status: "retired", retired_at: "2026-09-18T03:00:00Z", revoked_at: null, compromised_from: null,
+    reason: "replaced between 17 and 28 September 2026. Neither the day nor the reason is recorded in this repository, and this list named only the later key until 0.4.27",
   },
   {
     use: "operator",
@@ -105,6 +120,14 @@ export function anchorsFor(historySha256, anchors = KEY_HISTORY_ANCHORS) {
   return { covers_served_list: current.length > 0, current, previous };
 }
 
+
+// The keys a key page names beside the one in use: retired ones of the same use, never a revoked one. A reader who
+// holds an old record finds its key here; the ledger's intake reads only the member public_key_ed25519_b64 at the top,
+// so an earlier key files nothing new.
+export function earlierKeys(use, history = KEY_HISTORY) {
+  return history.filter((k) => k.use === use && k.status === "retired")
+    .map(({ public_key_ed25519_b64, since, retired_at, reason }) => ({ public_key_ed25519_b64, since, retired_at, reason }));
+}
 
 // The entry for a key, found by kid (card) or by the Ed25519 public key (the others).
 export function findKey({ use, kid, public_key_ed25519_b64, jwk_x } = {}, history = KEY_HISTORY) {

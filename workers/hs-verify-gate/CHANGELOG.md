@@ -2,6 +2,18 @@
 
 Entries start at 0.4.24. Earlier versions are described in the CONFIG.version comment of src/worker.js and in GET /spec.
 
+## 0.4.27 (2026-12-30)
+
+A key was missing from the key history. The page /keys/witness.json began on 2026-09-16 with a key that was set in the server's configuration. That key signed two conduct-witness records of ours, in JIDEC ledger entries 45 and 47, and was replaced before the history was first written on 2026-09-28. The history named only the later key, with the date of the earlier one. By its own first rule ("a key not in the history is not this domain's key") the two records were not attributable to us, although they are ours.
+
+/.well-known/key-history.json now lists five keys: the first witness key is `retired`, with the time of the last record it is known to have signed as `retired_at`, because the day of the change was not written down. The witness key in use begins on 2026-09-17, not on 2026-09-16. history_sha256 changes, so until the new list has its own ledger entry it is reported as not anchored, and the entry of 28 September stands under `previous`.
+
+/keys/witness.json gains `earlier_keys`: the retired keys this page has served, never a revoked one. `public_key_ed25519_b64` at the top is the same key as before, and it is the only member the ledger's intake reads, so an earlier key files nothing new.
+
+The gap was found by the daily log of key pages (witness-keys-v0) on its first day, 2026-12-30.
+
+Verdict rules, status, conditions, the record_sha256 recipe and the bytes of past records are unchanged. The card version line changes, so the card is signed again before deploy.
+
 ## 0.4.26 (2026-12-29)
 
 Where the gate reads JSON that somebody else wrote and then says it verifies, reproduces, matches or is consent, it now says so only of text that every reader reads the same way. A text in which one object names a member twice, that holds a number which does not fit in a double (such as 1e999), that holds a number with more than 640 digits in a row, or that is nested more than 200 deep, is refused with "cannot be read the same way by every reader". These are the rules nenrin-verify uses to refuse a file (read_json_file), plus the double. They apply to the agent card (condition 2 fails and the signature is verified false), the JWKS and the protected header of a card signature, /.well-known/mcp-conduct.json (not taken as consent), a replica record, the bodies of POST /recompute, POST /verify-event and the MCP tool verify_verdict, the content of an event given to /verify-event, the card read by preflight_agent, and the card the witness observes. The shared code is src/one_reading.js.

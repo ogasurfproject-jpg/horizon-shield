@@ -20,7 +20,8 @@ it still counts.
 - `subject`: the domain
 - `keys[]`: every public key the domain has signed with. Each entry has `use` (`agent-card`, `agreement`, `witness`,
   `operator`), `kid`, `alg`, the public key (`public_jwk` or `public_key_ed25519_b64`), `served_at`, `signs`, `since`
-  (the date a commit in this repository first published it) and `since_commit`, and `status` with `retired_at`,
+  (the date a commit in this repository first published it; for the witness keys, which were set in the server's
+  configuration, the first day the key can have been in use) and `since_commit`, and `status` with `retired_at`,
   `revoked_at`, `compromised_from`, `reason`.
 - `rule[]`: the rule in section 3, as served.
 - `history_sha256`: SHA-256 of the canonical JSON (sorted keys, UTF-8) of `{schema, subject, keys, rule}`.
@@ -36,6 +37,14 @@ it still counts.
 The list lives in the commit (`src/key_history.js`), not in server configuration. Each change is anchored on the JIDEC
 ledger: the ledger entry's `claim_sha256` equals `history_sha256`, so the list has a date the operator cannot move
 (`make_key_history_seed.mjs` builds the entry and refuses unless the deployed list equals the committed one).
+
+`GET /keys/witness.json` names the key in use at the top (`public_key_ed25519_b64`) and, from gate 0.4.27, the retired ones
+under `earlier_keys`, so that a reader who holds an old record finds its key at the place the record points to.
+
+**A correction (30 December 2026).** The history served from 28 September to gate 0.4.26 left out the first key of that page.
+It signed two conduct-witness records, in JIDEC ledger entries 45 and 47, and was replaced before this list was first
+written. By rule 1 those two records were not attributable to this domain, although they are its own. The daily log of key
+pages (`witness-keys-v0`) showed it on its first day.
 
 ## 3. The rule
 
