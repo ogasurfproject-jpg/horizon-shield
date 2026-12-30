@@ -27,7 +27,7 @@ jobs:
       - name: the code of 28 December, on which the seven were found
         run: |
           git fetch -q --depth 1 origin "$OLD" && git worktree add -q --detach "$RUNNER_TEMP/old" FETCH_HEAD
-          sudo unshare --net -- sudo -u "$USER" env "PATH=$PATH" node tools/tests/reported/seven_test.mjs "$RUNNER_TEMP/old" | tee "$RUNNER_TEMP/old.txt" && exit 1 || true
+          sudo unshare --net -- sudo -u "$USER" env "PATH=$PATH" node tools/tests/reported/seven_test.mjs "$RUNNER_TEMP/old" > "$RUNNER_TEMP/old.txt" && exit 1
           tail -1 "$RUNNER_TEMP/old.txt"; for n in 1 2 3 4 5 6 7; do awk -v n="$n." '$1 ~ /^[0-9]+\.$/ {on = ($1 == n)} on && /FAIL/ {f = 1} END {exit !f}' "$RUNNER_TEMP/old.txt" && echo "number $n: found"; done | tee "$RUNNER_TEMP/found.txt"; [ "$(wc -l < "$RUNNER_TEMP/found.txt")" = 7 ]
         env:
           OLD: 3ce268deb9706aeaf732ca33e6a2cdd552f67a5c
