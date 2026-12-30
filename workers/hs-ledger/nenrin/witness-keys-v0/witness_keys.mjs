@@ -177,7 +177,8 @@ export function sameDay(before, after) {
 // named the key. seen, not_named and earlier are lists of [from, to], the times of the first and the last look of a run of days
 // with no day missing between them; not_named are looks at which the page answered and the key was not on it. Order does not matter.
 const DAY = 86400000; const dayOf = (iso) => iso.slice(0, 10); const dayNo = (iso) => Date.parse(dayOf(iso) + "T00:00:00Z") / DAY;
-function add(list, iso) {
+/** Adds the time of a look to a list of runs of days, in place. Also used by ../issuer-keys-v0. */
+export function addLook(list, iso) {
   const r = list.find((x) => dayOf(iso) >= dayOf(x[0]) && dayOf(iso) <= dayOf(x[1]));
   if (r) { if (iso < r[0]) r[0] = iso; if (iso > r[1]) r[1] = iso; return; }
   list.push([iso, iso]); list.sort((a, b) => (a[0] < b[0] ? -1 : 1));
@@ -187,7 +188,7 @@ const runs = (e) => e.seen || (e.first_seen ? [[e.first_seen + "T00:00:00Z", e.l
 export function mergeIndex(index, observations) {
   const out = JSON.parse(JSON.stringify(index || {}));
   for (const o of observations) for (const [from, to] of [["names", "seen"], ["does_not_name", "not_named"], ["earlier", "earlier"]]) for (const k of o[from] || []) {
-    const per = (out[o.key_url] = out[o.key_url] || {}); const e = { ...(per[k] || {}) }; if (runs(e).length) e.seen = runs(e); add((e[to] = e[to] || []), o.fetched_at);
+    const per = (out[o.key_url] = out[o.key_url] || {}); const e = { ...(per[k] || {}) }; if (runs(e).length) e.seen = runs(e); addLook((e[to] = e[to] || []), o.fetched_at);
     const s = e.seen || []; per[k] = { ...(s.length ? { first_seen: dayOf(s[0][0]), last_seen: dayOf(s[s.length - 1][1]) } : {}), days: s.reduce((n, r) => n + dayNo(r[1]) - dayNo(r[0]) + 1, 0) };
     for (const m of ["seen", "not_named", "earlier"]) if (e[m]) per[k][m] = e[m];
   }

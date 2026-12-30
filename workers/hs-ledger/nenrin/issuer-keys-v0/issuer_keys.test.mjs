@@ -4,10 +4,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { thumbprint, observe, mergeIndex, checkJwks, sha256, issuerHealth, RED_DAYS } from "./issuer_keys.mjs";
-import { mkdtempSync, writeFileSync, rmSync, readFileSync as rf } from "node:fs";
+import { thumbprint, observe, mergeIndex, indexOfDays, sameDay, checkJwks, sha256, issuerHealth, RED_DAYS } from "./issuer_keys.mjs";
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync, readFileSync as rf } from "node:fs";
 import { tmpdir } from "node:os";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { checkIdentity, parseTrust } from "../idp-bind-v0/trusted_identity.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -72,6 +72,38 @@ const ri = checkJwks({ index, issuer: "https://login.microsoftonline.com/0000000
 t("an issuer never observed is said so", !ri.ok && ri.code === "issuer_never_observed");
 const rs = checkJwks({ index, issuer: "https://accounts.google.com/", document: pinned.document, at: binding.bound_at });
 t("issuer strings are compared exactly (a trailing slash is another issuer)", !rs.ok && rs.code === "issuer_never_observed");
+
+// 2026-12-30: a key that a look did not find is not vouched for by the days before it (the same holes as in witness-keys-v0)
+{
+  const jwk = (n) => ({ kty: "RSA", e: "AQAB", kid: n, n: Buffer.alloc(32, n).toString("base64url") }); const one = (...ns) => JSON.stringify({ keys: ns.map(jwk) });
+  const looks = async (days) => (await Promise.all(days.map(([d, ...ns]) => observe({ issuers: ISS, fetch: issuerFetch(one(...ns)), now: new Date(d.length > 10 ? d : d + "T03:23:00Z") })))).flatMap((x) => x.observations);
+  const ask = (ix, n, at, windowDays) => checkJwks({ index: ix, issuer: G, document: one(n), at, ...(windowDays === undefined ? {} : { windowDays }) });
+  // the keys are the letters a (97) and b (98): a is there on 1 and 2 March, gone from the 3rd, back on the 20th; b comes on the 3rd
+  const obs = await looks([["2027-03-01", "a"], ["2027-03-02", "a"], ["2027-03-03", "b"], ["2027-03-04", "b"], ["2027-03-05", "b"], ["2027-03-20", "a", "b"]]); const ix = mergeIndex({}, obs);
+  const q = (n, at) => { const x = ask(ix, n, at); return x.code + (x.keys[0].changed_around_then ? " (around)" : ""); };
+  t("while it is served: observed", q("a", "2027-03-01T12:00:00Z") === "every_key_observed" && q("b", "2027-03-04T12:00:00Z") === "every_key_observed");
+  t("two days after a look that did not find it: not served then (until 2026-12-30 the seven days covered it)", q("a", "2027-03-04T12:00:00Z") === "key_not_served_then", q("a", "2027-03-04T12:00:00Z"));
+  t("between the last look that found it and the first that did not: accepted, and said", q("a", "2027-03-02T20:00:00Z") === "every_key_observed (around)" && q("b", "2027-03-02T20:00:00Z") === "every_key_observed (around)");
+  t("a key is not vouched for before a look that did not find it yet", q("b", "2027-03-01T12:00:00Z") === "key_not_served_then", q("b", "2027-03-01T12:00:00Z"));
+  t("gone and back: the days in between are not covered", q("a", "2027-03-05T03:00:00Z") === "key_not_served_then" && q("a", "2027-03-15T00:00:00Z") === "every_key_observed (around)", q("a", "2027-03-05T03:00:00Z"));
+  t("the window still holds when nobody looked", q("b", "2027-03-27T23:59:59Z") === "every_key_observed" && q("b", "2027-03-28T00:00:01Z") === "observed_outside_window" && q("a", "2027-02-22T00:00:00Z") === "every_key_observed" && q("a", "2027-02-21T23:59:59Z") === "observed_outside_window");
+  t("days are counted in whatever order they come", JSON.stringify(mergeIndex(mergeIndex({}, [obs[1], obs[0]]), [obs[1]])[G][thumbprint(jwk("a"))].seen) === JSON.stringify([["2027-03-01T03:23:00Z", "2027-03-02T03:23:00Z"]]) && ix[G][thumbprint(jwk("a"))].days === 3);
+  t("a window that is not a number of days, and a time without a zone, are refused", ask(ix, "a", "2027-03-01T12:00:00Z", NaN).code === "window_not_a_number_of_days" && ask(ix, "a", "2027-03-01T12:00:00").code === "at_not_a_time" && !ask(ix, "a", "2027-03-01T12:00:00", 7).ok);
+  const down1 = { issuer: G, name: "google", error: "jwks_status" }; const later = (await looks([["2027-03-01T09:00:00Z", "b"]]))[0];
+  t("a second look of the day: an answer is kept, the same bytes are not written twice, other bytes stand beside the first", JSON.stringify(sameDay([obs[0]], [down1])) === JSON.stringify([obs[0]]) && sameDay([down1], [obs[0]]).length === 1 && sameDay([obs[0]], [{ ...obs[0], fetched_at: "2027-03-01T09:00:00Z" }]).length === 1 && sameDay([obs[0]], [later]).length === 2);
+  // the log of this repository: Google stopped serving the key IfNM... between the looks of 29 and 30 October 2026
+  const L = path.join(HERE, "log"); const real = indexOfDays(L); const old = JSON.parse(readFileSync(path.join(L, "keys.json"), "utf8")).issuers; const gone = doc.keys.filter((x) => thumbprint(x).startsWith("IfNM")); const alone = JSON.stringify({ keys: gone });
+  t("the index on file is what the days on file say", JSON.stringify(real) === JSON.stringify(old));
+  t("a real key, withdrawn: vouched for on 29 October, not on 2 November", gone.length === 1 && checkJwks({ index: real, issuer: G, document: alone, at: "2026-10-29T00:00:00Z" }).ok && checkJwks({ index: real, issuer: G, document: alone, at: "2026-11-02T00:00:00Z" }).code === "key_not_served_then");
+  const d = mkdtempSync(path.join(tmpdir(), "issuer-keys-")); try {
+    for (const x of ["observations", "jwks"]) mkdirSync(path.join(d, x)); const text = one("a"); const row = { ...obs[0], keys: [{ thumbprint: "x" }] }; const file = (r) => writeFileSync(path.join(d, "observations", "2027-03-01.json"), JSON.stringify({ observations: [r] })); file(row); writeFileSync(path.join(d, "jwks", row.jwks_sha256 + ".json"), text);
+    const throws = (re) => { try { indexOfDays(d); return false; } catch (e) { return re.test(e.message); } };
+    t("the bytes are read, not the word of the day's file", Object.keys(indexOfDays(d)[G]).join() === thumbprint(jwk("a"))); writeFileSync(path.join(d, "jwks", row.jwks_sha256 + ".json"), text + " "); t("bytes that are not those of their name stop it", throws(/not those of the name/)); file(obs[1]); t("a look of another day in a day's file stops it", throws(/another day/));
+    const j = path.join(d, "j.json"); writeFileSync(j, alone); const run = (...a) => spawnSync(process.execPath, [path.join(HERE, "check.mjs"), "--issuer", G, "--jwks", j, ...a], { encoding: "utf8" });
+    const no = run("--at", "2026-11-02T00:00:00Z"); t("check.mjs says why, and prints no trust", no.status === 1 && /key_not_served_then/.test(no.stdout) && /a look in between did not find it/.test(no.stdout) && !/--trust/.test(no.stdout), no.stdout); t("check.mjs: vouched for on the day it was served", run("--at", "2026-10-29T00:00:00Z").status === 0);
+    t("check.mjs: a window in words, a misspelt option or a missing value is not understood", [["--window-days", "seven"], ["--window", "3"], ["--window-days"]].every((a) => run("--at", "2026-10-29T00:00:00Z", ...a).status === 2));
+  } finally { rmSync(d, { recursive: true, force: true }); }
+}
 
 // 2026-12-22: a day on which one issuer did not answer (issuerHealth, health.mjs)
 const okRow = (name) => ({ name, keys: [{ thumbprint: "t" }] });
