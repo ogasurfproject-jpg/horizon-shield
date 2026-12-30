@@ -1,0 +1,38 @@
+name: trial, the look at key pages (new readers, nothing is written to main)
+
+on:
+  push:
+    branches: [trial/keys-look]
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: "22"
+      - name: the witnesses' pages, into an empty log and then beside the day on file
+        run: |
+          set -euo pipefail
+          N=workers/hs-ledger/nenrin; T="$RUNNER_TEMP"
+          time node $N/witness-keys-v0/observe.mjs --out "$T/w0"
+          cp -r $N/witness-keys-v0/log "$T/w1"; rm -f "$T"/w1/observations/*.ots
+          node $N/witness-keys-v0/observe.mjs --out "$T/w1"
+          node $N/witness-keys-v0/observe.mjs --out "$T/w1" | tail -1
+          diff <(jq -S .pages "$T/w0/keys.json" | jq 'map_values(keys)') <(jq -S .pages "$T/w1/keys.json" | jq 'map_values(keys)') && echo "the same pages and keys in both"
+          jq -c '.observations[] | [.key_url, .fetched_at, .status, .error, (.names // [] | length), (.earlier // [] | length), .moved_to]' "$T"/w1/observations/*.json
+      - name: the issuers, into an empty log and then beside the days on file
+        run: |
+          set -euo pipefail
+          N=workers/hs-ledger/nenrin; T="$RUNNER_TEMP"
+          node $N/issuer-keys-v0/observe.mjs --out "$T/i0"
+          cp -r $N/issuer-keys-v0/log "$T/i1"
+          node $N/issuer-keys-v0/observe.mjs --out "$T/i1"
+          node $N/issuer-keys-v0/health.mjs --dir "$T/i1/observations"
+          diff <(jq -S . $N/issuer-keys-v0/log/keys.json) <(jq -S . "$T/i1/keys.json") && echo "the index is as on main" || true
