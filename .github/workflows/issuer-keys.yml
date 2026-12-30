@@ -137,12 +137,14 @@ jobs:
           package-manager-cache: false
           node-version: "22"
       - name: test (no network)
+        id: test
         run: node "$W/witness_keys.test.mjs"
-      - name: look at the key page of every witness (nothing when today is on file with its stamp)
+      - name: look at the key page of every witness (nothing when today is on file with its stamp; the bytes only when the test failed)
+        id: look
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
-          node "$W/observe.mjs" | tee -a "$GITHUB_STEP_SUMMARY"
+          node "$W/observe.mjs" ${{ steps.test.outcome != 'success' && '--bytes-only' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: ${{ !cancelled() }}
         with:
