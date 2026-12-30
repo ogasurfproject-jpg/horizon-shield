@@ -8,7 +8,7 @@
       "retry_after_max_s": 0,
       "retry_waits_s": 0.0,
       "second_pass_heights": 0,
-      "seconds": 429.2,
+      "seconds": 490.6,
       "spare": {
         "answered_for": [],
         "asked_for": [],
@@ -885,14 +885,14 @@
     "kind": "cooked_ahead",
     "precooked_at": "2026-12-28T03:26:44Z",
     "revision": "56e7150eba86407ee3ea3cb8e7a59061ef904ee6",
-    "revision_age_hours": 47.9,
+    "revision_age_hours": 71.9,
     "revision_date": "2026-12-27T03:28:51+00:00",
     "visit_date": "2026-12-27T03:28:55.839000+00:00"
   },
   "copy_too_old": {
     "at": "2026-12-27T03:28:51Z",
     "basis": "copy.revision_date",
-    "hours": 48.0,
+    "hours": 72.0,
     "limit_hours": 36
   },
   "digests": {
@@ -904,10 +904,10 @@
     "that the copy is complete past its highest entry; the newest entries may not have reached the custodian yet",
     "that two explorers agreeing is Bitcoin consensus; check headers against your own node for that",
     "anything about entries whose proofs are still pending; they are listed, not counted",
-    "that the ledger as it is now survives: the copy was made 48.0 hours before the drill (copy.revision_date, 2026-12-27T03:28:51Z), over the 36 hours a copy may be old; copy_too_old",
-    "that the copy is today's: it is the copy asked for at 2026-12-28T03:26:44Z, of the revision committed at 2026-12-27T03:28:51+00:00 (47.9 hours before the drill); entries added after that are not in it"
+    "that the ledger as it is now survives: the copy was made 72.0 hours before the drill (copy.revision_date, 2026-12-27T03:28:51Z), over the 36 hours a copy may be old; copy_too_old",
+    "that the copy is today's: it is the copy asked for at 2026-12-28T03:26:44Z, of the revision committed at 2026-12-27T03:28:51+00:00 (71.9 hours before the drill); entries added after that are not in it"
   ],
-  "drill_at": "2026-12-29T03:19:55Z",
+  "drill_at": "2026-12-30T03:20:00Z",
   "entries": 595,
   "establishes": [
     "these ledger bytes were rebuilt from the named custodian without connecting to any operator host",
@@ -923,7 +923,7 @@
     1,
     595
   ],
-  "report_sha256": "62acb9d0846f9466610ea2e55e51095276ce3e1d2924ab0111eda54fff2d8940",
+  "report_sha256": "dbc482825bd9ad6496b94ef93216b19b447ae13b10d29d02dcb8027287b3de55",
   "schema": "nenrin-survive-drill-v0",
   "source": {
     "archive_sha256": "cee450755caf7792a5986ecdb1c34dccf1915f4616a543a1170601240e5a85d5",
@@ -938,7 +938,7 @@
       "kind": "cooked_ahead",
       "precooked_at": "2026-12-28T03:26:44Z",
       "revision": "56e7150eba86407ee3ea3cb8e7a59061ef904ee6",
-      "revision_age_hours": 47.9,
+      "revision_age_hours": 71.9,
       "revision_date": "2026-12-27T03:28:51+00:00",
       "visit_date": "2026-12-27T03:28:55.839000+00:00"
     },
@@ -957,7 +957,7 @@
     "vault": {
       "ahead_get": [
         {
-          "at": "2026-12-29T03:19:59Z",
+          "at": "2026-12-30T03:20:03Z",
           "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:cfc0747f4301c191c852d97bf5779a573e30072f/raw/\",\"progress_message\":null,\"id\":423169119,\"status\":\"done\",\"swhid\":\"swh:1:dir:cfc0747f4301c191c852d97bf5779a573e30072f\"}",
           "body_sha256": "a4feb9ed7fb433e156d350a3bc385bf30c9f14279a3eafb03268951dcd54b5eb",
           "http_status": 200,
@@ -969,7 +969,7 @@
       ],
       "directory": "swh:1:dir:2491ea9a99316abe635d6e38d9c10be44fc6756d",
       "post": {
-        "at": "2026-12-29T03:19:59Z",
+        "at": "2026-12-30T03:20:02Z",
         "body": "{\"fetch_url\":\"https://archive.softwareheritage.org/api/1/vault/flat/swh:1:dir:2491ea9a99316abe635d6e38d9c10be44fc6756d/raw/\",\"progress_message\":null,\"id\":423180563,\"status\":\"new\",\"swhid\":\"swh:1:dir:2491ea9a99316abe635d6e38d9c10be44fc6756d\"}",
         "body_sha256": "978ee866c6b2b89af6a6973413edfac325017d175fcc04e3c0f60c9bbd97d5ed",
         "http_status": 200,
