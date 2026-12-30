@@ -184,6 +184,11 @@ and five of them carry a reason of the door's own content check.
 The log can still be changed between a call and the reading of the closed day. `../log-witness-v0/` reads it every hour for
 that reason.
 
+Since 2026-12-30 the run also makes one call at the [open store](../open-store-v0/), where anyone can be the agent. The
+gateway signs in its answer the last line of every guarded store's log at that moment. The answer is kept in `open-calls/`,
+and the next day's run looks for the call and for each of those lines in the closed logs. A line that is no longer there
+turns the run red.
+
 ## What this does not establish
 
 That anyone outside uses the door. It is our own door, our own agent and our own contract, exercised on a schedule.
