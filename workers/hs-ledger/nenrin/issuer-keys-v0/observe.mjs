@@ -1,14 +1,14 @@
 // observe.mjs : one observation run. Fetches each issuer's discovery document and JWKS, writes
-//   <out>/observations/<YYYY-MM-DD>.json   what was fetched today (one file per UTC day; a second run the same day replaces it)
+//   <out>/observations/<YYYY-MM-DD>.json   what was fetched today (one file per UTC day; a second run the same day adds what the first did not get)
 //   <out>/jwks/<sha256>.json               the raw JWKS bytes, once per distinct digest, checked against the name
-//   <out>/keys.json                        every key per issuer with first_seen / last_seen
+//   <out>/keys.json                        every key per issuer: the days it was served and the days it was not, made again from the two above every time
 // and prints a summary. Exits 1 when no issuer could be observed, so a run that saw nothing is red, not silent.
 //
 //   node observe.mjs --out workers/hs-ledger/nenrin/issuer-keys-v0/log [--issuers ISSUERS.json]
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { observe, mergeIndex, sha256 } from "./issuer_keys.mjs";
+import { observe, indexOfDays, sameDay, sha256 } from "./issuer_keys.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -17,14 +17,14 @@ const issuers = JSON.parse(readFileSync(arg("issuers", path.join(HERE, "ISSUERS.
 
 async function fetchText(url) {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": "nenrin-issuer-keys/0 (+https://github.com/ogasurfproject-jpg/horizon-shield)" }, redirect: "error" });
+    const r = await fetch(url, { headers: { "User-Agent": "nenrin-issuer-keys/0 (+https://github.com/ogasurfproject-jpg/horizon-shield)" }, redirect: "error", signal: AbortSignal.timeout(30_000) });
     return { status: r.status, text: await r.text() };
   } catch (e) {
     return { status: 0, text: "", error: String(e && e.message || e) };
   }
 }
 
-const { observations, raw } = await observe({ issuers, fetch: fetchText, now: new Date() });
+const { observations: look, raw } = await observe({ issuers, fetch: fetchText, now: new Date() });
 mkdirSync(path.join(out, "observations"), { recursive: true });
 mkdirSync(path.join(out, "jwks"), { recursive: true });
 for (const [h, text] of Object.entries(raw)) {
@@ -32,12 +32,11 @@ for (const [h, text] of Object.entries(raw)) {
   const p = path.join(out, "jwks", h + ".json");
   if (!existsSync(p)) writeFileSync(p, text);
 }
-const day = observations[0].fetched_at.slice(0, 10);
+const day = look[0].fetched_at.slice(0, 10); const F = path.join(out, "observations", day + ".json");
+const observations = existsSync(F) ? sameDay(JSON.parse(readFileSync(F, "utf8")).observations, look) : look;
 const file = { kind: "nenrin-issuer-keys-v0", day, observer: "GitHub Actions, " + (process.env.GITHUB_REPOSITORY || "local") + (process.env.GITHUB_RUN_ID ? " run " + process.env.GITHUB_RUN_ID : ""), observations };
-writeFileSync(path.join(out, "observations", day + ".json"), JSON.stringify(file, null, 2) + "\n");
-const ip = path.join(out, "keys.json");
-const prev = existsSync(ip) ? JSON.parse(readFileSync(ip, "utf8")).issuers : {};
-writeFileSync(ip, JSON.stringify({ kind: "nenrin-issuer-keys-index-v0", updated: day, issuers: mergeIndex(prev, observations) }, null, 2) + "\n");
+writeFileSync(F, JSON.stringify(file, null, 2) + "\n");
+writeFileSync(path.join(out, "keys.json"), JSON.stringify({ kind: "nenrin-issuer-keys-index-v0", updated: day, issuers: indexOfDays(out) }, null, 2) + "\n");
 
 let seen = 0;
 for (const o of observations) {

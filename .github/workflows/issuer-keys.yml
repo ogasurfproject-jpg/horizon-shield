@@ -16,7 +16,8 @@ name: issuer keys
 # two UTC days running is red (health.mjs; the count is read from the observation files on main, nothing else is kept).
 # 2026-12-30: a second job looks at the key page of every witness whose record is in the kept copy of the ledger
 # (workers/hs-ledger/nenrin/witness-keys-v0/). A witness may move or close, so a page that does not answer is written
-# down and is not red. slot=witnesses runs that job alone.
+# down and is not red. slot=witnesses runs that job alone. A test that fails makes the job red but does not cost the day:
+# the bytes are kept either way, and the index is read again from them. The same now holds for the issuers' job.
 
 on:
   schedule:
@@ -67,22 +68,22 @@ jobs:
         if: steps.decide.outputs.ran == 'true'
         run: node workers/hs-ledger/nenrin/issuer-keys-v0/issuer_keys.test.mjs
       - name: observe the issuers
-        if: steps.decide.outputs.ran == 'true'
+        if: ${{ !cancelled() && steps.decide.outputs.ran == 'true' }}
         run: |
           set -o pipefail
           node workers/hs-ledger/nenrin/issuer-keys-v0/observe.mjs --out workers/hs-ledger/nenrin/issuer-keys-v0/log | tee -a "$GITHUB_STEP_SUMMARY"
       - name: did every issuer answer (one missing is a warning and the day is not stamped; the same one two days running is red)
         id: health
-        if: steps.decide.outputs.ran == 'true'
+        if: ${{ !cancelled() && steps.decide.outputs.ran == 'true' }}
         run: |
           set -o pipefail
           node workers/hs-ledger/nenrin/issuer-keys-v0/health.mjs --dir workers/hs-ledger/nenrin/issuer-keys-v0/log/observations --github-output "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: steps.decide.outputs.ran == 'true'
+        if: ${{ !cancelled() && steps.decide.outputs.ran == 'true' }}
         with:
           python-version: "3.11"
       - name: stamp today's file when every issuer answered, upgrade earlier stamps (a calendar outage does not fail the job)
-        if: steps.decide.outputs.ran == 'true'
+        if: ${{ !cancelled() && steps.decide.outputs.ran == 'true' }}
         env:
           COMPLETE: ${{ steps.health.outputs.complete }}
         run: |
@@ -100,7 +101,7 @@ jobs:
           rm -f "$D"/*.json.ots.bak
           exit 0
       - name: record
-        if: steps.decide.outputs.ran == 'true'
+        if: ${{ !cancelled() && steps.decide.outputs.ran == 'true' }}
         run: |
           git config user.name "nenrin-issuer-keys"
           git config user.email "contact@the-horizons-innovation.com"
@@ -115,7 +116,7 @@ jobs:
           done
           [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
       - name: red when the same issuer was not observed two days running
-        if: steps.decide.outputs.ran == 'true' && steps.health.outputs.red == 'true'
+        if: ${{ !cancelled() && steps.decide.outputs.ran == 'true' && steps.health.outputs.red == 'true' }}
         run: |
           echo "::error::an issuer was not observed two UTC days running (see the health step); the days are recorded, not stamped"
           exit 1
@@ -138,13 +139,16 @@ jobs:
       - name: test (no network)
         run: node "$W/witness_keys.test.mjs"
       - name: look at the key page of every witness (nothing when today is on file with its stamp)
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           node "$W/observe.mjs" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !cancelled() }}
         with:
           python-version: "3.11"
       - name: stamp today's file, upgrade earlier stamps (a calendar outage does not fail the job; a later run of the day looks again)
+        if: ${{ !cancelled() }}
         run: |
           set +e
           pip install -q opentimestamps-client
@@ -154,6 +158,7 @@ jobs:
           rm -f "$W"/log/observations/*.json.ots.bak
           exit 0
       - name: record
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "nenrin-issuer-keys"
           git config user.email "contact@the-horizons-innovation.com"
