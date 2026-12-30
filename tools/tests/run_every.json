@@ -9,7 +9,8 @@
   "workers/hs-ledger/nenrin/tasuki-day-v0/tasuki_day_test.py": {"args": [".", "{tmp}/day"], "why": "the folder of the tools, and a new folder to work in"},
   "workers/hs-ledger/nenrin/musubi-v0/peer_kit.py": {"args": ["selftest"], "why": "a subcommand here; --selftest is what it calls another program with"},
   "workers/hs-verify-gate-azure/test/parity/parity.test.mjs": {"args": ["../../../hs-verify-gate"], "why": "the gate it is compared with"},
-  "workers/hs-verify-gate-azure/test/run_tests.mjs": {"args": ["{tmp}"], "why": "a new folder for its reports (by default it writes test_output/ beside itself)"}
+  "workers/hs-verify-gate-azure/test/run_tests.mjs": {"args": ["{tmp}"], "why": "a new folder for its reports (by default it writes test_output/ beside itself)"},
+  "tools/tests/reported/seven_test.mjs": {"args": ["../../.."], "why": "the root of the repository, whose workers it reads"}
  },
  "not_here": [
   {"path": "workers/hs-mcp/test/", "missing": "workers/hs-mcp/src/mcp.js", "why": "the source of this worker is not published"},
