@@ -50,6 +50,7 @@ concurrency:
 
 jobs:
   split:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
@@ -128,6 +129,7 @@ jobs:
           if-no-files-found: warn
 
   merge:
+    timeout-minutes: 10
     needs: [split, walk]
     if: always()
     runs-on: ubuntu-24.04

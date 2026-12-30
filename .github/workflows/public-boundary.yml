@@ -20,6 +20,7 @@ permissions:
   contents: read
 jobs:
   boundary:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,6 +32,7 @@ jobs:
   # canonical tool list in tools/listing_tools_sync.mjs. Fails red on a retired tool name used as current, a missing
   # tool, or a mirrored manifest that differs from its source.
   listing-sync:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,6 +50,7 @@ jobs:
   # workers/*/src) with the acorn bundled in Node and fails red on any hit outside its allowlist. The test checks
   # bad snippets are flagged, the 2026-10-13 fixed patterns pass, and the current tree exits 0.
   swallowed-read:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,6 +70,7 @@ jobs:
   # JavaScript and Python readers give the 19 byte forms of byte_boundary_refusals.json the same answers, and the tree
   # exits 0.
   raw-file-read:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

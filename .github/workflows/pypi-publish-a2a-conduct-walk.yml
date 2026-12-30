@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   build:
+    timeout-minutes: 10
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     defaults:
@@ -79,6 +80,7 @@ jobs:
           path: workers/hs-ledger/nenrin/a2a-conduct-walk/dist/
 
   publish:
+    timeout-minutes: 10
     needs: build
     runs-on: ubuntu-24.04
     environment: pypi

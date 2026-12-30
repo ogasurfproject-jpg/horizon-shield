@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   post:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     permissions:
       contents: write

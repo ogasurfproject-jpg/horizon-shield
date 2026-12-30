@@ -90,6 +90,7 @@ jobs:
         /tools/tsunagi/selftest/
 
   outside-passed:
+    timeout-minutes: 10
     needs: [a2a-python, a2a-python-s3, a2a-go, a2a-dotnet, vate-saved]
     runs-on: ubuntu-24.04
     steps:

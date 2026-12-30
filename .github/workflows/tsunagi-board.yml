@@ -53,6 +53,7 @@ concurrency:
 
 jobs:
   decide:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -312,6 +313,7 @@ jobs:
           retention-days: 30
 
   keep:
+    timeout-minutes: 10
     needs: score
     # !cancelled(): a failed ledger job (or any job further up) must not cost the night's board; the score job already
     # writes the ledger as not run when its row is missing. With keep: false this job still downloads the board and

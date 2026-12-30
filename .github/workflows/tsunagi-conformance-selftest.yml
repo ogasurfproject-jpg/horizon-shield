@@ -47,6 +47,7 @@ jobs:
         /tools/x402_receipt/
 
   x402-passed:
+    timeout-minutes: 10
     needs: [x402]
     runs-on: ubuntu-24.04
     steps:
@@ -86,6 +87,7 @@ jobs:
         /tools/x402_receipt/reader.py
 
   payment-passed:
+    timeout-minutes: 10
     needs: [payment, payment-v1]
     runs-on: ubuntu-24.04
     steps:
@@ -106,6 +108,7 @@ jobs:
           [ "$Q_PASSED" = true ] && [ "$Q_REPRODUCED" = 9 ] && [ "$Q_OF" = 9 ] && [ "${#Q_BOARD}" = 64 ]
 
   both-passed:
+    timeout-minutes: 10
     needs: [erc8404, nenrin]
     runs-on: ubuntu-24.04
     steps:

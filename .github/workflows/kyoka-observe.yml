@@ -31,6 +31,7 @@ concurrency:
 
 jobs:
   observe:
+    timeout-minutes: 19
     runs-on: ubuntu-24.04
     environment: nenrin-observer
     permissions: { id-token: write, contents: read }

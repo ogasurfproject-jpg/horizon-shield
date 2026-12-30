@@ -31,6 +31,7 @@ permissions:
 
 jobs:
   vectors:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,6 +44,7 @@ jobs:
         run: python -I workers/a2a-task-evidence/canon-v0/check_vectors.py
 
   independent:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
@@ -69,6 +71,7 @@ jobs:
           python -I workers/a2a-task-evidence/canon-v0/check_vectors.py --report "$RUNNER_TEMP/canonicalize_js.json" --as rfc8785
 
   reference:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     continue-on-error: true
     strategy:
