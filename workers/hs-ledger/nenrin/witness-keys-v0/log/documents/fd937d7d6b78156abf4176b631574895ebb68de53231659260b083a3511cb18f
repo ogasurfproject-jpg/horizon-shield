@@ -1,0 +1,9 @@
+{
+  "alg": "ed25519",
+  "public_key_ed25519_b64": "jYoi4mw714eyuAUJoWwj58BGswDo4n27RNmAmIWZg4w=",
+  "domain": "horizonshield.dev",
+  "schema": "a2a-conduct-walk-v1",
+  "what_this_is": "The Ed25519 public key this domain signs conduct-witness records with. The same key, expressed as a did:key, also signs task-bound observations (witness_sig) filed to the NENRIN task ledger, which verify offline without this URL. Fetching it establishes one thing only: that the key is the key this domain serves, so an endpoint-keyed witness record is attributable to this domain.",
+  "what_this_is_not": "Proof that any particular record is genuine. It is one public key. Verify records against their own bytes.",
+  "spec": "https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/workers/hs-ledger/nenrin/task-delegation-bind-v0/TASK_DELEGATION_BIND_v0.md"
+}

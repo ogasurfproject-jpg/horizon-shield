@@ -1,0 +1,9 @@
+{
+  "alg": "ed25519",
+  "public_key_ed25519_b64": "Q8DJu/tXWNNzsrmIkIUm4r2cR4MYaXNf1E2j+oZi+oo=",
+  "domain": "horizonshield.dev",
+  "schema": "a2a-agreement-v1.1",
+  "what_this_is": "The Ed25519 public key this domain signs agreement records with. Under a2a-agreement-v1.1 the same key is also carried inside the signed bytes of every record, so a record verifies offline without ever fetching this URL. Fetching it establishes one extra thing and one only: that the key is the key this domain serves, so the signature is attributable to the domain and not only to whoever holds the key.",
+  "what_this_is_not": "Proof that any particular record is genuine. It is one public key. Verify records against their own bytes.",
+  "spec": "https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/ops/AGREEMENT_EXT_v0_1_DRAFT.md"
+}

@@ -1,0 +1,132 @@
+{
+  "kind": "nenrin-witness-keys-index-v0",
+  "updated": "2026-12-30",
+  "pages": {
+    "https://agent-passport.org/.well-known/witness-1.json": {
+      "GdoZiFi5EnnGVEZDKJTjO+E2jKG62gLBn1hBBB3IeKs=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://api.babyblueviper.com/.well-known/nenrin-witness-key.json": {
+      "NBKmkqsxwj00+TFnw5Lz8OhTkDCHyTmzYf9MbNqbVcs=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://api.babyblueviper.com/keys/agreement.json": {
+      "poTpqz0G34FMkZ1okV/fd5Dcvq7mCO4v1+qOgqBsje4=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://b7n0de.com/.well-known/b7n0de-witness-keys.json": {
+      "c0c68QqLwiJedIAWlSIgbsZ9N2w7ApaTo9yGDB1n2IA=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://gate.horizonshield.dev/keys/agreement.json": {
+      "Q8DJu/tXWNNzsrmIkIUm4r2cR4MYaXNf1E2j+oZi+oo=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://invinoveritas.dev/.well-known/nenrin-witness-key.json": {
+      "NBKmkqsxwj00+TFnw5Lz8OhTkDCHyTmzYf9MbNqbVcs=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://kuangmi-bit.github.io/conduct-witness/conduct-witness-key.json": {
+      "N0QrkcdiJPWz4WYxbB+rFp2AVRCn9tqY5ms4Mqyv1uA=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://ovaic.org/.well-known/witness-1.json": {
+      "valyQju+ZYn4Dk5gpKTvNSGTf/VojEXnKiHXu5lCk0Y=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://pipavlo82.github.io/keys/witness.json": {
+      "A9cRj87tZ6Ob5FbRU12LazXRD7fNUJcSNK80Rp1U3zM=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://sencor.ai/keys/witness.pub": {
+      "kNJlq+Or6ffLHK+jAI2ZrWCl4LU1eigwsjvRhvA3c/E=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://shield.the-horizons-innovation.com/keys/seki-agent.json": {
+      "loNPCGFrNDfOi4CY9H1kG6SWCxaKCD/OkFgTupG7E8U=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://shield.the-horizons-innovation.com/keys/seki-check-agent.json": {
+      "lYSMUTTSJ68wliA8NolFMXvnkgJ3UBAR4MbLgdIHfNU=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://shield.the-horizons-innovation.com/keys/seki-check-principal.json": {
+      "V6J3TFKzUy0lNoh3DgWxoYF4+UqmMR2c23swnv6ICKs=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://shield.the-horizons-innovation.com/keys/seki-principal.json": {
+      "gZ14sr2tMoViNtlpoJcPdTQduM2fCeISzdzbnvvPbM8=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://shield.the-horizons-innovation.com/keys/shiken-agent.json": {
+      "bOQOFBA1tK0kobJ+JwfFpAi6QIHXMI/7eRxhOYRjDwM=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://shield.the-horizons-innovation.com/keys/shiken-madoka-agent.json": {
+      "NIgauibZfroI65DYFlkymMAK6mApeJ+vyxbqxwZFaWU=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://shield.the-horizons-innovation.com/keys/shiken-principal.json": {
+      "oaOkRx/99NkwRTVADVPb1i5+CmLBCMfQWf7Ajm/W3BA=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    },
+    "https://vate-witness.pages.dev/evidence/furui/keys/79388df68224b388.json": {
+      "mTUi5ooFFuXedZ7vmpKCqB3cIMH/x2vanpAReL0W9bM=": {
+        "first_seen": "2026-12-30",
+        "last_seen": "2026-12-30",
+        "days": 1
+      }
+    }
+  }
+}
