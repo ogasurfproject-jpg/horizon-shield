@@ -119,7 +119,7 @@ export function strictParse(bytes) {
     if (Array.isArray(x)) return x.map(walk);
     if (x && typeof x === "object") {
       const o = {};
-      for (const k of Object.keys(x)) { if (!k.isWellFormed()) throw new Error("lone surrogate in a key"); if (k === "__proto__") throw new Error("a member named __proto__"); o[k] = walk(x[k]); }
+      for (const k of Object.keys(x)) { if (!k.isWellFormed()) throw new Error("lone surrogate in a key"); o[k] = walk(x[k]); }
       return o;
     }
     return x;
