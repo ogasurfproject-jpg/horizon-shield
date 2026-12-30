@@ -30,3 +30,7 @@ The table is kept by hand. `tools/adoption/count_adoption.py` reads the signed d
 2. One command, no domain of your own: [conduct-witness-template](https://github.com/ogasurfproject-jpg/conduct-witness-template). Your records are signed under `<you>.github.io`, and once a week your runner recomputes the published evidence with a GitHub attestation under your repository.
 3. One signed walk with the reference client and a key on your own domain: [a2a-conduct-walk](a2a-conduct-walk/README.md), section 4a (`--key` and `--key-url`).
 4. A standing place in the re-verification pool, answering witness requests from your own A2A agent: [BECOME_A_WITNESS.md](recovery-v0/BECOME_A_WITNESS.md).
+
+From the day after your first record your key page is read once a day ([witness-keys-v0](witness-keys-v0)), so that your
+records can still be checked after you change the key or move. One request a day, from GitHub's runners, with this
+project's address in the User-Agent. If you would rather not have that, open an issue and your page is left out.

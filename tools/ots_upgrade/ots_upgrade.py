@@ -58,7 +58,7 @@ PATHS = (
     "claim_*.txt.ots",
     "workers/hs-ledger/nenrin/musubi-v0/settle-core-blind-*/COMMITMENT.txt.ots",
 )
-NEVER = ("/fixtures/", "/vectors/", "/test/", "/tests/", "survive-v0/kept/", "issuer-keys-v0/")
+NEVER = ("/fixtures/", "/vectors/", "/test/", "/tests/", "survive-v0/kept/", "issuer-keys-v0/", "witness-keys-v0/")
 EXPLORERS = (("mempool.space", "https://mempool.space/api"), ("blockstream.info", "https://blockstream.info/api"))
 UA = "hs-ots-upgrade/1 (+https://github.com/ogasurfproject-jpg/horizon-shield/tree/main/tools/ots_upgrade)"
 SCHEMA = "ots-upgrade-v1"
