@@ -9,7 +9,19 @@
         "alg": "RS256",
         "first_seen": "2026-10-16",
         "last_seen": "2026-10-29",
-        "days": 14
+        "days": 14,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-10-29T10:14:33Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-30T10:16:06Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "p_dOEsMQkLDleZxZbPpS5Q9UyDF_Q28MvbuOiw9ukFg": {
         "kid": "943a3a5d7d919625a454e489b75c29adab57acba",
@@ -17,7 +29,13 @@
         "alg": "RS256",
         "first_seen": "2026-10-16",
         "last_seen": "2026-12-30",
-        "days": 76
+        "days": 76,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "G3QW1OEJ2QwQ4E82sP2x1M1sjZiGm7QcENINET3TQzg": {
         "kid": "9e7b714e8bfb4ef03bac2570eb322bfb7d686ee9",
@@ -25,7 +43,19 @@
         "alg": "RS256",
         "first_seen": "2026-11-06",
         "last_seen": "2026-12-30",
-        "days": 55
+        "days": 55,
+        "seen": [
+          [
+            "2026-11-06T03:24:06Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-11-05T03:24:07Z"
+          ]
+        ]
       }
     },
     "https://login.microsoftonline.com/defcf0d5-8cff-40af-a160-a0aa1bb6a912/v2.0": {
@@ -35,7 +65,19 @@
         "alg": null,
         "first_seen": "2026-10-16",
         "last_seen": "2026-10-16",
-        "days": 1
+        "days": 1,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-10-16T08:20:53Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-17T07:56:08Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "42DN1uzUK_X9wp7u-_Fwo5D5JJaCpVA05SDISv4pp_0": {
         "kid": "8YVc_ILzh3C3q96H1GVXnuKL8QQ",
@@ -43,7 +85,19 @@
         "alg": null,
         "first_seen": "2026-10-16",
         "last_seen": "2026-11-01",
-        "days": 17
+        "days": 17,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-11-01T10:40:08Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-11-02T11:29:04Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "ANfF3qEGxupamES3rDd-Mo6G9StdXAZaYvWG-qUYftQ": {
         "kid": "vEgXMKRi8IHKwAboBItSiOApgqo",
@@ -51,7 +105,19 @@
         "alg": null,
         "first_seen": "2026-10-16",
         "last_seen": "2026-11-14",
-        "days": 30
+        "days": 30,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-11-14T03:24:07Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-11-15T03:24:09Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "WV9ZOaKbCz4Z76k-B80cDP6uKAhWzPu_D-VoKocmcvE": {
         "kid": "ryBx-65jNoxH4FQH_6zarNjaNf4",
@@ -59,7 +125,19 @@
         "alg": null,
         "first_seen": "2026-10-16",
         "last_seen": "2026-12-04",
-        "days": 50
+        "days": 50,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-04T03:24:10Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-12-05T03:24:10Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "mEZiGMfAW7FmnV-IcGYQ99whm1-HfTAhTQxoCcDydM4": {
         "kid": "SNaVJx8A_IYwib6ITN46_ejclXw",
@@ -67,7 +145,19 @@
         "alg": null,
         "first_seen": "2026-10-16",
         "last_seen": "2026-10-19",
-        "days": 4
+        "days": 4,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-10-19T09:08:27Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-20T08:43:43Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "zzgB-_APAeCdJ4AXpqse5Ya7_VcIz2bRew5wkIpE3HY": {
         "kid": "dgvSDvK8A5KyKyppw1dAwTXD3CA",
@@ -75,7 +165,19 @@
         "alg": null,
         "first_seen": "2026-10-16",
         "last_seen": "2026-10-24",
-        "days": 9
+        "days": 9,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-10-24T08:17:24Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-25T08:35:09Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "ZMjFTDh8tHE4-dpMgozu8EzKW_9xR_xz39333Os6pf4": {
         "kid": "7zs6zYTk9g5j_b7e7ItWW-HaAL4",
@@ -83,7 +185,23 @@
         "alg": null,
         "first_seen": "2026-10-19",
         "last_seen": "2026-11-18",
-        "days": 31
+        "days": 31,
+        "seen": [
+          [
+            "2026-10-19T09:08:27Z",
+            "2026-11-18T03:24:06Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-10-18T08:11:45Z"
+          ],
+          [
+            "2026-11-19T03:24:15Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "X-VxS8KqcbgSWWu_x0XiOwk9anN7ag273gF02PtfJeU": {
         "kid": "Xqtg30yHerhLh5UO88-4NMblzWA",
@@ -91,7 +209,23 @@
         "alg": null,
         "first_seen": "2026-10-27",
         "last_seen": "2026-12-24",
-        "days": 59
+        "days": 59,
+        "seen": [
+          [
+            "2026-10-27T09:11:52Z",
+            "2026-12-24T03:24:07Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-10-26T09:11:13Z"
+          ],
+          [
+            "2026-12-25T03:24:02Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "rjP94lOoE_cy62cwq6zudOz3JynVzZmq0Y1WDNJJZFk": {
         "kid": "xH9DJH3N086Ags8JL6IQzeQh1p8",
@@ -99,7 +233,19 @@
         "alg": null,
         "first_seen": "2026-11-01",
         "last_seen": "2026-12-30",
-        "days": 60
+        "days": 60,
+        "seen": [
+          [
+            "2026-11-01T10:40:08Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-10-31T09:49:59Z"
+          ]
+        ]
       },
       "nzyqEeOTmemod8U06w_E0VZCYoiPQeQsJ9IgkSDxP34": {
         "kid": "e1ApdTPqxaLoJi3AWK4InqBnqV4",
@@ -107,7 +253,23 @@
         "alg": null,
         "first_seen": "2026-11-07",
         "last_seen": "2026-12-03",
-        "days": 27
+        "days": 27,
+        "seen": [
+          [
+            "2026-11-07T03:24:04Z",
+            "2026-12-03T02:45:33Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-11-06T03:24:06Z"
+          ],
+          [
+            "2026-12-04T03:24:10Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "nrPeudVj_926L8kJplNPOIp59XSp1-XSRBXM4iGFQvE": {
         "kid": "OnajO4j25jF_mMcNhZW42zC7TdA",
@@ -115,7 +277,23 @@
         "alg": null,
         "first_seen": "2026-11-23",
         "last_seen": "2026-12-19",
-        "days": 27
+        "days": 27,
+        "seen": [
+          [
+            "2026-11-23T03:24:19Z",
+            "2026-12-19T03:24:05Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-11-22T03:24:11Z"
+          ],
+          [
+            "2026-12-20T03:24:05Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "j633dqvTUrxxFeeWDLgLWiSnI79Hpy35sUj-jIH1_3M": {
         "kid": "i65MunI1gao7pz6iN-vOMXkb6HM",
@@ -123,7 +301,19 @@
         "alg": null,
         "first_seen": "2026-12-05",
         "last_seen": "2026-12-30",
-        "days": 26
+        "days": 26,
+        "seen": [
+          [
+            "2026-12-05T03:24:10Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-04T03:24:10Z"
+          ]
+        ]
       },
       "XvRAYoKIqCfmnGfqGOWPQQupEEskD80bGBiT4wOEYm4": {
         "kid": "L_r3E7strwNcMbhoe1XiB1oEDdM",
@@ -131,7 +321,19 @@
         "alg": null,
         "first_seen": "2026-12-07",
         "last_seen": "2026-12-30",
-        "days": 24
+        "days": 24,
+        "seen": [
+          [
+            "2026-12-07T03:24:07Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-06T03:24:12Z"
+          ]
+        ]
       },
       "izYSmPnqJk7jCupmDiPvM8FJIqhW7v9Ysk5sMO1PlC0": {
         "kid": "EgDOU3OcVpxY7QWXKDiGesdZig0",
@@ -139,7 +341,19 @@
         "alg": null,
         "first_seen": "2026-12-11",
         "last_seen": "2026-12-30",
-        "days": 20
+        "days": 20,
+        "seen": [
+          [
+            "2026-12-11T03:24:13Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-10T03:24:04Z"
+          ]
+        ]
       },
       "wjQHKjcuvqRJlwn-4HZzRLWvNsd9VgjrPbATm5ZRCWk": {
         "kid": "CutS1fTtPd-xRP-uswdFuuLFX3c",
@@ -147,7 +361,19 @@
         "alg": null,
         "first_seen": "2026-12-25",
         "last_seen": "2026-12-30",
-        "days": 6
+        "days": 6,
+        "seen": [
+          [
+            "2026-12-25T03:24:02Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ],
+        "not_seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-24T03:24:07Z"
+          ]
+        ]
       }
     },
     "https://token.actions.githubusercontent.com": {
@@ -157,7 +383,13 @@
         "alg": "RS256",
         "first_seen": "2026-10-16",
         "last_seen": "2026-12-30",
-        "days": 76
+        "days": 76,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "IaUT3lQI9_oMUrAGSc5OfFvf_ydeKlfRLDfzlZpZg0I": {
         "kid": "cc413527-173f-5a05-976e-9c52b1d7b431",
@@ -165,7 +397,13 @@
         "alg": "RS256",
         "first_seen": "2026-10-16",
         "last_seen": "2026-12-30",
-        "days": 76
+        "days": 76,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "KHUvQMUT0ESksixJdfmYF8g10iKPa4arCcHN7q4UjvQ": {
         "kid": "38826b17-6a30-5f9b-b169-8beb8202f723",
@@ -173,7 +411,13 @@
         "alg": "RS256",
         "first_seen": "2026-10-16",
         "last_seen": "2026-12-30",
-        "days": 76
+        "days": 76,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       },
       "lYJVFtyAAOvNlyPJu6p3KhgNjkPFfPb8vrxKXsWuhEw": {
         "kid": "38E9B30B3A023A1B72309921A69A42FCC496C42C",
@@ -181,7 +425,13 @@
         "alg": "RS256",
         "first_seen": "2026-10-16",
         "last_seen": "2026-12-30",
-        "days": 76
+        "days": 76,
+        "seen": [
+          [
+            "2026-10-16T08:20:53Z",
+            "2026-12-30T03:24:10Z"
+          ]
+        ]
       }
     }
   }

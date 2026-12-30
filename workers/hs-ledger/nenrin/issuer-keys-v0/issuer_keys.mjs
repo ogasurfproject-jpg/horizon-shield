@@ -10,7 +10,8 @@
 // document named the jwks_uri it came from, with the first and last day it was seen. The raw bytes are kept too.
 //
 //   observe({ issuers, fetch, now })                    -> { observations, raw: {sha256: text} }   one run, no I/O but fetch
-//   mergeIndex(index, observations)                     -> index                                   first_seen / last_seen per key
+//   mergeIndex(index, observations)                     -> index                                   per key: the days it was served, and the days it was not
+//   indexOfDays(log)                                    -> index                                   the same, from the files of a log directory
 //   checkJwks({ index, issuer, document, at, windowDays }) -> { ok, keys: [...], trust }          the reader's question
 //
 // What a record here establishes: that on that UTC day, fetching `<issuer>/.well-known/openid-configuration` returned
@@ -19,6 +20,9 @@
 // not compromised, or anything about keys on days nobody fetched. The OpenTimestamps proof next to each day's file says
 // when the file existed, not that it is true.
 import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { addLook } from "../witness-keys-v0/witness_keys.mjs";
 
 const enc = new TextEncoder();
 export const sha256 = (s) => createHash("sha256").update(typeof s === "string" ? enc.encode(s) : s).digest("hex");
@@ -80,27 +84,59 @@ export async function observe({ issuers, fetch, now = new Date() }) {
   return { observations, raw };
 }
 
-// index: { "<issuer>": { "<thumbprint>": { kid, kty, alg, first_seen, last_seen, days } } }, days = distinct UTC days seen
+// index: { "<issuer>": { "<thumbprint>": { kid, kty, alg, first_seen, last_seen, days, seen, not_seen? } } }, days = distinct
+// UTC days seen. seen and not_seen are lists of [from, to], the times of the first and the last look of a run of days with
+// none missing between them; not_seen are looks at which the issuer answered and the key was not in its JWKS. Looks made
+// before a key was first seen are known only when the index is made from all days at once (indexOfDays).
+const DAY = 86400000; const dayStart = (iso) => Date.parse(iso.slice(0, 10) + "T00:00:00Z");
 export function mergeIndex(index, observations) {
   const out = JSON.parse(JSON.stringify(index || {}));
-  for (const o of observations) {
-    if (!o.keys) continue;
-    const day = o.fetched_at.slice(0, 10);
+  for (const o of observations) if (o.keys) {
     const per = (out[o.issuer] = out[o.issuer] || {});
-    for (const k of o.keys) {
-      const e = per[k.thumbprint];
-      if (!e) { per[k.thumbprint] = { kid: k.kid, kty: k.kty, alg: k.alg, first_seen: day, last_seen: day, days: 1 }; continue; }
-      if (day < e.first_seen) { e.first_seen = day; e.days++; }
-      else if (day > e.last_seen) { e.last_seen = day; e.days++; }
-    }
+    for (const k of o.keys) per[k.thumbprint] = per[k.thumbprint] || { kid: k.kid, kty: k.kty, alg: k.alg };
+  }
+  for (const o of observations) if (o.keys) for (const [t, e] of Object.entries(out[o.issuer])) {
+    if (!e.seen && e.first_seen) e.seen = [[e.first_seen + "T00:00:00Z", e.last_seen + "T23:59:59Z"]];
+    const m = o.keys.some((k) => k.thumbprint === t) ? "seen" : "not_seen"; addLook((e[m] = e[m] || []), o.fetched_at);
+    const { kid, kty, alg, seen = [], not_seen } = e; const last = seen[seen.length - 1];
+    out[o.issuer][t] = { kid, kty, alg, ...(last ? { first_seen: seen[0][0].slice(0, 10), last_seen: last[1].slice(0, 10) } : {}), days: seen.reduce((n, r) => n + (dayStart(r[1]) - dayStart(r[0])) / DAY + 1, 0), seen, ...(not_seen ? { not_seen } : {}) };
   }
   return out;
 }
+/** The index, made from every day of a log. The kept JWKS bytes are read, not the word of the day's file. */
+export function indexOfDays(log) {
+  const dir = path.join(log, "observations"); if (!existsSync(dir)) return {}; const all = [];
+  for (const f of readdirSync(dir).filter((x) => /^\d{4}-\d\d-\d\d\.json$/.test(x)).sort()) for (const o of JSON.parse(readFileSync(path.join(dir, f), "utf8")).observations) {
+    if (!o.keys) continue; if (o.fetched_at.slice(0, 10) !== f.slice(0, 10)) throw new Error(f + " holds a look of another day: " + o.fetched_at);
+    const p = path.join(log, "jwks", o.jwks_sha256 + ".json"); if (!/^[0-9a-f]{64}$/.test(o.jwks_sha256) || !existsSync(p)) { all.push(o); continue; }
+    const text = readFileSync(p, "utf8"); if (sha256(text) !== o.jwks_sha256) throw new Error("the bytes in jwks/" + o.jwks_sha256 + ".json are not those of the name"); all.push({ ...o, keys: keysOf(text).keys });
+  }
+  return mergeIndex({}, all);
+}
+/** Two looks of one day in one file: an issuer that answered is not given up for a later look that got no answer, nor written twice for the same bytes. */
+export function sameDay(before, after) {
+  const keep = before.filter((o) => o.keys);
+  return [...keep, ...after.filter((o) => !keep.some((x) => x.issuer === o.issuer && (!o.keys || x.jwks_sha256 === o.jwks_sha256)))];
+}
 
-const DAY = 86400000;
-// The reader's question: is every key in this JWKS document one the issuer was observed serving within windowDays of
-// `at` (the binding's bound_at)? All keys, not only the one that signed: trusted_identity trusts a document digest, and
-// a document with one extra key of somebody else's would let that somebody's tokens through under the same trust.
+// The nearest look on each side of t, and whether the key was there. Inside a run every day has a look, at an hour that is
+// not kept: the day before and the day after are sure.
+function near(e, t) {
+  const D = Math.floor(t / DAY) * DAY; let before = null; let after = null;
+  for (const [there, list] of [[false, e.not_seen || []], [true, e.seen || [[e.first_seen + "T00:00:00Z", e.last_seen + "T23:59:59Z"]]]]) for (const r of list) {
+    const [a, b] = r.map(Date.parse); const x = b <= t ? b : a <= t ? Math.max(a, D - DAY) : null; const y = a > t ? a : b > t ? Math.min(b, D + 2 * DAY) : null;
+    if (x !== null && (!before || x > before.at)) before = { at: x, there };
+    if (y !== null && (!after || y < after.at)) after = { at: y, there };
+  }
+  return { before, after };
+}
+// The reader's question: is every key in this JWKS document one the issuer was serving at `at` (the binding's bound_at)?
+// Yes, when the look before `at` or the look after it found the key, not more than windowDays away. A look in between that
+// did not find the key ends it: a key that was withdrawn does not vouch for the week after. (Until 2026-12-30 it did, since
+// only the first and the last day were kept.) Between a look that found the key and the next one that did not, nobody can
+// say on which side `at` lies; that is accepted and shown (changed_around_then). All keys, not only the one that signed:
+// trusted_identity trusts a document digest, and a document with one extra key of somebody else's would let that somebody's
+// tokens through under the same trust.
 export function checkJwks({ index, issuer, document, at, windowDays = 7 }) {
   const per = (index || {})[issuer];
   const k = keysOf(document);
@@ -108,15 +144,18 @@ export function checkJwks({ index, issuer, document, at, windowDays = 7 }) {
   if (k.skipped) return { ok: false, code: "jwks_has_keys_without_thumbprint", keys: k.keys };
   if (!per) return { ok: false, code: "issuer_never_observed", keys: k.keys };
   const t = Date.parse(at);
-  if (!Number.isFinite(t)) return { ok: false, code: "at_not_a_time", keys: k.keys };
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(String(at)) || !Number.isFinite(t)) return { ok: false, code: "at_not_a_time", keys: k.keys };      // without a zone it would be another time in another place
+  if (!Number.isInteger(windowDays) || windowDays < 0) return { ok: false, code: "window_not_a_number_of_days", keys: k.keys };
   const keys = k.keys.map((x) => {
     const e = per[x.thumbprint];
-    if (!e) return { ...x, observed: false };
-    const lo = Date.parse(e.first_seen + "T00:00:00Z") - windowDays * DAY, hi = Date.parse(e.last_seen + "T23:59:59Z") + windowDays * DAY;
-    return { ...x, observed: true, first_seen: e.first_seen, last_seen: e.last_seen, within_window: t >= lo && t <= hi };
+    if (!e || !e.first_seen) return { ...x, observed: false };
+    const { before, after } = near(e, t); const w = windowDays * DAY; const start = (ms) => Math.floor(ms / DAY) * DAY;
+    const yes = Boolean((before && before.there && t < start(before.at) + DAY + w) || (after && after.there && t >= start(after.at) - w));
+    const gone = Boolean((before && !before.there) || (after && !after.there));
+    return { ...x, observed: true, first_seen: e.first_seen, last_seen: e.last_seen, within_window: yes, ...(gone ? (yes ? { changed_around_then: true } : { not_served_then: true }) : {}) };
   });
   const ok = keys.length > 0 && keys.every((x) => x.observed && x.within_window);
-  return { ok, code: ok ? "every_key_observed" : keys.some((x) => !x.observed) ? "key_not_observed" : "observed_outside_window",
+  return { ok, code: ok ? "every_key_observed" : keys.some((x) => !x.observed) ? "key_not_observed" : keys.some((x) => x.not_served_then) ? "key_not_served_then" : "observed_outside_window",
            keys, trust: ok ? issuer + "=" + sha256(document) : null };
 }
 
