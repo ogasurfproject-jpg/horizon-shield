@@ -5,14 +5,14 @@
   "record_canonical": "88204d4c52f9fe08591a3afc3fc8e3897045aa44195c937aba42df30351e29b8  rings/ccdb-horizonshield-dev-mcp/2026-10.json\n37b4723bed043090a6add4782af72f3d91f51899a453661fd173c9ce4f748560  rings/femtech-horizonshield-dev-mcp/2026-10.json\n54a0fa807fa0f439b5937e62d2a1671b61610382f5ba63c2b5c2bef711d91658  rings/gate-horizonshield-dev-mcp/2026-10.json\n0cd1a282c52d4a517ddf41cdc7b752af7e981aa396515b8e0d1a053cf7cf24dc  rings/hearing-horizonshield-dev-mcp/2026-10.json\nec6c841da2dee69479705c6b8efbc8eed24fae43ea59eb69f15ca47698bf84eb  rings/jidec-horizonshield-dev-mcp/2026-10.json\nb686b9a47bc9a1e2f9652278ab86e4f83fa5fd21a2e0db10ced987fba882b45c  rings/mcp-horizonshield-dev-mcp/2026-10.json\n7f4b0ab5dacbf80cc2c3a0102e26f8d7cb0e4f306eeba1abd638df7206abdbc7  rings/p001-horizonshield-dev-mcp/2026-10.json\na40ecb51842aa9a91aa18a8a22ca9b204037e8f412c223ab69e70b0273d3b75c  rings/p002-horizonshield-dev-mcp/2026-10.json\n614b1e9d2d7d0198dfed071dfc63a6f5c38692cdb096cacc485cd856f0369f36  rings/web-horizonshield-dev-mcp/2026-10.json\n7ad016f420084909dfff563a8d05864f9d2cfabab05e4e4352d360a9b7912109  rings/2026-10.inputs.json\n",
   "schema": "v0-plain",
   "created_at": "2026-12-29T02:38:33.556Z",
-  "ots_status": "pending",
-  "bitcoin_block": null,
-  "block_time": null,
-  "stamped_at": "2026-12-29T03:18:26.133Z",
-  "bitcoin_blocks": [],
-  "bitcoin_blocks_attestations": 0,
-  "bitcoin_blocks_pending": 4,
-  "pending_stage": "fresh",
-  "pending_hours": 0,
-  "pending_stale_after_hours": 6
+  "ots_status": "confirmed",
+  "bitcoin_block": 982103,
+  "block_time": "2026-12-29 04:13 UTC",
+  "stamped_at": "2026-12-29T06:18:25.550Z",
+  "bitcoin_blocks": [
+    982103,
+    982104
+  ],
+  "bitcoin_blocks_attestations": 2,
+  "bitcoin_blocks_pending": 4
 }
