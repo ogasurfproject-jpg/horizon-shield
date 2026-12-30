@@ -14,6 +14,9 @@ name: issuer keys
 # day did nothing and the issuer stayed missing for good. Now such a day is recorded but not stamped (a later run of the
 # same day, the late schedule, observes it again), one issuer missing is a ::warning::, and the same issuer missing on
 # two UTC days running is red (health.mjs; the count is read from the observation files on main, nothing else is kept).
+# 2026-12-30: a second job looks at the key page of every witness whose record is in the kept copy of the ledger
+# (workers/hs-ledger/nenrin/witness-keys-v0/). A witness may move or close, so a page that does not answer is written
+# down and is not red. slot=witnesses runs that job alone.
 
 on:
   schedule:
@@ -21,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       slot:
-        description: "empty: a run by hand (always runs). cron: the 03:23 UTC dispatch of workers/hs-cron-dispatch (nothing when today is observed and stamped)"
+        description: "empty: a run by hand (always runs). cron: the 03:23 UTC dispatch of workers/hs-cron-dispatch (nothing when today is observed and stamped). witnesses: only the key pages of the witnesses"
         required: false
         default: ""
 
@@ -34,6 +37,7 @@ concurrency:
 
 jobs:
   observe:
+    if: github.event.inputs.slot != 'witnesses'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -115,3 +119,51 @@ jobs:
         run: |
           echo "::error::an issuer was not observed two UTC days running (see the health step); the days are recorded, not stamped"
           exit 1
+
+  witnesses:
+    needs: observe          # one push to main after the other
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      W: workers/hs-ledger/nenrin/witness-keys-v0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: "22"
+      - name: test (no network)
+        run: node "$W/witness_keys.test.mjs"
+      - name: look at the key page of every witness (nothing when today is on file with its stamp)
+        run: |
+          set -o pipefail
+          node "$W/observe.mjs" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: stamp today's file, upgrade earlier stamps (a calendar outage does not fail the job; a later run of the day looks again)
+        run: |
+          set +e
+          pip install -q opentimestamps-client
+          F="$W/log/observations/$(date -u +%Y-%m-%d).json"
+          if [ -f "$F" ] && [ ! -f "$F.ots" ]; then ots stamp "$F" && echo "stamped $F" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          for p in "$W"/log/observations/*.json.ots; do if [ -f "$p" ] && [ "$p" != "$F.ots" ]; then ots upgrade "$p" >/dev/null 2>&1; fi; done
+          rm -f "$W"/log/observations/*.json.ots.bak
+          exit 0
+      - name: record
+        run: |
+          git config user.name "nenrin-issuer-keys"
+          git config user.email "contact@the-horizons-innovation.com"
+          git add "$W/log"
+          if git diff --cached --quiet; then echo "nothing new" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          git commit -m "witness-keys-v0: observe $(date -u +%Y-%m-%d)"
+          ok=0
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push; then ok=1; break; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          [ "$ok" = 1 ] || { echo "::error::push failed 3 times"; exit 1; }
