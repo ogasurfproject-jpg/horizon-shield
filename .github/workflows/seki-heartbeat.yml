@@ -77,6 +77,20 @@ jobs:
           HSG_STORE_TOKEN: ${{ secrets.HSG_STORE_TOKEN_SEKI_DEMO }}
         shell: bash
         run: python3 workers/hs-ledger/nenrin/seki-heartbeat/heartbeat.py run | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: one call at the open store; its answer names the last line of every guarded store's log until now
+        id: open
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          D=workers/hs-ledger/nenrin/seki-heartbeat/open-calls C=workers/hs-ledger/nenrin/open-store-v0/open_call.mjs
+          node "$C" call read --text "SEKI heartbeat, run $GITHUB_RUN_ID" --out "$D" | tee -a "$GITHUB_STEP_SUMMARY" || echo "::warning::the open store did not take today's call"
+          Y=$(ls "$D/open-call_$(date -u -d yesterday +%F)"_*.json 2>/dev/null || true)
+          [ -n "$Y" ] || { echo "no call of yesterday to look for" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          rc=0; node "$C" check $Y | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          [ "$rc" != 2 ] || { echo "::warning::yesterday's call could not be looked for"; rc=0; }
+          exit "$rc"      # 1: a log does not hold what the gateway signed
       - name: which account of the agent this run wrote
         id: wrote
         if: always()
@@ -127,7 +141,7 @@ jobs:
           git config user.name "hs-seki-heartbeat"
           git config user.email "contact@the-horizons-innovation.com"
           D=workers/hs-ledger/nenrin/seki-heartbeat
-          for x in runs view-chunks check-runs check-view-chunks accounts; do [ -e "$D/$x" ] && git add "$D/$x"; done; true
+          for x in runs view-chunks check-runs check-view-chunks accounts open-calls; do [ -e "$D/$x" ] && git add "$D/$x"; done; true
           if git diff --cached --quiet; then
             echo "Nothing new to record." | tee -a "$GITHUB_STEP_SUMMARY"
           else
@@ -204,7 +218,7 @@ jobs:
             echo "opened a heartbeat-missed issue" >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: a failed step is a failed run
-        if: always() && (steps.settle.outcome == 'failure' || steps.run.outcome == 'failure' || steps.check.outcome == 'failure' || steps.accounts.outcome == 'failure' || steps.missed.outputs.new != '0' && steps.gaps.outputs.rc == '1')
+        if: always() && (steps.settle.outcome == 'failure' || steps.run.outcome == 'failure' || steps.check.outcome == 'failure' || steps.accounts.outcome == 'failure' || steps.open.outcome == 'failure' || steps.missed.outputs.new != '0' && steps.gaps.outputs.rc == '1')
         run: |
-          echo "settle: ${{ steps.settle.outcome }}, run: ${{ steps.run.outcome }}, check call: ${{ steps.check.outcome }}, accounts: ${{ steps.accounts.outcome }}, missed days newly recorded: ${{ steps.missed.outputs.new }}"
+          echo "settle: ${{ steps.settle.outcome }}, run: ${{ steps.run.outcome }}, check call: ${{ steps.check.outcome }}, accounts: ${{ steps.accounts.outcome }}, open store: ${{ steps.open.outcome }}, missed days newly recorded: ${{ steps.missed.outputs.new }}"
           exit 1
