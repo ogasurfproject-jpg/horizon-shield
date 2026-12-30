@@ -16,7 +16,8 @@
 // Nor does the machine try to understand such a page beside the person. The fifth version did: it looked for the key on the page, and for
 // words near it, to catch what the person had missed. A key has more spellings than a program knows, and a word more places to stand. Now the
 // person says it: which keys the page names, which it has as earlier ones, which were looked for and are not there, and which of the words
-// that put a key aside stand on the page. The machine only refuses a reading that leaves such a word unsaid.
+// that put a key aside stand on the page. The machine only refuses: a reading that leaves such a word unsaid, one that does not know that an
+// end on the page has passed since, and a "not there" for a key that it can see itself.
 //
 //   reads(text, key, { key_url, at, byHand }) ->
 //     "names"       the page names the key as one in use
@@ -58,8 +59,9 @@ const END = /^(key)?(expires?|expiry|exp|expiration|notafter|validuntil|validto)
 const FORM = { alg: ["ed25519", "eddsa"], algorithm: ["ed25519", "eddsa"], kty: ["okp"], crv: ["ed25519"], curve: ["ed25519"], keytype: ["ed25519"], type: ["ed25519", ...[2018, 2020].map((y) => "ed25519verificationkey" + y), "multikey", "jsonwebkey", "jsonwebkey" + 2020], use: ["sig", "sign", "signing", "witness", "external-witness"], keyuse: ["sig"], keyops: ["verify", "sign"], encoding: ["base64", "base64url", "hex", "raw"], format: ["base64", "base64url", "hex", "raw"] };
 const nothing = (v) => v === null || (typeof v === "string" && ["", "n/a", "none", "null"].includes(v.trim().toLowerCase())) || (typeof v === "object" && !Object.keys(v).length);
 const flag = (v) => { const s = typeof v === "string" ? v.trim().toLowerCase() : v; return s === true || s === 1 || s === "true" || s === "yes" || s === "1" ? true : s === false || s === 0 || s === "false" || s === "no" || s === "0" ? false : null; };
-/** A time in milliseconds, or NaN: an ISO day, an ISO time with its zone, seconds or milliseconds of the years 2001 to 2033. No other spelling: 01.11.2026 is January somewhere, and 2025010100 is a day with its hour. */
-const when = (v) => (typeof v === "number" ? (v >= 1e12 && v < 2e12 ? v : v >= 1e9 && v < 2e9 ? v * 1000 : NaN) : typeof v !== "string" ? NaN : /^\d{4}-\d\d-\d\d$/.test(v) || /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(v) ? Date.parse(v) : /^\d{10}(\d{3})?$/.test(v) ? when(Number(v)) : NaN);
+/** A time in milliseconds, or NaN: an ISO day, an ISO time with its zone, seconds or milliseconds from 2001 on. No other spelling: 01.11.2026 is January somewhere, and ten digits that can be a day with its hour, 2025010100, are no seconds. */
+const dayWithHour = (v) => { const [, y, m, d, h] = String(Math.floor(v)).match(/^(\d{4})(\d\d)(\d\d)(\d\d)$/).map(Number); return y >= 1900 && y < 2200 && m >= 1 && m <= 12 && d >= 1 && d <= 31 && h <= 24; };
+const when = (v) => (typeof v === "number" ? (v >= 1e12 && v < 1e13 ? v : v >= 1e9 && v < 1e10 && !dayWithHour(v) ? v * 1000 : NaN) : typeof v !== "string" ? NaN : /^\d{4}-\d\d-\d\d$/.test(v) || /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(v) ? Date.parse(v) : /^\d{10}(\d{3})?$/.test(v) ? when(Number(v)) : NaN);
 const endOf = (v) => when(v) + (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) ? 86400000 - 1 : 0);
 
 /** What one member says of the key it stands beside: OK, UNCLEAR or PUT (aside). page: { url, now }. */
@@ -106,30 +108,65 @@ const twice = (text, doc) => {
 };
 
 // ---- readings by hand
-const STEM = /revok|revoc|retir|disabl|compromis|expir|inactiv|supersed|deprecat|withdr|suspend|destroy|deactivat|decommission|replac|archiv|stolen|leak|obsolet|invalid|rotat/; const WHOLE = new Set(["lost", "previous", "prev", "earlier", "old", "former", "past", "prior"]);
-/** The words on a page that may put a key aside, in small letters, each once. A page may write a letter in other ways, and they are undone first. */
+const STEM = /revok|revoc|retir|disabl|compromis|expir|inactiv|supersed|supercede|deprecat|withdr|suspend|destroy|deactivat|decommission|replac|archiv|stolen|leak|obsolet|invalid|rotat|cancel|terminat|sunset|rescind|retract|outdated|untrust|nolonger|rekey/;
+const WHOLE = new Set(["lost", "previous", "prev", "earlier", "old", "former", "past", "prior", "dead", "void", "lapsed", "unused", "blocked", "banned", "stale", "legacy", "removed", "deleted", "eol", "expd", "rvkd", "depr"]);
+const SAID = [["no longer", /no[\s_-]+longer/], ["do not use", /do(?:n.?t|[\s_-]+not)[\s_-]+use/], ["not in use", /not[\s_-]+in[\s_-]+use/], ["end of life", /end[\s_-]+of[\s_-]+life/], ["rolled over", /rolled[\s_-]+over/]];
+/** The letters that a page writes in other ways, as letters: escapes, entities, percent signs, one inside the other. */
+function undone(t, fold = (x) => x) {
+  const ch = (n) => (n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ""); let s = fold(String(t));
+  for (let i = 0; i < 3; i++) s = fold(s.replace(/\\u\{([0-9a-fA-F]{1,6})\}|(?:\\|%)u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})|%([0-9a-fA-F]{2})|&#[xX]([0-9a-fA-F]{1,6});?/g, (_, ...h) => ch(parseInt(h.slice(0, 5).find(Boolean), 16))).replace(/&#(\d{1,7});?/g, (_, d) => ch(Number(d))).replace(/\\([0-3][0-7]{2})/g, (_, o) => ch(parseInt(o, 8))).replace(/&amp;/gi, "&").replace(/&(?:shy|zwn?j);|\\[nrt]/gi, (x) => (x[0] === "&" ? "" : "\n")).replace(/&nbsp;/gi, " ").replace(/\\\//g, "/"));
+  return s;
+}
+/** Wide, bold and accented letters are the plain ones, and what is not seen is not there. */
+const folded = (s) => s.normalize("NFKD").replace(/[\u0000\p{Default_Ignorable_Code_Point}\p{Cf}\p{M}]/gu, "");
+let last = ["", []];
+/** The words on a page that may put a key aside, in small letters, each once; and words that mix the Latin letters with ones that only look like them. */
 export function asideWords(t) {
-  let s = String(t).replace(/[\u0000\u00ad\u200b-\u200d\u2060\ufeff]/g, "").normalize("NFKC"); const ch = (n) => (n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "");
-  for (let i = 0; i < 2; i++) s = s.replace(/\\u\{?([0-9a-fA-F]{4,6})\}?|\\x([0-9a-fA-F]{2})|%([0-9a-fA-F]{2})|&#[xX]([0-9a-fA-F]{1,6});?/g, (_, a, b, c, d) => ch(parseInt(a || b || c || d, 16))).replace(/&#(\d{1,7});?/g, (_, d) => ch(Number(d)));
-  s = s.toLowerCase(); return [...new Set((s.match(/[a-z]+/g) || []).filter((w) => STEM.test(w) || WHOLE.has(w))), ...(/no\s+longer/.test(s) ? ["no longer"] : [])].sort();
+  if (last[0] === t) return [...last[1]]; const s = undone(t, folded).toLowerCase(); const out = new Set();
+  for (const x of [s, s.replace(/<[^<>]{0,200}>|-[ \t]*\r?\n[ \t]*/g, "")]) {      // a tag, or the end of a line, may stand inside a word
+    for (const w of x.match(/[a-z]+/g) || []) if (STEM.test(w) || WHOLE.has(w)) out.add(w);
+    for (const w of x.match(/[a-z\u0131\u0370-\u052f]+/g) || []) if (/[a-z]/.test(w) && /[^a-z]/.test(w)) out.add(w);
+    for (const [name, re] of SAID) if (re.test(x)) out.add(name);
+  }
+  last = [t, [...out].sort()]; return [...last[1]];
+}
+/** What in a JSON page has ended by then: "exp 2025-12-28T00:00:00.000Z", "active false", at any depth and beside whatever key; and a name that is written twice. */
+export function ended(t, at = Date.now()) {
+  const now = typeof at === "string" ? Date.parse(at) : at; let doc; try { doc = JSON.parse(String(t).replace(/^\uFEFF/, "")); } catch { return []; } const out = new Set(); const stack = [doc];
+  while (stack.length) {
+    const v = stack.pop(); if (!v || typeof v !== "object") continue; if (Array.isArray(v)) { for (const x of v) stack.push(x); continue; }
+    for (const [name, x] of Object.entries(v)) {
+      const n = plain(name); const time = END.test(n) ? endOf(x) + 1 : ASIDE.test(n) ? when(x) : NaN;
+      if (time <= now) out.add(n + " " + new Date(END.test(n) ? endOf(x) : time).toISOString()); else if (IN_USE.test(n) && flag(x) === false) out.add(n + " false"); stack.push(x);
+    }
+  }
+  if (doc && typeof doc === "object" && twice(t, doc)) out.add("a name twice"); return [...out].sort();
+}
+/** Is the key on the page in one of the usual spellings, as far as a machine can see? Asked only before it is said that the key is not there. */
+function seen(t, k) {
+  if (holds(t, k)) return true; const [, , wire, mb] = spellings(k); const u = undone(t); const forms = [k.toString("base64").slice(0, 43), k.toString("base64url"), wire, mb, b58of(k), [...k].join(",")];
+  return [t, u].some((x) => { const y = x.replace(/[\s\u0000]/g, ""); return forms.some((f) => x.includes(f) || y.includes(f)) || y.toLowerCase().replace(/[:-]|0x/g, "").includes(k.toString("hex")); });
 }
 /**
  * What the entry of READ_BY_HAND.json for this document says of the key, or null. The entry holds for the addresses in key_url, and until the end of
- * the day in until where there is one. names, earlier, not_here: keys; a key that is in none of them was not looked for. words: every word of
- * asideWords() that stands on the page, so that whoever writes "names" has seen it. An entry with a part that cannot be read counts for nothing.
+ * the day in until where there is one. names, earlier, not_here: keys; a key that is in none of them was not looked for. words: the words of
+ * asideWords(), all of them and no other, so that whoever writes "names" has seen them. ended: what ended() finds and is of another key; an end
+ * that passes after the reading is not in it, and the page has to be read again. An entry with a part that cannot be read counts for nothing.
  */
 function readByHand(t, k, e, page) {
   if (!e || typeof e !== "object" || ![].concat(e.key_url ?? "").includes(page.url) || (e.until !== undefined && !(endOf(e.until) >= page.now))) return null;
-  const list = (m) => (e[m] === undefined ? [] : e[m]); if (!["names", "earlier", "not_here"].every((m) => Array.isArray(list(m)) && list(m).every(isKey)) || !Array.isArray(list("words"))) return null;
+  const list = (m) => (e[m] === undefined ? [] : e[m]); if (!["names", "earlier", "not_here"].every((m) => Array.isArray(list(m)) && list(m).every(isKey)) || ![list("words"), list("ended")].every(Array.isArray)) return null;
   const at = ["names", "earlier", "not_here"].filter((m) => list(m).some((x) => same(x, k))); if (at.length !== 1) return null;
-  if (at[0] === "names") return asideWords(t).every((w) => list("words").includes(w)) ? "names" : null;
-  return at[0] === "earlier" ? "earlier" : holds(t, k) ? null : "no";
+  if (at[0] === "names") return JSON.stringify(asideWords(t)) === JSON.stringify([...new Set(list("words"))].sort()) && ended(t, page.now).every((x) => list("ended").includes(x)) ? "names" : null;
+  return at[0] === "earlier" ? "earlier" : seen(t, k) ? null : "no";
 }
 
+const b58of = (b) => { let v = BigInt("0x" + b.toString("hex")); let o = ""; while (v) { o = B58[Number(v % 58n)] + o; v /= 58n; } return o; };
+/** base64, base64url, the word of an OpenSSH line, multibase */
+const spellings = (k) => [k.toString("base64").slice(0, 43), k.toString("base64url"), Buffer.concat([Buffer.from(SSH + "A".repeat(43), "base64").subarray(0, 19), k]).toString("base64"), "z" + b58of(Buffer.concat([Buffer.from([0xed, 1]), k]))];
 export function inAddress(url, k) {
   if (!url) return false; let s = String(url); for (let i = 0; i < 3; i++) { try { const d = decodeURIComponent(s); if (d === s) break; s = d; } catch { break; } }
-  const b = k.toString("base64"); const mb = (() => { let v = BigInt("0xed01" + k.toString("hex")); let o = ""; while (v) { o = B58[Number(v % 58n)] + o; v /= 58n; } return o; })();
-  const forms = [b.slice(0, 43), k.toString("base64url"), Buffer.concat([Buffer.from(SSH + "A".repeat(43), "base64").subarray(0, 19), k]).toString("base64"), mb];
+  const forms = spellings(k);
   return forms.some((x) => s.includes(x)) || s.toLowerCase().includes(k.toString("hex"));
 }
 

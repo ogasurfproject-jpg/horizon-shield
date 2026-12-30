@@ -37,14 +37,21 @@ under the digest of the document. It holds for that document at the addresses in
 there is one: when one byte changes, the page has to be read again. It says:
 
 * `names`: the keys that the page names as in use; `earlier`: those that it has as no longer in use; `not_here`: keys that were
-  looked for, in any spelling, and are not on the page. A key in none of the three stays `unclear`;
-* `words`: every word on the page that may put a key aside. This line prints them:
-  `node -e 'import("./page_says.mjs").then((m) => console.log(m.asideWords(require("fs").readFileSync(process.argv[1], "utf8"))))' log/documents/<sha256>`.
-  A reading that names a key and leaves one of them out counts for nothing. The words are English; in a page in another language
-  nobody but the reader sees them;
+  looked for and are not on the page. A key in none of the three stays `unclear`;
+* `words`: the words on the page that may put a key aside, all of them and no other;
+* `ended`: what the page says has ended and is of another key, such as `exp 2025-12-28T00:00:00.000Z` or `active false`;
 * `why`: what was read, and `read_on`: when.
 
-The machine does not check a reading beyond that. It does not look for the key in every spelling, and does not weigh the words.
+This prints the words, and what has ended by now:
+
+```
+node -e 'import("./page_says.mjs").then((m) => { const t = require("fs").readFileSync(process.argv[1], "utf8"); console.log(m.asideWords(t), m.ended(t)); })' log/documents/<sha256>
+```
+
+The machine does not weigh a reading. It refuses three: one that names a key and leaves a word out; one that names a key on a page
+where an end has passed that the reading does not list, so a page that carries its own last day has to be read again after it; and
+a `not_here` for a key that the machine can see itself, in any usual spelling. The words are English, and the ends are those of a
+JSON page. In a page in another language or another form, nobody but the reader sees them.
 
 On the first day ten pages of others and nine of ours were read. The reader reads seven of the ten by itself. One of the other
 three is an OpenSSH line with a mail address, two serve one document with a name for the key, and all nine of ours carry a
@@ -97,8 +104,8 @@ What the record says, and whether its form is right, is a separate question: `np
   ```
 
 Tests, no network: `node witness_keys.test.mjs` (17), and `witness_keys.attack.test.mjs` (19), `witness_keys.attack2.test.mjs`
-(18), `witness_keys.attack3.test.mjs` (19), `witness_keys.attack4.test.mjs` (15) and `witness_keys.attack5.test.mjs` (8) with the
-holes that were found. A key may
+(18), `witness_keys.attack3.test.mjs` (19), `witness_keys.attack4.test.mjs` (15),
+`witness_keys.attack5.test.mjs` (8) and `witness_keys.attack6.test.mjs` (5) with the holes that were found. A key may
 stand there in base64, base64url, hex or multibase, as a JWK, as an OpenSSH line, or in a PEM block.
 
 ## Corrections
@@ -121,8 +128,12 @@ The fifth was in the repository for part of a night, and no day was written with
 of 43 letters in base58 was read as another key in base64, which happens to one key in seventeen. Ten digits that were a day with its
 hour were read as seconds. A reading by hand counted at an address that it was not made for, and after its last day when it said
 `earlier`. The other four were again a machine that understands too much, this time beside the person: it looked for the key on the
-page, and for words near it, to catch what the person had missed, and a key has more spellings than a program knows. In the present
-version the person says what is on the page, and the machine only refuses a reading that leaves a word unsaid.
+page, and for words near it, to catch what the person had missed, and a key has more spellings than a program knows. Since the sixth
+version the person says what is on the page, and the machine only refuses. Six of the older tests (V3 to V5, Z11, Z12 and Y13) hold
+for a simpler reason since then: a reading without its `words` counts for nothing.
+
+The sixth had five more (U1 to U5), and no day was written with it either. The one that mattered: a reading that was right on its day went
+on naming the key after the page's own last day had passed. The present version is the seventh.
 
 The others were about looks and records: a page that answered 404 for days, or a page too long to read, counted as days on which
 nobody looked; a 404 was dropped when a later look of the same day got an answer; the time of a record could come from an earlier
