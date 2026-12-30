@@ -5,6 +5,7 @@ on:
     - cron: "23 4 * * 1"
 jobs:
   witness:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       # Pinned 2026-10-22: the last change to conduct-witness-action/ (4a8d10bb, 2026-10-01). The witness key below

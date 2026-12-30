@@ -17,6 +17,7 @@ on:
         type: string
 jobs:
   scan:
+    timeout-minutes: 10
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     permissions:
@@ -36,6 +37,7 @@ jobs:
   #   (9991e0b2 は release の gitleaks_8.24.3_checksums.txt の値で、2026-11-23 に落とした物の sha256 とも一致した)。
   #   規則は push の時と同じく、repo の .gitleaks.toml と .gitleaksignore を gitleaks が root から読む。
   scan-commit:
+    timeout-minutes: 10
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     permissions:

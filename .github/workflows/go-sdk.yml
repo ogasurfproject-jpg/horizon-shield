@@ -56,6 +56,7 @@ concurrency:
 
 jobs:
   test:
+    timeout-minutes: 10
     name: go vet and go test (${{ matrix.label }})
     runs-on: ubuntu-24.04
     strategy:
@@ -113,6 +114,7 @@ jobs:
           python ../track-v0/parity.py "$RUNNER_TEMP/nenrin-track-go" --n 600 | tail -3
 
   tag:
+    timeout-minutes: 20
     name: tag the module release and fetch it through the Go proxy
     if: github.event_name == 'workflow_dispatch'
     needs: test

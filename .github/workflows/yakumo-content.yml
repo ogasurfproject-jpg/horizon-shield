@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   generate:
+    timeout-minutes: 34
     runs-on: ubuntu-24.04
     # 2026-11-23: actions: write は、push の後に static.yml を workflow_dispatch で起こすため。
     #   job に permissions を書くと上の permissions はこの job では使われないので、contents: write もここに書く。
@@ -257,6 +258,7 @@ jobs:
   #   pagecheck、gitleaks、public boundary には push した commit の sha を inputs.commit で渡す。
   #   どれも main の先頭でなくその commit を見る(push の時と同じ範囲。gitleaks は全履歴を見ない)。
   checks:
+    timeout-minutes: 10
     needs: generate
     if: needs.generate.outputs.published == 'true'
     runs-on: ubuntu-24.04
@@ -291,6 +293,7 @@ jobs:
           fi
 
   indexnow:
+    timeout-minutes: 22
     needs: generate
     if: needs.generate.outputs.published == 'true'
     runs-on: ubuntu-24.04

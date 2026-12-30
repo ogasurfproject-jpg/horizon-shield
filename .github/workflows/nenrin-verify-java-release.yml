@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   release:
+    timeout-minutes: 10
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:

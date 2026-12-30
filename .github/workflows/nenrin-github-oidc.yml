@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   payer:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     environment: nenrin-payer
     permissions: { id-token: write }
@@ -31,6 +32,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: tok-payer, path: tok/payer, retention-days: 1 }
   executor:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     environment: nenrin-executor
     permissions: { id-token: write }
@@ -43,6 +45,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: tok-executor, path: tok/executor, retention-days: 1 }
   payee:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     environment: nenrin-payee
     permissions: { id-token: write }
@@ -56,6 +59,7 @@ jobs:
         with: { name: tok-payee, path: tok/payee, retention-days: 1 }
 
   three-parties:
+    timeout-minutes: 17
     needs: [payer, executor, payee]
     runs-on: ubuntu-24.04
     permissions: { contents: read, actions: write }
