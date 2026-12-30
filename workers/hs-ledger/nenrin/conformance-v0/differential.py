@@ -51,7 +51,7 @@ def run_js(cases):
             "import {readFileSync,writeFileSync} from 'node:fs';"
             "import {verifyProvenance,didKeyResolver} from " + json.dumps("file://" + os.path.join(NENRIN, "sdk", "nenrin_verify.mjs")) + ";"
             "const c=JSON.parse(readFileSync(process.argv[1],'utf8'));const o={};"
-            "for(const m of c){try{const p=verifyProvenance(Object.assign({},m.bundle,{resolve:didKeyResolver}));"
+            "for(const m of c){try{const p=verifyProvenance({...m.bundle,resolve:didKeyResolver});"
             "o[m.name]={verdict:p.verdict,refusals:[...new Set(p.refusals.map(r=>r.code))].sort(),findings:[...new Set(p.findings.map(f=>f.code))].sort()};}"
             "catch(e){o[m.name]={error:String(e.message)};}}writeFileSync(process.argv[2],JSON.stringify(o));")
         subprocess.run(["node", "--input-type=module", "-e", script, inp, outp], check=True)

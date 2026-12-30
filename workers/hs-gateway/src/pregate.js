@@ -31,6 +31,9 @@
 import { canonical } from "./seki.js";
 
 export var PREGATE_SCHEMA = "hs-gateway-pregate-v0";
+// 2026-12-29: at the open store (src/seki.js SEKI_OPEN_STORES) the answers after the door was asked are signed too, in the
+// same form and with the same key, under this name. The body they bind names the line of the coverage log the call is in.
+export var OPEN_ANSWER_SCHEMA = "hs-gateway-open-answer-v0";
 export var PREGATE_HEADERS = ["X-HS-Pregate-Receipt", "X-HS-Pregate-Signature", "X-HS-Pregate-Kid"];
 
 var enc = new TextEncoder();
@@ -93,7 +96,7 @@ export async function pregateAnswer(env, status, body, ctx) {
   try {
     var k = await pregateKey(env);
     var receipt = {
-      schema: PREGATE_SCHEMA,
+      schema: ctx.schema === OPEN_ANSWER_SCHEMA ? OPEN_ANSWER_SCHEMA : PREGATE_SCHEMA,
       gateway: String(ctx.gateway || ""),
       kid: k ? k.kid : null,
       at: new Date().toISOString(),
@@ -125,7 +128,7 @@ export async function verifyPregate(bodyText, receiptB64, signatureB64, keyDoc) 
   var again;
   try { again = canonical(receipt); } catch (e) { return { ok: false, why: "the receipt has no canonical form" }; }
   if (again !== new TextDecoder().decode(bytes)) return { ok: false, receipt: receipt, why: "the receipt is not in canonical form" };
-  if (receipt.schema !== PREGATE_SCHEMA) return { ok: false, receipt: receipt, why: "unknown schema" };
+  if (receipt.schema !== PREGATE_SCHEMA && receipt.schema !== OPEN_ANSWER_SCHEMA) return { ok: false, receipt: receipt, why: "unknown schema" };
   if (receipt.body_sha256 !== await sha256hexOf(bodyText)) return { ok: false, receipt: receipt, why: "the body is not the body the receipt binds" };
   if (!keyDoc) return { ok: true, receipt: receipt, why: "receipt binds the body; signature not checked (no key given)" };
   if (!signatureB64 || receipt.kid === null) return { ok: false, receipt: receipt, why: "the answer is not signed" };

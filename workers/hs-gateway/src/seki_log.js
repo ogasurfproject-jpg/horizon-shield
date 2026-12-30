@@ -31,7 +31,7 @@
 //
 // Reading (public, no key): GET /seki/log, GET /seki/log/head?store=&day=, GET /seki/log/lines?store=&day=&after=&limit=.
 // The bytes of requests and answers are not kept, only their sha256 and length.
-import { canonical, SEKI_STORES } from "./seki.js";
+import { canonical, SEKI_STORES, sekiOpen, OPEN_LIMITS } from "./seki.js";
 import { SEKI_LOG_CODE } from "./seki_log_code.js";
 
 // ---------------------------------------------------------------- the shape (the one place the names live)
@@ -79,6 +79,17 @@ export const DOES_NOT_ESTABLISH = Object.freeze([
   "what the door decided beyond what the gateway received from it: the door's own signed record is the door's account",
   "anything for a day before effective_from: the log may hold lines for such a day, but nothing is promised for it",
 ]);
+// 2026-12-29: the open store takes no store token and its agent is anybody, so three sentences of its declaration are its own.
+export const OPEN_SCOPE = "requests to POST /report?store=<store> for the open store (src/seki.js SEKI_OPEN_STORES), which takes no store token: anyone may be the agent; the guarded branch of hs-gateway starts after the day's count (at most " + OPEN_LIMITS.calls_a_day + " calls a UTC day, " + OPEN_LIMITS.calls_a_day_from_one_address + " from one address)";
+export const OPEN_DOES_NOT_ESTABLISH = Object.freeze([
+  "independence of the operator: the gateway and the door are run by the same company; the agent is whoever calls, and holds the door's signed record and the gateway's signed answer, which names the line its request was written in",
+  DOES_NOT_ESTABLISH[1],
+  "requests that fell before the guarded branch: a call over the day's count or over one address's count (429, signed), a call through MCP, or a request that never reached the gateway",
+  "who called: the contractor's key of this store's contract is made from a public label, so anyone can sign under it, and no address is kept; a caller who wants to show later that a call was its own puts its own signature, or something only it knows, into the body",
+  ...DOES_NOT_ESTABLISH.slice(3),
+]);
+const scopeOf = (store) => (sekiOpen(store) ? OPEN_SCOPE : SCOPE);
+const limitsOf = (store) => (sekiOpen(store) ? OPEN_DOES_NOT_ESTABLISH : DOES_NOT_ESTABLISH).slice();
 // Decided 2026-12-16: the log applies from the first UTC day after it was published (started), never before.
 export const EFFECTIVE_RULE = "effective_from is the UTC day after started_at, the instant the log was first read or written after its deploy; days before it are not covered";
 
@@ -188,6 +199,7 @@ export function createTables(sql) {
   sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS sl_line_day ON sl_line (store, day, n)");
   sql.exec("CREATE TABLE IF NOT EXISTS sl_head (store TEXT NOT NULL, day TEXT NOT NULL, head TEXT NOT NULL, records INTEGER NOT NULL, declaration_sha256 TEXT NOT NULL, code_key TEXT NOT NULL, first_at TEXT NOT NULL, last_at TEXT NOT NULL, PRIMARY KEY (store, day))");
   sql.exec("CREATE TABLE IF NOT EXISTS sl_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
+  sql.exec("CREATE TABLE IF NOT EXISTS sl_open (store TEXT NOT NULL, day TEXT NOT NULL, calls INTEGER NOT NULL, PRIMARY KEY (store, day))");
 }
 function startedAt(sql, at) {
   const r = sql.exec("SELECT v FROM sl_meta WHERE k = 'started_at'").toArray();
@@ -225,10 +237,10 @@ export function writeLine(sql, { store, kind, fields, code }) {
   if (!h || h.code_key !== codeKey) {
     const pd = sql.exec("SELECT day, head, records FROM sl_head WHERE store = ? AND day < ? ORDER BY day DESC LIMIT 1", store, day).toArray();
     const decl = {
-      path: LOG_PATH, range: { from: day + "T00:00:00.000Z", until: nextDay(day) + "T00:00:00.000Z" }, scope: SCOPE, promise: PROMISE,
+      path: LOG_PATH, range: { from: day + "T00:00:00.000Z", until: nextDay(day) + "T00:00:00.000Z" }, scope: scopeOf(store), promise: PROMISE,
       coverage: coverageOf(day, effective), effective_from: effective, started_at: started, code: c,
       prev_day: pd.length ? { day: pd[0].day, head: pd[0].head, records: Number(pd[0].records) } : null,
-      does_not_establish: DOES_NOT_ESTABLISH.slice(), reason: h ? "code_changed" : "first_line_of_day",
+      does_not_establish: limitsOf(store), reason: h ? "code_changed" : "first_line_of_day",
     };
     const d = appendRaw(sql, store, day, "declaration", decl, at, h);
     if (!declSha) declSha = d.rs;
@@ -268,6 +280,45 @@ export function readStatus(sql, now = Date.now()) {
   return { started, effective: nextDay(dayOf(started)), days: rows.map((r) => ({ store: r.store, day: r.day, records: Number(r.records), head: r.head })) };
 }
 
+// Where every guarded store's log stood at one moment: the last line of each store's day, for this UTC day and the one before.
+// The open store's answers carry it, so what an outside caller holds, signed by the gateway, also fixes the lines written
+// until then at the stores that caller cannot call. Whoever changes one of them later has to change every line after it, and
+// the line the caller holds is no longer there.
+export function readHeads(sql, day) {
+  const before = new Date(Date.parse(day + "T00:00:00.000Z") - 86400000).toISOString().slice(0, 10);
+  return sql.exec("SELECT store, day, head, records FROM sl_head WHERE day >= ? AND day <= ? ORDER BY day, store", before, day).toArray()
+    .map((r) => ({ store: r.store, utc_day: r.day, n: Number(r.records), record_sha256: r.head }));
+}
+
+// One IPv4 address, or the first 64 bits of an IPv6 address (one network usually has all the rest to itself).
+export function addressKey(address) {
+  const a = String(address || "none").toLowerCase().slice(0, 64);
+  if (a.indexOf(":") < 0) return a;
+  const [head, tail] = a.split("::");
+  const h = head ? head.split(":") : [], t = tail ? tail.split(":") : [];
+  const all = tail === undefined ? h : h.concat(Array(Math.max(0, 8 - h.length - t.length)).fill("0"), t);
+  return all.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+
+// The open store's count of a UTC day, taken before the guarded branch. byAddress is the object's memory for one day
+// ({ day, n: Map }), so an address is never written anywhere, and a restart of the object forgets it; the day's count is in
+// the storage. Returns { ok: true } and counts the call, or { ok: false, error, limit } and counts nothing.
+export function openRoom(sql, byAddress, store, address, now = Date.now()) {
+  if (!sekiOpen(store)) throw new Error("seki_log: not the open store");
+  const day = new Date(now).toISOString().slice(0, 10);
+  if (byAddress.day !== day) { byAddress.day = day; byAddress.n = new Map(); }
+  const a = addressKey(address);
+  const mine = byAddress.n.get(a) || 0;
+  if (mine >= OPEN_LIMITS.calls_a_day_from_one_address) return { ok: false, error: "open_store_address_full", limit: OPEN_LIMITS.calls_a_day_from_one_address };
+  const r = sql.exec("SELECT calls FROM sl_open WHERE store = ? AND day = ?", store, day).toArray();
+  const n = r.length ? Number(r[0].calls) : 0;
+  if (n >= OPEN_LIMITS.calls_a_day) return { ok: false, error: "open_store_day_full", limit: OPEN_LIMITS.calls_a_day };
+  sql.exec("INSERT INTO sl_open (store, day, calls) VALUES (?, ?, 1) ON CONFLICT (store, day) DO UPDATE SET calls = calls + 1", store, day);
+  sql.exec("DELETE FROM sl_open WHERE day < ?", day);
+  byAddress.n.set(a, mine + 1);
+  return { ok: true };
+}
+
 // A reader's check of one store's day, its lines in order: each line is canonical text, hashes to its record_sha256 and names
 // the line before it. Returns the head, or throws naming the first line that does not hold. For a day read in pages, pass
 // each page with the record_sha256 of the last line of the page before.
@@ -288,6 +339,7 @@ const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers:
 export class SekiLogDO {
   constructor(state) {
     this.storage = state.storage;
+    this.byAddress = { day: null, n: new Map() };   // the open store's count from one address, in memory only
     createTables(this.storage.sql);
   }
   async fetch(request) {
@@ -295,8 +347,15 @@ export class SekiLogDO {
     try {
       if (request.method === "POST" && url.pathname === "/line") {
         const b = await request.json();
-        const line = this.storage.transactionSync(() => writeLine(this.storage.sql, b));
-        return J({ ok: true, line });
+        const out = this.storage.transactionSync(() => {
+          const line = writeLine(this.storage.sql, b);
+          return b.kind === "request" && sekiOpen(b.store) ? { line, heads: readHeads(this.storage.sql, line[F.day]) } : { line };
+        });
+        return J({ ok: true, ...out });
+      }
+      if (request.method === "POST" && url.pathname === "/open") {
+        const b = await request.json();
+        return J({ ok: true, room: this.storage.transactionSync(() => openRoom(this.storage.sql, this.byAddress, b.store, b.address)) });
       }
       const store = url.searchParams.get("store") || "", day = url.searchParams.get("day") || "";
       if (url.pathname === "/status") return J({ ok: true, ...this.storage.transactionSync(() => readStatus(this.storage.sql)) });
@@ -333,6 +392,7 @@ async function doFetch(env, path, init) {
 }
 async function writeOne(env, st, kind, fields) {
   const j = await doFetch(env, "/line", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ store: st.store, kind, fields, code: st.code }) });
+  if (j && Array.isArray(j.heads)) st.heads = j.heads;   // the open store's request line only
   return j && j.line && HEX64.test(j.line[F.record]) ? j.line : null;
 }
 const plain = (s, re) => (typeof s === "string" && re.test(s) ? s : null);
@@ -358,7 +418,15 @@ export async function sekiLogRequest(env, { store, ledgerStore, service, cap, bu
   if (!line) { st.dead = true; return st; }
   st.ok = true;
   st.request_record = line[F.record];
+  st.day = line[F.day];
   return st;
+}
+
+// The open store's count, before the guarded branch: { ok: true }, { ok: false, error, limit }, or null when the log's object
+// did not answer (then answer 503 LOG_UNAVAILABLE).
+export async function sekiLogOpen(env, store, address) {
+  const j = await doFetch(env, "/open", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ store, address: address || null }) });
+  return j && j.room && typeof j.room.ok === "boolean" ? j.room : null;
 }
 
 // The door line, after sekiAsk and before anything is spent. false: the line could not be written (answer 503).

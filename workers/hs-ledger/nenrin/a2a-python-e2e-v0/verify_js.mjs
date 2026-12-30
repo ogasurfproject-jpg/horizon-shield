@@ -27,7 +27,7 @@ const lookup = (ev) => {
   const hit = served.some((t) => sha(t) === ev.ref);
   return { found: served.length > 0, matches: hit };
 };
-const input = Object.assign({}, bundle, { resolve: didKeyResolver });
+const input = { ...bundle, resolve: didKeyResolver };
 if (!process.argv.includes("--no-lookup")) input.lookup = lookup;
 const report = verifyProvenance(input);
 const signature = { verdict: report.verdict, refusals: report.refusals.map((r) => r.code).sort(), findings: report.findings.map((f) => f.code).sort() };

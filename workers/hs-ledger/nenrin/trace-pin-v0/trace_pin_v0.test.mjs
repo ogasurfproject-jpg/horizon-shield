@@ -50,6 +50,10 @@ const V = FX.valid.record;
   t("attack", "a changed claim (subject) breaks the signature", (await refusal(r)) === "signature_invalid");
 }
 {
+  const r = JSON.parse('{"__proto__":{"a":1},' + JSON.stringify(V).slice(1));
+  t("attack", "a member named __proto__ added after signing breaks the signature", Object.keys(r)[0] === "__proto__" && (await refusal(r)) === "signature_invalid");
+}
+{
   const r = clone(V); r.policy.enforcement_mode = "audit";
   t("attack", "a changed nested claim (policy.enforcement_mode) breaks the signature", (await refusal(r)) === "signature_invalid");
 }

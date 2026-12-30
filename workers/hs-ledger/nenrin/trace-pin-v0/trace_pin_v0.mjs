@@ -140,7 +140,7 @@ export async function checkTraceRecord(record, nowSec) {
   const pub = b64urlDecodeCanonical(jwk.x, "cnf.jwk.x");
   if (pub.length !== 32) throw new Refusal("bad_key_length", "an Ed25519 public key is 32 bytes; this one is " + pub.length);
 
-  const body = {}; for (const k of Object.keys(record)) if (k !== "signature") body[k] = record[k];
+  const { signature: _signature, ...body } = record;   // not body[k] = record[k]: that one drops a member named "__proto__", and the rest verified without it
   const bodyJcs = jcs(body);
   let ok = false;
   try {

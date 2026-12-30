@@ -64,6 +64,8 @@ const base = C.commitment_didkey.credential;
 {
   const x = clone(base); x.credentialSubject.claim.verdict = "no";
   t("an edited claim: signature_invalid", (await refusal(x)) === "signature_invalid");
+  const p = JSON.parse('{"__proto__":{"a":1},' + JSON.stringify(base).slice(1));
+  t("a member named __proto__ added after signing: signature_invalid", (await refusal(p)) === "signature_invalid", await refusal(p));
   const y = clone(base); y.validFrom = "2026-10-01T00:00:00Z";
   t("a back-dated validFrom: signature_invalid", (await refusal(y)) === "signature_invalid");
   const z = clone(base); z.issuer = "did:web:vouch-protocol.com";
