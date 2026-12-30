@@ -1,0 +1,43 @@
+name: seven trial
+
+# A trial on a branch: the seven tests of Valentyn Rukhaylo as every-test would run them, on the old code, and on copies with a file moved.
+on:
+  push:
+    branches: ["trial/reported-seven"]
+
+permissions:
+  contents: read
+
+jobs:
+  seven:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: "22"
+      - name: as every-test runs it (network cut)
+        run: |
+          python3 -I -B tools/tests/run_every.py --only reported/seven
+          sudo unshare --net -- sudo -u "$USER" env "PATH=$PATH" node tools/tests/reported/seven_test.mjs .
+      - name: the code of 28 December, on which the seven were found
+        run: |
+          git fetch -q --depth 1 origin "$OLD" && git worktree add -q --detach "$RUNNER_TEMP/old" FETCH_HEAD
+          sudo unshare --net -- sudo -u "$USER" env "PATH=$PATH" node tools/tests/reported/seven_test.mjs "$RUNNER_TEMP/old" | tee "$RUNNER_TEMP/old.txt" && exit 1 || true
+          tail -1 "$RUNNER_TEMP/old.txt"; for n in 1 2 3 4 5 6 7; do awk -v n="$n." '$1 ~ /^[0-9]+\.$/ {on = ($1 == n)} on && /FAIL/ {f = 1} END {exit !f}' "$RUNNER_TEMP/old.txt" && echo "number $n: found"; done | tee "$RUNNER_TEMP/found.txt"; [ "$(wc -l < "$RUNNER_TEMP/found.txt")" = 7 ]
+        env:
+          OLD: 3ce268deb9706aeaf732ca33e6a2cdd552f67a5c
+      - name: a file is moved, or a number is wrong, and it is red
+        run: |
+          t() { sudo unshare --net -- sudo -u "$USER" env "PATH=$PATH" node tools/tests/reported/seven_test.mjs "$@"; }
+          for f in shindan.html workers/hs-gateway/src/index.js workers/hs-pdf-gen/src/worker.js workers/hs-billing/index.js workers/hs-watchtower/src/worker.js workers/hs-outreach/src/outreach.js; do
+            git mv "$f" "$f.moved" 2>/dev/null || mv "$f" "$f.moved"; if t . > "$RUNNER_TEMP/m.txt"; then echo "green without $f"; exit 1; fi; echo "red without $f: $(tail -1 "$RUNNER_TEMP/m.txt")"; mv "$f.moved" "$f"
+          done
+          if t . 4 5; then echo "green without hs-estimate, although asked for it"; exit 1; fi
+          mkdir -p workers/hs-estimate && if t . > /dev/null; then echo "green with an empty hs-estimate"; exit 1; fi; rmdir workers/hs-estimate
+          if t . 9; then echo "green with a number that is none"; exit 1; fi
+          git reset -q --hard && t .
