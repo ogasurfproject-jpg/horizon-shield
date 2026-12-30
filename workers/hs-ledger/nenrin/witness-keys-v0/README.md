@@ -33,9 +33,18 @@ passed. It does not name any other key. Every other page is `unclear`, whatever 
 a sentence, a member that is not in the tables, a page in HTML. An unclear page does not say that a key is gone either.
 
 The bytes are kept, so somebody can read an unclear page. The reading goes into [`READ_BY_HAND.json`](READ_BY_HAND.json)
-under the digest of the document, with the reason. It lists every key of the page and holds for that document only: when one byte
-changes, the page has to be read again. It cannot name a key that the page itself puts aside in a way a machine can see: a line
-with the key and a word such as "revoked", a member such as `"status": "revoked"` beside it, a list such as `revoked_keys` around it.
+under the digest of the document. It holds for that document at the addresses in `key_url`, and until the day in `until` where
+there is one: when one byte changes, the page has to be read again. It says:
+
+* `names`: the keys that the page names as in use; `earlier`: those that it has as no longer in use; `not_here`: keys that were
+  looked for, in any spelling, and are not on the page. A key in none of the three stays `unclear`;
+* `words`: every word on the page that may put a key aside. This line prints them:
+  `node -e 'import("./page_says.mjs").then((m) => console.log(m.asideWords(require("fs").readFileSync(process.argv[1], "utf8"))))' log/documents/<sha256>`.
+  A reading that names a key and leaves one of them out counts for nothing. The words are English; in a page in another language
+  nobody but the reader sees them;
+* `why`: what was read, and `read_on`: when.
+
+The machine does not check a reading beyond that. It does not look for the key in every spelling, and does not weigh the words.
 
 On the first day ten pages of others and nine of ours were read. The reader reads seven of the ten by itself. One of the other
 three is an OpenSSH line with a mail address, two serve one document with a name for the key, and all nine of ours carry a
@@ -87,8 +96,9 @@ What the record says, and whether its form is right, is a separate question: `np
   node observe.mjs --out my-log
   ```
 
-Tests, no network: `node witness_keys.test.mjs` (16), and `witness_keys.attack.test.mjs` (19), `witness_keys.attack2.test.mjs`
-(18), `witness_keys.attack3.test.mjs` (19) and `witness_keys.attack4.test.mjs` (15) with the holes that were found. A key may
+Tests, no network: `node witness_keys.test.mjs` (17), and `witness_keys.attack.test.mjs` (19), `witness_keys.attack2.test.mjs`
+(18), `witness_keys.attack3.test.mjs` (19), `witness_keys.attack4.test.mjs` (15) and `witness_keys.attack5.test.mjs` (8) with the
+holes that were found. A key may
 stand there in base64, base64url, hex or multibase, as a JWK, as an OpenSSH line, or in a PEM block.
 
 ## Corrections
@@ -101,11 +111,18 @@ had been gone. The one day that had been written by then reads the same with bot
 The second version closed the sixteen, and the same reviewers found eighteen more in it that evening (X1 to X18). A third
 closed those and had eighteen again (Y1 to Y18). A fourth had fifteen (Z1 to Z15). Neither was ever used.
 
-More than half of the fifty-one had one cause: the reader understood too much. The second version knew words that put a key aside,
+More than half of these fifty-one had one cause: the reader understood too much. The second version knew words that put a key aside,
 and words have no end. The third knew the words that may stand beside a key in use, and known words can be put together to say
 anything: "used from 2025-01-01 to 2026-11-01". The fourth knew exact forms, one inside the other, and what stands in a list
 beside the key was read as speaking of other keys: `["<key>", "revoked"]`. What the witnesses really serve is one object with one
-key, or one line. The present version reads that and nothing else.
+key, or one line. The fifth version read that and nothing else.
+
+The fifth was in the repository for part of a night, and no day was written with it. The reviewers found eight more (V1 to V8). A key
+of 43 letters in base58 was read as another key in base64, which happens to one key in seventeen. Ten digits that were a day with its
+hour were read as seconds. A reading by hand counted at an address that it was not made for, and after its last day when it said
+`earlier`. The other four were again a machine that understands too much, this time beside the person: it looked for the key on the
+page, and for words near it, to catch what the person had missed, and a key has more spellings than a program knows. In the present
+version the person says what is on the page, and the machine only refuses a reading that leaves a word unsaid.
 
 The others were about looks and records: a page that answered 404 for days, or a page too long to read, counted as days on which
 nobody looked; a 404 was dropped when a later look of the same day got an answer; the time of a record could come from an earlier

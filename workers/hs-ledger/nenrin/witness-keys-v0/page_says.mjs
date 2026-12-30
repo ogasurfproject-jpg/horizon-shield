@@ -13,6 +13,11 @@
 // Every other page is "unclear", whatever it seems to say: the bytes are kept, somebody reads them, and the reading is on file in
 // READ_BY_HAND.json under their digest. That holds in both directions. A page that is not understood does not say that a key is gone.
 //
+// Nor does the machine try to understand such a page beside the person. The fifth version did: it looked for the key on the page, and for
+// words near it, to catch what the person had missed. A key has more spellings than a program knows, and a word more places to stand. Now the
+// person says it: which keys the page names, which it has as earlier ones, which were looked for and are not there, and which of the words
+// that put a key aside stand on the page. The machine only refuses a reading that leaves such a word unsaid.
+//
 //   reads(text, key, { key_url, at, byHand }) ->
 //     "names"       the page names the key as one in use
 //     "earlier"     the page has the key as one that is no longer in use: revoked, retired, expired, in one of the exact forms
@@ -35,6 +40,8 @@ function b58(s) {
 }
 export const keyBytes = (key) => { const b = raw32(String(key)); if (!b) throw new Error("not an Ed25519 public key: " + String(key).slice(0, 60)); return b; };
 const words43 = (s) => String(s).match(/[A-Za-z0-9+/_-]{43,}=?/g) || [];
+/** Forty-three letters without a "=" can also be a key in base58, about one such key in seventeen. The other 32 bytes that the word may stand for, or null. */
+const other32 = (s) => { if (!/^[1-9A-HJ-NP-Za-km-z]{43}$/.test(s)) return null; const b = b58(s); return b.length > 32 ? null : Buffer.concat([Buffer.alloc(32 - b.length), b]); };
 const isKey = (s) => typeof s === "string" && raw32(s.trim()) !== null; const same = (s, k) => { const b = raw32(String(s).trim()); return b !== null && b.equals(k); };
 const holds = (s, k) => words43(s).some((w) => { const b = raw32(w.replace(/=$/, "")) || raw32(w); return b !== null && b.equals(k); });
 
@@ -51,8 +58,8 @@ const END = /^(key)?(expires?|expiry|exp|expiration|notafter|validuntil|validto)
 const FORM = { alg: ["ed25519", "eddsa"], algorithm: ["ed25519", "eddsa"], kty: ["okp"], crv: ["ed25519"], curve: ["ed25519"], keytype: ["ed25519"], type: ["ed25519", ...[2018, 2020].map((y) => "ed25519verificationkey" + y), "multikey", "jsonwebkey", "jsonwebkey" + 2020], use: ["sig", "sign", "signing", "witness", "external-witness"], keyuse: ["sig"], keyops: ["verify", "sign"], encoding: ["base64", "base64url", "hex", "raw"], format: ["base64", "base64url", "hex", "raw"] };
 const nothing = (v) => v === null || (typeof v === "string" && ["", "n/a", "none", "null"].includes(v.trim().toLowerCase())) || (typeof v === "object" && !Object.keys(v).length);
 const flag = (v) => { const s = typeof v === "string" ? v.trim().toLowerCase() : v; return s === true || s === 1 || s === "true" || s === "yes" || s === "1" ? true : s === false || s === 0 || s === "false" || s === "no" || s === "0" ? false : null; };
-/** A time in milliseconds, or NaN: an ISO day, an ISO time with its zone, seconds or milliseconds of the years 1973 to 2286. No other spelling: 01.11.2026 is January somewhere. */
-const when = (v) => (typeof v === "number" ? (v > 1e11 && v < 1e13 ? v : v > 1e8 && v < 1e10 ? v * 1000 : NaN) : typeof v !== "string" ? NaN : /^\d{4}-\d\d-\d\d$/.test(v) || /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(v) ? Date.parse(v) : /^\d{9,13}$/.test(v) ? when(Number(v)) : NaN);
+/** A time in milliseconds, or NaN: an ISO day, an ISO time with its zone, seconds or milliseconds of the years 2001 to 2033. No other spelling: 01.11.2026 is January somewhere, and 2025010100 is a day with its hour. */
+const when = (v) => (typeof v === "number" ? (v >= 1e12 && v < 2e12 ? v : v >= 1e9 && v < 2e9 ? v * 1000 : NaN) : typeof v !== "string" ? NaN : /^\d{4}-\d\d-\d\d$/.test(v) || /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(v) ? Date.parse(v) : /^\d{10}(\d{3})?$/.test(v) ? when(Number(v)) : NaN);
 const endOf = (v) => when(v) + (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) ? 86400000 - 1 : 0);
 
 /** What one member says of the key it stands beside: OK, UNCLEAR or PUT (aside). page: { url, now }. */
@@ -71,9 +78,9 @@ function says(name, v, page) {
 }
 
 // ---- the three pages it knows. Each gives { key, aside } or null
-/** The key that a string is, alone or as an OpenSSH line, or null. */
+/** The key that a string is, alone or as an OpenSSH line, or null. Where the word can be read in two ways, .other is the second. */
 function keyOf(s) {
-  const w = s.trim().split(/\s+/); if (w[0] !== "ssh-ed25519") return w.length === 1 ? raw32(w[0]) : null;
+  const w = s.trim().split(/\s+/); if (w[0] !== "ssh-ed25519") { const b = w.length === 1 ? raw32(w[0]) : null; if (b) b.other = other32(w[0]); return b; }
   return w.length > 1 && w[1].startsWith(SSH) && ["", "witness", "witness key"].includes(w.slice(2).join(" ")) ? raw32(w[1]) : null;
 }
 /** One object, one key, written once or in several of its forms. */
@@ -99,25 +106,24 @@ const twice = (text, doc) => {
 };
 
 // ---- readings by hand
-const CALLED = new RegExp("\\b(" + DONE + ")\\b", "i");
-/** Is the key on this page at all, as far as a machine can see? JSON may write "/" as "\/", so its strings are looked at and not its bytes. */
-const onPage = (t, doc, k) => { if (doc === undefined) return holds(t, k); const stack = [doc]; while (stack.length) { const v = stack.pop(); if (typeof v === "string" ? holds(v, k) : v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).some((n) => holds(n, k))) return true; if (v && typeof v === "object") for (const x of Object.values(v)) stack.push(x); } return false; };
+const STEM = /revok|revoc|retir|disabl|compromis|expir|inactiv|supersed|deprecat|withdr|suspend|destroy|deactivat|decommission|replac|archiv|stolen|leak|obsolet|invalid|rotat/; const WHOLE = new Set(["lost", "previous", "prev", "earlier", "old", "former", "past", "prior"]);
+/** The words on a page that may put a key aside, in small letters, each once. A page may write a letter in other ways, and they are undone first. */
+export function asideWords(t) {
+  let s = String(t).replace(/[\u0000\u00ad\u200b-\u200d\u2060\ufeff]/g, "").normalize("NFKC"); const ch = (n) => (n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "");
+  for (let i = 0; i < 2; i++) s = s.replace(/\\u\{?([0-9a-fA-F]{4,6})\}?|\\x([0-9a-fA-F]{2})|%([0-9a-fA-F]{2})|&#[xX]([0-9a-fA-F]{1,6});?/g, (_, a, b, c, d) => ch(parseInt(a || b || c || d, 16))).replace(/&#(\d{1,7});?/g, (_, d) => ch(Number(d)));
+  s = s.toLowerCase(); return [...new Set((s.match(/[a-z]+/g) || []).filter((w) => STEM.test(w) || WHOLE.has(w))), ...(/no\s+longer/.test(s) ? ["no longer"] : [])].sort();
+}
 /**
- * Does the page itself put the key aside in a way a machine can see? A line or a string with the key and a word such as "revoked" in it, a member
- * such as "status": "revoked" beside the key or above it, a list such as revoked_keys around it. Then no reading by hand names the key: whoever
- * thinks the page means something else has to change this file, where others see it.
+ * What the entry of READ_BY_HAND.json for this document says of the key, or null. The entry holds for the addresses in key_url, and until the end of
+ * the day in until where there is one. names, earlier, not_here: keys; a key that is in none of them was not looked for. words: every word of
+ * asideWords() that stands on the page, so that whoever writes "names" has seen it. An entry with a part that cannot be read counts for nothing.
  */
-function against(t, doc, k, page) {
-  const called = (s) => holds(s, k) && CALLED.test(s); if (doc === undefined) return t.split(/\r?\n/).some(called);
-  if (twice(t, doc) && CALLED.test(t.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))))) return true;
-  const stack = [[doc, false]];
-  while (stack.length) {
-    const [v, aside] = stack.pop(); if (typeof v === "string") { if (holds(v, k) && (aside || CALLED.test(v))) return true; continue; } if (!v || typeof v !== "object") continue;
-    if (Array.isArray(v)) { const word = v.some((x) => typeof x === "string" && !isKey(x) && PAST.test(x.trim().toLowerCase())); for (const x of v) stack.push([x, aside || word]); continue; }
-    const here = aside || Object.entries(v).some(([n, x]) => (x === null || typeof x !== "object") && !holds(String(x), k) && says(n, x, page) === PUT);
-    for (const [n, x] of Object.entries(v)) { if (holds(n, k) && (here || CALLED.test(n) || Object.entries(x && typeof x === "object" ? x : { status: x }).some(([m, y]) => says(m, y, page) === PUT))) return true; const p = plain(n); stack.push([x, here || ASIDE.test(p) || ASIDE_LIST.test(p)]); }
-  }
-  return false;
+function readByHand(t, k, e, page) {
+  if (!e || typeof e !== "object" || ![].concat(e.key_url ?? "").includes(page.url) || (e.until !== undefined && !(endOf(e.until) >= page.now))) return null;
+  const list = (m) => (e[m] === undefined ? [] : e[m]); if (!["names", "earlier", "not_here"].every((m) => Array.isArray(list(m)) && list(m).every(isKey)) || !Array.isArray(list("words"))) return null;
+  const at = ["names", "earlier", "not_here"].filter((m) => list(m).some((x) => same(x, k))); if (at.length !== 1) return null;
+  if (at[0] === "names") return asideWords(t).every((w) => list("words").includes(w)) ? "names" : null;
+  return at[0] === "earlier" ? "earlier" : holds(t, k) ? null : "no";
 }
 
 export function inAddress(url, k) {
@@ -127,19 +133,14 @@ export function inAddress(url, k) {
   return forms.some((x) => s.includes(x)) || s.toLowerCase().includes(k.toString("hex"));
 }
 
-/**
- * at: the time of the look. byHand: the entry of READ_BY_HAND.json for this document, { names: [key], earlier: [key], until: a day }. It lists every
- * key of the page, so a key that it does not list and that is not on the page is not named there. An entry that cannot be read counts for nothing.
- */
+/** at: the time of the look. byHand: the entry of READ_BY_HAND.json for this document, see readByHand(). */
 export function reads(t, key, { key_url = "", at, byHand } = {}) {
   const k = keyBytes(key); const now = at === undefined ? Date.now() : Date.parse(at); t = String(t).replace(/^\uFEFF/, ""); const page = { url: key_url, now };
   if (inAddress(key_url, k)) return "in_address";
+  const person = readByHand(t, k, byHand, page); if (person === "earlier") return "earlier";
   let doc; try { doc = JSON.parse(t); } catch { /* not JSON */ } if (doc === null || typeof doc !== "object") doc = undefined;
-  const list = (m) => (byHand && typeof byHand === "object" && Array.isArray(byHand[m]) && byHand[m].every(isKey) ? byHand[m] : []); const hand = (m) => list(m).some((x) => same(x, k));
-  if (hand("earlier")) return "earlier";
   const r = doc === undefined ? text(t) : twice(t, doc) ? null : object(doc, page);
-  if (r) return !r.key.equals(k) ? "no" : r.aside ? "earlier" : "names";
-  if (!list("names").length && !list("earlier").length) return "unclear"; if (byHand.until !== undefined && !(endOf(byHand.until) >= now)) return "unclear";
-  return hand("names") ? (against(t, doc, k, page) ? "unclear" : "names") : onPage(t, doc, k) ? "unclear" : "no";
+  if (r && r.key.equals(k)) return r.aside ? "earlier" : "names";
+  return r && !(r.key.other && r.key.other.equals(k)) ? "no" : person || "unclear";
 }
 export const names = (t, key, opts) => reads(t, key, opts) === "names";
