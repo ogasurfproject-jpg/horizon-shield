@@ -38,6 +38,7 @@ jobs:
             git mv "$f" "$f.moved" 2>/dev/null || mv "$f" "$f.moved"; if t . > "$RUNNER_TEMP/m.txt"; then echo "green without $f"; exit 1; fi; echo "red without $f: $(tail -1 "$RUNNER_TEMP/m.txt")"; mv "$f.moved" "$f"
           done
           if t . 4 5; then echo "green without hs-estimate, although asked for it"; exit 1; fi
-          mkdir -p workers/hs-estimate && if t . > /dev/null; then echo "green with an empty hs-estimate"; exit 1; fi; rmdir workers/hs-estimate
+          mv workers/hs-estimate/DEPLOY_MOVED.md "$RUNNER_TEMP/note"; if t . > /dev/null; then echo "green without the note"; exit 1; fi; mv "$RUNNER_TEMP/note" workers/hs-estimate/DEPLOY_MOVED.md
+          echo "export default {}" > workers/hs-estimate/index.js; if t . > /dev/null; then echo "green although the code is back and wrong"; exit 1; fi; rm workers/hs-estimate/index.js
           if t . 9; then echo "green with a number that is none"; exit 1; fi
           git reset -q --hard && t .

@@ -14,7 +14,8 @@
 // project use it here and change it as needed (30 December 2026). What this project changed, at the author's advice: a missing
 // file was SKIP and still a success, and here it is a failure, so that nobody can move a file and leave a check that tests nothing.
 // Numbers 4 and 5 are about workers/hs-estimate, which left this repository in December 2026. They run where it lives now, on
-// every change there, with their numbers given. Here they are listed as elsewhere, and run again if the folder comes back.
+// every change there, with their numbers given. Here they are listed as elsewhere as long as the note about the move is there,
+// and run again if the code comes back.
 //
 // Nothing leaves the computer: fetch is replaced before any worker is loaded, and storage lives in memory.
 // No real keys, orders or addresses are used.
@@ -25,7 +26,7 @@ import { pathToFileURL } from "node:url";
 
 const repo = path.resolve(process.argv[2] || ".");
 const only = process.argv.slice(3).map(Number);
-const ELSEWHERE = { 4: "workers/hs-estimate/", 5: "workers/hs-estimate/" };
+const ELSEWHERE = { 4: "workers/hs-estimate/DEPLOY_MOVED.md", 5: "workers/hs-estimate/DEPLOY_MOVED.md" };   // the note that says so
 if (!fs.existsSync(path.join(repo, "workers"))) { console.error("No workers folder in " + repo); process.exit(2); }
 
 const SECRET = "test-only-not-a-real-key";
@@ -199,7 +200,7 @@ for (const [n, [title, files, run]] of Object.entries(tests)) {
   if (only.length && !only.includes(Number(n))) continue;
   say(`\n${n}. ${title}`);
   const missing = files.filter((f) => !fs.existsSync(path.join(repo, f)));
-  if (missing.length && !only.length && ELSEWHERE[n] && !fs.existsSync(path.join(repo, ELSEWHERE[n]))) { elsewhere++; say(`  --   ${ELSEWHERE[n]} is not kept here`); continue; }
+  if (missing.length && !only.length && ELSEWHERE[n] && fs.existsSync(path.join(repo, ELSEWHERE[n]))) { elsewhere++; say(`  --   kept elsewhere, see ${ELSEWHERE[n]}`); continue; }
   if (missing.length) { check("the files it reads are there", false, missing); continue; }
   answer = () => null;
   const before = passed + failed;
