@@ -1,0 +1,44 @@
+{
+  "canonical_sha256": "e943223a28b0d3e98eed36aa736fce03f2aa5b22759a9a47662653242ae459a8",
+  "record_canonical": "{\"action_ref\":{\"action_binding_digest\":\"a13d93e2ae303523c87e537d201632cff84bc8beb4276d3e1e6d36ecf02bf970\",\"nonce\":\"f0a62232a9fa46238e35c66cd957a399\"},\"admission_id\":\"shiken-madoka-door-v1:seq=66:prev=ecbfcdd46e7d0c239be1532e6ba6d082a2e2f296905f6edba5564312e24e9d38\",\"chain_view\":{\"header_sha256\":\"de6cb6681c300279abd973896033d27f7b399fdad5fbb02d08d9ffc6bd53ee50\",\"height\":982232},\"clause\":\"grant.authorized_actions[5]\",\"contract_ref\":{\"contract_id\":\"45317948b682f311976f5e7cfff7dd27\",\"contract_sha256\":\"1de810fb546193dac26920dbf31381d04c2602a85411b568218c8e03c2cab830\"},\"decision\":\"refuse\",\"does_not_establish\":[\"that HS allowed or blocked anything; the relying party ran the function at its own door\",\"that the agent is who it claims to be beyond what the presented signatures and keys on its own domain show\",\"when a revocation without an anchor was issued, or that no revocation exists beyond those in revocations_seen; a revocation the principal signed is obeyed with or without an anchor, and its time is not proven until it is anchored\",\"that the action was lawful, safe or wise; only that it was inside or outside the signed grant\",\"that this record is a legal authorization or determines liability\",\"that the immune rules stopped every harmful act; a clear verdict says only that no rule in the contract's immune terms fired on the request as presented, and the values it read are not in this record\"],\"establishes\":[\"that the relying party named here ran admit() over this contract, this action digest and this chain view, and signed the result\",\"that the decision and reasons are what the shared clause evaluator (rules.evaluator_sha256) and the immune rules (immune.evaluator_sha256, over the contract's requirements.immune) return for those inputs; anyone holding them can recompute it\"],\"immune\":{\"codes\":[],\"evaluator_sha256\":\"6e1f6f5da9ae831663c0e669a83345a9c3965339deccece721641d71e785b94b\",\"evidence_sha256\":\"f9c0d74dde9273ac68cb2439193589d65922a54a90c86c22ae994500ddc9dbc9\",\"rules\":\"a2a-immune-v0\",\"second_signal\":null,\"terms_sha256\":\"ed35b66a4df503983884aaa90e48f17a644f44545e1c6ca4a0b7ae12c208b787\",\"verdict\":\"clear\"},\"presentation_ref\":[{\"adapter\":\"musubi-native\",\"sha256\":\"8d6f7b522c194edfb3ab3e767c3571cf4bb9ab7535b0dee9c769f753e50f188a\",\"verified\":true}],\"publication\":\"public\",\"reasons\":[\"contract_expired\"],\"relying_party\":{\"domain\":\"shield.the-horizons-innovation.com\",\"key_url\":\"https://shield.the-horizons-innovation.com/keys/shiken-madoka-door.json\"},\"revocations_seen\":[],\"rules\":{\"admit\":\"a2a-admission-v0\",\"evaluator_sha256\":\"fee48c3a66c28fe14ecbb8e2aea03a062fbe7be22810d3ca94332b36f660bed0\",\"version\":\"0.2\"},\"schema\":\"a2a-admission-v0\",\"signatures\":[{\"alg\":\"ed25519\",\"domain\":\"shield.the-horizons-innovation.com\",\"sig\":\"7daemxLOp3jnZL6I85L8wwE02llz6RqkVXTFhyz7WCAQ34DoTDazR3F1YIGldA/Fh8s/RyNa32wPNKy9wsdoDw==\"}]}",
+  "report": {
+    "record_schema": "a2a-admission-v0",
+    "verdict": "accepted",
+    "canonical_sha256": "e943223a28b0d3e98eed36aa736fce03f2aa5b22759a9a47662653242ae459a8",
+    "admission_sha256": "609a2a021fd46af0d386e9249e60be59f867258c71b05ce9b258c45fcf07b3bb",
+    "relying_party": "shield.the-horizons-innovation.com",
+    "decision": "refuse",
+    "admit_version": "0.2",
+    "verifier_version": "admission-intake 0.5.2",
+    "checked": [
+      "canonical bytes",
+      "closed lists for decision and reasons",
+      "the stated limits are unaltered",
+      "key_url on the relying party's own domain",
+      "key_url is /keys/<one file name> of that domain",
+      "the domain is a host name of dot separated labels, not an IP address",
+      "the immune block's shape and its agreement with the decision and reasons (not the immune rules themselves)",
+      "Ed25519 signature under the key that key_url serves",
+      "signed consent to publication"
+    ],
+    "not_checked": [
+      "the decision itself; this intake does not run admit() and does not hold the contract"
+    ]
+  },
+  "verifier_version": "admission-intake 0.5.2",
+  "status": "pending_anchor",
+  "ledger_entry": null,
+  "ledger_url": null,
+  "recompute": {
+    "verifier_version": "0.2.0",
+    "steps": [
+      "1. fetch the exact bytes: GET https://ledger.horizonshield.dev/agreement/{canonical_sha256}, field record_canonical.",
+      "2. recompute the hash: sha256 of those bytes must equal canonical_sha256.",
+      "3. reproduce the signing bytes: the canonical JSON of the record with its signatures field removed.",
+      "4. verify each party's Ed25519 signature over those signing bytes against the public_key_ed25519_b64 pinned inside the record (v1.1), or against the key served at each party's key_url (v1).",
+      "5. optionally fetch each party's key_url and confirm it serves the same key; that is attribution to the domain, and its absence is stated in the report."
+    ],
+    "offline": "run the verifier offline yourself: it opens no socket and has no clock; run agreement_verify.py or agreement_verify.mjs on the bytes and do not take this operator's word.",
+    "source": "workers/hs-ledger/nenrin/agreement-v0/agreement_verify.{py,mjs}; two implementations agree byte for byte on the frozen cases."
+  }
+}
