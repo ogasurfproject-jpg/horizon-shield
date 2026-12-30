@@ -1,0 +1,66 @@
+{
+  "27b0e83763823dc166e07d457f534caee1f6cd2b39c5794e2f3174bdafa53856": {
+    "key_url": "https://gate.horizonshield.dev/keys/agreement.json",
+    "names": [
+      "Q8DJu/tXWNNzsrmIkIUm4r2cR4MYaXNf1E2j+oZi+oo="
+    ],
+    "why": "what_this_is says that the domain signs agreement records with this key; spec is an address; nothing on the page ends its use",
+    "read_on": "2026-12-30"
+  },
+  "9688ff0c114acce3c4ab92fc89046b49a2cdd657fcdf8b611473ffc61ad2b150": {
+    "key_url": "https://shield.the-horizons-innovation.com/keys/seki-agent.json",
+    "names": [
+      "loNPCGFrNDfOi4CY9H1kG6SWCxaKCD/OkFgTupG7E8U="
+    ],
+    "why": "role says what the key signs, note says who the parties are; nothing on the page ends the use of the key",
+    "read_on": "2026-12-30"
+  },
+  "245ed5c90c84923fd17f4664aa04394569bb549fa55240cdefe26ef237b753e8": {
+    "key_url": "https://shield.the-horizons-innovation.com/keys/seki-check-agent.json",
+    "names": [
+      "lYSMUTTSJ68wliA8NolFMXvnkgJ3UBAR4MbLgdIHfNU="
+    ],
+    "why": "role says what the key signs, note says who the parties are; nothing on the page ends the use of the key",
+    "read_on": "2026-12-30"
+  },
+  "666b386a3550d0e0577f1bcdd376c7c9acebb9ddab82c6146de2e80f95f2bfcd": {
+    "key_url": "https://shield.the-horizons-innovation.com/keys/seki-check-principal.json",
+    "names": [
+      "V6J3TFKzUy0lNoh3DgWxoYF4+UqmMR2c23swnv6ICKs="
+    ],
+    "why": "role says what the key signs, note says who the parties are; nothing on the page ends the use of the key",
+    "read_on": "2026-12-30"
+  },
+  "3752fa674abbc7a1644291ac4c1560e753216bdff593d4de06e636009e67672a": {
+    "key_url": "https://shield.the-horizons-innovation.com/keys/seki-principal.json",
+    "names": [
+      "gZ14sr2tMoViNtlpoJcPdTQduM2fCeISzdzbnvvPbM8="
+    ],
+    "why": "role says what the key signs, note says who the parties are; nothing on the page ends the use of the key",
+    "read_on": "2026-12-30"
+  },
+  "166c6f220c6d6438a7657d7dc4cbfb21fd8e96d8bb0f5c626da7fbab40949014": {
+    "key_url": "https://shield.the-horizons-innovation.com/keys/shiken-agent.json",
+    "names": [
+      "bOQOFBA1tK0kobJ+JwfFpAi6QIHXMI/7eRxhOYRjDwM="
+    ],
+    "why": "role says what the key signs, note says who the parties are; nothing on the page ends the use of the key",
+    "read_on": "2026-12-30"
+  },
+  "afbafbbc74d171b37004612aeed527e1643b743e6e32d8bd02529656697e5f92": {
+    "key_url": "https://shield.the-horizons-innovation.com/keys/shiken-madoka-agent.json",
+    "names": [
+      "NIgauibZfroI65DYFlkymMAK6mApeJ+vyxbqxwZFaWU="
+    ],
+    "why": "role says what the key signs, note says who the parties are; nothing on the page ends the use of the key",
+    "read_on": "2026-12-30"
+  },
+  "66f63dfe18ea28f3627aedad0a86a36b1ae951757de59e3a1e2e35ff4f21bf2a": {
+    "key_url": "https://shield.the-horizons-innovation.com/keys/shiken-principal.json",
+    "names": [
+      "oaOkRx/99NkwRTVADVPb1i5+CmLBCMfQWf7Ajm/W3BA="
+    ],
+    "why": "role says what the key signs, note says who the parties are; nothing on the page ends the use of the key",
+    "read_on": "2026-12-30"
+  }
+}

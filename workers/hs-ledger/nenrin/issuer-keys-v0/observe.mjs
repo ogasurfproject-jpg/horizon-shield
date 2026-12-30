@@ -38,10 +38,9 @@ const file = { kind: "nenrin-issuer-keys-v0", day, observer: "GitHub Actions, " 
 writeFileSync(F, JSON.stringify(file, null, 2) + "\n");
 writeFileSync(path.join(out, "keys.json"), JSON.stringify({ kind: "nenrin-issuer-keys-index-v0", updated: day, issuers: indexOfDays(out) }, null, 2) + "\n");
 
-let seen = 0;
+const seen = new Set(observations.filter((o) => o.keys).map((o) => o.name)).size; const all = new Set(observations.map((o) => o.name)).size;      // a second look of the day can add a row for the same issuer
 for (const o of observations) {
-  if (o.keys) seen++;
   console.log((o.keys ? "ok    " : "FAIL  ") + o.name.padEnd(16) + (o.keys ? o.keys.length + " keys, jwks sha256 " + o.jwks_sha256.slice(0, 16) : o.error + " (discovery " + o.discovery_status + (o.jwks_status !== undefined ? ", jwks " + o.jwks_status : "") + ")"));
 }
-console.log(day + ": " + seen + " of " + observations.length + " issuers observed");
+console.log(day + ": " + seen + " of " + all + " issuers observed");
 process.exit(seen ? 0 : 1);

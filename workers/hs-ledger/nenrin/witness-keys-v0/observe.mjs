@@ -3,13 +3,17 @@
 //   <out>/documents/<sha256>               the bytes, once per distinct digest
 //   <out>/keys.json                        per page and key: the days it was named, and the days it was not; made again from the two above every time
 // A day that is on file with its stamp is left as it is. A host that does not answer, or has moved, is written down and is not
-// an error of this project's; exits 1 only when no host at all answered, because then the fault is on this side.
+// an error of this project's. When no host at all answered the fault is on this side: nothing is written, exit 1, and the next
+// run of the day looks again. Exit 1 too when a kept file is not what its name says; the day is written all the same.
 //
-//   node observe.mjs [--kept ../survive-v0/kept] [--out log]
+//   node observe.mjs [--kept ../survive-v0/kept] [--out log] [--bytes-only]
+//
+// --bytes-only: keep the bytes and leave keys.json alone. For a run whose tests failed: today's page is there today only, and
+// what it says can be read again when the reader is right.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAX_BYTES, indexOfDays, observe, pairsIn, sameDay, sha256 } from "./witness_keys.mjs";
+import { MAX_BYTES, byHandIn, indexOfDays, observe, pairsIn, sameDay, sha256 } from "./witness_keys.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -31,15 +35,21 @@ async function get(url) {
 
 const now = new Date(); const day = now.toISOString().slice(0, 10); const F = path.join(out, "observations", day + ".json");
 if (existsSync(F) && existsSync(F + ".ots")) { console.log(day + " is on file with its stamp; nothing to do"); process.exit(0); }
-const { observations: look, raw } = await observe({ pairs, fetch: get, now }); const observations = existsSync(F) ? sameDay(JSON.parse(readFileSync(F, "utf8")).observations, look) : look;
+const bytesOnly = process.argv.includes("--bytes-only"); const byHand = byHandIn(HERE); const problems = [];
+const { observations: look, raw } = await observe({ pairs, fetch: get, now, byHand, read: !bytesOnly });
+if (!look.some((o) => o.status > 0)) { console.error(day + ": none of " + look.length + " hosts answered, so the fault is on this side; nothing is written, and the next run of the day looks again"); process.exit(1); }
+const observations = existsSync(F) ? sameDay(JSON.parse(readFileSync(F, "utf8")).observations, look) : look;
 for (const d of ["observations", "documents"]) mkdirSync(path.join(out, d), { recursive: true });
 for (const [h, body] of Object.entries(raw)) { if (sha256(body) !== h) throw new Error("the bytes do not match their digest " + h); const p = path.join(out, "documents", h); if (!existsSync(p)) writeFileSync(p, body); }
 writeFileSync(F, JSON.stringify({ kind: "nenrin-witness-keys-v0", day, observer: "GitHub Actions, " + (process.env.GITHUB_REPOSITORY || "local") + (process.env.GITHUB_RUN_ID ? " run " + process.env.GITHUB_RUN_ID : ""), observations }, null, 2) + "\n");
-writeFileSync(path.join(out, "keys.json"), JSON.stringify({ kind: "nenrin-witness-keys-index-v0", updated: day, pages: indexOfDays(out, pairs) }, null, 2) + "\n");
+if (bytesOnly) console.log("the bytes only: keys.json stays as it was, because the tests of the reader failed");
+else writeFileSync(path.join(out, "keys.json"), JSON.stringify({ kind: "nenrin-witness-keys-index-v0", updated: day, pages: indexOfDays(out, pairs, { byHand, problems }) }, null, 2) + "\n");
 
 let answered = 0;
 for (const o of observations) {
-  if (o.names) answered++; const all = o.names ? ["names", "does_not_name", "earlier", "in_address"].reduce((n, m) => n + (o[m] || []).length, 0) : 0;
-  console.log((o.error ? "no    " : o.names.length < all ? "part  " : "ok    ") + o.key_url + (o.error ? "  " + o.error + " " + o.status + (o.moved_to ? ", now at " + o.moved_to : "") : "  names " + o.names.length + " of " + all + (o.earlier ? ", " + o.earlier.length + " as an earlier key" : "")));
+  if (o.keys) { answered++; console.log("kept  " + o.key_url); continue; }
+  if (o.names) answered++; const all = o.names ? ["names", "does_not_name", "earlier", "unclear", "in_address"].reduce((n, m) => n + (o[m] || []).length, 0) : 0;
+  console.log((o.error ? "no    " : o.names.length < all ? "part  " : "ok    ") + o.key_url + (o.error ? "  " + o.error + " " + o.status + (o.moved_to ? ", now at " + o.moved_to : "") : "  names " + o.names.length + " of " + all + (o.earlier ? ", " + o.earlier.length + " as an earlier key" : "") + (o.unclear ? ", " + o.unclear.length + " to be read by hand: documents/" + o.document_sha256 + ", then READ_BY_HAND.json" : "")));
 }
-console.log(day + ": " + answered + " of " + observations.length + " pages answered"); process.exit(answered ? 0 : 1);
+for (const p of problems) console.error("not believed: " + p);
+console.log(day + ": " + answered + " of " + observations.length + " pages answered"); process.exit(answered && !problems.length ? 0 : 1);
