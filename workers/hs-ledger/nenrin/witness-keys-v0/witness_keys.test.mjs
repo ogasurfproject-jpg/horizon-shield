@@ -1,11 +1,12 @@
 // node witness_keys.test.mjs    no network; the signers and the kept records are the real ones of this repository
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { asideWords, raw32 } from "./page_says.mjs";
 import { MAX_BYTES, indexOfDays, mergeIndex, names, observe, pairsIn, reads, sameDay, servedKey, sha256 } from "./witness_keys.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)); const KEPT = path.join(HERE, "..", "survive-v0", "kept", "objects");
@@ -90,18 +91,27 @@ await t("no word in any language, no member and no place on a page makes a key n
     for (const page of [`${w}\n${k}\n`, `${k}\n${w}\n`, `# ${w}\n\n${k}\n`, `${k} ${w}\n`, `${w}: ${k}\n`, `key: ${k}\nstatus: ${w}\n`, `[key]\nvalue = "${k}"\nstate = "${w}"\n`, `<h2>${w}</h2><p>${k}</p>`, `<table><tr><td>${k}</td><td>${w}</td></tr></table>`, `<p title="${w}">${k}</p>`, `<ul><li>${k}, ${w}</li></ul>`, `<!-- ${w} --><p>${k}</p>`, `ssh-ed25519 ${wire(A)} ${w}\n`]) never(page);
   }
 });
-await t("a reading by hand decides an unclear page, for as long as it says, and cannot undo an exact form or a line that calls the key revoked", () => {
-  const k = b64(A); const cur = { key: k }; const at = "2026-12-30T04:24:00Z"; const is = (doc, byHand) => reads(typeof doc === "string" ? doc : JSON.stringify(doc), k, { at, byHand });
-  for (const doc of [{ ...cur, what_this_is: "It replaced an old key in 2026." }, `この鍵は失効していません\n${k}\n`, `# witness key, replaces the one of 2025, which is revoked. Ask us for the old one if you need it for a record.\nssh-ed25519 ${wire(A)} witness\n`, { ...cur, region: "eu" }]) {
-    const d = JSON.stringify(doc); assert.equal(is(doc), "unclear", d); assert.equal(is(doc, { names: [k] }), "names", d); assert.equal(is(doc, { names: [b64(B)] }), "unclear", "the key is there, and the reading does not speak of it"); assert.equal(is(doc, { earlier: [k] }), "earlier", d);
-    assert.equal(is(doc, { names: [k], until: "2026-12-29" }), "unclear", "a reading by hand with a last day"); assert.equal(is(doc, { names: [k], until: "2026-12-30" }), "names"); assert.equal(is(doc, { names: [k], until: at }), "names"); for (const until of ["2026/12/31", "", null, 5]) assert.equal(is(doc, { names: [k], until }), "unclear", String(until));
-    for (const bad of [{ names: k }, { names: ["x"] }, { names: null }, "x", [], 3, null]) assert.equal(is(doc, bad), "unclear", JSON.stringify(bad));
+await t("a reading by hand decides an unclear page, for its address, for as long as it says, and leaves no word unsaid", () => {
+  const k = b64(A); const cur = { key: k }; const at = "2026-12-30T04:24:00Z"; const url = "https://a.example/k"; const is = (doc, byHand, key_url = url) => reads(typeof doc === "string" ? doc : JSON.stringify(doc), k, { at, key_url, byHand: byHand && typeof byHand === "object" && !Array.isArray(byHand) ? { key_url: url, ...byHand } : byHand });
+  const old = `# witness key, replaces the one of 2025, which is revoked. Ask us for the old one if you need it for a record.\nssh-ed25519 ${wire(A)} witness\n`;
+  for (const [doc, words] of [[{ ...cur, what_this_is: "It replaced an old key in 2026." }, ["old", "replaced"]], [old, ["old", "replaces", "revoked"]], [{ ...cur, region: "eu" }, []], [{ ...cur, note: "key_revoked: no" }, ["revoked"]], [{ ...cur, note: "isRevoked? never" }, ["isrevoked"]], [`<p>${k}</p><p>&#114;evo&#x6b;ed: %6eever, \\u0065xpired: never</p>`, ["expired", "revoked"]]]) {
+    const d = JSON.stringify(doc); assert.deepEqual(asideWords(typeof doc === "string" ? doc : d), words, d); assert.equal(is(doc), "unclear", d); assert.equal(is(doc, { names: [k], words }), "names", d); assert.equal(is(doc, { earlier: [k] }), "earlier", "no word is needed to say that a key is not in use");
+    for (const w of words) assert.equal(is(doc, { names: [k], words: words.filter((x) => x !== w) }), "unclear", "the reading does not speak of " + w); assert.equal(is(doc, { names: [k], words: undefined }), words.length ? "unclear" : "names"); assert.equal(is(doc, { names: [k], words: words.join(" ") }), "unclear", "words is a list");
+    assert.equal(is(doc, { names: [b64(B)], words }), "unclear", "the reading does not speak of the key"); assert.equal(is(doc, { names: [b64(B)], not_here: [k], words }), "unclear", "the reading says that the key is not there, and it is");
+    assert.equal(is(doc, { names: [k], words }, "https://b.example/k"), "unclear", "another address"); assert.equal(is(doc, { names: [k], words, key_url: ["https://b.example/k", url] }), "names"); assert.equal(is(doc, { names: [k], words, key_url: undefined }), "unclear"); assert.equal(is(doc, { earlier: [k], key_url: "https://b.example/k" }), "unclear");
+    for (const m of ["names", "earlier"]) { const e = { [m]: [k], words }; const yes = m; assert.equal(is(doc, { ...e, until: "2026-12-29" }), "unclear", "a reading by hand with a last day"); assert.equal(is(doc, { ...e, until: "2026-12-30" }), yes); assert.equal(is(doc, { ...e, until: at }), yes); for (const until of ["2026/12/31", "", null, 5]) assert.equal(is(doc, { ...e, until }), "unclear", String(until)); }
+    for (const bad of [{ names: k, words }, { names: ["x"], words }, { names: null, words }, { names: [k, "x"], words }, { names: [k], earlier: [k], words }, { names: [k], not_here: [k], words }, { names: [k], earlier: "x", words }, "x", [], 3, null]) assert.equal(is(doc, bad), "unclear", JSON.stringify(bad));
   }
-  for (const doc of [{ ...cur, status: "revoked", region: "eu" }, { ...cur, note: `${k} was revoked` }, { revoked_keys: [k] }, { status: "retired", keys: [cur] }, { keys: { [k]: { revoked: true } } }, { keys: { [k]: "revoked" } }, { keys: [k, "revoked"] }, `${k}, revoked on 2026-11-01\n`, `{"key":"${k}","status":"revoked","status":"active"}`]) assert.equal(is(doc, { names: [k] }), "unclear", "the page itself puts the key aside: " + JSON.stringify(doc));
-  assert.equal(is(cur, { earlier: [k] }), "earlier"); for (const doc of [{ keys: [cur, null, 3, { key: b64(B), status: "revoked" }], next: null }, { ...cur, earlier_keys: [{ key: b64(B), revoked_at: "2026-11-01" }] }]) assert.equal(is(doc, { names: [k], earlier: [b64(B)] }), "names", "what the page says of another key");
-  // a reading lists every key of its page: another key that is not on it is not named there
-  const page = JSON.stringify({ key: b64(B), note: "in use" }); assert.equal(is(page), "unclear"); assert.equal(is(page, { names: [b64(B)] }), "no"); assert.equal(is(page, { names: [b64(B)], until: "2026-12-29" }), "unclear"); assert.equal(is(page, { names: [b64(B), "x"] }), "unclear"); assert.equal(is(page, {}), "unclear");
-  assert.equal(is(JSON.stringify({ key: b64(B), note: "before: " + k }).replace(/\//g, "\\/"), { names: [b64(B)] }), "unclear", "the key is on the page, with \\/ for /");
+  for (const [w, page] of [["revoked", "re\u00advoked"], ["revoked", "\uff52\uff45\uff56\uff4f\uff4b\uff45\uff44"], ["revoked", "%72evoked"], ["revoked", "\\x72evoked"], ["revoked", "%2572evoked"], ["revoked", "&amp;#114;".replace("&amp;", "&#38;") + "evoked"], ["no longer", "is no  Longer in use"], ["old", "OLD_KEY"], ["revocation", "a2a-revocation-v0"]]) assert.deepEqual(asideWords(page), [w], page);
+  assert.deepEqual(asideWords("&#x110000; &#1114112; &#0; \\u{ffffff} bold, cold, lasting, told, pasture"), []); const long = Date.now(); assert.deepEqual(asideWords("a".repeat(MAX_BYTES)), []); assert.deepEqual(asideWords("no ".repeat(MAX_BYTES / 3)), []); assert.deepEqual(asideWords("no" + " ".repeat(MAX_BYTES)), []); assert.ok(Date.now() - long < 5000, "a long page takes " + (Date.now() - long) + " ms");
+  assert.equal(is({ ...cur, expires: 2500000000000 }), "unclear", "a number of the year 2049 in milliseconds, or 2,500,000,000,000 of something else"); assert.equal(is({ ...cur, expires: 1900000000000 }), "names"); assert.equal(is({ ...cur, expires: 1900000000 }), "names");
+  assert.equal(is(cur, { earlier: [k] }), "earlier"); assert.equal(is({ ...cur, revoked: true }, { names: [k], words: ["revoked"] }), "earlier", "an exact form is not undone"); assert.equal(is({ keys: [cur, { key: b64(B), status: "revoked" }] }, { names: [k], earlier: [b64(B)], words: ["revoked"] }), "names");
+  // a key that is not on the page is "no" only when somebody looked for that key
+  const page = JSON.stringify({ key: b64(B), note: "in use" }); assert.equal(is(page), "unclear"); assert.equal(is(page, { names: [b64(B)] }), "unclear"); assert.equal(is(page, { names: [b64(B)], not_here: [k] }), "no"); assert.equal(is(page, { names: [b64(B)], not_here: [k], until: "2026-12-29" }), "unclear"); assert.equal(is(page, { not_here: [k, "x"] }), "unclear"); assert.equal(is(page, {}), "unclear");
+});
+await t("a word that can be read as two keys, in base64 and in base58, is no other key", () => {
+  let k; do { k = randomBytes(32); } while (b58(k).length !== 43); const w = b58(k); const url = "https://a.example/k"; const of = (doc, key, byHand) => reads(doc, key, { key_url: url, at: "2026-12-30T04:24:00Z", byHand }); const other = raw32(w).toString("base64");
+  for (const doc of [w, `key=${w}`, JSON.stringify({ key: w }), JSON.stringify({ public_key: w, alg: "ed25519" })]) { assert.equal(of(doc, k.toString("base64")), "unclear", doc); assert.equal(of(doc, k.toString("base64"), { key_url: url, names: [k.toString("base64")] }), "names", doc); assert.equal(of(doc, other), "names", doc); assert.equal(of(doc, b64(A)), "no", doc); }
 });
 await t("the days of two looks say what can be said of the days between them", async () => {
   const at = async (time, doc) => (await observe({ pairs, fetch: site(JSON.stringify(doc)), now: new Date(time) })).observations; const inUse = { k: b64(A) }; const other = { k: b64(B) }; const asEarlier = { k: b64(A), revoked: true };

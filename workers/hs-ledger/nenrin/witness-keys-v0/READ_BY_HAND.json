@@ -47,7 +47,10 @@
     "names": [
       "gZ14sr2tMoViNtlpoJcPdTQduM2fCeISzdzbnvvPbM8="
     ],
-    "why": "role says what the key signs, note says who the parties are; nothing on the page ends the use of the key",
+    "words": [
+      "revocation"
+    ],
+    "why": "role says what the key signs, note says who the parties are; \"revocation\" is in a2a-revocation-v0, the name of a kind of record that the key signs; nothing on the page ends the use of the key",
     "read_on": "2026-12-30"
   },
   "166c6f220c6d6438a7657d7dc4cbfb21fd8e96d8bb0f5c626da7fbab40949014": {
@@ -71,13 +74,19 @@
     "names": [
       "oaOkRx/99NkwRTVADVPb1i5+CmLBCMfQWf7Ajm/W3BA="
     ],
-    "why": "role says what the key signs, note says who the parties are; nothing on the page ends the use of the key",
+    "words": [
+      "revocation"
+    ],
+    "why": "role says what the key signs, note says who the parties are; \"revocation\" is in a2a-revocation-v0, the name of a kind of record that the key signs; nothing on the page ends the use of the key",
     "read_on": "2026-12-30"
   },
   "fd937d7d6b78156abf4176b631574895ebb68de53231659260b083a3511cb18f": {
     "key_url": "https://gate.horizonshield.dev/keys/witness.json",
     "names": [
       "jYoi4mw714eyuAUJoWwj58BGswDo4n27RNmAmIWZg4w="
+    ],
+    "not_here": [
+      "pmhGlFaNCqEUiWeCAqzMDjmFDrO8WuwiRFKsVnAjkmM="
     ],
     "why": "what_this_is says that the domain signs conduct-witness records with this key; spec is an address; nothing on the page ends its use, and no other key is on it",
     "read_on": "2026-12-30"
