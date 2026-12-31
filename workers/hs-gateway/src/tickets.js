@@ -99,9 +99,25 @@ async function refund(store, env, reqId) {
 }
 
 // チャージ。**実決済は Stripe 署名検証を通った入口からのみ呼ぶこと。** evtId で冪等。
-async function grantTickets(store, tickets, evtId, env) {
-  var r = await doCall(env, "/grant", { store: safeStore(store), tickets: tickets, evt_id: evtId });
+// 2026-12-31: pay = { kind, id }(支払いそのものの番号)を渡すと、台帳はその番号でも二度付けを止める。kind と id は別の欄で送る。
+async function grantTickets(store, tickets, evtId, env, pay) {
+  var body = { store: safeStore(store), tickets: tickets, evt_id: evtId };
+  if (pay && pay.id) { body.pay_kind = pay.kind; body.pay_id = pay.id; }
+  if (pay && pay.money_id) { body.money_kind = pay.money_kind; body.money_id = pay.money_id; body.yen = pay.yen; }   // 返金の知らせが名指す番号と、払われた額
+  var r = await doCall(env, "/grant", body);
   return r || { ok: false, reason: "grant_failed" };
+}
+
+// 代金が戻った(dir "out")、また来た(dir "in")。**PayPal か Stripe の署名を確かめた入口からのみ呼ぶこと。**
+async function moneyBack(back, env) {
+  var r = await doCall(env, "/back", back);
+  return r || { ok: false, reason: "back_failed" };
+}
+
+// 人が確かめた後に、支払い 1 つの取り消しを閉じる。
+async function settleReversal(paymentId, env) {
+  var r = await doCall(env, "/settle", { money_kind: "paypal_capture", money_id: paymentId });
+  return r || { ok: false, reason: "settle_failed" };
 }
 
 // 前払式残高モニタリング。総額の真実源は DO(全店 SUM)。
@@ -128,8 +144,9 @@ async function prepaidStatus(env) {
     ratio: r.ratio,
     level: r.level,
     base_dates: ["03-31", "09-30"],
-    note: note
+    note: note,
+    money_back: r.money_back || null
   };
 }
 
-export { getBalance, priceOf, canAfford, spend, refund, grantTickets, prepaidStatus, PRICES, PACKS, packPrice, YEN_PER_TICKET, PREPAID_THRESHOLD_YEN };
+export { getBalance, priceOf, canAfford, spend, refund, grantTickets, moneyBack, settleReversal, prepaidStatus, PRICES, PACKS, packPrice, YEN_PER_TICKET, PREPAID_THRESHOLD_YEN };

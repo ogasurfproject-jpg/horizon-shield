@@ -10,10 +10,11 @@ const check = (label, cond, detail) => { checks++; console.log((cond ? "  ok   "
 const SECRET = "example-not-a-secret";
 function makeEnv(failPut) {
   const kv = new Map(), order = [];
-  return { kv, order, STRIPE_WEBHOOK_SECRET: SECRET, BILLING_KV: {
+  return { kv, order, STRIPE_WEBHOOK_SECRET: SECRET, WEBMCP_FIRST_YEN: "16500", BILLING_KV: {
     get: async (k) => (kv.has(k) ? kv.get(k) : null),
     put: async (k, v) => { if (failPut && failPut(k)) throw new Error("KV put failed (simulated)"); order.push(k); kv.set(k, v); },
-    delete: async (k) => { kv.delete(k); } } };
+    delete: async (k) => { kv.delete(k); },
+    list: async ({ prefix = "" } = {}) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) } };
 }
 async function hook(env, evt, secret = SECRET) {
   const raw = JSON.stringify(evt), t = Math.floor(Date.now() / 1000), jobs = [];
@@ -24,13 +25,14 @@ async function hook(env, evt, secret = SECRET) {
   return { status: r.status, early };
 }
 const active = async (env, store) => (await (await W.fetch(new Request("https://billing.test.invalid/entitlement?store=" + store), env, { waitUntil() {} })).json()).active;
-const paid = { id: "evt_1", livemode: true, type: "checkout.session.completed", data: { object: { payment_status: "paid", client_reference_id: "store-1", subscription: "sub_1" } } };
+// 2026-12-31: 開くのは月額の WebMCP の申し込みだけになったので、見本にその欄(mode、metadata.item、currency、amount_total)を足した。
+const paid = { id: "evt_1", livemode: true, type: "checkout.session.completed", data: { object: { payment_status: "paid", client_reference_id: "store-1", subscription: "sub_1", mode: "subscription", metadata: { item: "webmcp" }, currency: "jpy", amount_total: 16500 } } };
 
 let env = makeEnv();
 let r = await hook(env, paid);
 check("払われた店が使えるようになる", r.status === 200 && (await active(env, "store-1")) === true, r);
 check("答えを返す前に書き終えている", r.early === 0, r);
-check("済みの印は最後に付く", env.order.at(-1) === "evt:evt_1" && env.order.length === 3, env.order);
+check("済みの印は最後に付く", env.order.at(-1) === "evt:evt_1" && env.order.length === 4, env.order);   // 2026-12-31: 契約の鍵、sub:、has:<店>、evt: の 4 つ
 const n = env.order.length;
 r = await hook(env, paid);
 check("同じ通知がもう 1 回来ても、何も書かない", r.status === 200 && env.order.length === n, env.order);
@@ -42,7 +44,7 @@ for (const bad of ["ent:", "sub:", "evt:"]) {
   check(`${bad} が書けない時は 500(Stripe が送り直す)`, r.status === 500 && !env.kv.has("evt:evt_1"), { r, keys: [...env.kv.keys()] });
   broken = false;
   r = await hook(env, paid);
-  check(`${bad} の後、送り直された同じ通知で使えるようになる`, r.status === 200 && (await active(env, "store-1")) === true && env.kv.get("sub:sub_1") === "store-1", { r, keys: [...env.kv.keys()] });
+  check(`${bad} の後、送り直された同じ通知で使えるようになる`, r.status === 200 && (await active(env, "store-1")) === true && env.kv.get("sub:sub_1") === "c2:store:store-1", { r, keys: [...env.kv.keys()] });   // 2026-12-31: 直した後の契約は "c2:store:<店>" の形
 }
 
 env = makeEnv(); await hook(env, paid);

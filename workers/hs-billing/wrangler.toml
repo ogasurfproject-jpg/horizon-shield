@@ -9,3 +9,12 @@ compatibility_date = "2026-06-25"
 [[kv_namespaces]]
 binding = "BILLING_KV"
 id = "b226bb07c34d467f83a821c9eb75c69a"
+
+# 2026-12-31: 開くのは、払った物が月額の WebMCP の時だけ。額は円で、税込み。表が空か読めない時は開かない。
+#   WEBMCP_FIRST_YEN    checkout.session.completed の amount_total の表(初期費用を一緒に取るリンクを作る時は ,511500 のように足す)
+#   WEBMCP_MONTHLY_YEN  customer.subscription.updated の price.unit_amount の表
+#   WEBMCP_PRODUCTS     price.metadata.item が "webmcp" でない時に、品と認める product の id の表(空なら metadata だけで見る)
+[vars]
+WEBMCP_FIRST_YEN = "16500"
+WEBMCP_MONTHLY_YEN = "16500"
+WEBMCP_PRODUCTS = ""

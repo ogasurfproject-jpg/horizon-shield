@@ -41,6 +41,13 @@ export async function verifyIpn(rawBody, fetchImpl = fetch) {
   return (await res.text()).trim() === "VERIFIED";
 }
 
+// The account this money is for: the Merchant ID or the primary email, as IPN carries them.
+export function isOurs(params, env) {
+  const mine = String(env.PAYPAL_BUSINESS || "").toLowerCase();
+  const receivers = [params.get("receiver_id"), params.get("receiver_email"), params.get("business")].filter(Boolean).map((v) => String(v).toLowerCase());
+  return !!mine && receivers.includes(mine);
+}
+
 // Returns { ok, reason, orderId, txnId, gross, payerEmail } without side effects.
 export function checkIpnAgainstOrder(params, order, env) {
   const status = params.get("payment_status");
@@ -48,9 +55,7 @@ export function checkIpnAgainstOrder(params, order, env) {
   // PAYPAL_BUSINESS is the account's PayPal Merchant ID (13 characters, shown under Account Settings >
   // Business information) or its primary email. IPN carries the merchant id as receiver_id and the
   // primary email as receiver_email, so either form is accepted here.
-  const mine = String(env.PAYPAL_BUSINESS || "").toLowerCase();
-  const receivers = [params.get("receiver_id"), params.get("receiver_email"), params.get("business")].filter(Boolean).map((v) => String(v).toLowerCase());
-  if (!mine || !receivers.includes(mine)) return { ok: false, reason: "receiver mismatch" };
+  if (!isOurs(params, env)) return { ok: false, reason: "receiver mismatch" };
   if (params.get("mc_currency") !== "USD") return { ok: false, reason: "currency mismatch" };
   if (!order) return { ok: false, reason: "unknown order" };
   const gross = Number(params.get("mc_gross"));

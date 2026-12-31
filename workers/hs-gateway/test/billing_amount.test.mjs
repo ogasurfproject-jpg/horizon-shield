@@ -30,7 +30,8 @@ async function hook(env, evt, headers) {
   await Promise.all(jobs);
   return { status: r.status, body: await r.json().catch(() => null) };
 }
-const pp = (custom, value, currency = "JPY", more = {}) => ({ id: "WH-1", event_type: "PAYMENT.CAPTURE.COMPLETED", resource: { status: "COMPLETED", custom_id: custom, amount: { currency_code: currency, value }, ...more } });
+// 2026-12-31: 付けるのは支払いそのものの番号(capture の id、session の id)が在る時だけになったので、見本に id を足した。
+const pp = (custom, value, currency = "JPY", more = {}) => ({ id: "WH-1", event_type: "PAYMENT.CAPTURE.COMPLETED", resource: { id: "CAPTURE1", status: "COMPLETED", custom_id: custom, amount: { currency_code: currency, value }, ...more } });
 async function paypalCase(label, evt, tickets, why, envExtra) {
   const env = makeEnv(envExtra);
   const r = await hook(env, evt);
@@ -76,7 +77,7 @@ async function stripeCase(label, obj, tickets, why, envExtra) {
   const got = env.grants.reduce((a, g) => a + g.tickets, 0);
   ok(label, r.status === 200 && got === tickets && (why ? r.body.why === why : r.body.credited === undefined), { r, got });
 }
-const s = (more) => ({ payment_status: "paid", client_reference_id: "teststore", metadata: { tickets: "500" }, currency: "jpy", amount_total: 42500, ...more });
+const s = (more) => ({ id: "cs_test_1", payment_status: "paid", client_reference_id: "teststore", metadata: { tickets: "500" }, currency: "jpy", amount_total: 42500, ...more });
 await stripeCase("42500 yen for 500 tickets: given", s(), 500, null);
 await stripeCase("100 yen for 500 tickets: none", s({ amount_total: 100 }), 0, "amount_differs");
 await stripeCase("another currency: none", s({ currency: "usd" }), 0, "not_yen");
