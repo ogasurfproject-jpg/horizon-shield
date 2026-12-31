@@ -211,7 +211,7 @@ ld_article = json.dumps({
     "description": _desc,
     "author": {"@type": "Person", "name": "大賀俊勝",
                "sameAs": "https://orcid.org/0009-0000-9180-903X",
-               "description": "建設実務経験30年(大工・現場監督・施工管理)"},
+               "description": "建設実務経験30年(大工・現場主任・CMR)"},
     "publisher": {"@type": "Organization", "name": "The HORIZONs株式会社", "url": BASE},
     "datePublished": date_str, "dateModified": date_str,
     "mainEntityOfPage": canon, "articleSection": "資材・市況",
