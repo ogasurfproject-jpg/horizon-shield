@@ -1,0 +1,23 @@
+{
+  "schema": "hs-subsidy-season-v1",
+  "checked_at": "2027-01-01",
+  "closed": {
+    "programmes": ["先進的窓リノベ2026事業", "給湯省エネ2026事業", "みらいエコ住宅2026事業"],
+    "applications_until": "2026-12-31",
+    "sources": [
+      {"name": "給湯省エネ2026事業【公式】 交付申請の受付の終了", "url": "https://kyutou-shoene2026.meti.go.jp/news/2026120101.html"},
+      {"name": "みらいエコ住宅2026事業【公式】 交付申請の受付の終了", "url": "https://mirai-eco2026.mlit.go.jp/news/2026120101.html"},
+      {"name": "先進的窓リノベ2026事業【公式】 事業概要(上限 1戸あたり100万円)", "url": "https://window-renovation2026.env.go.jp/about/"}
+    ]
+  },
+  "next": {
+    "programmes": ["先進的窓リノベ2027事業", "高効率給湯器の補助(2027年)", "みらいエコ・ストック2027事業"],
+    "state": "government draft budget; depends on the budget being passed by the Diet",
+    "work_starts_on_or_after": "2026-12-25",
+    "work_completed_on_or_after": "2027-04-01",
+    "sources": [
+      {"name": "環境省 先進的窓リノベ2027事業", "url": "https://www.env.go.jp/earth/earth/ondanka/building_insulation/window_00005.html"},
+      {"name": "3省連携の表(リフォーム、注5)", "url": "https://www.env.go.jp/content/000455000.pdf"}
+    ]
+  }
+}
