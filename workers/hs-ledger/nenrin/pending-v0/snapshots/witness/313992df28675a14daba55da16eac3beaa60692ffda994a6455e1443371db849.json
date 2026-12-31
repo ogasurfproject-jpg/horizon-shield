@@ -1,0 +1,21 @@
+{
+  "status": "pending",
+  "sha": "313992df28675a14daba55da16eac3beaa60692ffda994a6455e1443371db849",
+  "record_canonical": "{\"base\":\"https://gate.horizonshield.dev/nenrin/window/w2975\",\"commitment\":\"b54c1b95adf503db965f65de47fcf2e54559f9ced84e8630d94e92cf8d5ac958\",\"commitment_recipe\":\"sha256('nenrin-instant-salt-v1:' + salt); the salt is served at base once the window has closed\",\"does_not_establish\":[\"the salt itself until the window closes and the gate reveals it at base\",\"that any measurement in the window was taken; each verdict carries its own coordinate_derivation\",\"anything about blocks mined before the ledger batch is confirmed\"],\"establishes\":[\"salt commitment b54c1b95adf503db965f65de47fcf2e54559f9ced84e8630d94e92cf8d5ac958 for window w2975 existed at 2026-12-31T18:00:06.553Z and was filed at 2026-12-31T18:00:06.553Z, before the window opens at 2027-01-07T00:00:00.000Z\",\"once the ledger batch that holds this record is confirmed in a Bitcoin block, the block height bounds the commitment from above: the salt could not have been chosen after that block\"],\"filed_at\":\"2026-12-31T18:00:06.553Z\",\"mode\":\"commitment\",\"purpose\":\"nenrin-instant-commitment-v1: w2975\",\"schema\":\"jidec-path-v1\",\"walked_at\":\"2026-12-31T18:00:06.553Z\",\"walker\":{\"tool\":\"hs-verify-gate\",\"version\":\"0.4.27\"},\"window\":{\"closes_at\":\"2027-01-14T00:00:00.000Z\",\"opens_at\":\"2027-01-07T00:00:00.000Z\",\"window_id\":\"w2975\"},\"witness\":{\"name\":\"gate.horizonshield.dev\",\"vantage\":\"cloudflare-worker\"}}",
+  "signed": false,
+  "public_key_ed25519_b64": null,
+  "signature_ed25519_b64": null,
+  "signed_domain": null,
+  "key_url": null,
+  "mode": "commitment",
+  "v11": true,
+  "disclaimer_present": true,
+  "endpoint": "https://gate.horizonshield.dev/nenrin/window/w2975",
+  "counted": true,
+  "count_reason": null,
+  "purpose": "nenrin-instant-commitment-v1: w2975",
+  "witness_name": "gate.horizonshield.dev",
+  "vantage": "cloudflare-worker",
+  "submitted_at": "2026-12-31T18:00:37.716Z",
+  "responses": []
+}
