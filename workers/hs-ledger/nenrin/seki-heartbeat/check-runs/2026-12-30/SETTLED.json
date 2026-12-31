@@ -1,0 +1,17 @@
+{
+  "schema": "seki-check-loop-settled-v0",
+  "settle": "v1.19",
+  "contract_sha256": "d8f28e81288f45d2fcc07f00532f19b67aeeb9b2873ee5a496cc88adb8e50580",
+  "verdict": "within_grant",
+  "status": "final",
+  "view": {
+    "from": 974247,
+    "to": 982518
+  },
+  "ledger_entries": [
+    621,
+    624
+  ],
+  "settlement_sha256": "6f323d76d4c1843d34ce023524c6ca706e896a1d5bb7d6fe5f182cb6146048ba",
+  "recompute": "anchor_compose.py for each record against its ledger entry (?format=raw and /ots), header_view_fetch.py --contract ../../check-contract.json --to 982518, then settle_v1_19.py --settle ../../check-contract.json --event execution.anchored.json --admission admission.anchored.json --relying-key shield.the-horizons-innovation.com=<keys/seki-door.json> --view view.json (the tools are in ../../../musubi-v0)"
+}
