@@ -163,7 +163,7 @@ var eu = makeEnv(function () { throw new Error("the door must not be asked"); })
 await grant(eu.env, "hs-partner-001", 100);
 delete eu.env.GATEWAY_STORE_SALT;
 var ru = await worker.fetch(new Request("https://gw/report?store=hs-partner-001&service=report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ koji_type: "x", teiji_kingaku: 1 }) }), eu.env, {});
-ok("no GATEWAY_STORE_SALT: an unguarded store runs as before (200)", ru.status === 200, ru.status);
+ok("no GATEWAY_STORE_SALT: an unguarded store is closed as well (401), nothing runs, nothing spent (2026-12-31)", ru.status === 401 && eu.pdfCalls.length === 0, ru.status);
 
 console.log("[a guarded store: the payload that runs is the payload the door is shown (seki.content)]");
 async function mm(body, raw) {

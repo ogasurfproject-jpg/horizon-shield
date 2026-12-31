@@ -19,7 +19,7 @@
 import { publicDirectoryList, getDirectory } from "./registry.js";
 import { routeVertical } from "./router.js";
 import { callDirectory, buildReceipt, appendToLedger, sha256hex } from "./adapter.js";
-import { canAfford, spend, refund, grantTickets, prepaidStatus, getBalance, PRICES, PACKS, packPrice, YEN_PER_TICKET } from "./tickets.js";
+import { canAfford, spend, refund, grantTickets, moneyBack, settleReversal, prepaidStatus, getBalance, PRICES, PACKS, packPrice, YEN_PER_TICKET } from "./tickets.js";
 import { TicketLedgerDO } from "./ticket_do.js";
 import { sekiGuarded, sekiAsk, sekiHeaders, sekiRead, ledgerStoreId, contentMatch, SEKI_TICKETS, SEKI_BODY_MAX_BYTES, readBodyCapped, sekiReadOnly, SEKI_READ_STORES, SEKI_OPEN_STORES, OPEN_LIMITS, sekiOpen, readServices, openBody, inputR } from "./seki.js";
 import { SekiLogDO, sekiLogOpen, sekiLogRequest, sekiLogDoor, sekiLogAnswer, sekiLogRead, LOG_UNAVAILABLE, SHAPE as SEKI_LOG_SHAPE } from "./seki_log.js";
@@ -41,6 +41,48 @@ function notCreditable(env, ticketsText, currency, value) {
   if (String(currency || "").toUpperCase() !== "JPY") return "not_yen";
   if (!/^[0-9]{1,9}(\.0{1,2})?$/.test(String(value)) || Number(value) !== yen) return "amount_differs";
   return null;
+}
+
+// 2026-12-31: 支払いそのものの番号(PayPal は capture の id、Stripe は checkout session の id)。無い知らせには付けない。
+// 番号は知らせの番号(evt.id)と別の欄で台帳に持つ。文字をつないで 1 つにはしない。
+function payIdOk(x) { return typeof x === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(x); }
+// 台帳(DO)に書けた時は "ok"。台帳が入力を断った時(直らない入力)は "refused"(200 と why で返し、送り直させ続けない)。
+// 書けなかった時、落ちた時は "failed" にして、呼んだ側が 500 を返す(PayPal も Stripe も送り直す)。
+async function creditTickets(store, tickets, evtId, payKind, payId, env, money) {
+  try {
+    var r = await grantTickets(store, tickets, evtId, env, { kind: payKind, id: payId, money_kind: money && money.kind, money_id: money && money.id, yen: packPrice(tickets) });
+    // 同じ支払いが前に別の店か別の枚数で付いていた時は、付け足さずに受け取ったと返し、わけだけを残す(店の名と枚数は書かない)。
+    if (r && r.ok === true && r.by === "payment" && r.same === false) console.error("[billing] payment already credited on other terms, not credited again: event " + evtId);
+    if (r && r.ok === true) return "ok";
+    if (r && r.reason === "bad_input") { console.error("[billing] ticket ledger refused the input: event " + evtId); return "refused"; }
+    return "failed";
+  } catch (e) {
+    console.error("[billing] ticket ledger not reached: " + String((e && e.message) || e).slice(0, 120) + " event " + evtId);
+    return "failed";
+  }
+}
+// 2026-12-31: 代金が買った人へ戻った知らせ(返金、異議、カード会社の取り消し)。前は見ていなかったので、代金が戻っても枚数が使えるままだった。
+// 台帳(DO)が、戻った額に見合う枚数を引く。販売を止めた後の返金もあるので、販売中かどうかは見ない。
+// 欄が無い、円でない、番号の形が違う知らせでは何も動かさず、わけを残して 200(直らない入力を送り直させ続けない)。書けなかった時は 500。
+async function backAnswer(back, currency, env, evtId) {
+  var ok200 = function (o) { return new Response(JSON.stringify(Object.assign({ received: true }, o)), { headers: { "Content-Type": "application/json", ...CORS } }); };
+  var why = !payIdOk(back.money_id) ? "no_payment_id" : back.what !== "total" && !payIdOk(back.back_id) ? "no_notice_id" : String(currency || "").toUpperCase() !== "JPY" ? "not_yen"
+    : !/^-?[0-9]{1,9}(\.0{1,2})?$/.test(String(back.yen)) || Number(back.yen) === 0 ? "no_amount" : null;   // 取り消しの額は負の数で来る事もある
+  if (why) { console.error("[billing] money back, nothing moved: " + why + " event " + evtId); return ok200({ taken: false, why: why }); }
+  var r;
+  try { r = await moneyBack(Object.assign({}, back, { yen: Math.abs(Number(back.yen)), at: back.at > 0 ? back.at : undefined }), env); }
+  catch (e) { console.error("[billing] ticket ledger not reached: " + String((e && e.message) || e).slice(0, 120) + " event " + evtId); return notStored(); }
+  if (!r || r.ok !== true) return notStored();
+  if (r.short > 0) console.error("[billing] money back, " + r.short + " tickets were already used: event " + evtId);
+  return ok200({ taken: r.known === true && r.taken !== 0 });
+}
+function creditedAnswer(c) {
+  if (c === "ok") return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json", ...CORS } });
+  if (c === "refused") return new Response(JSON.stringify({ received: true, credited: false, why: "ledger_refused" }), { headers: { "Content-Type": "application/json", ...CORS } });
+  return notStored();
+}
+function notStored() {
+  return new Response(JSON.stringify({ received: false, error: "not_stored" }), { status: 500, headers: { "Content-Type": "application/json", ...CORS } });
 }
 
 var SERVER = { name: "hs-gateway", title: "HORIZON SHIELD Verifiable Gateway", version: "0.1.0-draft" };
@@ -119,8 +161,8 @@ async function storeToken(env, storeId) {
   return await hmacHex(env.GATEWAY_STORE_SALT, "hs-gateway-store:" + storeId);
 }
 async function verifyStoreToken(env, storeId, provided) {
-  // 秘密が未設定の環境では店トークンを見ない(従来どおり)。ただし SEKI の門が守る店だけは閉じる(監査 2026-10-10 F4)。
-  if (!env || !env.GATEWAY_STORE_SALT) return !sekiGuarded(storeId);
+  // 2026-12-31: 秘密が未設定なら、どの店も閉じる。前は SEKI の門が守る店だけを閉じ(監査 2026-10-10 F4)、ほかの店の残高とチケットは誰でも使えた。
+  if (!env || !env.GATEWAY_STORE_SALT) return false;
   if (!storeId || !provided) return false;
   return timingSafeEqualHex(String(provided), await storeToken(env, storeId));
 }
@@ -139,6 +181,26 @@ async function paypalAccessToken(env) {
   if (!res.ok) return null;
   var j = await res.json().catch(function () { return null; });
   return j && j.access_token ? j.access_token : null;
+}
+// PayPal が、この口に要る知らせを送る設定になっているか(名だけを読む。/admin/prepaid に出す)。販売を開く前に、missing が [] なのを見る。
+var PAYPAL_NEEDS = ["PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.REFUNDED", "PAYMENT.CAPTURE.REVERSED", "CUSTOMER.DISPUTE.RESOLVED"];
+// Stripe の側の同じ事は、鍵(STRIPE_WEBHOOK_SECRET は受けるだけの鍵)では読めない。Stripe で売り始める時に、endpoint の設定をこの表と合わせる。
+var STRIPE_NEEDS = ["checkout.session.completed", "checkout.session.async_payment_succeeded", "charge.refunded", "refund.created", "refund.updated", "refund.failed", "charge.dispute.created", "charge.dispute.funds_withdrawn", "charge.dispute.funds_reinstated", "charge.dispute.closed"];
+function stripeNotices(env) {
+  var used = !!(env && env.STRIPE_WEBHOOK_SECRET && !env.PAYPAL_WEBHOOK_ID);   // PayPal の口が在る間、この道は Stripe を受けない
+  return { in_use: used, needed: STRIPE_NEEDS, note: used ? "Stripe の endpoint の enabled_events を、この表と合わせる" : "この口は今、Stripe の知らせを受けていない" };
+}
+async function paypalNotices(env) {
+  if (!env || !env.PAYPAL_WEBHOOK_ID || !env.PAYPAL_CLIENT_ID || !env.PAYPAL_CLIENT_SECRET) return { needed: PAYPAL_NEEDS, missing: null, why: "paypal_not_configured" };
+  try {
+    var token = await paypalAccessToken(env);
+    if (!token) return { needed: PAYPAL_NEEDS, missing: null, why: "oauth_failed" };
+    var res = await fetch(paypalBase(env) + "/v1/notifications/webhooks/" + encodeURIComponent(env.PAYPAL_WEBHOOK_ID), { headers: { "Authorization": "Bearer " + token } });
+    var j = res.ok ? await res.json() : null;
+    if (!j || !Array.isArray(j.event_types)) return { needed: PAYPAL_NEEDS, missing: null, why: "http_" + res.status };
+    var names = j.event_types.map(function (e) { return e && e.name; });
+    return { needed: PAYPAL_NEEDS, missing: names.includes("*") ? [] : PAYPAL_NEEDS.filter(function (n) { return !names.includes(n); }) };
+  } catch (e) { return { needed: PAYPAL_NEEDS, missing: null, why: "not_reached" }; }
 }
 async function paypalVerifyWebhook(env, hdrs, eventObj) {
   var token = await paypalAccessToken(env);
@@ -334,7 +396,7 @@ export default {
           verticals: publicDirectoryList(),
           mcp_endpoint: url.origin + "/mcp",
           transport: "streamable-http (POST /mcp)",
-          prepaid_monitor: { level: prepaid.level, note: prepaid.note }, // 総額の水準だけ。金額詳細は /admin。
+          prepaid_monitor: { level: prepaid.level, note: prepaid.note, money_back: prepaid.money_back || null }, // 総額の水準と、返金の中の人が見る数だけ。金額詳細は /admin。
           independence: "hs-mcp(審査中)に非依存。建設は hs-webmcp を binding 越しに呼ぶ。",
           // 2026-11-07: SEKI が守る店の /report は、走る payload と門に見せる seki.content が同じ時だけ通す(src/seki.js contentMatch)。
           // seki-heartbeat と TOOSHI と deploy の台本が、この欄でこの照らしが入っている事を読む。
@@ -361,7 +423,7 @@ export default {
         if (!env || !env.ADMIN_KEY || key !== env.ADMIN_KEY) {
           return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "Content-Type": "application/json", ...CORS } });
         }
-        return new Response(JSON.stringify(await prepaidStatus(env), null, 2), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
+        return new Response(JSON.stringify(Object.assign({}, await prepaidStatus(env), { paypal_notices: await paypalNotices(env), stripe_notices: stripeNotices(env) }), null, 2), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
       }
       if (path === "/admin/token") {
         var _tk = request.headers.get("X-Admin-Key") || "";
@@ -371,6 +433,13 @@ export default {
         if (!env.GATEWAY_STORE_SALT) return new Response(JSON.stringify({ error: "GATEWAY_STORE_SALT unset" }), { status: 501, headers: { "Content-Type": "application/json", ...CORS } });
         var _tok = await storeToken(env, _ts);
         return new Response(JSON.stringify({ store: _ts, token: _tok, usage: "?store=" + _ts + "&t=" + _tok }, null, 2), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
+      }
+      // PayPal の画面で、取り消された代金が戻っていると確かめた支払いを閉じる(要 ADMIN_KEY)。payment は PayPal の取引の番号。
+      if (path === "/admin/settle") {
+        if (!env || !env.ADMIN_KEY || (request.headers.get("X-Admin-Key") || "") !== env.ADMIN_KEY) return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "Content-Type": "application/json", ...CORS } });
+        var sPay = url.searchParams.get("payment") || "";
+        if (!payIdOk(sPay)) return new Response(JSON.stringify({ error: "need payment" }), { status: 400, headers: { "Content-Type": "application/json", ...CORS } });
+        return new Response(JSON.stringify(await settleReversal(sPay, env), null, 2), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
       }
       if (path === "/admin/grant") {
         var gkey = request.headers.get("X-Admin-Key") || "";
@@ -457,14 +526,40 @@ export default {
         var pevtId = String(pevt.id || "").slice(0, 80);
         var pamount = pres.amount || {};
         var pwhy = !pstore || !/^[A-Za-z0-9._-]+$/.test(pstore) || pparts.length !== 2 ? "no_store"
-          : pres.status && pres.status !== "COMPLETED" ? "not_completed"
-          : notCreditable(env, pparts[1], pamount.currency_code, pamount.value);
+          : pres.status !== "COMPLETED" ? "not_completed"
+          : !pevtId ? "no_event_id"
+          : notCreditable(env, pparts[1], pamount.currency_code, pamount.value) || (payIdOk(pres.id) ? null : "no_payment_id");
         if (pwhy) {
           // 署名は本物なので、PayPal には受け取ったと返す(返さないと、同じ通知が何日も来る)。枚数は付けない。
           console.error("[billing] paypal capture not credited: " + pwhy + " event " + pevtId);
           return new Response(JSON.stringify({ received: true, credited: false, why: pwhy }), { headers: { "Content-Type": "application/json", ...CORS } });
         }
-        ctx.waitUntil(grantTickets(pstore, Number(pparts[1]), pevtId, env));
+        // 2026-12-31: 書けたのを見てから 200 を返す(前は waitUntil の後すぐ 200 を返し、書けなかった時に払った枚数が消えた)。
+        return creditedAnswer(await creditTickets(pstore, Number(pparts[1]), pevtId, "paypal_capture", pres.id, env, { kind: "paypal_capture", id: pres.id }));
+      }
+      // 争いがこちらの勝ちか、買った人の取り下げで終わった: 取り消された代金がまた来た。取り消しの知らせが後から来ても、答えは同じ。
+      if (pevt && pevt.event_type === "CUSTOMER.DISPUTE.RESOLVED") {
+        var dres = pevt.resource || {}, dout = String((dres.dispute_outcome && dres.dispute_outcome.outcome_code) || ""), dtx = Array.isArray(dres.disputed_transactions) ? dres.disputed_transactions : [];
+        if (dout !== "RESOLVED_SELLER_FAVOUR" && dout !== "CANCELED_BY_BUYER") return new Response(JSON.stringify({ received: true, taken: false, why: "not_won" }), { headers: { "Content-Type": "application/json", ...CORS } });
+        // こちらの勝ちで枚数を自動で戻すのは、カード会社の争い(EXTERNAL)で、開いた時刻と終わった時刻の両方が在る時だけ。
+        // PayPal の中の争いの取り下げは、代金が戻った印にならない(その後にカード会社の取り消しが来る事も在る)。戻っていない取り消しは /admin/prepaid の reversed_open に残り、人が PayPal の画面で確かめて /admin/settle で閉じる(枚数は台帳が戻す)。
+        var dfrom = Date.parse(String(dres.create_time || "")), dend = Date.parse(String(pevt.create_time || ""));
+        if (dres.dispute_channel !== "EXTERNAL" || !(dfrom > 0) || !(dend >= dfrom)) { console.error("[money_back] a dispute ended for us, but not one that says which reversal it was: look at /admin/prepaid. event:", String(pevt.id || "").slice(0, 80)); return new Response(JSON.stringify({ received: true, taken: false, why: dres.dispute_channel !== "EXTERNAL" ? "won_not_with_a_card_company" : "won_without_its_times" }), { headers: { "Content-Type": "application/json", ...CORS } }); }
+        var dans = null;
+        for (var di = 0; di < dtx.length && di < 20; di++) {
+          var damt = (dtx.length === 1 ? dres.dispute_amount : dtx[di] && dtx[di].gross_amount) || {};   // 支払いが 2 つ以上の争いは、1 つずつの額で
+          dans = await backAnswer({ what: "won", money_kind: "paypal_capture", money_id: dtx[di] && dtx[di].seller_transaction_id, back_id: String(dres.dispute_id || ""), dir: "in", from: dfrom, at: dend, yen: damt.value }, damt.currency_code, env, String(pevt.id || "").slice(0, 80));
+          if (dans.status !== 200) return dans;
+        }
+        return dans || new Response(JSON.stringify({ received: true, taken: false, why: "no_payment_id" }), { headers: { "Content-Type": "application/json", ...CORS } });
+      }
+      // 返金(REFUNDED)の resource は返金そのもの。元の支払いは links の rel "up" に在る。REVERSED は支払いそのものの番号で来る事もある。
+      if (pevt && (pevt.event_type === "PAYMENT.CAPTURE.REFUNDED" || pevt.event_type === "PAYMENT.CAPTURE.REVERSED")) {
+        var bres = pevt.resource || {}, bup = null;
+        for (var bi = 0; Array.isArray(bres.links) && bi < bres.links.length; bi++) if (bres.links[bi] && bres.links[bi].rel === "up") bup = /\/v2\/payments\/captures\/([A-Za-z0-9_-]{1,100})$/.exec(String(bres.links[bi].href || ""));
+        var bamt = bres.amount || {}, brev = pevt.event_type === "PAYMENT.CAPTURE.REVERSED";
+        if (!brev && /^(CANCELLED|FAILED)$/.test(String(bres.status || ""))) return new Response(JSON.stringify({ received: true, taken: false, why: "refund_not_made" }), { headers: { "Content-Type": "application/json", ...CORS } });
+        return await backAnswer({ what: brev ? "reversal" : "back", money_kind: "paypal_capture", money_id: bup ? bup[1] : brev ? bres.id : null, back_id: bres.id, dir: "out", at: Date.parse(String(pevt.create_time || "")), yen: bamt.value }, bamt.currency_code, env, String(pevt.id || "").slice(0, 80));
       }
       return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json", ...CORS } });
     }
@@ -483,16 +578,33 @@ export default {
       var type = evt && evt.type;
       var obj = (evt && evt.data && evt.data.object) || {};
       // 支払い完了イベントでのみチケット加算。store と枚数はメタデータから取る。
-      if (type === "checkout.session.completed" && obj.payment_status === "paid") {
-        var store = String(obj.client_reference_id || (obj.metadata && obj.metadata.store_id) || "").slice(0, 40);
+      // 2026-12-31: 後払い(コンビニ、銀行振込)は async_payment_succeeded で paid になる。同じ条件と同じ session の id で受ける。
+      if ((type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") && obj.payment_status === "paid") {
+        var store = String(obj.client_reference_id || (obj.metadata && obj.metadata.store_id) || "");
+        if (!/^[A-Za-z0-9._-]{1,40}$/.test(store)) store = "";   // PayPal の道と同じ形で断る。字を消して別の店に付けない
         var ticketsText = String((obj.metadata && obj.metadata.tickets) || "");
         var evtId = String(evt.id || "").slice(0, 80);
-        var swhy = !store ? "no_store" : notCreditable(env, ticketsText, obj.currency, obj.amount_total);
+        var swhy = !store ? "no_store" : notCreditable(env, ticketsText, obj.currency, obj.amount_total) || (payIdOk(obj.id) ? null : "no_payment_id");
         if (swhy) {
           console.error("[billing] stripe session not credited: " + swhy + " event " + evtId);
           return new Response(JSON.stringify({ received: true, credited: false, why: swhy }), { headers: { "Content-Type": "application/json", ...CORS } });
         }
-        ctx.waitUntil(grantTickets(store, Number(ticketsText), evtId, env)); // evtId で冪等
+        // 2026-12-31: 書けたのを見てから 200 を返す。二度付けは evtId と session の id の両方で止める(台帳の側)。
+        if (!evtId) { console.error("[billing] stripe session not credited: no_event_id"); return new Response(JSON.stringify({ received: true, credited: false, why: "no_event_id" }), { headers: { "Content-Type": "application/json", ...CORS } }); }
+        return creditedAnswer(await creditTickets(store, Number(ticketsText), evtId, "stripe_session", obj.id, env, payIdOk(obj.payment_intent) ? { kind: "stripe_intent", id: obj.payment_intent } : null));
+      }
+      // 返金は合計(amount_refunded)で来る。争いは、代金が引かれた時(created、funds_withdrawn)と、勝って戻った時(funds_reinstated、closed の won)。
+      // warning_ で始まる状態は問い合わせだけで、代金は動いていない。
+      var backId = String((evt && evt.id) || "").slice(0, 80);
+      if (type === "charge.refunded") return await backAnswer({ what: "total", money_kind: "stripe_intent", money_id: obj.payment_intent, dir: "out", yen: obj.amount_refunded }, obj.currency, env, backId);
+      // 返金 1 つずつの知らせ。失敗か取り消しになった返金は、買った人へ行っていない。
+      if (["refund.created", "refund.updated", "refund.failed", "charge.refund.updated"].includes(type)) {
+        var rdir = { succeeded: "out", pending: "out", failed: "in", canceled: "in" }[["succeeded", "pending", "failed", "canceled"].includes(obj.status) ? obj.status : "none"];
+        if (rdir) return await backAnswer({ what: "refund", money_kind: "stripe_intent", money_id: obj.payment_intent, back_id: obj.id, dir: rdir, yen: obj.amount }, obj.currency, env, backId);
+      }
+      if (/^charge\.dispute\./.test(String(type)) && !/^warning_/.test(String(obj.status || ""))) {
+        var dir = type === "charge.dispute.created" || type === "charge.dispute.funds_withdrawn" ? "out" : type === "charge.dispute.funds_reinstated" || (type === "charge.dispute.closed" && obj.status === "won") ? "in" : null;
+        if (dir) return await backAnswer({ what: "back", money_kind: "stripe_intent", money_id: obj.payment_intent, back_id: obj.id, dir: dir, yen: obj.amount }, obj.currency, env, backId);
       }
       return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json", ...CORS } });
     }

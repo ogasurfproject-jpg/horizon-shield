@@ -16,6 +16,8 @@
 // Numbers 4 and 5 are about workers/hs-estimate, which left this repository in December 2026. They run where it lives now, on
 // every change there, with their numbers given. Here they are listed as elsewhere as long as the note about the move is there,
 // and run again if the code comes back.
+// On 31 December 2026 the notices in numbers 2 and 6 were given what a real one carries: the number of the payment, and for the
+// monthly plan its item, mode, currency and amount. The workers now compare these, and open nothing for a notice without them.
 //
 // Nothing leaves the computer: fetch is replaced before any worker is loaded, and storage lives in memory.
 // No real keys, orders or addresses are used.
@@ -98,10 +100,10 @@ const tests = {
       let init;
       if (kind === "PayPal") {
         Object.assign(env, { PAYPAL_CLIENT_ID: "x", PAYPAL_CLIENT_SECRET: SECRET, PAYPAL_WEBHOOK_ID: "x" });
-        init = post({ id: "WH-1", event_type: "PAYMENT.CAPTURE.COMPLETED", resource: { status: "COMPLETED", custom_id: "shop:500", amount: { currency_code: currency, value: String(value) } } }, paypalHeaders);
+        init = post({ id: "WH-1", event_type: "PAYMENT.CAPTURE.COMPLETED", resource: { id: "CAP-1", status: "COMPLETED", custom_id: "shop:500", amount: { currency_code: currency, value: String(value) } } }, paypalHeaders);
       } else {
         env.STRIPE_WEBHOOK_SECRET = SECRET;
-        init = stripeSigned({ id: "evt_1", livemode: true, type: "checkout.session.completed", data: { object: { payment_status: "paid", client_reference_id: "shop", metadata: { tickets: "500" }, currency: currency.toLowerCase(), amount_total: value } } });
+        init = stripeSigned({ id: "evt_1", livemode: true, type: "checkout.session.completed", data: { object: { id: "cs_1", payment_status: "paid", client_reference_id: "shop", metadata: { tickets: "500" }, currency: currency.toLowerCase(), amount_total: value } } });
       }
       await ask(W, "https://gateway.test.invalid/billing/webhook", init, env);
       return n;
@@ -172,8 +174,8 @@ const tests = {
   6: ["A payment is lost if saving fails once", ["workers/hs-billing/index.js"], async () => {
     const W = await load("workers/hs-billing/index.js");
     let broken = true;
-    const env = { STRIPE_WEBHOOK_SECRET: SECRET, BILLING_KV: memory({}, (k) => broken && k.startsWith("ent:")) };
-    const paid = () => stripeSigned({ id: "evt_1", livemode: true, type: "checkout.session.completed", data: { object: { payment_status: "paid", client_reference_id: "shop-1", subscription: "sub_1" } } });
+    const env = { STRIPE_WEBHOOK_SECRET: SECRET, WEBMCP_FIRST_YEN: "16500", BILLING_KV: memory({}, (k) => broken && k.startsWith("ent:")) };
+    const paid = () => stripeSigned({ id: "evt_1", livemode: true, type: "checkout.session.completed", data: { object: { payment_status: "paid", client_reference_id: "shop-1", subscription: "sub_1", mode: "subscription", metadata: { item: "webmcp" }, currency: "jpy", amount_total: 16500 } } });
     const active = async () => (await (await ask(W, "https://billing.test.invalid/entitlement?store=shop-1", {}, env)).json()).active;
     let r = await ask(W, "https://billing.test.invalid/stripe/webhook", paid(), env);
     check("saving fails: Stripe is told, so that it sends the notice again", r.status >= 500, { status: r.status });

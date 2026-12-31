@@ -29,7 +29,7 @@ import { extract, gates } from "./extract.js";
 import { buildInput, buildReport, tradeOf } from "./pipeline.js";
 import { renderQuoteCheck, renderDetailedEstimate, renderQuestionsLetter, esc } from "./templates.js";
 import { htmlToPdf } from "./pdf.js";
-import { priceFor, PLAN_NAMES, checkoutUrl, verifyIpn, checkIpnAgainstOrder } from "./paypal.js";
+import { priceFor, PLAN_NAMES, checkoutUrl, verifyIpn, checkIpnAgainstOrder, isOurs } from "./paypal.js";
 import { sendEmail, lineToshi, emailReceived, emailDelivered, emailQuestions } from "./notify.js";
 import { signPath, verifyPath, ctEqual } from "./sign.js";
 import { TRADES, tradeKey } from "./trades.js";
@@ -321,10 +321,86 @@ export async function handleQuick(request, env) {
 
 // ---------------------------------------------------------------- PayPal IPN
 
+// 2026-12-31. Money that goes back after it was paid: PayPal sends Refunded, Reversed (a dispute or a chargeback holds it) or
+// Canceled_Reversal (it is ours again), with the payment's own number in parent_txn_id. Before, each was only written as
+// skipped, so the draft went on, the report could be sent, and nobody was told.
+// Every such notice is its own write-once key, payback:<order>:<payment>:<notice>, and the state is counted from all of them:
+// a payment is gone when its refunds add up to the price, or when it was reversed more often than that was cancelled. So the
+// notices may come in any order, a refund may come in parts, and the refund of a double payment leaves the other one. An order
+// is stopped when no payment of it is left. approveGuard counts again before anything is sent: the cron's draft may write the
+// order at the same moment as the notice. payback:<order> says what the last notice came to (a KV list may lag a minute).
+const paybackKey = (orderId) => `payback:${orderId}`;
+const OPEN_STATES = ["paid", "drafting", "draft_ready", "draft_failed", "awaiting_answers", "answered"];
+const BACK_KINDS = ["Refunded", "Reversed", "Canceled_Reversal"];
+async function paybackState(env, order, extra = null) {
+  const notes = new Map(extra ? [[extra.key, extra.note]] : []);
+  let cursor;
+  do {
+    const page = await env.US_ORDERS.list({ prefix: `${paybackKey(order.id)}:`, cursor, limit: 1000 });
+    for (const k of page.keys) if (!notes.has(k.name)) { const raw = await env.US_ORDERS.get(k.name); if (raw) notes.set(k.name, JSON.parse(raw)); }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  if (!notes.size) return null;
+  const pays = new Set((await listPayments(env, order.id)).map((p) => p.txn));
+  if (order.txn_id) pays.add(order.txn_id);
+  if (extra) pays.add(extra.note.parent);
+  let left = 0, held = false;
+  for (const txn of pays) {
+    let refunded = 0, reversed = 0;
+    for (const n of notes.values()) if (n.parent === txn) { if (n.kind === "Refunded") refunded += n.gross; else reversed += n.kind === "Reversed" ? 1 : -1; }
+    if (reversed > 0) held = true;
+    else if (!(refunded >= order.price - 0.005)) left++;
+  }
+  return left > 0 ? "live" : held ? "held" : "refunded";
+}
+async function moneyBack(env, params, fetchImpl) {
+  const kind = params.get("payment_status");
+  const clean = (v) => String(v || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 32);
+  const parent = clean(params.get("parent_txn_id")), txn = clean(params.get("txn_id")) || `${parent}${clean(kind)}`;
+  if (!isOurs(params, env) || !parent) return json({ ok: true, skipped: "money back, not matched" });
+  // Only a payment this worker recorded: the order is found by the payment's number, not by what the notice says it is.
+  let orderId, order, state = null;
+  const gross = Math.abs(Number(params.get("mc_gross"))) || 0, note = { kind, parent, gross, at: new Date().toISOString() };
+  try {
+    // txn:<payment> is written last by the IPN; when that was lost, the payment's own key pay:<order>:<payment> still names it.
+    orderId = (await env.US_ORDERS.get(`txn:${parent}`)) || ((await listPayments(env)).find((p) => p.txn === parent) || {}).order;
+    if (!orderId) {
+      await env.US_ORDERS.put(`ipn-skip:${txn}`, JSON.stringify({ at: note.at, reason: `money back (${kind}), unknown payment`, parent, gross }), { expirationTtl: 180 * 86400 });
+      return json({ ok: true, skipped: "money back, unknown payment" });
+    }
+    if (await env.US_ORDERS.get(`back:${txn}`)) return json({ ok: true, duplicate: true });
+    const rd = await readOrder(env, orderId);
+    if (rd.failed) throw new Error("order");
+    order = rd.order || null;
+    const key = `${paybackKey(orderId)}:${parent}:${txn}`;
+    await env.US_ORDERS.put(key, JSON.stringify(note));
+    if (order) state = await paybackState(env, order, { key, note });
+  } catch { return json({ ok: false, error: "not_stored" }, 503); }
+  if (order) {
+    await env.US_ORDERS.put(paybackKey(orderId), JSON.stringify({ state, at: note.at }));
+    const was = order.status;
+    if (state !== "live" && OPEN_STATES.includes(order.status)) { order.status_before_payback = order.status; order.status = state === "held" ? "payment_held" : "refunded"; }
+    else if (state === "live" && order.status_before_payback && ["payment_held", "refunded"].includes(order.status)) { order.status = order.status_before_payback === "drafting" ? "paid" : order.status_before_payback; delete order.status_before_payback; }
+    else if (state === "refunded" && order.status === "payment_held") order.status = "refunded";
+    else if (state === "held" && order.status === "refunded" && order.status_before_payback) order.status = "payment_held";
+    if (order.status === "refunded" && !order.refunded_at) order.refunded_at = note.at;
+    if (order.status !== "refunded" && was === "refunded") delete order.refunded_at;
+    if (order.status !== was) await putOrder(env, order);
+  }
+  const what = { Refunded: `返金 $${gross}`, Reversed: `支払いの取り消し $${gross}(異議か、カード会社。代金は止められている)`, Canceled_Reversal: "取り消しが解けた。代金は戻った" }[kind];
+  const then = !order ? "注文の記録はもう無い" : state === "live" ? "代金は残っているので、仕事は続ける"
+    : ["delivered", "delivering"].includes(order.status) ? "報告書はもう送った後。送った物は戻らないので、PayPal で返金か異議の中身を確かめ、言い分があれば PayPal に出す"
+    : "この注文は止めた。報告書は送れない";
+  await lineToshi(env, `【US】${what}: ${orderId}。${then}(状態 ${order ? order.status : "なし"})。PayPal の画面で確かめる。txn ${parent}`, fetchImpl);
+  await env.US_ORDERS.put(`back:${txn}`, orderId, { expirationTtl: 180 * 86400 });
+  return json({ ok: true, order: orderId, money_back: state });
+}
+
 export async function handleIpn(request, env, ctx, fetchImpl = fetch) {
   const raw = await request.text();
   if (!(await verifyIpn(raw, fetchImpl))) return json({ ok: false, error: "IPN not verified" }, 400);
   const params = new URLSearchParams(raw);
+  if (BACK_KINDS.includes(params.get("payment_status"))) return await moneyBack(env, params, fetchImpl);
   const custom = params.get("custom") || params.get("item_number") || "";
   const orderId = ORDER_RE.test(custom) ? custom : "";
   const txnId = String(params.get("txn_id") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 32);
@@ -348,6 +424,12 @@ export async function handleIpn(request, env, ctx, fetchImpl = fetch) {
   let seen;
   try { seen = await env.US_ORDERS.get(`txn:${txnId}`); } catch { return json({ ok: false, error: "txn_read_failed" }, 503); }   // 2026-10-13
   if (seen) return json({ ok: true, duplicate: true });
+  // 2026-12-31. The same payment again, after the IPN stopped halfway or the hourly reconcile put "paid" back: one payment, not two.
+  if (order.txn_id === txnId) {
+    await env.US_ORDERS.put(`txn:${txnId}`, order.id);
+    if (["paid", "drafting"].includes(order.status)) { const m = emailReceived(order); await sendEmail(env, order.email, m.subject, m.html, fetchImpl); }
+    return json({ ok: true, order: order.id, again: true });
+  }
   if (order.status !== "awaiting_payment") {
     await env.US_ORDERS.put(`txn:${txnId}`, order.id);
     try { await env.US_ORDERS.put(`payalert:${order.id}`, String((await listPayments(env, order.id)).length)); } catch { /* the reconcile may alert once more; never blocks the IPN */ }
@@ -633,7 +715,7 @@ function answerPage(order, qs, state) {
 
 async function handleAnswer(request, env, order, qs) {
   if (!order.followup) return html(answerPage(order, qs, "closed"), 409);
-  if (["delivered", "delivering", "refunded"].includes(order.status)) return html(answerPage(order, qs, "closed"), 409);
+  if (["delivered", "delivering", "refunded", "payment_held"].includes(order.status)) return html(answerPage(order, qs, "closed"), 409);
   if (request.method === "GET") return html(answerPage(order, qs, "form"));
   let form;
   try { form = await request.formData(); } catch { return html("<p>Please send the form.</p>", 400); }
@@ -677,6 +759,12 @@ async function lateAnswerKeys(env, order) {
 // Before delivering: refuse when answers arrived after the draft (the order goes back to "answered" so the cron redrafts),
 // and refuse when that cannot be known. Returns null when delivery may go ahead, else { status, message }.
 async function approveGuard(env, order) {
+  // 2026-12-31: no payment of this order is left (refunded, or held by PayPal). Nothing is sent. Notices that cannot be read
+  // stop it too. The last notice's own word is read as well: a list may lag it by a minute.
+  let back;
+  try { const last = JSON.parse((await env.US_ORDERS.get(paybackKey(order.id))) || "null"); back = last && last.state !== "live" ? last.state : await paybackState(env, order); }
+  catch { return { status: 503, message: "the payment could not be re-checked (KV read failed); not sent, try again" }; }
+  if (back && back !== "live") return { status: 409, message: back === "held" ? "the payment is held by PayPal (dispute or chargeback); not sent" : "the payment was refunded; not sent" };
   let late;
   try { late = await lateAnswerKeys(env, order); } catch { return { status: 503, message: "answers could not be re-checked (KV list failed); not sent, try again" }; }
   if (!late.length) return null;
@@ -821,10 +909,14 @@ async function reconcilePayments(env, now, out) {
     const o = rd.order;
     if (o.status === "awaiting_payment" && settled) {
       o.status = "paid"; o.paid_at = list[0].at; o.txn_id = list[0].txn;
+      // 2026-12-31. Its money may have gone back before the "paid" was put back: then it is not started.
+      let back;
+      try { back = await paybackState(env, o); } catch { out.read_failed++; logReadFailed("sweep", `${paybackKey(id)}:`); continue; }
+      if (back && back !== "live") { o.status_before_payback = "paid"; o.status = back === "held" ? "payment_held" : "refunded"; if (back === "refunded") o.refunded_at = new Date(now).toISOString(); }
       await putOrder(env, o);
       try { await env.US_ORDERS.delete(delmarkKey(id)); } catch { /* 2026-10-13 (U4): the second pass also sees the pay key */ }
       out.pay_repaired++;
-      await lineToshi(env, `【US】入金の反映漏れを直した: ${id} を paid にした(txn ${list[0].txn})。下書きは次の巡回で作る。`);
+      await lineToshi(env, `【US】入金の反映漏れを直した: ${id} を ${o.status} にした(txn ${list[0].txn})。${o.status === "paid" ? "下書きは次の巡回で作る" : "代金は戻っているので、仕事は始めない"}。`);
     }
     if (txns.length > 1) {
       const raised = Number((await env.US_ORDERS.get(`payalert:${id}`)) || 0);
