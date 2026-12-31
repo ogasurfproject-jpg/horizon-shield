@@ -1,0 +1,18 @@
+{
+  "alg": "ed25519",
+  "public_key_ed25519_b64": "jYoi4mw714eyuAUJoWwj58BGswDo4n27RNmAmIWZg4w=",
+  "domain": "horizonshield.dev",
+  "schema": "a2a-conduct-walk-v1",
+  "what_this_is": "The Ed25519 public key this domain signs conduct-witness records with. The same key, expressed as a did:key, also signs task-bound observations (witness_sig) filed to the NENRIN task ledger, which verify offline without this URL. Fetching it establishes one thing only: that the key is the key this domain serves, so an endpoint-keyed witness record is attributable to this domain.",
+  "what_this_is_not": "Proof that any particular record is genuine. It is one public key. Verify records against their own bytes.",
+  "spec": "https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/workers/hs-ledger/nenrin/task-delegation-bind-v0/TASK_DELEGATION_BIND_v0.md",
+  "earlier_keys": [
+    {
+      "public_key_ed25519_b64": "pmhGlFaNCqEUiWeCAqzMDjmFDrO8WuwiRFKsVnAjkmM=",
+      "since": "2026-09-16",
+      "retired_at": "2026-09-18T03:00:00Z",
+      "reason": "replaced between 17 and 28 September 2026. Neither the day nor the reason is recorded in this repository, and this list named only the later key until 0.4.27"
+    }
+  ],
+  "earlier_keys_are": "Keys this page served before the one above. A record signed with one of them still counts, unless its bytes are proven only after retired_at. The whole list: https://gate.horizonshield.dev/.well-known/key-history.json"
+}
