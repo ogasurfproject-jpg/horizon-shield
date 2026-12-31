@@ -17222,21 +17222,123 @@ async function hsAuditTokenOk(request, env) {
   return !!env.HS_AUDIT_TOKEN && !!t && await hsCtEqual(t, env.HS_AUDIT_TOKEN);
 }
 __name(hsAuditTokenOk, "hsAuditTokenOk");
-// /generate は、支払いの確定(hs-kira-proxy)が ORDERS に書いた dl_token:<token> でも通す。期限内、HS_DL_MAX_USES 回まで。
-var HS_DL_MAX_USES = 5;
+// /generate は、支払いの確定(hs-kira-proxy)が ORDERS に書いた dl_token:<token> でも通す。期限内、PDF ができた回数が HS_DL_MAX_USES まで。
+// 2026-12-31: 数は、dl_token: ではなく別の鍵に書く。dl_uses: は PDF ができた回数、dl_try: は作り始めた回数(1 つの鍵に書き手は 1 人。
+// hs-kira-proxy が dl_token: を書き直しても、数は 0 に戻らない)。前は作る前に 1 回と数えたので、作れないまま 5 回押すと、払った人が 1 枚も受け取れなかった。
+// PDF を作る数秒の間に重ねて頼まれても 5 枚を超えないように、作り始めるたびに dl_run:<合言葉>:<何回目> に印を置き、作っている途中の物も数に入れる。
+// 印の値は「時刻.その回の名」。できたら made.、作れなければ failed. で始まる値に替える。5 分より古い途中の印は、落ちた回とみて数えない。
+var HS_DL_MAX_USES = 5, HS_DL_MAX_TRIES = 20, HS_DL_RUN_MS = 3e5;
+// 印を全部読む。made = できた回(except の番号は除く)、going = 途中の回、last = 印の在る一番大きい番号。
+async function hsDlRuns(token, env, except = 0, now = Date.now()) {
+  const vals = await Promise.all(Array.from({ length: HS_DL_MAX_TRIES }, (_x, i) => env.ORDERS.get(`dl_run:${token}:${i + 1}`)));
+  const out = { made: 0, going: 0, last: 0 };
+  vals.forEach((v, i) => {
+    if (typeof v !== "string") return;
+    out.last = i + 1;
+    if (i + 1 === except) return;
+    if (v.startsWith("made.")) out.made++;
+    else if (now - Number(v.split(".")[0]) < HS_DL_RUN_MS) out.going++;
+  });
+  return out;
+}
+__name(hsDlRuns, "hsDlRuns");
 async function hsDlTokenOk(token, env) {
-  if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token)) return false;
+  if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token)) return null;
   let rec = null;
   try { rec = JSON.parse(await env.ORDERS.get("dl_token:" + token) || "null"); } catch (_e) { rec = null; }
-  if (!rec || !(Number(rec.expires) > Date.now())) return false;
-  const uses = Number(rec.uses) || 0;
-  if (uses >= HS_DL_MAX_USES) return false;
-  rec.uses = uses + 1;
-  rec.used = true;
-  await env.ORDERS.put("dl_token:" + token, JSON.stringify(rec), { expirationTtl: Math.max(60, Math.ceil((Number(rec.expires) - Date.now()) / 1e3)) });
-  return true;
+  if (!rec || !(Number(rec.expires) > Date.now())) return null;
+  const run = await hsDlRuns(token, env);
+  const tries = Math.max(Number(await env.ORDERS.get("dl_try:" + token)) || 0, run.last) + 1;   // 数の読みが古くても、印の在る番号は使い直さない
+  const uses = Math.max(Number(rec.uses) || 0, Number(await env.ORDERS.get("dl_uses:" + token)) || 0, run.made);
+  if (uses >= HS_DL_MAX_USES || tries > HS_DL_MAX_TRIES) return null;
+  if (uses + run.going >= HS_DL_MAX_USES) return { busy: true };   // 作っている途中の物が全部できると 5 枚になる
+  // 数は合言葉より 1 日長く残す(先に消えると、数え直しになる)。
+  const ttl = Math.max(60, Math.ceil((Number(rec.expires) - Date.now()) / 1e3)) + 86400;
+  const id = crypto.randomUUID();
+  try { await env.ORDERS.put("dl_try:" + token, String(tries), { expirationTtl: ttl }); } catch (_e) {}
+  try { await env.ORDERS.put(`dl_run:${token}:${tries}`, `${Date.now()}.${id}`, { expirationTtl: ttl }); } catch (_e) {}
+  return { token, uses, tries, ttl, id, orderId: typeof rec.orderId === "string" ? rec.orderId : "" };
 }
 __name(hsDlTokenOk, "hsDlTokenOk");
+// PDF ができた。true なら渡してよい。同じ瞬間に押されて同じ「何回目」を取った回が在れば、後から印を置いた 1 つだけが渡す(ほかは押し直してもらう)。
+// 印を読めない、または書けていなかった時は渡す(払った人を、こちらの置き場の都合で止めない)。
+async function hsDlTokenMade(dl, env) {
+  const key = `dl_run:${dl.token}:${dl.tries}`;
+  let v = null;
+  try { v = await env.ORDERS.get(key); } catch (_e) { v = null; }
+  if (typeof v === "string" && !v.endsWith("." + dl.id)) return false;
+  try { await env.ORDERS.put(key, "made." + dl.id, { expirationTtl: dl.ttl }); } catch (_e) {}
+  // dl_uses: は hs-kira-proxy が読む数。数の決めは dl_run: の印で見る。
+  try {
+    const run = await hsDlRuns(dl.token, env, dl.tries);
+    await env.ORDERS.put("dl_uses:" + dl.token, String(Math.max(dl.uses, run.made) + 1), { expirationTtl: dl.ttl });
+  } catch (_e) {}
+  return true;
+}
+__name(hsDlTokenMade, "hsDlTokenMade");
+// 払った人の PDF を作れなかった。1 回目、5 回目、最後の 1 回に TOshi へ知らせる(払った人だけが知っている、にしない)。
+async function hsDlTokenFailed(dl, err, env) {
+  const key = `dl_run:${dl.token}:${dl.tries}`;
+  try { const v = await env.ORDERS.get(key); if (typeof v !== "string" || v.endsWith("." + dl.id)) await env.ORDERS.put(key, "failed." + dl.id, { expirationTtl: dl.ttl }); } catch (_e) {}
+  if (![1, 5, HS_DL_MAX_TRIES].includes(dl.tries)) return;
+  await hsTellToshi("PDF failed for a paid order", `お支払い済みの人の PDF を作れなかった(${dl.tries} 回目。${HS_DL_MAX_TRIES} 回で止まる)。続くなら hs-pdf-gen の記録を見る。\n注文の番号の終わり: ${dl.orderId.slice(-4)}\n${String(err && err.message || err).slice(0, 200)}`, env);
+}
+__name(hsDlTokenFailed, "hsDlTokenFailed");
+// TOshi への大事な知らせ。LINE が落ちていたら(月の上限、鍵の失効)、メールと ntfy へ。どれか 1 つでも届けば true。
+// 人の名とメールは入れない(払った人の連絡先は PayPal の取引で見る)。ntfy は誰でも読める題なので、文は出さずに「メールを見る」とだけ書く。
+async function hsTellToshi(title, text, env) {
+  if (await sendLineMessage(env.LINE_USER_ID, text, env)) return true;
+  const [mail, push] = await Promise.all([
+    sendResendEmail(env.TOSHI_EMAIL || "contact@the-horizons-innovation.com", title, `<p>${escapeHtml(text).replace(/\n/g, "<br>")}</p><p>LINE に送れなかったので、メールで知らせる。</p>`, env),
+    sendNtfyNotification(title, "LINE に送れなかった大事な知らせがある。メール(contact@)を見る。メールも無ければ、PayPal の取引を見る。", env, "high", "warning")
+  ]);
+  return mail || push;
+}
+__name(hsTellToshi, "hsTellToshi");
+// あとで見直す入金。look:<名> に期限(due)を書いておき、30 分ごとの cron が、期限を過ぎた物を 1 回だけ知らせる。
+//   kira  逆見積もりの頁の入金。1 時間たっても、合言葉を渡した印(kira_done:<取引>、hs-kira-proxy が書く)が無い
+//   hand  手で診断する入金。24 時間たった
+// 見終わった物は looked:<名> に移して look: から消す。look: に残るのは、これから見る物だけ(古い物に押し出されて、新しい物を見落とさない)。
+var HS_LOOK_TTL = 14 * 86400;
+async function hsLookLater(env, name, v) {
+  if (await env.ORDERS.get("look:" + name) || await env.ORDERS.get("looked:" + name)) return;
+  await env.ORDERS.put("look:" + name, JSON.stringify(v), { expirationTtl: HS_LOOK_TTL });
+}
+__name(hsLookLater, "hsLookLater");
+async function hsLookDue(env, now = Date.now()) {
+  const out = { due: 0, told: 0, fine: 0 };
+  const names = [];
+  let cursor;
+  for (let i = 0; i < 20; i++) {   // 1 回に 1000 個まで。20 回で 20,000 件
+    const page = await env.ORDERS.list({ prefix: "look:", cursor });
+    for (const k of page.keys) names.push(k.name);
+    if (page.list_complete !== false || !page.cursor) break;
+    cursor = page.cursor;
+  }
+  for (const name of names) {
+   try {   // 1 件でつまずいても、残りを見る(つまずいた物は look: に残り、次の回にまた見る)
+    let v = null;
+    try { v = JSON.parse(await env.ORDERS.get(name) || "null"); } catch (_e) { v = null; }
+    if (!v || !(now >= Number(v.due))) continue;
+    const looked = "looked:" + name.slice(5);
+    if (v.told || await env.ORDERS.get(looked)) { await env.ORDERS.delete(name); continue; }
+    out.due++;
+    const fine = v.kind === "kira" && !!(await env.ORDERS.get("kira_done:" + v.txn));
+    if (fine) out.fine++;
+    else {
+      const text = v.kind === "kira"
+        ? "PayPal の 5,500 円(逆見積もりの頁)の入金に、PDF の合言葉を渡した記録が無い。払った人が PDF を受け取れていないかもしれない。PayPal の取引で連絡先を見て、こちらから連絡する。\ntxn_id: " + v.txn
+        : "手で診断する 5,500 円の入金から、24 時間たった(約束は 2 営業日以内)。もう済んでいれば、何もしなくてよい。\ntxn_id: " + v.txn;
+      if (!(await hsTellToshi("PayPal payment to look at", text, env))) continue;
+      out.told++;
+    }
+    await env.ORDERS.put(looked, "1", { expirationTtl: HS_LOOK_TTL });
+    await env.ORDERS.delete(name);
+   } catch (e) { console.error("hsLookDue item:", String(e && e.message || e).slice(0, 120)); }
+  }
+  return out;
+}
+__name(hsLookDue, "hsLookDue");
 // R2 の置き場の名前は呼ぶ側に決めさせない(他の注文の PDF を上書きさせない)。
 function hsStoreId(prefix) {
   return prefix + "-" + Date.now().toString(36) + "-" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
@@ -19789,6 +19891,18 @@ function hsIpnStr(v, max) {
   return typeof v === "string" ? v.slice(0, max) : "";
 }
 __name(hsIpnStr, "hsIpnStr");
+// 2026-12-31: 品の照合。額と受取人が合っていても、何の工事の診断かが通知に無ければ、診断書は自動で作らない。
+// 前は「外壁塗装 30 坪、150 万円、関東」を仮に置いて作り、払った人にその人の工事でない診断書が送られた。
+//   "kira"  逆見積もりの頁(hs-kira-proxy)の支払い。PDF はその頁が渡す。ここでは何も作らない
+//   "auto"  工事の種類と提示額が在る。自動で作る
+//   "hand"  どちらでもない。注文だけ残して TOshi に知らせる
+var HS_KIRA_CUSTOM = "hs-kira-gyaku";
+function hsIpnWork(customRaw, customData) {
+  if (customRaw === HS_KIRA_CUSTOM) return "kira";
+  const koji = customData && typeof customData.koji_type === "string" ? customData.koji_type.trim() : "";
+  return koji && Number(customData.teiji_kingaku) > 0 ? "auto" : "hand";
+}
+__name(hsIpnWork, "hsIpnWork");
 async function hsProcessPaidOrder(order, origin, env) {
   const orderId = order.orderId;
   const { pdfBuffer, orderInfo, diagnosis } = await generatePlanPDFAuto({
@@ -20023,10 +20137,16 @@ var worker_default = {
       }
       if (pathname === "/generate" && request.method === "POST") {
         const params = await request.json();
-        if (!(await hsGenTokenOk(request, env)) && !(await hsDlTokenOk(params && params.download_token, env))) {
+        const hsDl = await hsGenTokenOk(request, env) ? null : await hsDlTokenOk(params && params.download_token, env);
+        if (!hsDl && !(await hsGenTokenOk(request, env))) {
           return json({ error: "unauthorized" }, 401);
         }
-        const { pdfBuffer, orderInfo } = await generatePDF(params, env);
+        if (hsDl && hsDl.busy) return json({ error: "PDF を作っている途中です。1 分ほど待って、もう一度押してください", retry: true }, 503);
+        let hsMade;
+        try { hsMade = await generatePDF(params, env); }
+        catch (e) { if (hsDl) await hsDlTokenFailed(hsDl, e, env); throw e; }
+        if (hsDl && !(await hsDlTokenMade(hsDl, env))) return json({ error: "同時に 2 つ作ろうとしました。もう一度押してください", retry: true }, 503);
+        const { pdfBuffer, orderInfo } = hsMade;
         return new Response(pdfBuffer, {
           headers: {
             "Content-Type": "application/pdf",
@@ -20472,8 +20592,29 @@ var worker_default = {
           }
           // \u6CE8\u6587\u306E\u540D\u524D\u3068 R2 \u306E\u7F6E\u304D\u5834\u306F txn_id \u304B\u3089\u4F5C\u308B\u3002custom \u306E orderId \u306F\u4F7F\u308F\u306A\u3044(\u4ED6\u306E\u6CE8\u6587\u306E PDF \u3092\u4E0A\u66F8\u304D\u3055\u305B\u306A\u3044)\u3002
           const orderId = `paypal-${txnId}`;
-          const kojiType = hsIpnStr(customData.koji_type, 60) || "gaiheki_30tsubo";
-          const teijiKingaku = Number(customData.teiji_kingaku) > 0 ? Number(customData.teiji_kingaku) : 15e5;
+          // 2026-12-31: 品の照合(hsIpnWork)。
+          // 逆見積もりの頁の支払いは、custom の印か、hs-kira-proxy が合言葉を渡した印(kira_done:<取引>)で分かる。
+          const hsWork = await env.ORDERS.get("kira_done:" + txnId) ? "kira" : hsIpnWork(customRaw, customData);
+          const hsNow = Date.now();
+          if (hsWork === "kira") {
+            // 入金の跡を残し、1 時間後に、合言葉を渡した印が在るかを見る(hsLookDue)。人の名とメールは残さない。
+            await hsLookLater(env, "kira:" + txnId, { kind: "kira", txn: txnId, amount: hsIpn.gross, at: hsNow, due: hsNow + 36e5 });
+            await env.ORDERS.put("txn:" + txnId, "kira");
+            return Response.json({ ok: true, skipped: "delivered by the reverse estimate page" });
+          }
+          if (hsWork === "hand") {
+            if (!(await env.ORDERS.get(`order:${orderId}`))) {
+              await env.ORDERS.put(`order:${orderId}`, JSON.stringify({ orderId, txnId, customerEmail: hsIpnStr(params.get("payer_email"), 254), amount: String(hsIpn.gross), status: "paid_needs_details", paidAt: new Date(hsNow).toISOString(), paymentMethod: "paypal" }));
+            }
+            await hsLookLater(env, "hand:" + txnId, { kind: "hand", txn: txnId, amount: hsIpn.gross, at: hsNow, due: hsNow + 864e5 });
+            // 知らせが届いてから、重複の印を書く。LINE、メール、ntfy のどれにも届かない時は 500(PayPal が再送する)。
+            const hsTold = await hsTellToshi("PayPal 5500 JPY, to do by hand", ["PayPal の 5,500 円の入金。工事の中身が通知に無いので、診断書は自動で作っていない。", "買った人に見積書を聞いて、手で診断する(約束は 2 営業日以内)。連絡先は PayPal の取引で見る。", "PayPal の取引の品名が「逆見積もり診断PDF」なら、本人がもう頁で受け取っているので、何もしなくてよい。", "txn_id: " + txnId].join("\n"), env);
+            if (!hsTold) return Response.json({ error: "notice not delivered, will retry via IPN" }, { status: 500 });
+            await env.ORDERS.put("txn:" + txnId, orderId);
+            return Response.json({ ok: true, orderId, needs: "details" });
+          }
+          const kojiType = hsIpnStr(customData.koji_type, 60).trim();
+          const teijiKingaku = Number(customData.teiji_kingaku);
           const region = hsIpnStr(customData.region, 20) || "kanto";
           const hsRawFirstName = hsGetRawIpnField(body, "first_name");
           const hsCharset = params.get("charset") || "";
@@ -20613,4 +20754,5 @@ export {
 // ==== HS-MEISAI-SCHEDULED v5 (canary cron hook, additive) ====
 worker_default.scheduled = async function (controller, env, ctx) {
   ctx.waitUntil(hsAuditCanary(env).catch(function () {}));
+  ctx.waitUntil(hsLookDue(env).catch(function (e) { console.error("hsLookDue:", e); }));
 };
