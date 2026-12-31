@@ -64,7 +64,7 @@ export function consentMessage(obs) {
   return canonical({ purpose: CONSENT_PURPOSE, task_id: obs.task_id, hop: obs.hop, publication: "public" });
 }
 function preimage(obs) {
-  const b = Object.assign({}, obs);
+  const b = { ...obs };   // not Object.assign({}, obs): that one drops a member named "__proto__", which was then stored outside the evidence_id
   for (const k of DERIVED_FIELDS) delete b[k];
   return b;
 }
@@ -189,6 +189,7 @@ const IDX_PREFIX = (tid) => "nenrin:task:" + tid + ":";
 const PENDING_KEY = (eid) => "nenrin:tw:pending:" + eid;   // daily Bitcoin anchor pool (disjoint from the nenrin:task: index)
 const ANCHORED_KEY = (eid) => "nenrin:tw:anchored:" + eid; // { n, obs } once bundled into an anchored batch
 const PENDING_PREFIX = "nenrin:tw:pending:";
+const UNREADABLE_PREFIX = "nenrin:tw:unreadable:";   // a pool value that is neither an observation nor a commitment, set aside as it was
 const TASK_BATCH_MAX = 500;
 // 2026-10-08 (FIX_LIST 5): caps on POST /witness/task, stated in the refusal. Body size and field lengths are
 // checked before anything is parsed or hashed; the daily caps count new writes only (a repeat is free).
@@ -228,8 +229,16 @@ function j(o, status = 200) {
   });
 }
 
+// what the commitment-only path puts into the pool: these two members and nothing else. An observation that names a
+// member "commitment" itself is still an observation.
+function isCommitment(o) {
+  return !!o && typeof o === "object" && o.commitment === true && typeof o.evidence_id === "string" && Object.keys(o).length === 2;
+}
+
+// Own members only: a member that is merely inherited is not in the bytes that are hashed, signed and stored.
 function shapeError(obs) {
-  if (!obs || typeof obs !== "object") return "not_an_object";
+  if (!obs || typeof obs !== "object" || Array.isArray(obs)) return "not_an_object";
+  for (const o of [obs, obs.hop, obs.conduct]) if (o && typeof o === "object" && Object.getPrototypeOf(o) !== Object.prototype) return "not_an_object";
   if (typeof obs.task_id !== "string" || obs.task_id === "") return "task_id_missing";
   if (!obs.hop || typeof obs.hop.seq !== "number" || typeof obs.hop.from !== "string" || typeof obs.hop.to !== "string") return "hop_missing";
   if (!("prev_evidence_id" in obs) || (obs.prev_evidence_id !== null && typeof obs.prev_evidence_id !== "string")) return "prev_evidence_id_missing";
@@ -307,6 +316,8 @@ export async function handleTaskWitnessGet(url, env) {
     if (!raw) continue;
     let o;
     try { o = JSON.parse(raw); } catch { continue; }
+    if (shapeError(o)) continue;   // one stored value without its members must not take the page of a task down
+    if (o.task_id !== tid) continue;   // the index prefix of task "a" also lists task "a:1"; a page shows its own task only
     obs.push(o);
   }
 
@@ -356,6 +367,8 @@ async function collectTaskObservations(env, tid) {
     const raw = await env.LEDGER.get(OBS_KEY(eid));
     if (!raw) continue;
     let o; try { o = JSON.parse(raw); } catch { continue; }
+    if (shapeError(o)) continue;
+    if (o.task_id !== tid) continue;
     obs.push(o);
   }
   return obs;
@@ -439,6 +452,9 @@ export async function handleTaskEvidence(p, request, url, env) {
       } catch (e) {}
     }
   }
+  // A value without its members, as an earlier version could store one: answered in JSON, not served as an observation
+  // (reading obs.hop.seq below would throw, and handle() has no outer catch).
+  if (obs && shapeError(obs)) return j({ ok: false, error: "not_an_observation", evidence_id: eid, note: "a value is stored under this id, but it is not a task observation; it is not served as one" }, 404);
   if (!obs) {
     const commitRaw = await env.LEDGER.get(COMMIT_KEY(eid));
     if (commitRaw || anchored || pendRaw) {
@@ -479,19 +495,27 @@ export async function anchorTaskWitnessPool(env, origin, trigger) {
   const listed = await env.LEDGER.list({ prefix: PENDING_PREFIX });
   const keys = (listed.keys || []).slice(0, TASK_BATCH_MAX);
   if (!keys.length) return { status: 200, body: { ok: true, anchored: 0, note: "task witness pool is empty" } };
-  const items = [];
+  const items = [], aside = [];
   for (const k of keys) {
     const raw = await env.LEDGER.get(k.name);
     if (!raw) continue;
-    let o; try { o = JSON.parse(raw); } catch { continue; }
-    if (o && o.evidence_id) items.push(o);
+    let o = null; try { o = JSON.parse(raw); } catch { o = null; }
+    if (o !== null && (isCommitment(o) || !shapeError(o))) items.push(o); else aside.push({ key: k.name, raw });
   }
+  // Anything else does not stop the day's batch, and it leaves the pool with its bytes kept under nenrin:tw:unreadable:.
+  // Left in the pool it would keep one of the first TASK_BATCH_MAX keys every day: 500 of them, written before this
+  // version, and no observation would be anchored again.
+  for (const u of aside) {
+    await env.LEDGER.put(UNREADABLE_PREFIX + u.key.slice(PENDING_PREFIX.length), u.raw);
+    await env.LEDGER.delete(u.key);
+  }
+  if (!items.length) return { status: 200, body: { ok: true, anchored: 0, set_aside: aside.length, note: "no task observation in the pool; values that are not observations were set aside" } };
   items.sort((a, b) => (a.evidence_id < b.evidence_id ? -1 : 1));
   const batch = {
     schema: "nenrin-task-witness-batch-v1",
     anchored_at: new Date().toISOString(),
     count: items.length,
-    records: items.map((o) => (o.commitment === true ? { evidence_id: o.evidence_id, commitment: true } : {
+    records: items.map((o) => (isCommitment(o) ? { evidence_id: o.evidence_id, commitment: true } : {
       evidence_id: o.evidence_id, task_id: o.task_id, hop_seq: o.hop.seq, witness_id: o.witness_id,
       verdict: o.conduct.verdict, witness_sig: typeof o.witness_sig === "string", edge_sig: typeof o.edge_sig === "string",
     })),
@@ -505,10 +529,10 @@ export async function anchorTaskWitnessPool(env, origin, trigger) {
   if (ap.dedup) return { status: 200, body: { n: ap.n, url: origin + "/ledger/" + ap.n, dedup: true } };
   const n = ap.n;
   for (const o of items) {
-    await env.LEDGER.put(ANCHORED_KEY(o.evidence_id), JSON.stringify(o.commitment === true ? { n, obs: null, commitment: true } : { n, obs: o }));
+    await env.LEDGER.put(ANCHORED_KEY(o.evidence_id), JSON.stringify(isCommitment(o) ? { n, obs: null, commitment: true } : { n, obs: o }));
     await env.LEDGER.delete(PENDING_KEY(o.evidence_id));
   }
-  return { status: 201, body: { n, url: origin + "/ledger/" + n, anchored: items.length, trigger, note: "the batch anchor fixes the existence time of every task observation listed; the Bitcoin stamp follows on the operator stamping run" } };
+  return { status: 201, body: { n, url: origin + "/ledger/" + n, anchored: items.length, set_aside: aside.length, trigger, note: "the batch anchor fixes the existence time of every task observation listed; the Bitcoin stamp follows on the operator stamping run" } };
 }
 
 // Additive dispatcher for the ledger worker. Returns null when the path is not ours (no interference).

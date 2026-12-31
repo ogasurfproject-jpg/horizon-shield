@@ -311,6 +311,9 @@ export function keyUrlProblem(url) {
 export const PUBLIC_LABEL_KEYS = Object.freeze({
   "lYSMUTTSJ68wliA8NolFMXvnkgJ3UBAR4MbLgdIHfNU=": "seki-check-v0:agent",
   "V6J3TFKzUy0lNoh3DgWxoYF4+UqmMR2c23swnv6ICKs=": "seki-check-v0:principal",
+  // the open store hs-seki-open (nenrin/open-store-v0): listed here and deployed before their files are served under /keys/
+  "aV6WqIHdgKK0G9EIrr4FmcBEwwq5pxssn7x2MqglHAk=": "seki-open-v0:agent",
+  "IB539QuzQ3jA1UxrYI9lLo1wEV2Jn3Zt2xLFpbvCHaY=": "seki-open-v0:principal",
 });
 // 2026-12-03: the same keys by the name of the file under /keys/ that serves each. A record that does not pin its key in
 // its bytes (a2a-agreement-v1) names the key only by key_url, so a key_url whose file is one of these names is read as
@@ -319,6 +322,8 @@ export const PUBLIC_LABEL_KEYS = Object.freeze({
 export const PUBLIC_LABEL_KEY_FILES = Object.freeze({
   "seki-check-agent.json": "lYSMUTTSJ68wliA8NolFMXvnkgJ3UBAR4MbLgdIHfNU=",
   "seki-check-principal.json": "V6J3TFKzUy0lNoh3DgWxoYF4+UqmMR2c23swnv6ICKs=",
+  "seki-open-agent.json": "aV6WqIHdgKK0G9EIrr4FmcBEwwq5pxssn7x2MqglHAk=",
+  "seki-open-principal.json": "IB539QuzQ3jA1UxrYI9lLo1wEV2Jn3Zt2xLFpbvCHaY=",
 });
 // The last segment of a key_url's path, percent escapes decoded and in lower case, or "" (any spelling a server may
 // answer with the same file: /keys//x.json, /keys/./x.json, /keys/%78.json, /a/../keys/x.json, /keys/X.JSON).

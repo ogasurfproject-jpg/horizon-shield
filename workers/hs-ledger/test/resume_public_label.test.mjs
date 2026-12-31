@@ -37,12 +37,12 @@ const S = "shield.the-horizons-innovation.com", T = "the-horizons-innovation.com
 const KA = "lYSMUTTSJ68wliA8NolFMXvnkgJ3UBAR4MbLgdIHfNU=", KP = "V6J3TFKzUy0lNoh3DgWxoYF4+UqmMR2c23swnv6ICKs=";
 
 // ---------- 0. the lists and the check ----------
-t("0. PUBLIC_LABEL_KEYS: the two keys of the check contract, by their labels", PUBLIC_LABEL_KEYS[KA] === "seki-check-v0:agent" && PUBLIC_LABEL_KEYS[KP] === "seki-check-v0:principal" && Object.keys(PUBLIC_LABEL_KEYS).length === 2);
+t("0. PUBLIC_LABEL_KEYS: the two keys of the check contract and the two of the open store's, by their labels", PUBLIC_LABEL_KEYS[KA] === "seki-check-v0:agent" && PUBLIC_LABEL_KEYS[KP] === "seki-check-v0:principal" && Object.values(PUBLIC_LABEL_KEYS).sort().join() === "seki-check-v0:agent,seki-check-v0:principal,seki-open-v0:agent,seki-open-v0:principal");
 {
   const names = Object.keys(PUBLIC_LABEL_KEY_FILES);
   const served = names.map((n) => { try { return JSON.parse(readFileSync(resolve(HERE, "../../../keys/" + n), "utf8")).public_key_ed25519_b64; } catch { return null; } });
   t("0. PUBLIC_LABEL_KEY_FILES: each name is a file under keys/ that serves the key listed for it, and each key is in PUBLIC_LABEL_KEYS",
-    names.length === 2 && names.every((n, i) => served[i] === PUBLIC_LABEL_KEY_FILES[n] && Object.hasOwn(PUBLIC_LABEL_KEYS, PUBLIC_LABEL_KEY_FILES[n])), { names, served });
+    names.length === 4 && names.every((n, i) => served[i] === PUBLIC_LABEL_KEY_FILES[n] && Object.hasOwn(PUBLIC_LABEL_KEYS, PUBLIC_LABEL_KEY_FILES[n])), { names, served });
 }
 const P = (o) => ({ schema: "a2a-agreement-v1", parties: [o, { domain: "b.example", key_url: "https://b.example/keys/agreement.json" }] });
 const U = (path) => P({ domain: S, key_url: "https://" + S + path });
