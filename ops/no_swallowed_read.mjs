@@ -76,6 +76,8 @@ export const ALLOW = [
     reason: "LINE redelivery mark: a failed read processes the DM (at worst one duplicate reply to a redelivery) instead of dropping it; the put only sets the mark" },
   { file: "workers/hs-kira-line/src/worker.js", fn: "handleKiraResponse", kind: "a-catch",
     reason: "market:daily_news is an optional note in the prompt; a failed read only leaves the note out, and the saved history was read strictly (getHistory returns null on failure)" },
+  { file: "workers/hs-ms-marketplace/src/worker.js", fn: "recordPurchase", kind: "a-catch",
+    reason: "a failed read leaves sub:<id> untouched; the put after it writes act:<id>, a key only this function writes, with what Microsoft resolved, not a merge with what was read" },
   { file: "workers/hs-monitor/src/worker.js", fn: "scanAndNotify", kind: "a-helper", line_has: "isAlreadySeen(",
     reason: "lead de-duplication: a failed seen-read re-scores and re-notifies one post to the owner; the put only sets the seen mark, nothing accumulated is replaced" },
   { file: "workers/hs-verify-gate/src/worker.js", fn: "notifyMeasured", kind: "a-catch",

@@ -897,7 +897,9 @@ function fallbackCopy(text, btn, label) {
 }
   /* -- payment -- */
 function openPaymentModal() {
+  if (payPending()) { resumePayment(); return; }
   if (!lastParsedResult) { alert('先にヒアリングを完了してください'); return; }
+  payMsg('');   // 前のお支払いの案内を残さない
   document.getElementById('payment-modal').style.display = 'flex';
   if (window.paypal && !_paypalRendered) {
     _paypalRendered = true;
@@ -906,6 +908,42 @@ function openPaymentModal() {
 }
 function closePaymentModal() {
   document.getElementById('payment-modal').style.display = 'none';
+  payBar();
+}
+// 受け取り終えていないお支払いの控え。確定を頼む前に書き、PDF を受け取れたら消す。頁を戻っても開き直しても、
+// 同じお支払いの続きから始まり、もう一度は払わせない。中身は注文の番号、この頁だけの印、PDF に要る診断の数字だけ。1 日で無効。
+var PAY_KEY = 'hs_reverse_pay', _payMem = null, _payClaims = {};
+function payPending() {
+  var p = _payMem;
+  try { p = JSON.parse(localStorage.getItem(PAY_KEY) || 'null') || p; } catch (e) {}
+  return p && typeof p.id === 'string' && Date.now() - p.at < 86400000 ? p : null;
+}
+function setPending(p) {
+  _payMem = p;
+  try { if (p) localStorage.setItem(PAY_KEY, JSON.stringify(p)); else localStorage.removeItem(PAY_KEY); } catch (e) {}
+  document.getElementById('paypal-btn-container').style.display = p ? 'none' : '';
+}
+function resumePayment() {
+  var p = payPending();
+  if (!p) { payBar(); return; }
+  if (!lastParsedResult) lastParsedResult = p.r;
+  setPending(p);
+  settlePayment(p.id, 0);
+}
+// 控えが残っている間、頁の下に出す帯。
+function payBar() {
+  var bar = document.getElementById('pay-bar'), on = !!payPending() && document.getElementById('payment-modal').style.display === 'none';
+  if (!bar && !on) return;
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'pay-bar';
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#081420;border-top:1px solid #c8a832;padding:12px 16px;text-align:center;font-size:13px;color:#faf9f5';
+    var t = document.createElement('div'); t.textContent = 'お支払いの続きがあります。PDF をまだ受け取っていません。もう一度のお支払いは要りません。';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'お支払いを確かめて、PDFを受け取る';
+    b.style.cssText = 'min-height:44px;margin-top:8px;padding:0 20px;background:#c8a832;color:#000;border:none;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer';
+    b.onclick = resumePayment;
+    bar.appendChild(t); bar.appendChild(b); document.body.appendChild(bar);
+  }
+  bar.style.display = on ? 'block' : 'none';
 }
 
 function initPayPal() {
@@ -914,32 +952,69 @@ function initPayPal() {
     createOrder: async function() {
       var res = await fetch(KIRA_PROXY + '/checkout/paypal/create-order', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ koji_type: 'gyaku-mitsumori' })
+        body: JSON.stringify({ koji_type: 'gyaku-mitsumori', v: 2 })
       });
       var d = await res.json();
       if (!d.paypal_order_id) throw new Error('PayPal注文作成失敗');
+      _payClaims[d.paypal_order_id] = d.claim || '';   // この頁だけが、この注文を確定できる印
       return d.paypal_order_id;
     },
-    onApprove: async function(ppData) {
-      document.getElementById('payment-msg').textContent = '⏳ 決済処理中...';
-      var res = await fetch(KIRA_PROXY + '/checkout/paypal/capture', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ paypal_order_id: ppData.orderID })
-      });
-      var d = await res.json();
-      if (d.ok && d.download_token) {
-        closePaymentModal();
-        await downloadPDFWithToken(d.download_token);
-      } else {
-        document.getElementById('payment-msg').textContent = '❌ ' + (d.error || '決済確認失敗');
-      }
+    onApprove: function(ppData) {
+      setPending({ id: ppData.orderID, claim: _payClaims[ppData.orderID] || '', at: Date.now(), r: { koji: lastParsedResult.koji, plans: lastParsedResult.plans } });
+      return settlePayment(ppData.orderID, 0);
     },
     onError: function() { document.getElementById('payment-msg').textContent = '❌ PayPalエラーが発生しました'; },
     style: { color:'gold', shape:'rect', label:'pay', height:44 }
   }).render('#paypal-btn-container');
 }
 
+// お支払いの下に出す案内。again を渡すと押し直すボタンを、line を渡すと LINE の案内だけを出す(文字だけを入れる。HTML は組み立てない)。
+function payMsg(text, label, again, line) {
+  var box = document.getElementById('payment-msg');
+  box.textContent = text;
+  if (again) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.style.cssText = 'display:block;width:100%;min-height:44px;margin-top:12px;background:#c8a832;color:#000;border:none;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer';
+    b.onclick = function() { b.disabled = true; again(); };
+    box.appendChild(b);
+  }
+  if (!again && !line) return;
+  var a = document.createElement('a');
+  a.href = 'https://line.me/R/ti/p/@172piime'; a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = again ? 'うまくいかない時は LINE でご連絡ください' : 'LINE で連絡する'; a.style.cssText = 'display:block;margin-top:12px;color:#c8a832';
+  box.appendChild(a);
+}
+// お支払いを確定して、PDF の合言葉を受け取る。答えが届かない、まだ分からない時は、同じ注文で聞き直す。
+// 同じ注文は何度聞いても 1 回しか引かれない(サーバーと PayPal の両方で止めている)。
+async function settlePayment(id, n) {
+  document.getElementById('payment-modal').style.display = 'flex'; payBar();
+  payMsg(n ? '⏳ お支払いの結果を確かめています...' : '⏳ 決済処理中...');
+  var d = null, p = payPending();
+  try {
+    var res = await fetch(KIRA_PROXY + '/checkout/paypal/capture', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ paypal_order_id: id, claim: p && p.id === id ? p.claim : _payClaims[id] || '' })
+    });
+    d = await res.json();
+  } catch (e) { d = null; }
+  if (d && d.ok && d.download_token) return downloadPDFWithToken(d.download_token);
+  if (d && !d.retry) {
+    // 代金を受け取っているか、確かめ中: もう一度払わせない。どちらでもなければ(カードが断られた、返金済み)、控えを消して払い直せる。
+    // PDF を作れる回数を使い終えた注文(done)は、受け取り済み。控えを消すので、別の工事の診断を買える。
+    if (d.done) setPending(null);
+    if (d.paid || d.hold) return payMsg('⚠️ ' + (d.error || 'お支払いを確かめています。もう一度お支払いはせずに、LINE でご連絡ください'), '', null, true);
+    setPending(null);
+    return payMsg('❌ ' + (d.error || '決済確認失敗'));
+  }
+  if (n < 3) { await new Promise(function(r) { setTimeout(r, [2000, 5000, 10000][n]); }); return settlePayment(id, n + 1); }
+  payMsg(d && d.paid ? '⚠️ お支払いは受け取りました。PDF の用意の途中で止まっています。' : '⚠️ お支払いの結果をまだ確かめられていません。もう一度お支払いはせずに、下のボタンで確かめてください。',
+    'もう一度確かめる', function() { settlePayment(id, 0); });
+}
+
 async function downloadPDFWithToken(token) {
+  document.getElementById('payment-modal').style.display = 'flex';
+  payMsg('⏳ お支払いを受け取りました。PDF を作っています...');
   try {
     var orderId = 'HS' + Date.now().toString(36);
     var tR = (lastParsedResult && lastParsedResult.plans && lastParsedResult.plans.take) ? lastParsedResult.plans.take : [0,0];
@@ -960,6 +1035,7 @@ async function downloadPDFWithToken(token) {
         market_alerts: [], red_flags_by_category: {}, subsidies_available: []
       })
     });
+    if (res.status === 401) return payMsg('⚠️ お支払いは済んでいます。この PDF を作れる回数か期限を過ぎています。もう一度お支払いはせずに、LINE でご連絡ください。', '', null, true);
     if (!res.ok) throw new Error('PDF生成失敗');
     var blob = await res.blob();
     var url = URL.createObjectURL(blob);
@@ -967,9 +1043,13 @@ async function downloadPDFWithToken(token) {
     a.href = url; a.download = 'HS_' + orderId + '.pdf'; a.click();
     URL.revokeObjectURL(url);
     window._purchased = true;
+    setPending(null);
+    payMsg('');
+    closePaymentModal();
     alert('✅ PDFをダウンロードしました！業者との交渉にご活用ください。');
   } catch(e) {
-    alert('PDF生成エラー: ' + e.message + '\nLINE: https://line.me/R/ti/p/@172piime');
+    // お支払いは済んでいる。合言葉は 1 日のあいだ使えるので、その場で作り直せるようにする。
+    payMsg('⚠️ お支払いは済んでいます。PDF を作れませんでした。', 'もう一度PDFを作る', function() { downloadPDFWithToken(token); });
   }
 }
 
@@ -1027,6 +1107,7 @@ document.addEventListener('DOMContentLoaded', function() {
     + '</div>';
   document.body.appendChild(modal);
   modal.addEventListener('click', function(e) { if (e.target === modal) closePaymentModal(); });
+  payBar();
 
   document.getElementById('terms-agree-check-hs').addEventListener('change', function() {
     var btn = document.getElementById('terms-agree-btn-hs');

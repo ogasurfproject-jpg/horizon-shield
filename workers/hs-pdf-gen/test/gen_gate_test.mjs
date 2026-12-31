@@ -68,11 +68,43 @@ for (const p of AUD) {
   t('/generate: 形の違う dl_token は記録を引かずに 401', true);
   r = await call('/generate', { body: { download_token: DL, koji_type: 'x' } });
   t('/generate: 有効な dl_token は門を通る(偽の R2 に相場が無いので 500)', r.status === 500 && r2calls.includes('souba-db.json'), r.status + ' ' + r.text.slice(0, 80));
-  t('/generate: 使った回数を記録する', JSON.parse(mem.get('dl_token:' + DL)).uses === 1 && JSON.parse(mem.get('dl_token:' + DL)).used === true);
-  for (let i = 0; i < 4; i++) r = await call('/generate', { body: { download_token: DL } });
-  t('/generate: 5 回目までは通る', r.status !== 401, r.status);
-  r = await call('/generate', { body: { download_token: DL } });
-  t('/generate: 6 回目は 401', r.status === 401, r.status);
+  // 2026-12-31: 数えるのは PDF ができた回数(dl_uses:)。作れなかった回は、作り始めた回数(dl_try:)だけが増える。
+  const rec = () => JSON.parse(mem.get('dl_token:' + DL));
+  t('/generate: 作れなかった回は、使った回数に数えない。合言葉の控えは書き直さない', rec().uses === undefined && rec().used === false && !mem.has('dl_uses:' + DL) && mem.get('dl_try:' + DL) === '1', JSON.stringify([...mem]));
+  for (let i = 0; i < 18; i++) r = await call('/generate', { body: { download_token: DL } });
+  t('/generate: 作れないまま 19 回押しても、払った人の合言葉はまだ使える', r.status === 500 && mem.get('dl_try:' + DL) === '19', r.status);
+  r = await call('/generate', { body: { download_token: DL } }); const r21 = await call('/generate', { body: { download_token: DL } });
+  t('/generate: 20 回まで。21 回目は 401(作り続けさせない)', r.status === 500 && r21.status === 401, r.status + ' ' + r21.status);
+  const wipe = () => { for (const k of [...mem.keys()]) if (k.startsWith('dl_try:') || k.startsWith('dl_run:')) mem.delete(k); };
+  t('/generate: 作れなかった回の印は failed. になる(途中の物として数え続けない)', [...mem].filter(([k]) => k.startsWith('dl_run:' + DL)).length === 20 && [...mem].filter(([k]) => k.startsWith('dl_run:' + DL)).every(([, v]) => v.startsWith('failed.')), JSON.stringify([...mem].slice(0, 6)));
+  wipe(); mem.set('dl_uses:' + DL, '4'); r = await call('/generate', { body: { download_token: DL } });
+  mem.set('dl_uses:' + DL, '5'); const r6 = await call('/generate', { body: { download_token: DL } });
+  t('/generate: PDF ができたのが 4 回なら通り、5 回なら 401', r.status === 500 && r6.status === 401, r.status + ' ' + r6.status);
+  mem.delete('dl_uses:' + DL); mem.set('dl_token:' + DL, JSON.stringify({ ...rec(), uses: 5, used: true })); r = await call('/generate', { body: { download_token: DL } });
+  t('/generate: 前の版が控えに書いた回数も数える', r.status === 401, r.status);
+  // できた時の数えは、本物のブラウザが要るので、関数だけを取り出して見る。
+  const src = (await import('node:fs')).readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+  const cut = src.slice(src.indexOf('var HS_DL_MAX_USES'), src.indexOf('// TOshi への大事な知らせ'));
+  const told = [], f = new Function('__name', 'hsTellToshi', cut + 'return { hsDlTokenOk, hsDlTokenMade, hsDlTokenFailed };')((x) => x, async (_t, text) => { told.push(text); return true; });
+  const E = { ORDERS }, D2 = 'd'.repeat(32), live = () => mem.set('dl_token:' + D2, JSON.stringify({ orderId: 'pp-5O190127TN364715T', used: false, expires: Date.now() + 3600e3 })); live();
+  let made = 0; for (let i = 0; i < 9; i++) { const d = await f.hsDlTokenOk(D2, E); if (d) { await f.hsDlTokenMade(d, E); made++; } if (i === 2) live(); }
+  t('PDF ができるのは 5 回まで。途中で hs-kira-proxy が控えを書き直しても、数は 0 に戻らない', made === 5, made);
+  // 重ねて頼まれた時。作っている数秒の間も数に入れる。
+  const go = async (token, n) => { const out = []; for (let i = 0; i < n; i++) out.push(await f.hsDlTokenOk(token, E)); return out; };
+  const put = (token) => mem.set('dl_token:' + token, JSON.stringify({ orderId: 'pp-5O190127TN364715T', used: false, expires: Date.now() + 3600e3 }));
+  { const T = '1'.repeat(32); put(T); const g = await go(T, 8); t('作っている間に 8 回重ねて頼む: 通るのは 5 回、残りは「作っている途中」', g.filter((d) => d && d.id).length === 5 && g.filter((d) => d && d.busy).length === 3, JSON.stringify(g));
+    let ok = 0; for (const d of g) if (d.id && await f.hsDlTokenMade(d, E)) ok++; t('5 つとも渡し、その後は 401。hs-kira-proxy が読む数も 5', ok === 5 && (await f.hsDlTokenOk(T, E)) === null && mem.get('dl_uses:' + T) === '5', ok); }
+  { const T = '2'.repeat(32); put(T); const g = await go(T, 5); await f.hsDlTokenFailed(g[0], new Error('x'), E); t('途中の 1 つが作れなければ、その分はまた頼める', !!(await f.hsDlTokenOk(T, E)).id); }
+  { const T = '3'.repeat(32); put(T); await go(T, 5); const real = Date.now; Date.now = () => real() + 6 * 60e3; const d = await f.hsDlTokenOk(T, E); Date.now = real; t('途中のまま落ちた回は、5 分たてば数えない(払った人を閉め出さない)', !!d.id, JSON.stringify(d)); }
+  { const T = '4'.repeat(32); put(T); const g = await Promise.all(Array.from({ length: 12 }, () => f.hsDlTokenOk(T, E))), r = []; for (const d of g) if (d && d.id) r.push(await f.hsDlTokenMade(d, E));
+    t('同じ瞬間に 12 回押す: 同じ番号を取った物は、1 つだけが渡す', r.filter(Boolean).length === 1, r.join());
+    await f.hsDlTokenFailed(g[0], new Error('x'), E); t('その後に別の 1 つが落ちても、できた印は消えない', [...mem].some(([k, v]) => k.startsWith('dl_run:' + T) && v.startsWith('made.'))); }
+  { const T = '5'.repeat(32); put(T); const [a] = await go(T, 1); await f.hsDlTokenMade(a, E); const get = ORDERS.get; const F = { ORDERS: { ...ORDERS, get: async (k) => (/^dl_(try|uses):/.test(k) ? null : ORDERS.get(k)) } }; let n = 1; for (let i = 0; i < 8; i++) { const d = await f.hsDlTokenOk(T, F); if (d && d.id && await f.hsDlTokenMade(d, F)) n++; }
+    t('回数の読みが古くて「0 回」と見えても、5 枚を超えない', n === 5 && get === ORDERS.get, n); }
+  { const T = '6'.repeat(32); put(T); const F = { ORDERS: { ...ORDERS, put: async () => { throw new Error('KV put failed (simulated)'); } } }; const d = await f.hsDlTokenOk(T, F); t('印を書けない時も、払った人には渡す', d && d.id && (await f.hsDlTokenMade(d, F)) === true, JSON.stringify(d)); }
+  told.length = 0;
+  for (const n of [1, 2, 5, 19, 20]) await f.hsDlTokenFailed({ tries: n, orderId: 'pp-5O190127TN364715T' }, new Error('x'), E);
+  t('作れなかった知らせは 1、5、20 回目だけ。注文の番号は終わりの 4 字だけ', told.length === 3 && told.every((x) => x.includes('715T') && !x.includes('5O190127')), JSON.stringify(told));
   r = await call('/generate', { headers: { 'X-PDF-Token': TOKEN }, body: {} });
   t('/generate: 内部の呼び手は X-PDF-Token で通る', r.status !== 401, r.status);
   r = await call('/generate', { headers: { 'X-PDF-Token': 'undefined' }, body: {}, env: mkEnv({ PDFGEN_TOKEN: undefined }) });

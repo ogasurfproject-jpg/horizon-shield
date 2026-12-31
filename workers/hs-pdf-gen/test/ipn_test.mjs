@@ -7,7 +7,8 @@ const t = (name, ok, detail) => { ok ? pass++ : fail++; console.log((ok ? 'ok   
 
 let mem, r2calls, lineSent, verified;
 const reset = () => { mem = new Map(); r2calls = []; lineSent = []; verified = 'VERIFIED'; };
-const ORDERS = { get: async (k) => (mem.has(k) ? mem.get(k) : null), put: async (k, v) => { mem.set(k, v); } };
+const ORDERS = { get: async (k) => (mem.has(k) ? mem.get(k) : null), put: async (k, v) => { mem.set(k, v); }, delete: async (k) => { mem.delete(k); },
+  list: async ({ prefix, cursor, limit = 1000 }) => { const all = [...mem.keys()].filter((k) => k.startsWith(prefix)).sort(), at = Number(cursor || 0), end = at + limit; return { keys: all.slice(at, end).map((name) => ({ name })), list_complete: end >= all.length, ...(end < all.length ? { cursor: String(end) } : {}) }; } };
 const PDFS_BUCKET = { get: async (k) => { r2calls.push('GET ' + k); return null; }, put: async (k) => { r2calls.push('PUT ' + k); } };
 globalThis.fetch = async (u, o) => {
   const url = String(u);
@@ -17,7 +18,9 @@ globalThis.fetch = async (u, o) => {
 };
 const MERCHANT = 'ABCDEFGHJKLMN';
 const mkEnv = (over = {}) => ({ ORDERS, PDFS_BUCKET, PAYPAL_MERCHANT_ID: MERCHANT, LINE_USER_ID: 'U1', LINE_CHANNEL_TOKEN: 'x', ENVIRONMENT: 'production', ...over });
-const ipn = (over = {}) => new URLSearchParams({ payment_status: 'Completed', receiver_id: MERCHANT, receiver_email: 'shop@example.com', mc_currency: 'JPY', mc_gross: '5500', txn_id: 'TXN0001', payer_email: 'payer@example.com', first_name: 'Taro', ...over }).toString();
+// 工事の種類と提示額が在る通知(自動で作る道)。無い通知の扱いは、下の「品の照合」で見る。
+const JOB = encodeURIComponent(JSON.stringify({ koji_type: 'gaiheki_30tsubo', teiji_kingaku: 1500000, region: 'kanto' }));
+const ipn = (over = {}) => new URLSearchParams({ custom: JOB, payment_status: 'Completed', receiver_id: MERCHANT, receiver_email: 'shop@example.com', mc_currency: 'JPY', mc_gross: '5500', txn_id: 'TXN0001', payer_email: 'payer@example.com', first_name: 'Taro', ...over }).toString();
 const post = async (body, env = mkEnv()) => {
   const r = await w.fetch(new Request('https://hs-pdf-gen.example/webhook/paypal', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body }), env, { waitUntil() {} });
   let j = null; const text = await r.text(); try { j = JSON.parse(text); } catch (_e) {}
@@ -98,9 +101,62 @@ reset();
   for (const bad of ['5', '[1,2]', 'null', '"x"', '%7Bbroken']) {
     reset();
     const r2 = await post(ipn({ custom: bad }));
-    if (!(r2.status === 500 && orderKeys().join() === 'order:paypal-TXN0001')) t('custom が object でなくても落ちない (' + bad + ')', false, r2.status + ' ' + r2.text.slice(0, 80));
+    if (!(r2.status === 200 && r2.j.needs === 'details' && orderKeys().join() === 'order:paypal-TXN0001')) t('custom が object でなくても落ちない (' + bad + ')', false, r2.status + ' ' + r2.text.slice(0, 80));
   }
   t('custom が object でなくても落ちない', true);
+}
+// ---- 2026-12-31 品の照合: 何の工事かが通知に無ければ、診断書を自動で作らない ----
+for (const [name, custom] of [['custom が無い(PayPal の支払いのページ)', ''], ['工事の種類だけ', JSON.stringify({ koji_type: 'gaiheki_30tsubo' })], ['提示額だけ', JSON.stringify({ teiji_kingaku: 900000 })], ['提示額が 0', JSON.stringify({ koji_type: 'x', teiji_kingaku: 0 })], ['工事の種類が空白', JSON.stringify({ koji_type: '  ', teiji_kingaku: 5 })]]) {
+  reset();
+  const r = await post(ipn({ custom }));
+  const rec = JSON.parse(mem.get('order:paypal-TXN0001') || 'null');
+  t(name + ': PDF を作らず、注文だけ残し、TOshi に 1 回知らせる', r.status === 200 && r.j.needs === 'details' && r2calls.length === 0 && rec && rec.status === 'paid_needs_details' && rec.kojiType === undefined && lineSent.length === 1 && !lineSent[0].includes('payer@example.com') && !lineSent[0].includes('Taro') && lineSent[0].includes('TXN0001') && rec.customerEmail === 'payer@example.com', r.text + JSON.stringify(lineSent));
+  const r2 = await post(ipn({ custom }));
+  t(name + ': 同じ通知の 2 回目は知らせない', r2.j.duplicate === true && lineSent.length === 1, r2.text);
+}
+reset();
+{
+  // LINE が落ちている時の道。down に入れた先は 500 を返す。
+  const inner = globalThis.fetch, hit = []; let down = ['api.line.me', 'resend.com', 'ntfy'];
+  globalThis.fetch = async (u, o) => { u = String(u); if (/resend|ntfy/.test(u)) hit.push({ u, o }); return down.some((d) => u.includes(d)) ? new Response('{}', { status: 500 }) : inner(u, o); };
+  const env = mkEnv({ RESEND_API_KEY: 'x', NTFY_TOPIC_URL: 'https://ntfy.example.invalid/topic' });
+  const r = await quiet(() => post(ipn({ custom: '' }), env));
+  t('LINE もメールも ntfy も届かない時は 500(PayPal が再送する)、済みの印を書かない、注文は残る', r.status === 500 && !mem.has('txn:TXN0001') && mem.has('order:paypal-TXN0001'), r.text);
+  down = ['api.line.me']; hit.length = 0; const r1 = await quiet(() => post(ipn({ custom: '' }), env));
+  const mail = hit.find((h) => h.u.includes('resend')), push = hit.find((h) => h.u.includes('ntfy'));
+  t('LINE だけが落ちている時は、メールと ntfy で知らせて済む', r1.status === 200 && mem.has('txn:TXN0001') && mail && JSON.parse(mail.o.body).html.includes('TXN0001') && !!push, r1.text);
+  t('メールにも ntfy にも、払った人の名とメールを書かない。ntfy(誰でも読める題)には取引の番号も書かない', !/payer@example|Taro/.test(mail.o.body + push.o.body) && !/TXN0001/.test(push.o.body + push.o.headers.Title) && /^[\x20-\x7e]+$/.test(push.o.headers.Title), push && push.o.body);
+  reset(); down = []; const r2 = await post(ipn({ custom: '' }));
+  t('LINE が届けば、1 回知らせて済む', r2.status === 200 && lineSent.length === 1 && mem.has('txn:TXN0001'), r2.text);
+  globalThis.fetch = inner;
+}
+// ---- あとで見直す(30 分ごとの cron) ----
+const real = Date.now, later = async (h) => { const jobs = []; Date.now = () => real() + h * 36e5; try { await w.scheduled({}, mkEnv(), { waitUntil: (p) => jobs.push(p) }); await Promise.all(jobs); } finally { Date.now = real; } };
+const seen = () => lineSent.filter((x) => !x.includes('番犬'));
+reset();
+{
+  const r = await post(ipn({ custom: 'hs-kira-gyaku' }));
+  t('逆見積もりの頁の支払い: その頁が PDF を渡すので、ここでは作らず、知らせも注文も増やさない。入金の跡だけ残す', r.status === 200 && /reverse estimate/.test(r.j.skipped) && orderKeys().length === 0 && lineSent.length === 0 && r2calls.length === 0 && mem.has('txn:TXN0001') && mem.has('look:kira:TXN0001') && !/payer@example|Taro/.test(mem.get('look:kira:TXN0001')), r.text);
+  await later(0.5); t('30 分後: まだ何も言わない', seen().length === 0, seen());
+  await later(1.5); await later(2); await later(30);
+  t('1 時間たっても合言葉を渡した印が無い: 1 回だけ知らせる', seen().length === 1 && seen()[0].includes('TXN0001') && !/payer@example|Taro/.test(seen()[0]), seen());
+  reset(); await post(ipn({ custom: 'hs-kira-gyaku' })); mem.set('kira_done:TXN0001', '1'); await later(1.5); await later(30);
+  t('合言葉を渡した印が在れば、何も言わない', seen().length === 0, seen());
+  reset(); mem.set('kira_done:TXN0001', '1'); const rn = await post(ipn({ custom: '' })); await later(2);
+  t('custom が届かなくても、合言葉を渡した印が在れば、逆見積もりの頁の支払いと分かる(手で二重に渡さない)', /reverse estimate/.test(rn.j.skipped) && seen().length === 0 && orderKeys().length === 0, rn.text);
+  reset(); await post(ipn({ custom: '' })); await later(23); const n23 = seen().length; await later(25); await later(49);
+  t('手で診断する入金: 24 時間たったら、もう 1 回だけ知らせる', n23 === 1 && seen().length === 2 && /24 時間/.test(seen()[1]), seen());
+  const looks = (p) => [...mem.keys()].filter((k) => k.startsWith(p)).length;
+  reset(); await post(ipn({ custom: 'hs-kira-gyaku' })); await later(1.5); await post(ipn({ custom: 'hs-kira-gyaku' }));
+  t('見終わった物は look: から消え、同じ入金の知らせがもう一度来ても戻らない', looks('look:') === 0 && looks('looked:') === 1, [...mem.keys()]);
+  reset(); for (let i = 0; i < 2300; i++) mem.set('look:hand:TXNH' + String(i).padStart(5, '0'), JSON.stringify({ kind: 'hand', txn: 'TXNH' + i, at: real(), due: real() + 9e9 })); mem.set('look:kira:TXNK1', JSON.stringify({ kind: 'kira', txn: 'TXNK1', at: real(), due: real() - 1 })); await later(0);
+  t('見る物が 2,300 件たまっていても、その後ろの期限の来た 1 件を見落とさない', seen().length === 1 && seen()[0].includes('TXNK1'), seen());
+  reset(); mem.set('look:kira:TXNK2', JSON.stringify({ kind: 'kira', txn: 'TXNK2', at: 0, due: 1 })); const net = globalThis.fetch; globalThis.fetch = async () => new Response('down', { status: 503 }); await later(0); const kept = looks('look:'); globalThis.fetch = net; await later(0.5);
+  t('知らせが 1 つも届かなければ、look: に残して次の回にもう一度', kept === 1 && seen().length === 1 && looks('look:') === 0, { kept, s: seen() });
+  reset(); for (const x of ['A', 'B']) mem.set('look:kira:TXN' + x, JSON.stringify({ kind: 'kira', txn: 'TXN' + x, at: 0, due: 1 })); const del = ORDERS.delete; ORDERS.delete = async () => { throw new Error('KV delete failed (simulated)'); }; await later(0); await later(0.5); ORDERS.delete = del; await later(1);
+  t('消せない時も、残りを見る。同じ物を 2 回は知らせない', seen().length === 2 && looks('look:') === 0, seen());
+  reset(); const r2 = await post(ipn({ custom: 'hs-kira-gyaku', mc_gross: '1' }));
+  t('逆見積もりの頁の名を書いても、額の照合が先', r2.j.skipped === 'amount mismatch 1 vs 5500', r2.text);
 }
 // ---- Completed でない通知は従来どおり ----
 reset();
@@ -110,5 +166,5 @@ reset();
 }
 
 console.error = origError;
-console.log('\n' + (fail ? 'FAIL ' + fail + ' of ' + (pass + fail) : 'PASS ' + pass + '/' + (pass + fail)) + ' (ipn: 受取人、通貨、金額 5500 JPY、txn_id の重複、置き場は txn_id から)');
+console.log('\n' + (fail ? 'FAIL ' + fail + ' of ' + (pass + fail) : 'PASS ' + pass + '/' + (pass + fail)) + ' (ipn: 受取人、通貨、金額 5500 JPY、品、txn_id の重複、置き場は txn_id から)');
 process.exit(fail ? 1 : 0);

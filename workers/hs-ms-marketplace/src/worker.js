@@ -42,7 +42,7 @@
 // ActivationRequested already counts toward the plan's endpoints (flagged activation_requested), so the engagement
 // can start at once; an Unsubscribe webhook takes it back to 0.
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 const MARKETPLACE_RESOURCE = "20e940b3-4c77-4b0b-9a53-9e16a1b010a7";
 const FULFILLMENT = "https://marketplaceapi.microsoft.com/api/saas/subscriptions";
 const API_VERSION = "2018-08-31";
@@ -260,6 +260,9 @@ async function authCallback(request, env, fetchFn) {
 <table>${row("Plan", r.body.planId)}${row("Subscription id", r.body.id)}</table>
 <p>The plan in this purchase is not one this service delivers, so it was not activated and you were not billed. Please write to contact@the-horizons-innovation.com with the subscription id above.</p>`, 409);
   }
+  // 2026-12-31. Microsoft says the purchase is active and there is no record here (a write failed after Activate): the
+  // record is made now, from what Microsoft just said. Nothing was written before, and the page said "Nothing more to do".
+  if (already && planKnown(r.body.planId)) await fillRecord(env, r.body, user);
   const sid = randomHex(24);
   await env.MS_SUBS.put("ses:" + sid, JSON.stringify({ user, resolved: r.body }), { expirationTtl: SESSION_TTL });
   return page("Confirm your subscription", `<h1>${already ? "Your subscription is active" : "Confirm your subscription"}</h1>
@@ -279,6 +282,97 @@ ${already ? `<p>Nothing more to do here. We will be in touch at the address abov
 <p class="note">Billing starts when you press Activate. HORIZON SHIELD is paid only by its customers and takes no referral fee or commission from anyone it measures.</p>`}`);
 }
 
+// Writes the key, up to three times a second apart (KV takes one write a second to one key). True when it is written.
+async function putSure(env, key, value) {
+  const wait = Number(env.PUT_RETRY_MS) >= 0 ? Number(env.PUT_RETRY_MS) : 1100;
+  for (let i = 0; i < 3; i++) {
+    try { await env.MS_SUBS.put(key, value); return true; } catch (_e) { if (i < 2) await new Promise((r) => setTimeout(r, wait)); }
+  }
+  return false;
+}
+// 2026-12-31. The record of a subscription (sub:) has two writers that can run at the same moment, /activate and the webhook,
+// and KV has no compare-and-swap; a read may also be up to a minute old. So neither is alone on it:
+//   act:<subscription>              what the purchase brought (plan, buyer), written by /activate
+//   ev:<subscription>:<time>:<op>   the record as one webhook left it, written once by that webhook, kept a day
+//   last:<subscription>             the same text, the newest webhook only: a new key is not in a KV list for up to a minute, a get finds it
+//   over:<subscription>             Microsoft said Unsubscribe; written once, never removed (a new purchase has a new id)
+//   eps:<subscription>              the endpoints and which stay daily, written by /admin only
+// Whoever writes sub: puts together what it read and these, so an overwritten or an old copy loses neither.
+const EV_TTL = 86400;
+const RECORD_FIELDS = ["offerId", "planId", "quantity", "name", "purchaser", "beneficiary", "activated_at", "activated_by", "activation"];
+function purchaseRecord(resolved, user, status) {
+  const sub = resolved.subscription || {};
+  return { id: resolved.id, offerId: resolved.offerId, planId: resolved.planId, quantity: resolved.quantity || null, name: resolved.subscriptionName || sub.name || "",
+    purchaser: sub.purchaser || null, beneficiary: sub.beneficiary || null, isTest: !!sub.isTest,
+    activated_at: new Date().toISOString(), activated_by: user, activation: "accepted", status, events: [], endpoints: [], keep: [] };
+}
+// The record with what the purchase brought: what the record already says stays.
+function withPurchase(cur, act) {
+  if (!cur || !act) return cur || act;
+  const out = { ...act, ...cur };
+  for (const f of RECORD_FIELDS) if (!cur[f]) out[f] = act[f];
+  if (!cur.status) out.status = act.status;
+  return out;
+}
+// The record with the webhooks an old or overwritten copy does not hold. Endpoints and the rest are taken from the record.
+function withEvents(cur, snap) {
+  if (!cur || !snap) return cur || snap;
+  const have = new Set((cur.events || []).map((e) => e && e.operationId));
+  const more = (snap.events || []).filter((e) => e && !have.has(e.operationId));
+  if (!more.length) return cur;
+  const last = (r) => String(((r.events || []).at(-1) || {}).at || "");
+  const newer = last(snap) >= last(cur) ? snap : cur;
+  const out = { ...cur, events: (cur.events || []).concat(more).sort((x, y) => String(x.at).localeCompare(String(y.at))).slice(-100) };
+  if (newer === snap) for (const f of ["status", "planId", "quantity", "plan_changes"]) if (snap[f]) out[f] = snap[f];
+  if (cur.status === "Unsubscribed" || snap.status === "Unsubscribed") out.status = "Unsubscribed";
+  return out;
+}
+// The record as the operator and the end of the subscription leave it: both have their own key, which no other writer touches.
+async function withOwnKeys(env, rec) {
+  if (!rec || !rec.id) return rec;
+  const eps = JSON.parse((await env.MS_SUBS.get("eps:" + rec.id)) || "null");
+  if (eps && Array.isArray(eps.endpoints)) { rec.endpoints = eps.endpoints; rec.keep = Array.isArray(eps.keep) ? eps.keep : []; }
+  if (rec.status !== "Unsubscribed" && await env.MS_SUBS.get("over:" + rec.id)) rec.status = "Unsubscribed";
+  return rec;
+}
+async function lastEvent(env, subId) {
+  let name = null, cursor;
+  do {
+    const l = await env.MS_SUBS.list({ prefix: `ev:${subId}:`, cursor });
+    for (const k of l.keys) if (!name || k.name > name) name = k.name;
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor);
+  return name ? JSON.parse((await env.MS_SUBS.get(name)) || "null") : null;
+}
+// Writes the purchase into the record, then looks once more: a webhook may have written between the read and the write.
+// Never throws, never tells the buyer that it failed: Microsoft has accepted, and the webhook that follows brings the plan.
+async function recordPurchase(env, act) {
+  const key = "sub:" + act.id;
+  try {
+    let rec = null;
+    for (let i = 0; i < 3; i++) {
+      const cur = JSON.parse((await env.MS_SUBS.get(key)) || "null");
+      // last: is read from the second time on. A get that finds nothing is remembered for up to a minute, so it is not asked too early.
+      const last = i ? JSON.parse((await env.MS_SUBS.get("last:" + act.id)) || "null") : null;
+      const next = await withOwnKeys(env, withPurchase(withEvents(withEvents(withEvents(cur, rec), await lastEvent(env, act.id)), last), act));
+      if (rec && JSON.stringify(next.events) === JSON.stringify(rec.events) && next.status === rec.status) break;
+      let ok = true;
+      try { await env.MS_SUBS.put(key, JSON.stringify(next)); } catch (_e) { ok = false; }
+      if (ok) { rec = next; continue; }
+      if (i === 2) { console.error("[hs-ms-marketplace] record not written for " + act.id); break; }
+      await new Promise((r) => setTimeout(r, Number(env.PUT_RETRY_MS) >= 0 ? Number(env.PUT_RETRY_MS) : 1100));
+    }
+  } catch (e) { console.error("[hs-ms-marketplace] record not filled: " + String((e && e.message) || e)); }
+  if (!(await putSure(env, "act:" + act.id, JSON.stringify(act)))) console.error("[hs-ms-marketplace] purchase not written for " + act.id);
+}
+// Microsoft says the purchase is active, and the record here lacks its plan or its buyer: it is filled from what Microsoft resolved.
+async function fillRecord(env, resolved, user) {
+  if (!GUID.test((resolved && resolved.id) || "")) return;
+  let cur = null;
+  try { cur = JSON.parse((await env.MS_SUBS.get("sub:" + resolved.id)) || "null"); } catch (_e) { return; }
+  if (!(cur && cur.planId && cur.activated_by)) await recordPurchase(env, purchaseRecord(resolved, user, "Subscribed"));
+}
+
 async function activate(request, env, fetchFn) {
   const form = await request.formData();
   const sid = String(form.get("c") || "");
@@ -294,13 +388,7 @@ async function activate(request, env, fetchFn) {
   catch (_e) { return page("Marketplace unavailable", `<h1>We could not reach Microsoft Marketplace</h1><p>Your subscription was not activated and you were not billed. Please try again from Configure account.</p>`, 502); }
   if (!r.ok) return page("Activation failed", `<h1>Activation did not go through</h1><p>Microsoft returned HTTP ${esc(r.status)}. You were not billed. Please try again from Configure account, or write to contact@the-horizons-innovation.com.</p>`, 502);
   const sub = resolved.subscription || {};
-  const rec = {
-    id: subId, offerId: resolved.offerId, planId: resolved.planId, quantity: resolved.quantity || null, name: resolved.subscriptionName || sub.name || "",
-    purchaser: sub.purchaser || null, beneficiary: sub.beneficiary || null, isTest: !!sub.isTest,
-    activated_at: new Date().toISOString(), activated_by: user, activation: "accepted", status: "ActivationRequested",
-    events: [], endpoints: [], keep: [],
-  };
-  await env.MS_SUBS.put("sub:" + subId, JSON.stringify(rec));
+  await recordPurchase(env, purchaseRecord(resolved, user, "ActivationRequested"));
   return page("Activation received", `<h1>Activation received</h1>
 <p>Thank you. We will write to ${esc((sub.beneficiary && sub.beneficiary.emailId) || user.email || "you")} within one business day to start the engagement.</p>
 <table>${row("Plan", resolved.planId)}${row("Endpoints included", planLimit(resolved.planId))}${row("Subscription id", subId)}</table>
@@ -359,20 +447,42 @@ async function webhook(request, env, fetchFn) {
   }
 
   const key = "sub:" + subId;
-  let cur;
-  try { cur = JSON.parse((await env.MS_SUBS.get(key)) || "null") || { id: subId, events: [] }; }
+  const holds = (r) => ((r && r.events) || []).some((e) => e && e.operationId === opId);
+  let cur, inRecord;
+  try {
+    cur = JSON.parse((await env.MS_SUBS.get(key)) || "null");
+    inRecord = holds(cur);
+    cur = withEvents(cur, await lastEvent(env, subId));
+    cur = withEvents(cur, JSON.parse((await env.MS_SUBS.get("last:" + subId)) || "null"));
+    if (!cur || !cur.planId) cur = withPurchase(cur, JSON.parse((await env.MS_SUBS.get("act:" + subId)) || "null"));
+    if (!cur) cur = { id: subId, events: [] };
+    cur = await withOwnKeys(env, cur);
+  }
   catch (_e) { return json({ error: "storage unavailable; retry" }, 503); }
   // Microsoft retries a webhook up to 500 times over eight hours; one operation is recorded once.
-  if ((cur.events || []).some((e) => e && e.operationId === opId))
+  if (holds(cur)) {
+    // The first try wrote its own copy and then failed on the record: the record is brought up to it now.
+    if (!inRecord) { try { await env.MS_SUBS.put(key, JSON.stringify(cur)); } catch (_e) { return json({ error: "storage unavailable; retry" }, 503); } }
     return json({ ok: true, duplicate: true, action, subscriptionId: subId });
+  }
   const opStatus = op.body.status || null;
   // Reinstate is recorded; it moves the status to Subscribed only once its operation is Succeeded (while it runs,
   // Microsoft keeps the subscription Suspended). ChangeQuantity only records the quantity: the plans are flat rate.
-  const statusFor = { Subscribe: "Subscribed", Unsubscribe: "Unsubscribed", Suspend: "Suspended", Renew: cur.status || "Subscribed" };
-  if (action === "Reinstate" && opStatus === "Succeeded") statusFor.Reinstate = "Subscribed";
+  // 2026-12-31. Unsubscribed is the end of a subscription (a new purchase has a new id). Microsoft sends a notice again for
+  // up to eight hours, so an earlier Subscribe, Suspend or Reinstate can arrive after it: it is recorded, and changes nothing.
+  const ended = cur.status === "Unsubscribed";
+  const statusFor = ended ? {} : { Subscribe: "Subscribed", Unsubscribe: "Unsubscribed", Suspend: "Suspended", Renew: cur.status || "Subscribed" };
+  if (!ended && action === "Reinstate" && opStatus === "Succeeded") statusFor.Reinstate = "Subscribed";
   if (cur.status === "ActivationRequested" && opStatus === "Succeeded" && ["Renew", "ChangePlan", "ChangeQuantity"].includes(action)) statusFor[action] = "Subscribed";
   cur.events = (cur.events || []).concat([{ at: new Date().toISOString(), action, operationId: opId, status: opStatus || ev.status || null, planId: op.body.planId || ev.planId || null, quantity: op.body.quantity ?? ev.quantity ?? null }]).slice(-100);
   if (statusFor[action]) cur.status = statusFor[action];
+  // 2026-12-31. A record that names no plan (the write after Activate failed) takes it from the operation Microsoft confirmed.
+  // When the operation names none either, Microsoft is asked for the subscription. A failure leaves it: /refresh or the next one.
+  if (!toPlan && !cur.planId) {
+    let named = op.body.planId || ev.planId;
+    if (!planKnown(named)) { try { const g = await fulfillment(env, fetchFn, "GET", `/${subId}`); named = g.ok && g.body ? g.body.planId : null; } catch (_e) { named = null; } }
+    if (planKnown(named)) cur.planId = named;
+  }
   if (toPlan) {
     cur.plan_changes = (cur.plan_changes || []).concat([{ at: new Date().toISOString(), operationId: opId, from: cur.planId || null, to: toPlan,
       from_limit: planLimit(cur.planId), to_limit: planLimit(toPlan) }]).slice(-50);
@@ -380,8 +490,13 @@ async function webhook(request, env, fetchFn) {
   }
   if (action === "ChangeQuantity" && (op.body.quantity ?? ev.quantity) != null) cur.quantity = op.body.quantity ?? ev.quantity;
   if (!cur.offerId && ev.offerId) cur.offerId = ev.offerId;
-  try { await env.MS_SUBS.put(key, JSON.stringify(cur)); }
-  catch (_e) { return json({ error: "storage unavailable; retry" }, 503); }
+  const text = JSON.stringify(cur);
+  try {
+    if (action === "Unsubscribe") await env.MS_SUBS.put("over:" + subId, cur.events.at(-1).at);
+    await env.MS_SUBS.put("last:" + subId, text, { expirationTtl: EV_TTL });
+    await env.MS_SUBS.put(key, text);
+    await env.MS_SUBS.put(`ev:${subId}:${cur.events.at(-1).at}:${opId}`, text, { expirationTtl: EV_TTL });
+  } catch (_e) { return json({ error: "storage unavailable; retry" }, 503); }
   // A ChangePlan to a known plan, and every ChangeQuantity, is accepted by sending no PATCH (accepted after 10 seconds).
   // A move down is accepted too: nothing is deleted, the endpoints over the new limit are listed as over_limit and are
   // not owed daily measurement.
@@ -403,7 +518,7 @@ async function allSubs(env) {
   let cursor;
   do {
     const l = await env.MS_SUBS.list({ prefix: "sub:", cursor });
-    for (const k of l.keys) { const v = await env.MS_SUBS.get(k.name); if (v) out.push(JSON.parse(v)); }
+    for (const k of l.keys) { const v = await env.MS_SUBS.get(k.name); if (v) out.push(await withOwnKeys(env, JSON.parse(v))); }
     cursor = l.list_complete ? null : l.cursor;
   } while (cursor);
   return out;
@@ -438,8 +553,9 @@ async function adminRefresh(request, env, fetchFn, subId) {
   try { r = await fulfillment(env, fetchFn, "GET", `/${subId}`); }
   catch (_e) { return json({ error: "Microsoft unavailable; retry" }, 503); }
   if (!r.ok || !r.body) return json({ error: "subscription not read from Microsoft", status: r.status }, 502);
-  const rec = JSON.parse(raw);
+  const rec = await withOwnKeys(env, JSON.parse(raw));
   const ms = r.body.saasSubscriptionStatus || null;
+  if (!planKnown(rec.planId) && planKnown(r.body.planId)) rec.planId = r.body.planId;
   rec.ms_status = { saasSubscriptionStatus: ms, planId: r.body.planId || null, read_at: new Date().toISOString() };
   if (ms === "Subscribed" && rec.status === "ActivationRequested") { rec.status = "Subscribed"; rec.subscribed_confirmed_at = rec.ms_status.read_at; }
   await env.MS_SUBS.put(key, JSON.stringify(rec));
@@ -453,7 +569,7 @@ async function adminEndpoints(request, env, subId, op) {
   const key = "sub:" + subId;
   const raw = await env.MS_SUBS.get(key);
   if (!raw) return json({ error: "no such subscription" }, 404);
-  const rec = JSON.parse(raw);
+  const rec = await withOwnKeys(env, JSON.parse(raw));
   rec.endpoints = Array.isArray(rec.endpoints) ? rec.endpoints : [];
   rec.keep = Array.isArray(rec.keep) ? rec.keep : [];
   let body;
@@ -484,6 +600,7 @@ async function adminEndpoints(request, env, subId, op) {
       rec.endpoints = rec.endpoints.concat([{ endpoint: ep, added_at: new Date().toISOString() }]);
     }
   }
+  await env.MS_SUBS.put("eps:" + subId, JSON.stringify({ at: new Date().toISOString(), endpoints: rec.endpoints, keep: rec.keep }));
   await env.MS_SUBS.put(key, JSON.stringify(rec));
   return json({ ok: true, subscriptionId: subId, entitlement: entitlement(rec) });
 }
@@ -495,16 +612,17 @@ export default {
     try {
       if (p === "/health") return json({ ok: true, service: "hs-ms-marketplace", version: VERSION, configured: configured(env), plans: PLAN_LIMITS });
       if (!configured(env)) return json({ error: "not configured", needs: ["MS_TENANT_ID", "MS_API_APP_ID", "MS_LOGIN_APP_ID", "MS_API_CLIENT_SECRET", "MS_SUBS"] }, 503);
-      if (p === "/landing" && request.method === "GET") return landing(request, env, url);
-      if (p === "/auth/callback" && request.method === "POST") return authCallback(request, env, fetchFn);
-      if (p === "/activate" && request.method === "POST") return activate(request, env, fetchFn);
-      if (p === "/webhook" && request.method === "POST") return webhook(request, env, fetchFn);
-      if (p === "/admin/subscriptions" && request.method === "GET") return adminList(request, env);
-      if (p === "/admin/daily" && request.method === "GET") return adminDaily(request, env);
+      // 2026-12-31: awaited, so that a throw is answered below as 500 "internal error" and not as the platform's error page.
+      if (p === "/landing" && request.method === "GET") return await landing(request, env, url);
+      if (p === "/auth/callback" && request.method === "POST") return await authCallback(request, env, fetchFn);
+      if (p === "/activate" && request.method === "POST") return await activate(request, env, fetchFn);
+      if (p === "/webhook" && request.method === "POST") return await webhook(request, env, fetchFn);
+      if (p === "/admin/subscriptions" && request.method === "GET") return await adminList(request, env);
+      if (p === "/admin/daily" && request.method === "GET") return await adminDaily(request, env);
       const rm = /^\/admin\/subscriptions\/([^/]+)\/refresh$/.exec(p);
-      if (rm && request.method === "POST") return adminRefresh(request, env, fetchFn, rm[1]);
+      if (rm && request.method === "POST") return await adminRefresh(request, env, fetchFn, rm[1]);
       const am = /^\/admin\/subscriptions\/([^/]+)\/(endpoints|keep)$/.exec(p);
-      if (am && (request.method === "POST" || (request.method === "DELETE" && am[2] === "endpoints"))) return adminEndpoints(request, env, am[1], am[2]);
+      if (am && (request.method === "POST" || (request.method === "DELETE" && am[2] === "endpoints"))) return await adminEndpoints(request, env, am[1], am[2]);
       if (p === "/" && request.method === "GET") return Response.redirect(url.origin + "/landing", 302);
       return json({ error: "not found" }, 404);
     } catch (e) {
