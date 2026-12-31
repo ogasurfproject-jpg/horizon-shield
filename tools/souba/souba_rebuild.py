@@ -522,6 +522,20 @@ def fix_page(src, slug, db, ctx):
     return new, info
 
 
+NAVY_HERO = re.compile(r"\.hero\s*\{[^}]*background(?:-color)?\s*:\s*(?:var\(--navy\)|#1a2744|#0f1e4a)", re.I)
+HERO_TEXT = '<style data-gen="souba-hero-text-v1">.hero .answer-first,.hero .hs-attrib{color:#f3f1ea}</style>\n'
+
+
+def hero_text(src):
+    """the answer sentence and the source line are readable where they stand in a dark hero: without a colour of their own they
+    take the page's dark text colour (21 pages had the answer in dark grey on navy, contrast 1.06 to 1, until 2027-01-01)"""
+    if HERO_TEXT.strip() in src or not NAVY_HERO.search(src):
+        return src
+    m = re.search(r'<(?:div|section|header)[^>]*class="[^"]*\bhero\b[^"]*"[^>]*>[\s\S]{0,3000}?<p class="(?:answer-first|hs-attrib)', src)
+    hd = re.search(r"</head>", src, re.I)
+    return src if not m or not hd else src[:hd.start()] + HERO_TEXT + src[hd.start():]
+
+
 PREF_TABLE = {"bath", "kyutoki", "shiroari", "gaiheki", "yane"}
 PREFS = ["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
          "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県", "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県",
@@ -688,6 +702,7 @@ def run(root, write, only=None, exclude=(), subs=None, snaps=None, old=(), woven
         src = open(p, encoding="utf-8").read()
         if fix_only:
             new, info = fix_page(src, slug, db, ctx)
+            new = hero_text(new)
             info["changed"] = new != src
             report.append(info)
             if write and new != src:
@@ -699,6 +714,7 @@ def run(root, write, only=None, exclude=(), subs=None, snaps=None, old=(), woven
             new = woven_fill(new, woven, info.get("label") or ctx["labels"].get(slug) or "工事", priced=bool(info.get("rows")))
             if cta:
                 new = move_cta(new)
+        new = hero_text(new)
         info["changed"] = new != src
         report.append(info)
         if write and new != src:
@@ -776,6 +792,12 @@ def selftest():
     ok = ok and k2 == 0
     fails += not ok
     print("%s a subsidy amount with no official link nearby is replaced (a price range after ｜ is not); one with a link stays" % ("ok  " if ok else "NG  "))
+    dark = '<html><head><style>.hero{background:var(--navy);padding:1px}</style></head><body><div class="hero"><h1>x</h1><p class="answer-first speakable">y</p></div></body></html>'
+    light = dark.replace("var(--navy)", "#fff")
+    apart = dark.replace('<p class="answer-first speakable">y</p></div>', "</div>")
+    ok = hero_text(dark).count(HERO_TEXT) == 1 and hero_text(hero_text(dark)) == hero_text(dark) and hero_text(light) == light and hero_text(apart) == apart
+    fails += not ok
+    print("%s the answer in a dark hero gets a light colour, once; other pages stay" % ("ok  " if ok else "NG  "))
     print("SELFTEST %s" % ("ok" if not fails else "NG"))
     return 0 if not fails else 1
 
