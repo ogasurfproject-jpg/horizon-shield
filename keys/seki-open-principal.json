@@ -1,0 +1,9 @@
+{
+  "public_key_ed25519_b64": "IB539QuzQ3jA1UxrYI9lLo1wEV2Jn3Zt2xLFpbvCHaY=",
+  "alg": "ed25519",
+  "domain": "the-horizons-innovation.com",
+  "key_url": "https://shield.the-horizons-innovation.com/keys/seki-open-principal.json",
+  "role": "principal of the SEKI door's open contract (signs a2a-contract-v0); the key is made from the public label seki-open-v0:principal",
+  "operator": "The HORIZONs Co., Ltd.",
+  "note": "an open contract: its two keys are made from public labels (sha256 of 'seki-open-v0:' and the role), so anyone can sign under it and anyone may be the agent; a call at its store runs nothing and spends nothing"
+}

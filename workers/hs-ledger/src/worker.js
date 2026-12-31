@@ -9,6 +9,7 @@
 // injects its own Web Crypto hasher. No node imports in the core, so this bundles as is.
 import { ed25519PointOk } from "./ed25519_point.mjs";
 import { servedKeyB64 } from "./ssh_ed25519.mjs";
+import { exactProblem, notOneReading } from "./one_reading.mjs";
 import { walkChain, exportRow, boundHeadRecord, markerSha, canon as chainCanon, HEAD_SCHEMA, CHAIN_SCHEMA, CHAIN_ROOT, CHAIN_FIELDS, CHAIN_RECIPE, HEAD_FIELDS, HEAD_RECIPE, HEAD_HOLD, HEAD_HOLD_WHY } from "./chain_v1.mjs";
 import { appendEntry, sequencerSeq, LEDGER_SEQUENCER } from "./ledger_append.mjs";
 import { bitcoinBlocksFields } from "./ots_blocks.mjs";
@@ -408,6 +409,10 @@ function witnessEndpointOf(r) {
 function witnessValidate(recordCanonical) {
   let r;
   try { r = JSON.parse(recordCanonical); } catch (_e) { return { ok: false, why: "record_canonical is not JSON" }; }
+  // The bytes are stored and hashed as they came, and read again by programs that are not this one. A text that names a
+  // member twice, or holds a number that a double rounds, is another record to another reader, so it is not taken.
+  const twice = exactProblem(recordCanonical);
+  if (twice) return { ok: false, reason_code: "not_one_reading", why: notOneReading("record_canonical", twice) };
   if (!r || typeof r !== "object" || Array.isArray(r)) return { ok: false, why: "record must be a JSON object" };
   if (r.schema !== "jidec-path-v1") return { ok: false, why: "schema must be jidec-path-v1" };
   for (const k of ["purpose", "walked_at", "base"]) {
@@ -749,7 +754,7 @@ function witnessSelfDescription(origin) {
       spec: "section 11 of https://gate.horizonshield.dev/ext/conduct/v1 (served since gate 0.4.0, 2026-09-07; same URI as conduct-v1, every added field optional; the JSON at that URI carries spec_markdown_sha256)",
       record_fields: "mode (full | hash-only | commitment), establishes[], does_not_establish[] (both required when mode is present), " +
                      "witness.key_url (optional), commitment (required in commitment mode), vantage_limitation (optional)",
-      refusals: ["disclaimer_missing", "bad_mode", "bad_commitment", "path_leaks_tool", "bad_key_url", "key_url_mismatch", "key_url_unreachable", "self_witness", "signature_invalid"],
+      refusals: ["not_one_reading", "disclaimer_missing", "bad_mode", "bad_commitment", "path_leaks_tool", "bad_key_url", "key_url_mismatch", "key_url_unreachable", "self_witness", "signature_invalid"],
       github_key_url: "raw.githubusercontent.com/<owner>/<repo>/<branch or tag>/<path> serving {public_key_ed25519_b64}; identity github.com/<owner>; a commit SHA ref is refused",
       counting: "every accepted record is stored; per (witness identity, walked endpoint, UTC day) only the first is counted: true. " +
                 "The identity is signed_domain when the record is domain-signed, else name:<witness.name>. The pool and the batch carry counted for every record; " +

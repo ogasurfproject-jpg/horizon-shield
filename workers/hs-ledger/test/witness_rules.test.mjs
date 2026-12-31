@@ -59,4 +59,40 @@ reset();
 r = await post(walk({ walked_at: "2026-09-07 01:00" }));
 chk("an unrecognised timestamp is refused", r.status === 422, JSON.stringify(r.j).slice(0, 200));
 
+// A text that two readers read as two records is not taken: the ledger stores the bytes, and others read them again.
+async function postText(text) {
+  const res = await worker.fetch(new Request(ORIGIN + "/witness", {
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.9" }, body: JSON.stringify({ record_canonical: text }),
+  }), env);
+  return { status: res.status, j: await res.json() };
+}
+const good = canon(walk());
+const notOne = (x) => x.status === 422 && x.j.reason_code === "not_one_reading" && /cannot be read the same way by every reader/.test(x.j.why) && stored() === 0;
+for (const [name, text] of [
+  ["base named twice", '{"base":"https://other.example",' + good.slice(1)],
+  ["a member of witness named twice", good.replace('"witness":{', '"witness":{"name":"Someone Else",')],
+  ["a name written with an escape and given again", '{"\\u0062ase":"https://other.example",' + good.slice(1)],
+  ["a number that a double rounds", good.slice(0, -1) + ',"x":9007199254740993}'],
+  ["a number that does not fit in a double", good.slice(0, -1) + ',"x":1e999}'],
+  ["nested more than 200 deep", good.slice(0, -1) + ',"x":' + "[".repeat(220) + "]".repeat(220) + "}"],
+]) {
+  reset();
+  r = await postText(text);
+  chk("not one reading: " + name + " is refused and not stored", notOne(r), JSON.stringify(r.j).slice(0, 200));
+}
+for (const [name, text] of [
+  ["spaces and line ends between members", JSON.stringify(walk(), null, 2)],
+  ["the members in another order", JSON.stringify(walk())],
+  ["ordinary numbers", good.slice(0, -1) + ',"x":[0.1,1.0,1e2,-0.5,9007199254740991]}'],
+]) {
+  reset();
+  r = await postText(text);
+  chk("still taken: " + name, r.status === 201 && stored() === 1, JSON.stringify(r.j).slice(0, 200));
+}
+{
+  const { readFileSync } = await import("node:fs");
+  const here = (x) => readFileSync(new URL(x, import.meta.url));
+  chk("one_reading.mjs is the gate's file, byte for byte", here("../src/one_reading.mjs").equals(here("../../hs-verify-gate/src/one_reading.js")));
+}
+
 process.exit(chk.done() ? 1 : 0);

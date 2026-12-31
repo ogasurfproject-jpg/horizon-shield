@@ -552,9 +552,10 @@ t("the self description says what the intake does not do", d.what_this_does_not_
     return { priv, pub: Buffer.from(createPublicKey(priv).export({ format: "jwk" }).x, "base64url").toString("base64") };
   };
   const AG = fromLabel("seki-check-v0:agent"), PR = fromLabel("seki-check-v0:principal");
-  t("A: the listed keys are the ones the two labels make", PUBLIC_LABEL_KEYS[AG.pub] === "seki-check-v0:agent" && PUBLIC_LABEL_KEYS[PR.pub] === "seki-check-v0:principal" && Object.keys(PUBLIC_LABEL_KEYS).length === 2);
+  t("A: the listed keys are the ones the two labels make", PUBLIC_LABEL_KEYS[AG.pub] === "seki-check-v0:agent" && PUBLIC_LABEL_KEYS[PR.pub] === "seki-check-v0:principal"
+    && Object.keys(PUBLIC_LABEL_KEYS).length === 4 && Object.entries(PUBLIC_LABEL_KEYS).every(([k, label]) => fromLabel(label).pub === k));
   const D = "shield.the-horizons-innovation.com";
-  for (const [name, k] of [["seki-check-agent.json", AG], ["seki-check-principal.json", PR]]) {
+  for (const [name, k] of [["seki-check-agent.json", AG], ["seki-check-principal.json", PR], ["seki-open-agent.json", fromLabel("seki-open-v0:agent")], ["seki-open-principal.json", fromLabel("seki-open-v0:principal")]]) {
     const u = "https://" + D + "/keys/" + name;
     const o = JSON.parse(C.admission_public);
     o.relying_party = { domain: D, key_url: u };

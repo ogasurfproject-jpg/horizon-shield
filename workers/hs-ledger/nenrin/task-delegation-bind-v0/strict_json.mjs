@@ -114,7 +114,9 @@ export function parseStrict(text) {
       if (seen.has(k)) throw err("duplicate_key", path + "." + k);
       seen.add(k);
       ws(); if (text[i] !== ":") throw err("bad_json", i); i++;
-      out[k] = value(path + "." + k); ws();
+      const v = value(path + "." + k); ws();
+      // out["__proto__"] = v would add no member, only change what out inherits
+      if (k === "__proto__") Object.defineProperty(out, k, { value: v, writable: true, enumerable: true, configurable: true }); else out[k] = v;
       if (text[i] === ",") { i++; continue; }
       if (text[i] === "}") { i++; return out; }
       throw err("bad_json", i);

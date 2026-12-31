@@ -5,7 +5,7 @@ import { evidenceId, handleTaskWitness } from "./task_ledger_v0.mjs";
 // record-privacy-v1: parties are real did:keys and both consent by default, so these cases exercise publication as before;
 // the commitment-only path has its own cases in task_ledger_selftest.mjs.
 import { D, consented, consentEntry, newParty } from "./consent_testkit.mjs";
-import { handleTaskEvidence, CONSENT_PURPOSE } from "./task_ledger_v0.mjs";
+import { handleTaskEvidence, CONSENT_PURPOSE, handleTaskTrustSignal, anchorTaskWitnessPool } from "./task_ledger_v0.mjs";
 
 function kv() {
   const m = new Map();
@@ -276,6 +276,126 @@ function consentMessageFor(o) { return JSON.stringify({ hop: { from: o.hop.from,
   const thrower = { LEDGER: { get: async () => { throw new Error("boom"); }, put: async () => {}, list: async () => ({ keys: [] }) } };
   const r5 = await rawPost(thrower, first);
   ok("C7 internal error is a JSON 500 without a stack trace", r5.status === 500 && r5.body.stack === undefined);
+}
+
+{
+  // A member named "__proto__". JSON may name one; a copy member by member turns it into what the object inherits, and
+  // then a check reads members that are in no hashed, signed or stored byte.
+  const { createHash } = await import("node:crypto");
+  const sha = (s) => createHash("sha256").update(s).digest("hex");
+  const text = async (env, body) => { const r = await handleTaskWitness("/witness/task", { method: "POST", text: async () => body }, null, env); return { status: r.status, body: JSON.parse(await r.text()) }; };
+  const keys = async (env) => (await env.LEDGER.list({ prefix: "nenrin:t" })).keys.map((k) => k.name).filter((k) => !k.startsWith("nenrin:tw:cap:"));
+  const from = "https://a.agent.example", to = "https://b.agent.example", witness = "https://w.agent.example";
+  const plain = async (o) => { const x = { task_id: "p", hop: { seq: 0, from, to }, prev_evidence_id: null, conduct: { verdict: "PASS" }, witness_id: witness, ...o }; x.evidence_id = await evidenceId(x); return x; };
+
+  const env = ENV();
+  const good = await plain({ task_id: "victim" });
+  ok("T0 an observation between two public surfaces is public", (await text(env, JSON.stringify(good))).body.stored === "public");
+  const before = (await keys(env)).join();
+  const inside = '{"task_id":"victim","hop":{"seq":0,"from":"' + from + '","to":"' + to + '"},"prev_evidence_id":null,"conduct":{"verdict":"FAIL"},"witness_id":"https://w2.agent.example"}';
+  const r1 = await text(env, '{"__proto__":' + inside + ',"evidence_id":"' + sha("{}") + '"}');
+  ok("T1 an observation whose members are only inherited is refused", r1.status >= 400 && r1.status < 500);
+  const r2 = await text(env, '{"evidence_id":"' + sha('{"__proto__":' + inside + "}") + '","__proto__":' + inside + "}");
+  ok("T2 the same with an id over those bytes is refused too", r2.status >= 400 && r2.status < 500);
+  const hopped = '{"task_id":"victim","hop":{"__proto__":{"seq":0,"from":"' + from + '","to":"' + to + '"}},"prev_evidence_id":null,"conduct":{"verdict":"FAIL"},"witness_id":"' + witness + '"';
+  const r3 = await text(env, hopped + ',"evidence_id":"' + sha('{"conduct":{"verdict":"FAIL"},"hop":{},"prev_evidence_id":null,"task_id":"victim","witness_id":"' + witness + '"}') + '"}');
+  ok("T3 a hop whose members are only inherited is refused", r3.status >= 400 && r3.status < 500);
+  ok("T4 nothing of the three is stored", (await keys(env)).join() === before);
+
+  const late = JSON.stringify(good).slice(0, -1) + ',"__proto__":{"note":"added later"}}';
+  ok("T5 the member added after the id was made: the id does not match", (await text(ENV(), late)).body.error === "recompute_mismatch");
+  const env2 = ENV();
+  const own = { ...good }; delete own.evidence_id;
+  Object.defineProperty(own, "__proto__", { value: { note: "from the start" }, enumerable: true, writable: true, configurable: true });
+  own.evidence_id = await evidenceId(own);
+  ok("T6 the id covers the member", own.evidence_id !== good.evidence_id);
+  const r6 = await text(env2, JSON.stringify(own));
+  ok("T7 named from the start, it is stored with the rest", r6.body.stored === "public" && (await env2.LEDGER.get("nenrin:task:obs:" + own.evidence_id)).includes("from the start"));
+  const ev = JSON.parse(await (await handleTaskEvidence("/witness/task/evidence/" + own.evidence_id, { method: "GET" }, new URL("https://l.example/"), env2)).text());
+  ok("T8 and the id is recomputed from what is served", ev.recompute_ok === true);
+
+  // A value without its members, as an earlier version could store one: it takes neither the page nor the batch down.
+  const bad = sha("{}"), junk = '{"evidence_id":"' + bad + '"}';
+  await env.LEDGER.put("nenrin:task:obs:" + bad, junk);
+  await env.LEDGER.put("nenrin:task:victim:0:https://w2.agent.example", bad);
+  await env.LEDGER.put("nenrin:tw:pending:" + bad, junk);
+  const g = await get(env, "task_id=victim");
+  ok("T9 the page of the task still answers, with the one observation", g.status === 200 && g.body.hops_observed === 1 && g.body.hops[0].witnesses === 1);
+  const ts = await handleTaskTrustSignal("/trust-signal", { method: "GET" }, new URL("https://l.example/trust-signal?task_id=victim"), env);
+  ok("T10 the trust signal too", ts.status === 200 && JSON.parse(await ts.text()).delegation[0].verdict === "PASS");
+  const marked = await plain({ task_id: "marked", commitment: true });
+  await text(env, JSON.stringify(marked));
+  env.LEDGER.delete = async () => {};
+  const day = await anchorTaskWitnessPool(env, "https://l.example", "test").catch((e) => ({ status: 0, body: { error: String(e) } }));
+  ok("T11 the day's batch is made, without the value", day.status === 201 && day.body.anchored === 2);
+  const entry = JSON.parse(await env.LEDGER.get("entry:" + day.body.n) || "{}");
+  const rows = JSON.parse(entry.record_canonical || '{"records":[]}').records;
+  ok("T12 an observation that names a member \"commitment\" is listed as an observation", rows.length === 2 && rows.every((x) => x.verdict === "PASS"));
+}
+
+{
+  // T13 to T24 (2026-12-31, team): what T0 to T12 leave open. A KV like Cloudflare's: list in key order, delete works.
+  const { createHash } = await import("node:crypto");
+  const sha = (s) => createHash("sha256").update(s).digest("hex");
+  const kvSorted = () => {
+    const m = new Map();
+    return { m, async put(k, v) { m.set(k, String(v)); }, async get(k) { return m.has(k) ? m.get(k) : null; }, async delete(k) { m.delete(k); },
+      async list({ prefix, limit = 1000 }) { return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).sort().slice(0, limit).map((name) => ({ name })) }; } };
+  };
+  const send = async (env, body) => { const r = await handleTaskWitness("/witness/task", { method: "POST", text: async () => body }, null, env); return { status: r.status, body: JSON.parse(await r.text()) }; };
+  const from = "https://a.agent.example", to = "https://b.agent.example", witness = "https://w.agent.example";
+  const plain = async (o) => { const x = { task_id: "p", hop: { seq: 0, from, to }, prev_evidence_id: null, conduct: { verdict: "PASS" }, witness_id: witness, ...o }; x.evidence_id = await evidenceId(x); return x; };
+  const evidence = async (env, eid) => {
+    try { const r = await handleTaskEvidence("/witness/task/evidence/" + eid, { method: "GET" }, new URL("https://l.example/"), env); return { status: r.status, body: JSON.parse(await r.text()) }; }
+    catch (e) { return { status: 0, body: { thrown: String(e) } }; }
+  };
+
+  // 500 values without members, written by the version before this one, sort before every real observation
+  const env = { LEDGER: kvSorted() };
+  for (let i = 0; i < 500; i++) { const e = "0" + sha("junk" + i).slice(1); await env.LEDGER.put("nenrin:tw:pending:" + e, JSON.stringify({ evidence_id: e })); }
+  const good = await plain({ task_id: "after" });
+  await send(env, JSON.stringify(good));
+  const d1 = await anchorTaskWitnessPool(env, "https://l.example", "test").catch((e) => ({ status: 0, body: { error: String(e) } }));
+  ok("T13 500 values without members do not make an empty batch", d1.status === 200 && d1.body.anchored === 0 && !(await env.LEDGER.get("entry:1")));
+  const d2 = await anchorTaskWitnessPool(env, "https://l.example", "test").catch((e) => ({ status: 0, body: { error: String(e) } }));
+  ok("T14 and the next day the real observation is anchored", d2.status === 201 && d2.body.anchored === 1 && (await env.LEDGER.get("nenrin:tw:anchored:" + good.evidence_id)) !== null);
+  const aside = [...env.LEDGER.m.keys()].filter((k) => k.startsWith("nenrin:tw:unreadable:")).length;
+  const left = [...env.LEDGER.m.keys()].filter((k) => k.startsWith("nenrin:tw:pending:")).length;
+  ok("T15 the 500 values are set aside with their bytes, and the pool is empty", aside === 500 && left === 0);
+
+  // the evidence page of such a value answers in JSON
+  const bad = sha("{}");
+  await env.LEDGER.put("nenrin:task:obs:" + bad, JSON.stringify({ evidence_id: bad }));
+  const ev = await evidence(env, bad);
+  ok("T16 the evidence page of a value without members answers 404 in JSON and does not throw", ev.status === 404 && ev.body.error === "not_an_observation");
+
+  // the index of task "victim" begins with the same text as the index of task "victim:x"
+  const env2 = { LEDGER: kvSorted() };
+  await send(env2, JSON.stringify(await plain({ task_id: "victim" })));
+  const other = await plain({ task_id: "victim:x", conduct: { verdict: "FAIL" }, witness_id: "https://w2.agent.example" });
+  ok("T17 an observation of task victim:x is stored", (await send(env2, JSON.stringify(other))).body.stored === "public");
+  const page = await get(env2, "task_id=victim");
+  ok("T18 the page of task victim shows task victim only", page.body.hops_observed === 1 && page.body.hops[0].witnesses === 1 && page.body.hops[0].verdict === "PASS");
+  const tsr = await handleTaskTrustSignal("/trust-signal", { method: "GET" }, new URL("https://l.example/trust-signal?task_id=victim"), env2);
+  const tsb = JSON.parse(await tsr.text());
+  ok("T19 the trust signal of task victim names no adverse hop", tsb.adverse_hops.length === 0 && tsb.delegation[0].witnesses === 1);
+
+  // the member name written with an escape, and the same name twice
+  const late = JSON.stringify(good).slice(0, -1) + ',"\\u005f_proto__":{"note":"added later"}}';
+  ok("T20 __proto__ written with an escape and added after the id was made: the id does not match", (await send({ LEDGER: kvSorted() }, late)).body.error === "recompute_mismatch");
+  ok("T21 __proto__ twice, once with an escape, is a duplicate key", (await send({ LEDGER: kvSorted() }, '{"__proto__":1,"\\u005f_proto__":2}')).body.error === "duplicate_key");
+  // a member named __proto__ in hop and inside an array of conduct: in the id, stored, and recomputed from what is served
+  const env3 = { LEDGER: kvSorted() };
+  const deepText = '{"conduct":{"list":[{"__proto__":{"y":2},"a":1}],"verdict":"PASS"},"hop":{"__proto__":{"x":1},"from":"' + from + '","seq":0,"to":"' + to + '"},"prev_evidence_id":null,"task_id":"deep","witness_id":"' + witness + '"}';
+  const deepId = sha(deepText);
+  const withoutId = sha('{"conduct":{"list":[{"a":1}],"verdict":"PASS"},"hop":{"from":"' + from + '","seq":0,"to":"' + to + '"},"prev_evidence_id":null,"task_id":"deep","witness_id":"' + witness + '"}');
+  ok("T22 deeper members named __proto__: an id that leaves them out does not match", (await send({ LEDGER: kvSorted() }, deepText.slice(0, -1) + ',"evidence_id":"' + withoutId + '"}')).body.error === "recompute_mismatch");
+  const st = await send(env3, deepText.slice(0, -1) + ',"evidence_id":"' + deepId + '"}');
+  const ev3 = await evidence(env3, deepId);
+  ok("T23 and with the id over them, they are stored and recomputed from what is served", st.body.stored === "public" && ev3.body.recompute_ok === true && /"__proto__":\{"y":2\}.*"__proto__":\{"x":1\}/.test(await env3.LEDGER.get("nenrin:task:obs:" + deepId)));
+  // a consent entry whose members are only inside __proto__
+  const cons = JSON.stringify(good).slice(0, -1) + ',"consent":[{"__proto__":{"party":"' + from + '","sig":"AAAA"}}]}';
+  ok("T24 a consent entry whose members are only inside __proto__ is malformed", (await send({ LEDGER: kvSorted() }, cons)).body.error === "consent_entry_malformed");
 }
 
 console.log(fails ? ("\n" + fails + " FAILED") : "\nALL PASS (task_ledger_v0, Web Crypto)");
