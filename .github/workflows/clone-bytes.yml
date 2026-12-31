@@ -1,0 +1,39 @@
+# A clone holds the bytes that were committed, on Linux and on Windows (.gitattributes, tools/ci/clone_bytes.py). The records
+# and the vectors are pinned by sha256; Git for Windows rewrites line endings in a clone unless a repository says no.
+name: clone-bytes
+
+on:
+  pull_request:
+    paths:
+      - ".gitattributes"
+      - "tools/ci/clone_bytes.py"
+      - ".github/workflows/clone-bytes.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  clone:
+    name: clone (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: This checkout, made with the settings git has here
+        shell: bash
+        run: |
+          echo "core.autocrlf here: $(git config --get core.autocrlf || echo not set)"
+          python tools/ci/clone_bytes.py
+      - name: New clones, made with the settings that rewrite line endings
+        shell: bash
+        run: python tools/ci/clone_bytes.py --clone
