@@ -91,6 +91,25 @@
     "why": "what_this_is says that the domain signs conduct-witness records with this key; spec is an address; nothing on the page ends its use, and no other key is on it",
     "read_on": "2026-12-30"
   },
+  "cd9fd2e2774e9e904b749ecbcae0980ef1fe2082d8d95a6df07e2945447b0d48": {
+    "key_url": "https://gate.horizonshield.dev/keys/witness.json",
+    "names": [
+      "jYoi4mw714eyuAUJoWwj58BGswDo4n27RNmAmIWZg4w="
+    ],
+    "earlier": [
+      "pmhGlFaNCqEUiWeCAqzMDjmFDrO8WuwiRFKsVnAjkmM="
+    ],
+    "words": [
+      "earlier",
+      "replaced",
+      "retired"
+    ],
+    "ended": [
+      "retiredat 2026-09-18T03:00:00.000Z"
+    ],
+    "why": "the page as gate 0.4.27 serves it: what_this_is says that the domain signs conduct-witness records with the first key; the three words and the end are in earlier_keys, which lists one key as retired on 18 September 2026",
+    "read_on": "2026-12-31"
+  },
   "f09a2b088275acd9031be51058c4cebfe0654639fab858d532fee24030052e29": {
     "key_url": "https://sencor.ai/keys/witness.pub",
     "names": [
