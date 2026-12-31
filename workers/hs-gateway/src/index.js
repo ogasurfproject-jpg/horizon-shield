@@ -21,9 +21,9 @@ import { routeVertical } from "./router.js";
 import { callDirectory, buildReceipt, appendToLedger, sha256hex } from "./adapter.js";
 import { canAfford, spend, refund, grantTickets, prepaidStatus, getBalance, PRICES, PACKS, packPrice, YEN_PER_TICKET } from "./tickets.js";
 import { TicketLedgerDO } from "./ticket_do.js";
-import { sekiGuarded, sekiAsk, sekiHeaders, sekiRead, ledgerStoreId, contentMatch, SEKI_TICKETS, SEKI_BODY_MAX_BYTES, readBodyCapped, sekiReadOnly, SEKI_READ_STORES, inputR } from "./seki.js";
-import { SekiLogDO, sekiLogRequest, sekiLogDoor, sekiLogAnswer, sekiLogRead, LOG_UNAVAILABLE, SHAPE as SEKI_LOG_SHAPE } from "./seki_log.js";
-import { pregateAnswer, pregateKeyDocument } from "./pregate.js";
+import { sekiGuarded, sekiAsk, sekiHeaders, sekiRead, ledgerStoreId, contentMatch, SEKI_TICKETS, SEKI_BODY_MAX_BYTES, readBodyCapped, sekiReadOnly, SEKI_READ_STORES, SEKI_OPEN_STORES, OPEN_LIMITS, sekiOpen, readServices, openBody, inputR } from "./seki.js";
+import { SekiLogDO, sekiLogOpen, sekiLogRequest, sekiLogDoor, sekiLogAnswer, sekiLogRead, LOG_UNAVAILABLE, SHAPE as SEKI_LOG_SHAPE } from "./seki_log.js";
+import { pregateAnswer, pregateKeyDocument, OPEN_ANSWER_SCHEMA } from "./pregate.js";
 
 // チケットの販売(2026-10-10 TOshi): 実証期間中は売らない。必要な枚数は運営が /admin/grant で無償で付ける。
 // 売るのは env.TICKET_SALES が "open" のときだけ(wrangler.jsonc の vars。無ければ止まったまま)。
@@ -346,6 +346,9 @@ export default {
           seki_body_max_bytes: SEKI_BODY_MAX_BYTES,
           // 2026-12-07: the read-only guarded stores (src/seki.js SEKI_READ_STORES); the deploy script reads this field.
           seki_read_stores: SEKI_READ_STORES,
+          // 2026-12-29: the open store, which takes no store token (src/seki.js SEKI_OPEN_STORES): how to call it is in the
+          // public repository, workers/hs-ledger/nenrin/open-store-v0.
+          seki_open_stores: SEKI_OPEN_STORES, seki_open_limits: OPEN_LIMITS,
           // 2026-12 (salt back): a door's r (input_r_b64) is carried to the caller, in X-Seki-Input-R and the read's answer
           // (src/seki.js inputR); the deploy script reads this field after the deploy.
           seki_input_r: true,
@@ -500,12 +503,26 @@ export default {
     var msg;
     if (path === "/report" && env && env.PDFGEN_SVC) {
       var rstore = url.searchParams.get("store") || "";
+      // the service as the receipt and the log name it: at the open store only its own two, never a word a stranger made up
+      var raskd = url.searchParams.get("service") || "report";
+      if (sekiOpen(rstore) && !Object.prototype.hasOwnProperty.call(readServices(rstore), raskd)) raskd = null;
       // 2026-12-08: every answer below that the gateway gives before the gate carries a receipt (src/pregate.js).
-      var pg = function (status, body, extra) { return pregateAnswer(env, status, body, Object.assign({ gateway: SERVER.version, cors: CORS, store: rstore, service: url.searchParams.get("service") || "report", request_text: null }, extra || {})); };
+      // At the open store it also names the line of the coverage log the request was written in, once there is one, and the last
+      // line of every guarded store's log at that moment (src/seki_log.js readHeads).
+      var pg = function (status, body, extra) {
+        if (ropen && rlog && rlog.ok) body = Object.assign({}, body, { log: { store: rlog.store, utc_day: rlog.day, request_record_sha256: rlog.request_record, heads: rlog.heads || [] } });
+        return pregateAnswer(env, status, body, Object.assign({ gateway: SERVER.version, cors: CORS, store: rstore, service: raskd, request_text: null }, extra || {}));
+      };
       if (!rstore) return pg(400, { ok: false, error: "store_required" });
       var rtok = url.searchParams.get("t") || request.headers.get("x-store-token") || "";
-      if (!(await verifyStoreToken(env, rstore, rtok))) {
+      var ropen = sekiOpen(rstore); // 2026-12-29: the open store takes no token; its day has a count instead (src/seki_log.js openRoom)
+      if (!ropen && !(await verifyStoreToken(env, rstore, rtok))) {
         return pg(401, { ok: false, error: "invalid_store_token" });
+      }
+      if (ropen) {
+        var rroom = await sekiLogOpen(env, rstore, request.headers.get("CF-Connecting-IP"));
+        if (!rroom) return pg(503, LOG_UNAVAILABLE);
+        if (!rroom.ok) return pg(429, { ok: false, error: rroom.error, limit: rroom.limit, spent: 0, why: "the open store takes " + OPEN_LIMITS.calls_a_day + " calls a UTC day, " + OPEN_LIMITS.calls_a_day_from_one_address + " from one address; the door was not asked and this call is not in the log" });
       }
       // 2026-12 (coverage log, src/seki_log.js): for a guarded store every request that reaches the guarded branch is written
       // as a line before the door is asked, and every answer as a line before it is returned. The branch runs as a function
@@ -521,7 +538,7 @@ export default {
       if (sekiGuarded(rstore)) {
         var rcap = null;
         try { rcap = await readBodyCapped(request, SEKI_BODY_MAX_BYTES); } catch (e) { rcap = null; }
-        rlog = await sekiLogRequest(env, { store: rstore, ledgerStore: ledgerStoreId(rstore), service: url.searchParams.get("service") || "report", cap: rcap, build: null });
+        rlog = await sekiLogRequest(env, { store: rstore, ledgerStore: ledgerStoreId(rstore), service: raskd, cap: rcap, build: null });
         if (!rlog.ok) return rlogUnavailable(LOG_UNAVAILABLE);
         if (rcap && !rcap.ok) {
           return pg(413, { ok: false, error: "body_too_long", max_bytes: SEKI_BODY_MAX_BYTES, spent: 0, why: "the body of a call to a store a SEKI door guards is at most " + SEKI_BODY_MAX_BYTES + " bytes; the door was not asked and nothing was spent" });
@@ -539,7 +556,8 @@ export default {
       var rmap = { "report": { op: "report", path: "/generate-meitsumori" }, "audit": { op: "audit", path: "/generate-estimate-audit" }, "compare": { op: "compare", path: "/generate-compare" } };
       // 2026-12-07: a read-only store (SEKI_READ_STORES) has the one service read, at price 0, with no hs-pdf-gen path;
       // the other services are not offered to it, and read is not offered to any other store
-      if (sekiReadOnly(rstore)) rmap = { "read": { op: "read", path: null, price: 0 } };
+      // 2026-12-29: the open store has read and write (its contract allows the first and prohibits the second); neither runs anything
+      if (sekiReadOnly(rstore)) rmap = readServices(rstore);
       var rcfg = rmap[rservice];
       if (!rcfg) return pg(400, { ok: false, error: "unknown_service", valid: Object.keys(rmap) }, { request_text: rtext });
       // 2026-10-10 SEKI: a store the door guards runs /report only after the door admitted this exact call (service,
@@ -567,6 +585,8 @@ export default {
         // the door's own refusal is the door's answer and passes as it is; a door that is not bound, does not answer or does
         // not hold the store is answered by the gateway itself (src/seki.js closed()), before the gate, with a receipt
         if (!rseki.ok && rseki.by_gateway === true) return pg(rseki.status, rseki.body, { request_text: rtext, headers: sekiHeaders(rseki) });
+        // 2026-12-29: the open store's answer, an admit or a refusal: the door's signed record and the log's line, signed by the gateway
+        if (ropen) return pg(rseki.ok ? 200 : rseki.status, openBody(rseki), { request_text: rtext, headers: sekiHeaders(rseki), schema: OPEN_ANSWER_SCHEMA });
         if (!rseki.ok) return new Response(JSON.stringify(rseki.body), { status: rseki.status, headers: { "Content-Type": rseki.content_type, ...sekiHeaders(rseki), ...CORS } });
         // a read: the door's admit is the answer; nothing is spent and nothing else runs
         if (rcfg.path === null) {

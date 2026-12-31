@@ -80,7 +80,7 @@ ok("sekiHeaders adds X-Seki-Input-R only with a good r", sekiHeaders({ decision:
 
 console.log("[GET /health]");
 var hh = await (await worker.fetch(new Request("https://gw/health"), makeEnv(function () { return j(ADMIT); }), {})).json();
-ok("GET /health says seki_input_r true (the deploy script reads it)", hh.seki_input_r === true && JSON.stringify(hh.seki_read_stores) === '["hs-seki-rows"]', { seki_input_r: hh.seki_input_r });
+ok("GET /health says seki_input_r true (the deploy script reads it)", hh.seki_input_r === true && JSON.stringify(hh.seki_read_stores) === '["hs-seki-rows","hs-seki-open"]', { seki_input_r: hh.seki_input_r });
 
 console.log("");
 if (fail) { console.log("FAIL " + fail + " of " + (pass + fail) + " (salt_back)"); process.exit(1); }

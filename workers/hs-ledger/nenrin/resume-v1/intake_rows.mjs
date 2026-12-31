@@ -28,8 +28,7 @@ const H64 = /^[0-9a-f]{64}$/;
 const MAX_BYTES = 262144;
 
 export async function contractSha256(record, sha256hex) {
-  const body = {};
-  for (const k of Object.keys(record)) if (k !== "signatures") body[k] = record[k];
+  const { signatures: _signatures, ...body } = record;   // a member named "__proto__" is part of what was signed
   return (await sha256hex(CONTRACT_CONTEXT + canonicalUtf8(body))).toLowerCase();
 }
 

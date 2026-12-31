@@ -8,7 +8,7 @@ if (!inp || !outp) { console.error("usage: node js_reference_batch.mjs <in.json>
 const out = {};
 for (const c of JSON.parse(readFileSync(inp, "utf8"))) {
   try {
-    const p = verifyProvenance(Object.assign({}, c.bundle, { resolve: didKeyResolver }));
+    const p = verifyProvenance({ ...c.bundle, resolve: didKeyResolver });
     out[c.name] = { verdict: p.verdict, refusals: p.refusals.map((r) => r.code).sort(), findings: p.findings.map((f) => f.code).sort() };
   } catch (e) { out[c.name] = { error: String(e && e.message || e) }; }
 }

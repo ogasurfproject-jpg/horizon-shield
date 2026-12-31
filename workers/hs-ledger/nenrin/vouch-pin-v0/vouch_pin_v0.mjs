@@ -111,8 +111,8 @@ async function resolveKey(did, vm, fetchImpl) {
 // proof config is the proof without proofValue carrying the document's @context. Vouch also accepts its own
 // pre-alignment input, SHA-256(JCS(document with the unsigned proof)); that is read and recorded as such.
 export async function signingInputs(cred) {
-  const doc = {}; for (const k of Object.keys(cred)) if (k !== "proof") doc[k] = cred[k];
-  const unsigned = {}; for (const k of Object.keys(cred.proof)) if (k !== "proofValue") unsigned[k] = cred.proof[k];
+  const { proof: _proof, ...doc } = cred;   // a rest copy: doc[k] = cred[k] drops a member named "__proto__", and the rest verified without it
+  const { proofValue: _proofValue, ...unsigned } = cred.proof;
   const config = { ...unsigned }; if ("@context" in doc) config["@context"] = doc["@context"];
   const w3c = new Uint8Array(64);
   w3c.set(await sha256(enc.encode(jcs(config))), 0);

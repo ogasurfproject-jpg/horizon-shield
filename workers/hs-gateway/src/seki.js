@@ -23,12 +23,30 @@
 //
 // The first guarded store is a demonstration: The HORIZONs authorizes its own agent, at its own paid tool, so the
 // records show the door working on a live paid path. It is not an outside party and is not counted as one.
-export var SEKI_STORES = ["hs-seki-demo", "hs-seki-rows"];
+export var SEKI_STORES = ["hs-seki-demo", "hs-seki-rows", "hs-seki-open"];
 // 2026-12-07: stores whose only service is read. A read call asks the door and nothing else runs: no tickets are
 // spent (its price at the door is 0) and hs-pdf-gen is not called. The answer is the door's: its decision and record.
-export var SEKI_READ_STORES = ["hs-seki-rows"];
+export var SEKI_READ_STORES = ["hs-seki-rows", "hs-seki-open"];
 export function sekiReadOnly(store) {
   return SEKI_READ_STORES.indexOf(ledgerStoreId(store)) >= 0;
+}
+
+// 2026-12-29: the open store. It takes no store token, so the agent can be anybody. At the other two stores the agent, the
+// gateway and the door are all ours, and a log that left a call out could only be caught by our own files. Here the caller
+// holds the evidence: the record the door signed for its call, and the gateway's signed answer, which names the line of the
+// coverage log the call was written in before the door was asked (log.request_record_sha256). When the day is closed the
+// caller looks for that line. If it is not there, the caller can show both signatures to anyone.
+// The store asks the door and nothing else runs: no tickets, no hs-pdf-gen, and nothing of the body is kept but its sha256
+// and length. Its contract allows read and prohibits write, so a caller can get an admit and a refusal. The contractor's key
+// of that contract is made from a public label, so anyone can sign under it.
+// OPEN_LIMITS: how many calls a UTC day takes, in all and from one address. A call over either is answered 429 before the
+// guarded branch, with a signed receipt, and is not in the log. The address is held in memory for the count and is not stored.
+export var SEKI_OPEN_STORES = ["hs-seki-open"];
+export var OPEN_LIMITS = Object.freeze({ calls_a_day: 300, calls_a_day_from_one_address: 12 });
+export function sekiOpen(store) { return SEKI_OPEN_STORES.indexOf(store) >= 0; }   // the exact id only, never an alias
+// The services of a read store: the paths are null, so the door's answer is the whole answer.
+export function readServices(store) {
+  return sekiOpen(store) ? { "read": { op: "read", path: null, price: 0 }, "write": { op: "write", path: null, price: 0 } } : { "read": { op: "read", path: null, price: 0 } };
 }
 
 // 2026-12-02 (deploy order 3): the longest /report body the gateway reads for a store a SEKI door guards. A longer body is
@@ -139,8 +157,8 @@ export function contentMatch(payload) {
   if (!sk || typeof sk !== "object" || Array.isArray(sk) || !Object.prototype.hasOwnProperty.call(sk, "content")) {
     return { ok: false, why: "a guarded store runs a payload only when seki.content carries it; seki.content is missing; nothing was spent" };
   }
-  var rest = {};
-  Object.keys(payload).forEach(function (k) { if (k !== "seki") rest[k] = payload[k]; });
+  // not rest[k] = payload[k]: that one drops a member named "__proto__", and a payload with it was the content without it
+  var rest = Object.fromEntries(Object.entries(payload).filter(function (e) { return e[0] !== "seki"; }));
   var a, b;
   try { a = canonical(rest); b = canonical(sk.content); } catch (e) {
     return { ok: false, why: "the payload or seki.content has no canonical form (" + String(e && e.message || e) + "); nothing was spent" };
@@ -181,11 +199,26 @@ export async function sekiAsk(env, store, service, amount, submission) {
     content_type: typeof out.content_type === "string" ? out.content_type : "application/problem+json",
     body: out.body && typeof out.body === "object" ? out.body : { ok: false, error: "seki_not_admitted" },
     decision: out.decision || null,
+    reasons: Array.isArray(out.reasons) ? out.reasons : [],
     admission_sha256: out.admission_sha256 || null,
     record_sha256: out.record_sha256 || null,
     published: out.published || null,
+    record_canonical: typeof out.record_canonical === "string" && out.publish === true ? out.record_canonical : null,
     input_r_b64: inputR(out.input_r_b64)
   };
+}
+
+// The answer of the open store when the door answered: the decision, the record as the door signed it, and the line of the
+// coverage log the request was written in. index.js signs it (src/pregate.js) and writes it in the log like every answer.
+// A refusal the door gives without a record (the nonce was answered before, the request does not name this call) carries the
+// door's error and its one sentence under door, and not the rest of the door's body: some of its answers repeat what the caller
+// wrote, and nothing a stranger wrote is to stand under the gateway's signature.
+function plainText(x) { return typeof x === "string" ? x.slice(0, 300) : null; }
+export function openBody(rseki) {
+  var rec = typeof rseki.record_canonical === "string" && (rseki.ok === true || typeof rseki.record_sha256 === "string") ? rseki.record_canonical : null;
+  return Object.assign({ ok: rseki.ok === true, decision: rseki.decision || null, reasons: Array.isArray(rseki.reasons) ? rseki.reasons : [],
+    admission_sha256: rseki.admission_sha256 || null, record_sha256: rec ? rseki.record_sha256 || null : null, record_canonical: rec, spent: 0 },
+    rec ? {} : { door: { error: plainText(rseki.body && rseki.body.error), detail: plainText(rseki.body && (rseki.body.detail || rseki.body.why)) } });
 }
 
 // 2026-12 (salt back): r, the salt of the record's content.input_commit, as the door gives it to a signed requester at a store

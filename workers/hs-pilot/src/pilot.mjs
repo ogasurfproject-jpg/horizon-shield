@@ -130,13 +130,13 @@ export async function publicKeyHex(seedHex) {
   return hex(Uint8Array.from(atob(b64 + "=".repeat((4 - b64.length % 4) % 4)), (c) => c.charCodeAt(0)));
 }
 export async function sign(obj, seedHex) {
-  const body = {}; for (const k of Object.keys(obj)) if (k !== "signature" && k !== "anchor") body[k] = obj[k];
+  const { signature: _signature, anchor: _anchor, ...body } = obj;   // a rest copy keeps a member named "__proto__"; body[k] = obj[k] drops it
   const key = await importPrivate(seedHex);
   body.signature = hex(await crypto.subtle.sign({ name: "Ed25519" }, key, enc.encode(jcs(body))));
   return body;
 }
 export async function verify(obj, keyField) {
-  const body = {}; for (const k of Object.keys(obj)) if (k !== "signature" && k !== "anchor") body[k] = obj[k];
+  const { signature: _signature, anchor: _anchor, ...body } = obj;   // a rest copy keeps a member named "__proto__"; body[k] = obj[k] drops it
   if (!HEX32.test(obj[keyField] || "") || !HEX64.test(obj.signature || "")) return false;
   try {
     const key = await importPublic(obj[keyField]);

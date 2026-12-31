@@ -100,7 +100,7 @@ ok("a read body over 65536 bytes: 413 body_too_long, the door not asked", r.stat
 
 console.log("[GET /health]");
 var hh = await (await worker.fetch(new Request("https://gw/health"), makeEnv().env, {})).json();
-ok("/health names the read-only stores (seki_read_stores [hs-seki-rows]) next to seki_body_max_bytes 65536", JSON.stringify(hh.seki_read_stores) === JSON.stringify(["hs-seki-rows"]) && hh.seki_body_max_bytes === 65536, [hh.seki_read_stores, hh.seki_body_max_bytes]);
+ok("/health names the read-only stores (seki_read_stores [hs-seki-rows, hs-seki-open]) next to seki_body_max_bytes 65536", JSON.stringify(hh.seki_read_stores) === JSON.stringify(["hs-seki-rows", "hs-seki-open"]) && hh.seki_body_max_bytes === 65536, [hh.seki_read_stores, hh.seki_body_max_bytes]);
 
 console.log("");
 if (fail) { console.log("FAIL " + fail + " of " + (pass + fail) + " (rows_store)"); process.exit(1); }
