@@ -174,3 +174,8 @@ e79c84825e7ae53139352fe436670f14b6180549:tools/publish_guard_test.py:private-key
 # AuthorizationUsed(address,bytes32) の topic(その文字列の Keccak-256、64 桁の 16 進、誰でも計算できる定数)を、名前に AUTH を
 # 含む変数と == で比べた行を generic-api-key が鍵と読んだ。鍵でも秘密でもない。次の commit で、名前の付かない組で比べる形に直した。
 224160866ae9ce84fc490c956b1627f50047db82:tools/x402_check_payment/reader.py:generic-api-key:192
+# 2027-01-02: 公式の登録簿の 2027-01-01 の数え(survey0_v4_endpoints_active_2027-01-01.txt)の 2 行。よその人が自分の口の住所として
+# 登録簿に公開している URL に ?token=... が入っていて、generic-api-key が鍵と読んだ。うちの鍵ではない。次の数えからは、count_registry.py が
+# 住所に鍵の形の値を持つ口を一覧に写さない。
+f6dd5ca3ff8add6fb71b845162c99720a32facbc:verify-directory/survey/data/survey0_v4_endpoints_active_2027-01-01.txt:generic-api-key:59780
+f6dd5ca3ff8add6fb71b845162c99720a32facbc:verify-directory/survey/data/survey0_v4_endpoints_active_2027-01-01.txt:generic-api-key:59781

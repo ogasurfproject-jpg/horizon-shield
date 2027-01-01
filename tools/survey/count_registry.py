@@ -32,7 +32,7 @@
 #
 # やらないこと（v1-v3 と同じ）:
 #   1本も叩かない。生きているかは主張しない。それはゲートの仕事。
-import json, urllib.request, urllib.parse, urllib.error, time, collections, hashlib, os, sys, datetime
+import json, urllib.request, urllib.parse, urllib.error, time, collections, hashlib, os, re, sys, datetime
 
 BASE = "https://registry.modelcontextprotocol.io"
 # 2026-12-22: 試験(count_registry_test.py)だけが、口を 127.0.0.1 の偽の口に向けられる。ほかの先は受けない。
@@ -193,6 +193,26 @@ act_https = {k: v for k, v in active.items() if v["https"]}
 all_https_urls = set()
 for v in act_https.values():
     all_https_urls |= v["https"]
+
+
+# 2027-01-02: 住所の中に鍵の形の値を持つ口(?token=... や user:pass@)は、登録した人が自分で公開した物でも、うちの一覧に写さず、
+#   その鍵で叩きにも行かない。数だけを記録に残す。2027-01-01 の数えでは 83,029 本のうち 2 本。
+KEY_NAME = re.compile(r"(?i)(?:x[-_])?(?:api[-_]?key|key|(?:access[-_]?|auth[-_]?)?token|auth|authorization|secret|password|pwd|sig|signature)")
+
+
+def carries_a_key(u):
+    try:
+        p = urllib.parse.urlsplit(u)
+        if p.password:
+            return True
+        return any(KEY_NAME.fullmatch(k) and len(v) >= 16 and re.search(r"[0-9]", v) and re.search(r"[A-Za-z]", v)
+                   and not re.search(r"(?i)your|example|[<>{}$]", v) for k, v in urllib.parse.parse_qsl(p.query))
+    except ValueError:
+        return False
+
+
+with_key = {u for u in all_https_urls if carries_a_key(u)}
+all_https_urls -= with_key
 hosts = collections.Counter()
 for u in all_https_urls:
     try:
@@ -232,7 +252,7 @@ print("  ★生きている登録 active       %d" % len(active))
 print("  ★そのうち外から叩ける名前     %d" % len(act_https))
 if active:
     print("     割合                     %.1f%%" % (100.0 * len(act_https) / len(active)))
-print("  https エンドポイント本数     %d" % len(all_https_urls))
+print("  https エンドポイント本数     %d(ほかに、住所に鍵の形の値が在るので外した %d 本)" % (len(all_https_urls), len(with_key)))
 print("  ユニークなホスト数           %d" % len(hosts))
 print("  ★2本以上が相乗りしているホスト %d ホストに %d 本" % (shared_hosts, shared))
 print("  transport の内訳            %s" % dict(types))
@@ -258,6 +278,7 @@ rec = {
     "active": len(active),
     "active_with_https_remote": len(act_https),
     "https_endpoints_active": len(all_https_urls),
+    "endpoints_left_out_a_key_in_the_address": len(with_key),
     "unique_hosts_active": len(hosts),
     "hosts_with_more_than_one_endpoint": shared_hosts,
     "endpoints_on_shared_hosts": shared,
