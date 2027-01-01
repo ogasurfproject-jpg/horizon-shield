@@ -19,6 +19,7 @@
 // its own KV prefix tpin:, and one dispatcher that returns null for any path that is not its own.
 
 import { appendEntry } from "../../src/ledger_append.mjs";
+import { anchorPool, kvBudget, opsLimit } from "../../src/pool_batch.mjs";
 export const PIN_SCHEMA = "nenrin-trace-pin-v0";
 export const BATCH_SCHEMA = "nenrin-trace-pin-batch-v0";
 export const TRACE_PROFILE_V0_2 = "tag:agentrust-io.com,2026:trace-v0.2";
@@ -269,7 +270,7 @@ async function handlePost(request, env, origin, nowSec) {
   if (nc >= DAILY_PER_NETWORK) return j({ error: "daily_per_network_cap_reached", cap: DAILY_PER_NETWORK }, 429);
 
   const stored = { schema: PIN_SCHEMA, ...c, received_at: new Date(nowSec * 1000).toISOString() };
-  await env.LEDGER.put(PENDING(c.sha), JSON.stringify(stored));
+  await env.LEDGER.put(PENDING(c.sha), JSON.stringify(stored), { metadata: { t: stored.received_at } });   // LNEXT2: the batch order without reading the value
   await env.LEDGER.put(gKey, String(g + 1), { expirationTtl: 90000 });
   await env.LEDGER.put(nKey, String(nc + 1), { expirationTtl: 90000 });
   return j({
@@ -285,7 +286,12 @@ async function handleGetOne(sha, url, env, origin) {
   const aRaw = await env.LEDGER.get(ANCHORED(sha));
   let stored = null, n = null;
   if (aRaw) { try { const a = JSON.parse(aRaw); stored = a.stored; n = a.n; } catch (_e) {} }
-  if (!stored && pRaw) { try { stored = JSON.parse(pRaw); } catch (_e) {} }
+  // LNEXT2b red team (C): a pending value that is not a TRACE pin is not served as pending, and one the night set aside
+  // under tpin:unreadable: is said to be set aside (404 set_aside), not "not found"
+  let aside = false;
+  if (!stored && pRaw) { try { const s = JSON.parse(pRaw); if (s && typeof s === "object" && s.sha === sha) stored = s; else aside = true; } catch (_e) { aside = true; } }
+  if (!stored && !aside && (await env.LEDGER.get("tpin:unreadable:" + sha))) aside = true;
+  if (!stored && aside) return j({ error: "set_aside", sha, note: "a value was received under this sha, but it is not a TRACE pin; it is kept aside with its bytes unchanged and is not served or anchored as one" }, 404);
   if (!stored) return j({ error: "not_found", sha, note: "no TRACE record is pinned under this sha" }, 404);
   if (url.searchParams.get("format") === "raw")
     return new Response(stored.record_jcs, { status: 200, headers: { "content-type": "application/json; charset=utf-8", "x-record-sha256": sha, "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*" } });
@@ -333,34 +339,40 @@ export async function handleTracePin(p, request, url, env, origin, nowSec = Math
 }
 
 // ---- daily anchor, mirroring anchorAgreementPool --------------------------------------------------------
-export async function anchorTracePinPool(env, origin, trigger, nowIso = new Date().toISOString()) {
-  const listed = await env.LEDGER.list({ prefix: PENDING_PREFIX });
-  const keys = listed.keys.slice(0, BATCH_MAX);
-  if (!keys.length) return { status: 200, body: { ok: true, anchored: 0, note: "TRACE pin pool is empty" } };
-  const items = [];
-  for (const k of keys) {
-    const raw = await env.LEDGER.get(k.name);
-    if (!raw) continue;
-    try { const s = JSON.parse(raw); if (s && /^[0-9a-f]{64}$/.test(s.sha)) items.push(s); } catch (_e) {}
-  }
-  items.sort((a, b) => (a.sha < b.sha ? -1 : 1));
-  const batch = {
+export async function anchorTracePinPool(env, origin, trigger, nowIso = new Date().toISOString(), budget) {
+  // LNEXT2 (src/pool_batch.mjs): it took the first 200 keys of one list page in sha order, one batch a night, so a record with a high sha could be postponed by others' records; and a pool of values that were not records wrote a batch of 0. Now the whole pool, oldest received_at first, as many as the KV operations left can mark, up to five batches a night from the cron; no batch of 0.
+  const b = budget || kvBudget(env.LEDGER, opsLimit(env));
+  const r = await anchorPool(env, {
+    prefix: PENDING_PREFIX,
+    anchoredKey: ANCHORED,
+    asideKey: (sha) => "tpin:unreadable:" + sha,   // LNEXT2b: <pool>:unreadable:, bytes unchanged (as nenrin:tw:unreadable:)
+    timeOf: (s) => String(s.received_at || ""),
+    max: BATCH_MAX,
     schema: BATCH_SCHEMA,
-    anchored_at: nowIso,
-    count: items.length,
-    records: items.map((s) => ({ sha: s.sha, iat: s.iat, subject: s.subject, key_thumbprint: s.key_thumbprint, fresh_at_intake: s.fresh_at_intake })),
-  };
-  const canonical = JSON.stringify(batch);
-  const h = (await sha256hex(canonical)).toLowerCase();
-  const dup = await env.LEDGER.get("hash:" + h);
-  if (dup) return { status: 200, body: { n: Number(dup), url: origin + "/ledger/" + dup, dedup: true } };
-  const entry = { n: 0, work: "NENRIN TRACE pin batch (" + items.length + " records)", claim_sha256: h, record_canonical: canonical, schema: "v0-plain", created_at: nowIso, ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null, anchored_by: trigger };
-  const ap = await appendEntry(env, h, entry);   // 2026-10-13 (concurrency audit L1): the sequencer assigns n
-  if (ap.dedup) return { status: 200, body: { n: ap.n, url: origin + "/ledger/" + ap.n, dedup: true } };
-  const n = ap.n;
-  for (const s of items) {
-    await env.LEDGER.put(ANCHORED(s.sha), JSON.stringify({ n, stored: s }));
-    await env.LEDGER.delete(PENDING(s.sha));
-  }
-  return { status: 201, body: { n, url: origin + "/ledger/" + n, anchored: items.length, trigger, note: "the batch anchor covers every TRACE record listed; the Bitcoin stamp follows on the operator's stamping run" } };
+    idsOfBatch: (rec) => (Array.isArray(rec.records) ? rec.records.map((x) => x && x.sha) : []),
+    parse(raw, id) {
+      let s; try { s = JSON.parse(raw); } catch (_e) { return null; }
+      return s && typeof s === "object" && /^[0-9a-f]{64}$/.test(s.sha) && s.sha === id ? s : null;
+    },
+    anchoredValue: (s, n) => JSON.stringify({ n, stored: s }),
+    async build(items) {
+      items.sort((a, b) => (a.sha < b.sha ? -1 : 1));
+      const batch = {
+        schema: BATCH_SCHEMA,
+        anchored_at: nowIso,
+        count: items.length,
+        records: items.map((s) => ({ sha: s.sha, iat: s.iat, subject: s.subject, key_thumbprint: s.key_thumbprint, fresh_at_intake: s.fresh_at_intake })),
+      };
+      const canonical = JSON.stringify(batch);
+      return { canonical, entry: (h) => ({ n: 0, work: "NENRIN TRACE pin batch (" + items.length + " records)", claim_sha256: h, record_canonical: canonical, schema: "v0-plain", created_at: nowIso, ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null, anchored_by: trigger }) };
+    },
+    body(kind, x) {
+      if (kind === "empty") return { ok: true, anchored: 0, note: "TRACE pin pool is empty" };
+      if (kind === "none") return { ok: true, anchored: 0, note: "no record in the pool that is not already anchored" };
+      if (kind === "budget") return { ok: true, anchored: 0, note: "stopped before the KV operation limit of this run; the pool goes on, oldest first, at the next run" };
+      if (kind === "dedup") return { n: x.n, url: origin + "/ledger/" + x.n, dedup: true };
+      return { n: x.n, url: origin + "/ledger/" + x.n, anchored: x.anchored, trigger, note: "the batch anchor covers every TRACE record listed; the Bitcoin stamp follows on the operator's stamping run" };
+    },
+  }, b, appendEntry);
+  return budget ? r : { status: r.status, body: r.body };
 }

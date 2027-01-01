@@ -9,7 +9,8 @@
 // injects its own Web Crypto hasher. No node imports in the core, so this bundles as is.
 import { ed25519PointOk } from "./ed25519_point.mjs";
 import { servedKeyB64 } from "./ssh_ed25519.mjs";
-import { exactProblem, notOneReading } from "./one_reading.mjs";
+import { carriedAnswer } from "./carried_answer.mjs";
+import { exactProblem, notOneReading, protoMemberPath } from "./one_reading.mjs";
 import { walkChain, exportRow, boundHeadRecord, markerSha, canon as chainCanon, HEAD_SCHEMA, CHAIN_SCHEMA, CHAIN_ROOT, CHAIN_FIELDS, CHAIN_RECIPE, HEAD_FIELDS, HEAD_RECIPE, HEAD_HOLD, HEAD_HOLD_WHY } from "./chain_v1.mjs";
 import { appendEntry, sequencerSeq, LEDGER_SEQUENCER } from "./ledger_append.mjs";
 import { bitcoinBlocksFields } from "./ots_blocks.mjs";
@@ -22,6 +23,7 @@ import { handleTracePin, anchorTracePinPool } from "../nenrin/trace-pin-v0/trace
 import { handleVouchPin, anchorVouchPinPool } from "../nenrin/vouch-pin-v0/vouch_pin_v0.mjs";
 // slot-witness-v0 (2026-10-10): NENRIN reads an issuer's one-receipt-per-request slot (invinoveritas decision receipts) as an outside witness.
 import { handleSlotWitness, watchSlots, anchorSlotWitnessPool } from "../nenrin/slot-witness-v0/slot_witness_v0.mjs";
+import { anchorPool, runPools, kvBudget, opsLimit, withLedger, kvGetBulk, ENTRY_BULK_KEYS, nightCache, walkHead, poolNeed } from "./pool_batch.mjs";
 // slot-log copy (2026-10-11): an outside copy of the issuer's daily Bitcoin-stamped slot log, at its author's request.
 import { handleSlotLog, copySlotLog } from "../nenrin/slot-witness-v0/slot_log_copy.mjs";
 // Agreement intake v0 (2026-09-16). Records that two agents both signed the same bytes.
@@ -306,9 +308,22 @@ async function kvGetMany(env, keys, ns = env.LEDGER, perCall = KV_BULK_KEYS) {
 // from that map. The walk itself, its order, its hashing and a missing entry breaking the chain are unchanged: an entry
 // that is absent in KV is absent in the map (null), and a failed read throws as the sequential get threw.
 const ENTRY_PREFETCH_PARALLEL = 24;
-const LEDGER_CHAIN_READ = "prefetch-parallel-20261013";
+// LNEXT2b: entry reads are the binding's bulk get, ENTRY_BULK_KEYS a call (entryGetter, and the nightly walk in
+// src/pool_batch.mjs); the prefetch above is the fallback where the binding does not answer in bulk.
+const LEDGER_CHAIN_READ = "prefetch-bulk-20270102";
 async function entryGetter(env, upTo) {
   const got = new Map();
+  // LNEXT2: the binding's bulk get first, ENTRY_BULK_KEYS entries a call (one KV operation a call instead of one an
+  // entry: the nightly run walks the chain for the witness batch and for the head checkpoint, and one invocation may
+  // make a limited number of KV operations). Where the binding does not answer in bulk, or a call fails, the entries are
+  // read as before. The walk, its order and a missing entry breaking it are unchanged.
+  const names = [];
+  for (let n = 1; n <= upTo; n++) names.push(`entry:${n}`);
+  const bulk = upTo > 0 ? await kvGetBulk(env.LEDGER, names, ENTRY_BULK_KEYS) : null;
+  if (bulk) {
+    for (let n = 1; n <= upTo; n++) { const r = bulk.get(`entry:${n}`); got.set(n, r ? JSON.parse(r) : null); }
+    return async (n) => (got.has(n) ? got.get(n) : getEntry(env, n));
+  }
   for (let start = 1; start <= upTo; start += ENTRY_PREFETCH_PARALLEL) {
     const ns = [];
     for (let n = start; n < start + ENTRY_PREFETCH_PARALLEL && n <= upTo; n++) ns.push(n);
@@ -413,6 +428,10 @@ function witnessValidate(recordCanonical) {
   // member twice, or holds a number that a double rounds, is another record to another reader, so it is not taken.
   const twice = exactProblem(recordCanonical);
   if (twice) return { ok: false, reason_code: "not_one_reading", why: notOneReading("record_canonical", twice) };
+  // A member named __proto__ is kept by JSON.parse and dropped by code that copies members one by one, so two readers
+  // in one language see two records (the gate refuses a card for the same reason).
+  const proto = protoMemberPath(r);
+  if (proto) return { ok: false, reason_code: "not_one_reading", why: "record_canonical holds a member named __proto__ (" + proto.slice(0, 200) + "): it cannot be read the same way by every reader" };
   if (!r || typeof r !== "object" || Array.isArray(r)) return { ok: false, why: "record must be a JSON object" };
   if (r.schema !== "jidec-path-v1") return { ok: false, why: "schema must be jidec-path-v1" };
   for (const k of ["purpose", "walked_at", "base"]) {
@@ -754,12 +773,18 @@ function witnessSelfDescription(origin) {
       spec: "section 11 of https://gate.horizonshield.dev/ext/conduct/v1 (served since gate 0.4.0, 2026-09-07; same URI as conduct-v1, every added field optional; the JSON at that URI carries spec_markdown_sha256)",
       record_fields: "mode (full | hash-only | commitment), establishes[], does_not_establish[] (both required when mode is present), " +
                      "witness.key_url (optional), commitment (required in commitment mode), vantage_limitation (optional)",
-      refusals: ["not_one_reading", "disclaimer_missing", "bad_mode", "bad_commitment", "path_leaks_tool", "bad_key_url", "key_url_mismatch", "key_url_unreachable", "self_witness", "signature_invalid"],
+      refusals: ["not_one_reading", "disclaimer_missing", "bad_mode", "bad_commitment", "path_leaks_tool", "bad_key_url", "key_url_mismatch", "key_url_unreachable", "self_witness", "signature_invalid", "bad_answer"],
       github_key_url: "raw.githubusercontent.com/<owner>/<repo>/<branch or tag>/<path> serving {public_key_ed25519_b64}; identity github.com/<owner>; a commit SHA ref is refused",
       counting: "every accepted record is stored; per (witness identity, walked endpoint, UTC day) only the first is counted: true. " +
                 "The identity is signed_domain when the record is domain-signed, else name:<witness.name>. The pool and the batch carry counted for every record; " +
                 "nothing is hidden by the cap, only the ring's counts respect it. " +
-                "A record signed with a key served from this project's own domains is stored with counted: false and count_reason operator, and takes no first-count slot.",
+                "A record signed with a key served from this project's own domains is stored with counted: false and count_reason operator, and takes no first-count slot. " +
+                "Since 2027-01-01 a record that carries a witness answer is counted by another rule instead: once per witness identity, day record and outcome, on whatever day it is filed again; a record of the same witness, endpoint and day that is filed after it without an answer is not counted beside it. " +
+                "Each host is an identity of its own: two hosts under one domain are two identities here, and that does not show two people.",
+      carried_answer: "since 2027-01-01 a record whose member answer holds a witness-answer-v0 or v0.2 is taken only when that answer is whole and is the answer of the witness that signed the record: " +
+                "the record is signed, in mode commitment and names witness.key_url; answer.witness has the same name and key_url; both key_ids are those of the signing key; " +
+                "commitment is the answer's day_sha256, base is the URL of the day record and purpose names its kind and day; every number in the record is written as a plain whole number; observed_at is not later than the arrival (300 s of skew); " +
+                "and the answer's own signature verifies. Otherwise 422 bad_answer, with step and why. After a change of key the answer has to be signed again. Any other use of the member answer is refused.",
       not_established: "acceptance here proves that a record of this shape was filed at this time; it does not prove that the walk happened, that the endpoint answered as described, or who the witness is beyond signed_domain when present"
     },
     privacy: "No IP addresses are stored. Rate counters use a 16-hex prefix of sha256(ip) and expire within 25 hours.",
@@ -1953,6 +1978,13 @@ async function handle(request, env) {
         signedDomain = v.key_identity;
       }
 
+      // 2027-01-01. A record that carries a signed witness answer is taken only when it is the answer of the witness that
+      // signed the record. Before this the intake checked the outer signature and never read the answer inside, so a
+      // record could carry somebody else's answer and be counted under the sender's domain.
+      const carried = await carriedAnswer(JSON.parse(b.record_canonical), { text: b.record_canonical, pubB64: signedDomain ? b.public_key_ed25519_b64 : null });
+      if (carried.present && !carried.ok)
+        return json({ error: "bad_answer", reason_code: "bad_answer", step: carried.step, why: carried.why, help: origin + "/witness" }, 422);
+
       // Lane cap: per domain for domain-signed records, per address for everything else.
       let laneKey, laneCap, laneErr;
       if (signedDomain) {
@@ -1975,11 +2007,22 @@ async function handle(request, env) {
       let counted = false, countReason = "operator";
       if (!operatorKey) {
         const identity = signedDomain ? `domain:${signedDomain}` : `name:${v.witness_name}`;
-        const cntKey = `wit:cnt:${day}:${(await sha256hex(identity + "|" + v.endpoint)).slice(0, 32)}`;
-        const already = await env.LEDGER.get(cntKey);
-        counted = !already;
-        countReason = counted ? null : "same witness, same endpoint, same day; stored, not counted";
-        if (counted) await env.LEDGER.put(cntKey, sha, { expirationTtl: 90000 });
+        // An answer is about one day record, and that record does not change. So the same witness is counted once for it
+        // (once per outcome: a witness that first said incomplete may say match later, on the same day too), whatever day
+        // it files again and whatever base it writes. That mark has no expiry; the one of every other record lasts the day.
+        // A counted answer takes the day's mark too, so that the same walk filed again without its answer is not counted beside it.
+        const dayKey = `wit:cnt:${day}:${(await sha256hex(identity + "|" + v.endpoint)).slice(0, 32)}`;
+        const ansKey = carried.present ? `wit:ans:${await sha256hex([identity, carried.day_sha256, carried.outcome].join("|"))}` : null;
+        // A mark names the record it stands for, and it is written first. A mark whose record is not kept (the store failed in
+        // between, and the witness was told 500) stands for nothing: the witness files again and is counted, once.
+        const taken = async (key) => {
+          const by = await env.LEDGER.get(key);
+          return !!by && !!((await env.LEDGER.get(`wit:pending:${by}`)) || (await env.LEDGER.get(`wit:anchored:${by}`)));
+        };
+        counted = !(await taken(ansKey || dayKey));
+        countReason = counted ? null : ansKey ? "same witness, same day record, same outcome; stored, not counted" : "same witness, same endpoint, same day; stored, not counted";
+        if (counted && ansKey) await env.LEDGER.put(ansKey, sha);
+        if (counted && (!ansKey || !(await taken(dayKey)))) await env.LEDGER.put(dayKey, sha, { expirationTtl: 90000 });
       }
 
       const stored = {
@@ -1994,7 +2037,7 @@ async function handle(request, env) {
         purpose: v.purpose, witness_name: v.witness_name, vantage: v.vantage,
         submitted_at: new Date().toISOString()
       };
-      await env.LEDGER.put(`wit:pending:${sha}`, JSON.stringify(stored));
+      await env.LEDGER.put(`wit:pending:${sha}`, JSON.stringify(stored), { metadata: { t: stored.submitted_at } });   // LNEXT2: the batch order without reading the value
       await env.LEDGER.put(`wit:count:${day}`, String(g + 1), { expirationTtl: 90000 });
       await env.LEDGER.put(laneKey, String(gl + 1), { expirationTtl: 90000 });
       if (NET_TOOSHI_PURPOSE.test(v.purpose) && !operatorKey) await noteNetworkFace(env, request, "tooshi");
@@ -2026,13 +2069,19 @@ async function handle(request, env) {
     const wm = p.match(/^\/witness\/([0-9a-f]{64})$/i);
     if (wm && request.method === "GET") {
       const sha = wm[1].toLowerCase();
-      const raw = (await env.LEDGER.get(`wit:pending:${sha}`)) || null;
+      let raw = (await env.LEDGER.get(`wit:pending:${sha}`)) || null;
       const anch = (await env.LEDGER.get(`wit:anchored:${sha}`)) || null;
+      // LNEXT2b red team (C): a pending value that is not a witness record (it threw here: a 500) and one the night set
+      // aside under wit:unreadable: are answered 404 set_aside, never "pending"
+      let pend = null;
+      if (raw && !anch) { try { pend = JSON.parse(raw); } catch (_e) { pend = null; } if (!(pend && typeof pend === "object" && pend.sha === sha)) { pend = null; raw = null; } }
+      if (!raw && !anch && ((await env.LEDGER.get(`wit:unreadable:${sha}`)) || (await env.LEDGER.get(`wit:pending:${sha}`))))
+        return json({ error: "set_aside", sha, note: "a value was received under this sha, but it is not a witness record; it is kept aside with its bytes unchanged and is not served or anchored as one" }, 404);
       if (!raw && !anch) return json({ error: "not found", sha }, 404);
       const responses = await responsesAbout(env, sha, origin);   // record-privacy-v1: the measured party's reply, if any
       // 2026-09-30. Anchored wins. A pending key that outlived its batch (seen live: eea3be5b..., anchored in entry 58,
       // still answered "pending" two days later) must not hide the anchor a reader can check.
-      if (raw && !anch) { const s = JSON.parse(raw); return json({ status: "pending", ...s, responses }); }
+      if (raw && !anch) return json({ status: "pending", ...pend, responses });
       const a = JSON.parse(anch);
       return json({ status: "anchored", sha, ledger_entry: a.n, url: `${origin}/ledger/${a.n}`, record: a.stored || null, responses });
     }
@@ -2843,60 +2892,77 @@ async function listAllKeys(env, prefix, max = 20000) {
   return out;
 }
 
-async function anchorWitnessPool(env, origin, trigger) {
+async function anchorWitnessPool(env, origin, trigger, budget) {
   // 2026-10-09 (red team R3-2): the batch takes the oldest submissions first, from the whole pool. It used to take the
   // first 200 keys in sha order, so a record with a high sha could be pushed back day after day by others' records.
-  const keys = await listAllKeys(env, "wit:pending:");
-  if (!keys.length) return { status: 200, body: { ok: true, anchored: 0, note: "pool is empty" } };
-  const pool = [];
-  let healed = 0;
-  for (const k of keys) {
-    const raw = await env.LEDGER.get(k.name);
-    if (!raw) continue;
-    const s = JSON.parse(raw);
-    // 2026-09-30. A record already anchored is never batched twice; its leftover pending key is removed.
-    if (await env.LEDGER.get(`wit:anchored:${s.sha}`)) { await env.LEDGER.delete(k.name); healed++; continue; }
-    pool.push(s);
-  }
-  if (!pool.length) return { status: 200, body: { ok: true, anchored: 0, healed, note: "pool held only records already anchored; their pending keys were removed" } };
-  pool.sort((a, b2) => (String(a.submitted_at || "") < String(b2.submitted_at || "") ? -1 : String(a.submitted_at || "") > String(b2.submitted_at || "") ? 1 : (a.sha < b2.sha ? -1 : 1)));
-  const items = pool.slice(0, WITNESS_BATCH_MAX);
-  const remaining = pool.length - items.length;
-  items.sort((a, b2) => (a.sha < b2.sha ? -1 : 1));
-  // jidec-chain-v1 (2026-09-28): the batch carries the ledger head as it stands before the batch is appended,
-  // so the head is inside bytes that get stamped to Bitcoin. A broken chain is written as such, not hidden.
-  const seqNow = Number((await env.LEDGER.get("seq")) || 0);
-  const w = await walkChain(await entryGetter(env, seqNow), seqNow);
-  const batch = {
+  // LNEXT2: the same rule now lives in src/pool_batch.mjs for every pool, with a count of KV operations, bulk reads,
+  // a value that does not parse left in the pool instead of stopping the batch, and a record that a recent batch already
+  // lists marked from that batch instead of being batched twice.
+  const b = budget || kvBudget(env.LEDGER, opsLimit(env));
+  const r = await anchorPool(env, {
+    prefix: "wit:pending:",
+    anchoredKey: (sha) => `wit:anchored:${sha}`,
+    // LNEXT2b: a value that is not a witness record leaves the pool, bytes unchanged, under <pool>:unreadable:, as the
+    // task pool's nenrin:tw:unreadable: (every pool alike).
+    asideKey: (sha) => `wit:unreadable:${sha}`,
+    timeOf: (s) => String(s.submitted_at || ""),
+    max: WITNESS_BATCH_MAX,
     schema: "nenrin-witness-batch-v1",
-    anchored_at: new Date().toISOString(),
-    count: items.length,
-    ledger_head: w.ok ? { chain: CHAIN_SCHEMA, n: w.n, entry_sha256: w.head } : { chain: CHAIN_SCHEMA, broken_at: w.broken_at, last_linked: w.n },
-    records: items.map((s) => {
-      const rec = { sha: s.sha, purpose: s.purpose, witness_name: s.witness_name, vantage: s.vantage, signed: s.signed };
-      // v1.1 fields ride the batch only when the stored record carries them, so a batch of v1 records
-      // is byte identical to what the v1 code produced.
-      if (s.signed_domain) rec.signed_domain = s.signed_domain;
-      if (s.mode && s.mode !== "full") rec.mode = s.mode;
-      if (s.counted === false) rec.counted = false;
-      return rec;
-    })
-  };
-  const canonical = JSON.stringify(batch);
-  const h = (await sha256hex(canonical)).toLowerCase();
-  const dup = await env.LEDGER.get(`hash:${h}`);
-  if (dup) return { status: 200, body: { n: Number(dup), url: `${origin}/ledger/${dup}`, dedup: true } };
-  const entry = { n: 0, work: `NENRIN witness batch (${items.length} records)`, claim_sha256: h, record_canonical: canonical, schema: "v0-plain", created_at: new Date().toISOString(), ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null };
-  entry.anchored_by = trigger; // "schedule" (daily cron) or "operator" (manual POST). Outside record_canonical, so the hash is unaffected.
-  // 2026-10-13 (concurrency audit L1): the sequencer assigns n; a batch that loses the race to an identical batch is a dedup.
-  const ap = await appendEntry(env, h, entry);
-  if (ap.dedup) return { status: 200, body: { n: ap.n, url: `${origin}/ledger/${ap.n}`, dedup: true } };
-  const n = ap.n;
-  for (const s of items) {
-    await env.LEDGER.put(`wit:anchored:${s.sha}`, JSON.stringify({ n, stored: s }));
-    await env.LEDGER.delete(`wit:pending:${s.sha}`);
-  }
-  return { status: 201, body: { n, url: `${origin}/ledger/${n}`, anchored: items.length, remaining, trigger, note: "the batch anchor covers every record listed in it; the Bitcoin stamp follows on the operator's stamping run" } };
+    idsOfBatch: (rec) => (Array.isArray(rec.records) ? rec.records.map((x) => x && x.sha) : []),
+    parse(raw, id) {
+      let s; try { s = JSON.parse(raw); } catch (_e) { return null; }
+      return s && typeof s === "object" && s.sha === id ? s : null;
+    },
+    anchoredValue: (s, n) => JSON.stringify({ n, stored: s }),
+    // jidec-chain-v1 (2026-09-28): the batch carries the ledger head as it stands before the batch is appended,
+    // so the head is inside bytes that get stamped to Bitcoin. A broken chain is written as such, not hidden.
+    // LNEXT2 r2: the walk starts from the newest head the ledger stated and stamped, and one night's batches and its
+    // head checkpoint share it (src/pool_batch.mjs, walkHead). A head the run cannot reach ({ unknown }) makes the batch
+    // wait; it is never written as a head.
+    async prepare(benv, night) {
+      const seqNow = Number((await benv.LEDGER.get("seq")) || 0);
+      const kv = benv.LEDGER;
+      const left = kv && kv.__budget ? kv.__budget.left() : Infinity;
+      return walkHead(kv, night || nightCache(), seqNow, { cap: Math.floor(left / 2) });
+    },
+    async build(items, w) {
+      items.sort((a, b2) => (a.sha < b2.sha ? -1 : 1));
+      const batch = {
+        schema: "nenrin-witness-batch-v1",
+        anchored_at: new Date().toISOString(),
+        count: items.length,
+        // LNEXT2b: null when the night could not reach any head within its share (w.unreachable): the batch is written,
+        // states no head, and the head checkpoint of that night is skipped with a note.
+        ledger_head: w.ok ? { chain: CHAIN_SCHEMA, n: w.n, entry_sha256: w.head } : w.unreachable ? null : { chain: CHAIN_SCHEMA, broken_at: w.broken_at, last_linked: w.n },
+        records: items.map((s) => {
+          const rec = { sha: s.sha, purpose: s.purpose, witness_name: s.witness_name, vantage: s.vantage, signed: s.signed };
+          // v1.1 fields ride the batch only when the stored record carries them, so a batch of v1 records
+          // is byte identical to what the v1 code produced.
+          if (s.signed_domain) rec.signed_domain = s.signed_domain;
+          if (s.mode && s.mode !== "full") rec.mode = s.mode;
+          if (s.counted === false) rec.counted = false;
+          return rec;
+        })
+      };
+      const canonical = JSON.stringify(batch);
+      return {
+        canonical,
+        entry: (h) => {
+          const entry = { n: 0, work: `NENRIN witness batch (${items.length} records)`, claim_sha256: h, record_canonical: canonical, schema: "v0-plain", created_at: new Date().toISOString(), ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null };
+          entry.anchored_by = trigger; // "schedule" (daily cron) or "operator" (manual POST). Outside record_canonical, so the hash is unaffected.
+          return entry;
+        },
+      };
+    },
+    body(kind, x) {
+      if (kind === "empty") return { ok: true, anchored: 0, note: "pool is empty" };
+      if (kind === "none") return { ok: true, anchored: 0, healed: x.healed, note: x.healed ? "pool held only records already anchored; their pending keys were removed" : "no record in the pool could be read; nothing was batched" };
+      if (kind === "budget") return { ok: true, anchored: 0, healed: x.healed, remaining: x.remaining, note: "stopped before the KV operation limit of this run; the pool goes on, oldest first, at the next run" };
+      if (kind === "dedup") return { n: x.n, url: `${origin}/ledger/${x.n}`, dedup: true };
+      return { n: x.n, url: `${origin}/ledger/${x.n}`, anchored: x.anchored, remaining: x.remaining, trigger, note: "the batch anchor covers every record listed in it; the Bitcoin stamp follows on the operator's stamping run" };
+    },
+  }, b, appendEntry);
+  return budget ? r : { status: r.status, body: r.body };
 }
 
 // 2026-09-30. Head checkpoint. The witness batch carries ledger_head, but it is written only when a witness
@@ -2916,15 +2982,18 @@ const CHECKPOINT_TRIES = 4;
 const CHECKPOINT_WAIT_MS = 20000;
 // Served on GET /health as "checkpoint_range", so a reader can tell this build is live (the sequencer mark stays).
 const CHECKPOINT_RANGE = "sequencer-count-20261127";
-async function headCheckpoint(env, origin, trigger) {
+async function headCheckpoint(env, origin, trigger, night) {
   const kvSeq = Number((await env.LEDGER.get("seq")) || 0);
   const doSeq = await sequencerSeq(env);
   const seq = Math.max(kvSeq, doSeq || 0);
   if (!seq) return { status: 200, body: { ok: true, written: false, note: "empty ledger" } };
   const waitMs = Number.isSafeInteger(Number(env.LEDGER_CHECKPOINT_WAIT_MS)) && Number(env.LEDGER_CHECKPOINT_WAIT_MS) >= 0 ? Number(env.LEDGER_CHECKPOINT_WAIT_MS) : CHECKPOINT_WAIT_MS;
   let w = null;
+  // LNEXT2 r2: the night's walk (walkHead), from the newest head the ledger stated, not from the root every try.
+  const nt = night || nightCache();
   for (let i = 0; i < CHECKPOINT_TRIES; i++) {
-    w = await walkChain(await entryGetter(env, seq), seq);
+    w = await walkHead(env.LEDGER, nt, seq, { refresh: i > 0 });
+    if (w.unknown) return { status: 200, body: { ok: false, written: false, note: w.unreachable ? "the chain head could not be reached within this run's KV operations (neither from the root nor from a head the ledger's own runs stated); no checkpoint this run" : "the chain head could not be reached within this run's KV operations; no checkpoint this run" } };
     if (w.ok || w.broken_at <= kvSeq) break;
     if (i + 1 < CHECKPOINT_TRIES) await new Promise((r) => setTimeout(r, waitMs));
   }
@@ -2960,30 +3029,45 @@ async function headCheckpoint(env, origin, trigger) {
 // Agreement pool batch and anchor (boundary 2.4), mirroring anchorWitnessPool. Bundles the
 // day's accepted records into one ledger entry and anchors its hash; the Bitcoin stamp follows
 // on the operator's stamping run. The full bytes stay served by GET /agreement/{sha}.
-async function anchorAgreementPool(env, origin, trigger) {
-  const listed = await env.LEDGER.list({ prefix: "agr:pending:" });
-  const keys = listed.keys.slice(0, WITNESS_BATCH_MAX);
-  if (!keys.length) return { status: 200, body: { ok: true, anchored: 0, note: "pool is empty" } };
-  const items = [];
-  for (const k of keys) {
-    const raw = await env.LEDGER.get(k.name);
-    if (raw) items.push(JSON.parse(raw));
-  }
-  const batch = buildAgreementBatch(items, new Date().toISOString());
-  const canonical = JSON.stringify(batch);
-  const h = (await sha256hex(canonical)).toLowerCase();
-  const dup = await env.LEDGER.get(`hash:${h}`);
-  if (dup) return { status: 200, body: { n: Number(dup), url: `${origin}/ledger/${dup}`, dedup: true } };
-  const entry = { n: 0, work: `NENRIN agreement batch (${items.length} records)`, claim_sha256: h, record_canonical: canonical, schema: "v0-plain", created_at: new Date().toISOString(), ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null };
-  entry.anchored_by = trigger;
-  const ap = await appendEntry(env, h, entry);   // 2026-10-13 (concurrency audit L1)
-  if (ap.dedup) return { status: 200, body: { n: ap.n, url: `${origin}/ledger/${ap.n}`, dedup: true } };
-  const n = ap.n;
-  for (const s of items) {
-    await env.LEDGER.put(`agr:anchored:${s.canonical_sha256}`, JSON.stringify({ n, stored: s }));
-    await env.LEDGER.delete(`agr:pending:${s.canonical_sha256}`);
-  }
-  return { status: 201, body: { n, url: `${origin}/ledger/${n}`, anchored: items.length, trigger, note: "the batch anchor covers every record listed in it; the Bitcoin stamp follows on the operator's stamping run" } };
+async function anchorAgreementPool(env, origin, trigger, budget) {
+  // LNEXT2: it read one list page and took the first 200 keys in sha order, one batch a night, against 500 accepted a
+  // day, and one value that did not parse stopped every batch. Now src/pool_batch.mjs: the whole pool, oldest
+  // submitted_at first, as many as the KV operations left can mark, up to five batches a night from the cron.
+  const b = budget || kvBudget(env.LEDGER, opsLimit(env));
+  const r = await anchorPool(env, {
+    prefix: "agr:pending:",
+    anchoredKey: (sha) => `agr:anchored:${sha}`,
+    asideKey: (sha) => `agr:unreadable:${sha}`,   // LNEXT2b: <pool>:unreadable:, bytes unchanged
+    timeOf: (s) => String(s.submitted_at || ""),
+    max: WITNESS_BATCH_MAX,
+    schema: "nenrin-agreement-batch-v1",
+    idsOfBatch: (rec) => (Array.isArray(rec.records) ? rec.records.map((x) => x && x.canonical_sha256) : []),
+    parse(raw, id) {
+      let s; try { s = JSON.parse(raw); } catch (_e) { return null; }
+      return s && typeof s === "object" && s.canonical_sha256 === id ? s : null;
+    },
+    anchoredValue: (s, n) => JSON.stringify({ n, stored: s }),
+    async build(items) {
+      const batch = buildAgreementBatch(items, new Date().toISOString());
+      const canonical = JSON.stringify(batch);
+      return {
+        canonical,
+        entry: (h) => {
+          const entry = { n: 0, work: `NENRIN agreement batch (${items.length} records)`, claim_sha256: h, record_canonical: canonical, schema: "v0-plain", created_at: new Date().toISOString(), ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null };
+          entry.anchored_by = trigger;
+          return entry;
+        },
+      };
+    },
+    body(kind, x) {
+      if (kind === "empty") return { ok: true, anchored: 0, note: "pool is empty" };
+      if (kind === "none") return { ok: true, anchored: 0, note: "no accepted record in the pool that is not already anchored" };
+      if (kind === "budget") return { ok: true, anchored: 0, note: "stopped before the KV operation limit of this run; the pool goes on, oldest first, at the next run" };
+      if (kind === "dedup") return { n: x.n, url: `${origin}/ledger/${x.n}`, dedup: true };
+      return { n: x.n, url: `${origin}/ledger/${x.n}`, anchored: x.anchored, trigger, note: "the batch anchor covers every record listed in it; the Bitcoin stamp follows on the operator's stamping run" };
+    },
+  }, b, appendEntry);
+  return budget ? r : { status: r.status, body: r.body };
 }
 
 // FuruiDayIntake (baton5, 2026-11-02): the runner's way in, as a named entrypoint for a service binding (the runner's
@@ -3095,7 +3179,15 @@ async function rootFace(request, res) {
 
 export default {
   async fetch(request, env, ctx) {
-    const res = await rootFace(request, await handle(request, env));
+    // LNEXT2: a throw that no route catches is answered as a JSON 500, not as the platform's error page (1101). The answer
+    // names no cause; the cause goes to the worker's log.
+    let res;
+    try {
+      res = await rootFace(request, await handle(request, env));
+    } catch (e) {
+      try { console.log("unhandled:", request.method, new URL(request.url).pathname, String(e && e.stack || e)); } catch (_e) { /* the log must not throw */ }
+      res = json({ ok: false, error: "internal_error" }, 500);
+    }
     noteSubmitterNetwork(env, ctx, request);
     // 実測は応答を返す**前**に1点書く。writeDataPoint は待たない呼び出しなので
     // 遅延は増えない。noteHit の中は全部 try で囲ってあり、ここは throw しない。
@@ -3104,64 +3196,64 @@ export default {
   },
   // 2026-09-05. 日次 00:30 UTC(wrangler.jsonc の triggers.crons)。プールが空なら何もせん。投げん。
   async scheduled(_event, env, _ctx) {
-    try { await netFreeze(env, netDay(Date.now() - 86400000)); } catch (e) { console.log("network freeze failed:", String(e && e.message || e)); }
+    // LNEXT2: every KV operation of the run is counted against one limit (src/pool_batch.mjs, KV_OPS_PER_RUN), and each
+    // pool gets a fair share of it in turn. A pool stops cleanly before its share runs out; what is left goes first the
+    // next night. The slot watch and the slot log copy run first now (they add to the slot witness pool and to no other).
+    const budget = kvBudget(env.LEDGER, opsLimit(env));
+    budget.night = nightCache();
+    const benv = withLedger(env, budget.kv);
+    const O = "https://ledger.horizonshield.dev";
+    try { await netFreeze(benv, netDay(Date.now() - 86400000)); } catch (e) { console.log("network freeze failed:", String(e && e.message || e)); }
     try {
-      // Batches follow one another until the pool is empty (at most 5 a night, 1000 records), oldest first.
-      for (let i = 0; i < 5; i++) {
-        const r = await anchorWitnessPool(env, "https://ledger.horizonshield.dev", "schedule");
-        console.log("witness batch:", JSON.stringify(r.body));
-        if (r.status !== 201 || !(r.body && r.body.remaining > 0)) break;
-      }
-    } catch (e) {
-      console.log("witness batch failed:", String(e && e.message || e));
-    }
-    try {
-      const rt = await anchorTaskWitnessPool(env, "https://ledger.horizonshield.dev", "schedule");
-      console.log("task witness batch:", JSON.stringify(rt.body));
-    } catch (e) {
-      console.log("task witness batch failed:", String(e && e.message || e));
-    }
-    try {
-      const ra = await anchorAgreementPool(env, "https://ledger.horizonshield.dev", "schedule");
-      console.log("agreement batch:", JSON.stringify(ra.body));
-    } catch (e) {
-      console.log("agreement batch failed:", String(e && e.message || e));
-    }
-    try {
-      const rp = await anchorTracePinPool(env, "https://ledger.horizonshield.dev", "schedule");
-      console.log("trace pin batch:", JSON.stringify(rp.body));
-    } catch (e) {
-      console.log("trace pin batch failed:", String(e && e.message || e));
-    }
-    try {
-      const rv = await anchorVouchPinPool(env, "https://ledger.horizonshield.dev", "schedule");
-      console.log("vouch pin batch:", JSON.stringify(rv.body));
-    } catch (e) {
-      console.log("vouch pin batch failed:", String(e && e.message || e));
-    }
-    try {
-      const rw = await watchSlots(env);
+      const rw = await watchSlots(withLedger(env, budget.sub(Math.floor(budget.limit * 0.3)).kv));
       console.log("slot watch:", JSON.stringify(rw));
     } catch (e) {
       console.log("slot watch failed:", String(e && e.message || e));
     }
     try {
-      const rl = await copySlotLog(env);
+      const rl = await copySlotLog(withLedger(env, budget.sub(Math.floor(budget.limit * 0.2)).kv));
       console.log("slot log copy:", JSON.stringify(rl));
     } catch (e) {
       console.log("slot log copy failed:", String(e && e.message || e));
     }
+    // LNEXT2 r2: the chain head is walked once, here, from the newest head the ledger stated (at most half the run's
+    // operations; src/pool_batch.mjs, walkHead), and the witness batches and the head checkpoint extend that walk by
+    // the entries the night writes. So what the checkpoint needs no longer grows with seq: its walk reads the night's
+    // new entries (at most 30 batches, two bulk calls, a few more if it waits for the sequencer), the last entry, the
+    // hash and the append.
+    // LNEXT2b: the walk goes from the root when the run pays for it out of what the night's pools leave (poolNeed, from
+    // the first page of each pool), up to half the run (ceil(seq / 25) operations); otherwise from the newest head the
+    // ledger's own runs stated (searched within half the run). The log says which, what it cost, and whether a stated
+    // head differs from the walk.
+    const pools = [
+      { label: "witness batch", prefix: "wit:pending:", max: WITNESS_BATCH_MAX, run: (b) => anchorWitnessPool(env, O, "schedule", b) },
+      { label: "task witness batch", prefix: "nenrin:tw:pending:", max: 500, run: (b) => anchorTaskWitnessPool(env, O, "schedule", b) },
+      { label: "agreement batch", prefix: "agr:pending:", max: WITNESS_BATCH_MAX, run: (b) => anchorAgreementPool(env, O, "schedule", b) },
+      { label: "trace pin batch", prefix: "tpin:pending:", max: 200, run: (b) => anchorTracePinPool(env, O, "schedule", undefined, b) },
+      { label: "vouch pin batch", prefix: "vpin:pending:", max: 200, run: (b) => anchorVouchPinPool(env, O, "schedule", undefined, b) },
+      { label: "slot witness batch", prefix: "slotw:pending:", max: 200, run: (b) => anchorSlotWitnessPool(env, O, "schedule", undefined, b) },
+    ];
+    let reserve = 40;
     try {
-      const rs = await anchorSlotWitnessPool(env, "https://ledger.horizonshield.dev", "schedule");
-      console.log("slot witness batch:", JSON.stringify(rs.body));
-    } catch (e) {
-      console.log("slot witness batch failed:", String(e && e.message || e));
-    }
+      const seqNow = Number((await benv.LEDGER.get("seq")) || 0);
+      let need = 0;
+      try { need = await poolNeed(pools, budget); } catch (e) { console.log("pool probe failed:", String(e && e.message || e)); }
+      const half = Math.floor(budget.limit / 2);
+      const rootCap = Math.max(0, Math.min(half, budget.left() - need - reserve));
+      const w0 = await walkHead(budget.kv, budget.night, seqNow, { cap: half, rootCap });
+      const W = budget.night.walk || {};
+      if (w0.unknown) { reserve = 10; console.log("chain walk: the chain head could not be reached within half of this run's KV operations; the witness batch is written with ledger_head null and the head checkpoint is skipped"); }
+      else console.log("chain walk:", JSON.stringify({ seq: seqNow, from: W.from || null, stated_at: W.stated_at || null, ops: W.ops || 0, root_cost: W.root_cost || 0, root_cap: W.from === "stated" ? W.root_cap : undefined, pools_need: need, ok: w0.ok === true, broken_at: w0.broken_at || null }));
+      if (W.stated_mismatch) console.log("chain walk: the head stated in entry " + W.stated_mismatch.entry + " for entries 1.." + W.stated_mismatch.n + " differs from the walk from the root; the walk is used");
+    } catch (e) { console.log("chain walk failed:", String(e && e.message || e)); }
+    // Batches follow one another until each pool is empty (at most 5 a pool a night), oldest first.
+    await runPools(pools, budget, { reserve });
     try {
-      const rc = await headCheckpoint(env, "https://ledger.horizonshield.dev", "schedule");
+      const rc = await headCheckpoint(benv, O, "schedule", budget.night);
       console.log("head checkpoint:", JSON.stringify(rc.body));
     } catch (e) {
       console.log("head checkpoint failed:", String(e && e.message || e));
     }
+    console.log("kv operations:", JSON.stringify({ used: budget.used(), limit: budget.limit }));
   },
 };

@@ -1,7 +1,7 @@
 // response_v0.test.mjs : offline test of nenrin-response-v0 (the measured party's reply beside the measurement).
 // In-memory KV, throwaway Ed25519 keys, mocked key server and gate. Run: node response_v0.test.mjs
 import { generateKeyPairSync, sign as edSign, createHash } from "node:crypto";
-import { handleResponse, responsesAbout, responsesForHost, related, RESPONSE_TEXT_MAX } from "./response_v0.mjs";
+import { handleResponse, responsesAbout, responsesForHost, atOrAbove, RESPONSE_TEXT_MAX } from "./response_v0.mjs";
 import { canonical } from "../task-delegation-bind-v0/task_ledger_v0.mjs";
 import { buildBody, canonical as signerCanonical } from "./response_sign.mjs";
 
@@ -90,7 +90,15 @@ console.log("nenrin-response-v0 : selftest");
 { const env = env0();
   const r = await post(env, body(rec({ subject_origin: "https://agent.example", key_url: "https://agent.example/keys/a.json" })));
   ok("R11 the parent domain answers a measurement of its subdomain -> 201", r.status === 201, JSON.stringify(r.body));
-  ok("R12 related() does not treat a look-alike as related", related("evilagent.example", "agent.example") === false && related("api.agent.example", "agent.example") === true); }
+  ok("R12 atOrAbove(): the same host or one above it, never a look-alike or a host under it", atOrAbove("agent.example", "api.agent.example") === true && atOrAbove("agent.example", "agent.example") === true
+    && atOrAbove("api.agent.example", "agent.example") === false && atOrAbove("evilagent.example", "agent.example") === false && atOrAbove("agent.example", "evilagent.example") === false);
+  ok("R12a atOrAbove(): a name without a dot is above nothing", atOrAbove("example", "agent.example") === false && atOrAbove("com", "agent.com") === false && atOrAbove("", "agent.example") === false && atOrAbove(null, "agent.example") === false);
+  const env2 = env0();
+  const up = await post(env2, body(rec({ subject_origin: "https://agent.example", key_url: "https://api.agent.example/keys/a.json" })));
+  ok("R12b a key on a name under the subject cannot speak for the subject -> 422 key_off_subject", up.status === 422 && up.body.error === "key_off_subject", JSON.stringify(up.body));
+  const side = await post(env2, body(rec({ subject_origin: "https://me.api.agent.example", key_url: "https://me.api.agent.example/keys/a.json" })));
+  ok("R12c a name under the measured host cannot answer the measurement -> 422 not_about_subject", side.status === 422 && side.body.error === "not_about_subject", JSON.stringify(side.body));
+  ok("R12d nothing was stored by either", [...env2.LEDGER.m.keys()].every((k) => !k.startsWith("resp:"))); }
 
 { const env = env0();
   const r1 = await post(env, body(rec()), deps({ servedKey: OTHER.pub })); ok("R13 the subject's domain serves a different key -> 422 key_url_mismatch", r1.status === 422 && r1.body.error === "key_url_mismatch");

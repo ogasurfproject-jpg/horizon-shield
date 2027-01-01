@@ -135,7 +135,10 @@ export function readRequest(body) {
     const b = hasT ? utf8(v) : Buffer.from(v, "base64");
     if (!hasT && b.toString("base64") !== v) return { error: "input_not_canonical_base64", file: k };
     if (b.length > MAX_FILE) return { error: "input_over_1_mib", file: k };
-    files[k] = new Uint8Array(b);
+    // LNEXT2: an input named "__proto__" is kept as a file of its own. files[k] = ... would not add it, only change what
+    // files inherits, and the twelfth input would vanish before the adapter counts eleven; kept, the count is twelve and
+    // the adapter refuses the set (INPUT_SET) like any other extra file.
+    Object.defineProperty(files, k, { value: new Uint8Array(b), writable: true, enumerable: true, configurable: true });
   }
   return { run_id: body.run_id, files };
 }

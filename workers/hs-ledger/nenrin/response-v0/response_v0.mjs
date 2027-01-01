@@ -15,10 +15,11 @@
 //     public_key_ed25519_b64: "..." }
 // with signature_ed25519_b64 over UTF-8("nenrin-response-v0\n" + record_canonical).
 //
-// Who may respond: only the party the measurement is about. The key must be served from a host related to the
-// subject (the same host, or one under the other), and every named measurement must have measured that subject:
-// a witness walk's endpoint, or a gate verdict's endpoint, must sit on a related host. Nobody can answer for
-// someone else, and nobody can attach a statement to a measurement of a different party.
+// Who may respond: only the party the measurement is about. The key must be served from the subject's host or from a
+// host above it, and every named measurement must have measured that subject: a witness walk's endpoint, or a gate
+// verdict's endpoint, must sit on the subject's host or on a host under it. Nobody can answer for someone else, and
+// nobody can attach a statement to a measurement of a different party. (Until 2027-01-01 a host under the subject was
+// enough on both sides, so whoever held one name under a shared domain could have spoken for the domain.)
 //
 // What it does not do (v0): it is not anchored to Bitcoin (responded_at is the subject's claim; the signature and
 // the key on the subject's domain attribute it); it never changes a verdict, a count or a résumé hash; it is not a
@@ -45,8 +46,11 @@ const enc = new TextEncoder();
 function j(o, status = 200) {
   return new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
 }
-function hostOf(u) { try { const x = new URL(u); return x.protocol === "https:" ? x.hostname.toLowerCase() : null; } catch { return null; } }
-export function related(a, b) { return !!a && !!b && (a === b || a.endsWith("." + b) || b.endsWith("." + a)); }
+function hostOf(u) { try { const x = new URL(u); return x.protocol === "https:" ? x.hostname.toLowerCase().replace(/\.$/, "") || null : null; } catch { return null; } }
+// a is b, or a domain above b. Only this direction: whoever holds a domain decides about the names under it, and whoever holds
+// one name under a domain says nothing about the domain (anybody can hold a name under github.io). A name without a dot (com, io)
+// is above nothing: nobody signs for everybody who has a name under it.
+export function atOrAbove(a, b) { return !!a && !!b && (a === b || (a.includes(".") && b.endsWith("." + a))); }
 function b64ToBytes(b64) {
   try { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; } catch { return null; }
 }
@@ -85,8 +89,8 @@ export function shapeProblem(r, nowMs) {
   if (Date.parse(r.responded_at) > nowMs + 10 * 60 * 1000) return { code: "bad_time", why: "responded_at is more than ten minutes in the future" };
   const kh = hostOf(r.key_url);
   if (!kh) return { code: "bad_key_url", why: "key_url must be an https URL" };
-  if (!related(kh, new URL(r.subject_origin).hostname.toLowerCase()))
-    return { code: "key_off_subject", why: "key_url must be served from the subject's own host, or a host under or above it; a key elsewhere cannot speak for the subject" };
+  if (!atOrAbove(kh, hostOf(r.subject_origin)))
+    return { code: "key_off_subject", why: "key_url must be served from the subject's own host, or from a host above it; a key elsewhere, or on a host under the subject, cannot speak for the subject" };
   const pk = b64ToBytes(r.public_key_ed25519_b64);
   if (typeof r.public_key_ed25519_b64 !== "string" || !pk || pk.length !== 32) return { code: "bad_public_key", why: "public_key_ed25519_b64 must be 32 bytes of base64" };
   return null;
@@ -109,7 +113,7 @@ export async function handleResponsePost(request, env, deps, origin) {
   if (!(await ed25519Verify(r.public_key_ed25519_b64, b.signature_ed25519_b64, RESPONSE_CONTEXT + b.record_canonical)))
     return j({ ok: false, error: "signature_invalid", why: "the signature does not verify over \"nenrin-response-v0\\n\" + record_canonical with the key in the record" }, 422);
 
-  const subjectHost = new URL(r.subject_origin).hostname.toLowerCase();
+  const subjectHost = hostOf(r.subject_origin);
   // every named measurement must exist and must have measured this subject
   for (const a of r.about) {
     let measured = null;
@@ -126,7 +130,7 @@ export async function handleResponsePost(request, env, deps, origin) {
       if ((await sha256hex(g.text)) !== a.sha256) return j({ ok: false, error: "gate_record_mismatch", sha256: a.sha256, why: "the bytes the gate served do not hash to this sha" }, 502);
       try { measured = JSON.parse(g.text).endpoint || null; } catch { measured = null; }
     }
-    if (!related(hostOf(measured), subjectHost))
+    if (!atOrAbove(subjectHost, hostOf(measured)))
       return j({ ok: false, error: "not_about_subject", sha256: a.sha256, measured: measured || null, why: "this measurement did not measure " + r.subject_origin + "; a party can answer only measurements of itself" }, 422);
   }
 
@@ -181,7 +185,7 @@ export function responseSelfDescription(origin) {
     purpose: "the measured party's own statement, shown beside the measurements it names (record-privacy-v1: adverse facts are published with the subject's response when there is one)",
     submit: "POST " + origin + "/response with {record_canonical, signature_ed25519_b64}; the signature is Ed25519 over UTF-8(\"nenrin-response-v0\\n\" + record_canonical)",
     record_fields: FIELDS,
-    who_may_respond: "only the party measured: key_url on the subject's host (or a host under or above it), and every named measurement must have measured that host",
+    who_may_respond: "only the party measured: key_url on the subject's host or on a host above it, and every named measurement must have measured the subject's host or a host under it",
     limits: { text_characters: RESPONSE_TEXT_MAX, about_max: RESPONSE_ABOUT_MAX, bytes: RESPONSE_MAX_BYTES, daily_per_subject: RESPONSE_DAILY_PER_HOST, daily_global: RESPONSE_DAILY_GLOBAL },
     does_not: ["change any verdict, count or résumé hash", "judge, edit or rank the statement", "anchor the response to Bitcoin in v0"],
     read: ["GET " + origin + "/response/<sha>", "GET " + origin + "/response?about=<measurement sha>", "GET " + origin + "/response?subject=<https origin>"],

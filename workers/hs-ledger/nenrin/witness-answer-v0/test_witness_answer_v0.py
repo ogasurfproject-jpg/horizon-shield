@@ -214,6 +214,44 @@ class Answer(unittest.TestCase):
         self.assertEqual(verdict(a), "ok")
 
 
+class TheTextOfAnAnswer(unittest.TestCase):
+    """what a file says and the value made from it does not: verify, preimage, attach-sig and intake-body read with read_answer"""
+
+    def test_whole_numbers_in_one_spelling_and_each_member_once(self):
+        t = json.dumps(furui_answer(), sort_keys=True)
+        self.assertEqual(verdict(W.read_answer(t)), "ok")
+        self.assertIn('"leaf_index": [0, 1]', t)
+        zero = t.replace('"leaf_index": [0, 1]', '"leaf_index": [-0, 1]')
+        self.assertEqual(verdict(json.loads(zero)), "ok")                  # why the text has to be read: the value shows nothing
+        for bad in (zero, t.replace('"kind": "furui-day"', '"kind": "tooshi-day", "kind": "furui-day"')):
+            self.assertNotEqual(bad, t)
+            with self.assertRaises(W.Bad):
+                W.read_answer(bad)
+        for other in ("[0.0, 1]", "[0e0, 1]", "[0, 1.0]"):
+            a = W.read_answer(t.replace("[0, 1]", other))
+            self.assertNotEqual(verdict(a), "ok", other)
+        for no_json in (t.replace("[0, 1]", "[00, 1]"), t.replace("[0, 1]", "[NaN, 1]")):
+            with self.assertRaises(ValueError):
+                W.read_answer(no_json)
+
+    def test_the_commands_read_it_so(self):
+        t = json.dumps(furui_answer(), sort_keys=True)
+        with tempfile.TemporaryDirectory() as td:
+            ap, kp, out = (os.path.join(td, x) for x in ("answer.json", "witness.json", "out"))
+            with open(kp, "w") as f:
+                json.dump(DOC1, f)
+            sig = os.path.join(td, "sig")
+            with open(sig, "wb") as f:
+                f.write(b"\x01" * 64)
+            with open(ap, "w") as f:
+                f.write(t.replace('"leaf_index": [0, 1]', '"leaf_index": [-0, 1]'))
+            for args in (["verify", ap, "--key-doc", kp], ["preimage", ap, "--out", out], ["attach-sig", ap, "--sig-file", sig, "--out", out],
+                         ["intake-body", ap, "--vantage", "x", "--out", out]):
+                with self.assertRaises(W.Bad, msg=args[0]):
+                    W.main(args)
+            self.assertFalse(os.path.exists(out))
+
+
 class Intake(unittest.TestCase):
     """the wrapper must pass the rules POST /witness applies today (workers/hs-ledger/src/worker.js witnessValidate and the
     signature check), restated here without the network"""
