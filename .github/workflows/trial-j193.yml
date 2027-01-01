@@ -1,0 +1,39 @@
+name: trial j193
+on:
+  push:
+    branches: [trial/j193]
+permissions:
+  contents: read
+jobs:
+  inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: "22"
+      - name: the pinned SDK, from the lockfile, without install scripts
+        working-directory: workers/hs-ledger/nenrin/musubi-v0/adapters/aps_receipt
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: its bytes against PINS.json
+        working-directory: workers/hs-ledger/nenrin/musubi-v0/adapters/aps_receipt
+        run: node adapter_aps_receipt.mjs --pins
+      - name: the files, as data, at the two commits
+        run: |
+          A=https://raw.githubusercontent.com/agent-passport-system/agent-passport-system/0ba996329f3cc4233ce77ed8724b05008385d2cc/examples/interop/refund-j01/bundles
+          P=https://raw.githubusercontent.com/pic-standard/pic-standard/d43d026ec4fc2c47df5a5cf8bc2cffaedaff51d5/examples/refund-sandbox/fixtures/admission-2027-01-12
+          get() { mkdir -p "$(dirname "$RUNNER_TEMP/case/$2")"; curl -fsSL --retry 3 "$1" -o "$RUNNER_TEMP/case/$2"; }
+          for f in MANIFEST.json inputs/aps-approval.json inputs/aps-intent.json inputs/aps-action.json inputs/aps-payload.json inputs/decision-evidence.json trust/aps-consumption.json; do get "$A/admission-2027-01-12/$f" "aps/$f"; done
+          for f in trust/handoff-issuance.json trust/handoff-evaluation.json; do get "$A/admission-2027-01-12-handoff/$f" "handoff/$f"; done
+          for f in MANIFEST.json inputs/pic-proposal.json inputs/pic-verification.json trust/pic-keys.json; do get "$P/$f" "pic/$f"; done
+      - name: the adapter at the two ends of the window
+        run: |
+          mkdir -p "$RUNNER_TEMP/one/inputs" "$RUNNER_TEMP/one/trust"
+          for d in aps handoff pic; do cp -r "$RUNNER_TEMP/case/$d/." "$RUNNER_TEMP/one/"; done; rm "$RUNNER_TEMP/one/MANIFEST.json"
+          for t in 2027-01-12T14:00:00.000Z 2027-01-13T22:00:00.000Z; do node workers/hs-ledger/nenrin/musubi-v0/adapters/aps_receipt/adapter_aps_receipt.mjs --case "$RUNNER_TEMP/one" --run-id admission-2027-01-12 --consumed-at "$t"; echo; done
+      - name: the door's decision, offline
+        run: node .github/trial/j193.mjs . "$RUNNER_TEMP/case"
