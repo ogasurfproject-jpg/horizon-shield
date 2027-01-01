@@ -101,7 +101,7 @@ a{color:var(--clay);}
   <div class="wrap">
     <h2>1. The verdict receipt<span class="badge live">LIVE</span></h2>
     <p class="lead">One immutable receipt per verdict, served at a stable address, next to its own timestamp proof.</p>
-    <p>Each verdict lives at <code>/souba/&lt;case&gt;/v/&lt;audit_hash&gt;/</code> and carries three files: a human page (<code>index.html</code>), the machine payload (<code>claim.txt</code>), and its OpenTimestamps proof (<code>proof.ots</code>). The payload is a single line of JSON. This is a real receipt, verbatim from production:</p>
+    <p>Each verdict lives at <code>/souba/&lt;case&gt;/v/&lt;audit_hash&gt;/</code> and carries three files: a human page (<code>index.html</code>), the machine payload (<code>claim.txt</code>), and its OpenTimestamps proof (<code>proof.ots</code>). The payload is a single line of JSON. This is an example of the format. It is one of 20 example receipts that we <a href="https://shield.the-horizons-innovation.com/souba/kajou-seikyu-jirei-20/">withdrew on 1 January 2027</a>, because no original document shows that the case was real. The bytes and the timestamp can still be checked; the amounts must not be used:</p>
     <pre>{<span class="k">"type"</span>:"hs_verdict_claim",<span class="k">"version"</span>:"1.0",<span class="k">"audit_hash"</span>:"B9qY5eH2cN7j",
  <span class="k">"work"</span>:"水回りリフォーム",<span class="k">"presented_amount_jpy"</span>:3850000,
  <span class="k">"corrected_amount_jpy"</span>:3220000,<span class="k">"reduction_amount_jpy"</span>:630000,
