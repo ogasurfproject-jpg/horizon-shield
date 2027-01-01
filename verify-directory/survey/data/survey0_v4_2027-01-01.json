@@ -1,0 +1,190 @@
+{
+  "active": 112124,
+  "active_published_last_30_days": 47094,
+  "active_published_last_90_days": 86595,
+  "active_with_https_remote": 82324,
+  "by_status": {
+    "active": 112124,
+    "deprecated": 1754
+  },
+  "complete": true,
+  "endpoints_on_shared_hosts": 21682,
+  "entries_returned": 113878,
+  "hosts_with_more_than_one_endpoint": 2640,
+  "https_endpoints_active": 83029,
+  "measured_at": "2027-01-01T11:25:34.637302+00:00",
+  "note": "declared endpoints only. liveness not measured here. active means the registry's own status field.",
+  "pages": 1139,
+  "registrations_latest_all_statuses": 113878,
+  "source": "https://registry.modelcontextprotocol.io/v0/servers?version=latest",
+  "stop_reason": "cursor exhausted",
+  "tool": "survey0_count_v4",
+  "top_hosts": [
+    [
+      "mcp.apify.com",
+      2803
+    ],
+    [
+      "agent-observatory-sensor.nolimit-observatory.workers.dev",
+      2365
+    ],
+    [
+      "gateway.pipeworx.io",
+      2274
+    ],
+    [
+      "api.mcp.ai",
+      1131
+    ],
+    [
+      "cotlet.dev",
+      982
+    ],
+    [
+      "apick.app",
+      648
+    ],
+    [
+      "api.m2mcent.com",
+      277
+    ],
+    [
+      "a2awire.com",
+      243
+    ],
+    [
+      "server.smithery.ai",
+      214
+    ],
+    [
+      "x402.quantumatlas.xyz",
+      206
+    ],
+    [
+      "mcp.mambabuilt.com",
+      200
+    ],
+    [
+      "api.universalmcp.app",
+      199
+    ],
+    [
+      "www.brainiac.software",
+      147
+    ],
+    [
+      "mcp.tryus.me",
+      146
+    ],
+    [
+      "atoms.pipavia.com",
+      145
+    ],
+    [
+      "textforagents.com",
+      131
+    ],
+    [
+      "api.unitcostlab.com",
+      113
+    ],
+    [
+      "mcp.zovo.one",
+      88
+    ],
+    [
+      "www.gethandora.com",
+      84
+    ],
+    [
+      "ukdata.reliness.co.uk",
+      65
+    ],
+    [
+      "pom-data-api.pomlabs.workers.dev",
+      58
+    ],
+    [
+      "app-api.cubelv.com",
+      54
+    ],
+    [
+      "api.lazy-mac.com",
+      54
+    ],
+    [
+      "nova.civai.co",
+      53
+    ],
+    [
+      "api.pagespool.com",
+      51
+    ],
+    [
+      "st-skills-mcp.spru.run",
+      49
+    ],
+    [
+      "mcp.jojapi.com",
+      49
+    ],
+    [
+      "thecompanyatlas.com",
+      48
+    ],
+    [
+      "modevc.com",
+      47
+    ],
+    [
+      "spru-skills-mcp.spru.run",
+      46
+    ],
+    [
+      "bumiatlas.com",
+      45
+    ],
+    [
+      "{host}",
+      39
+    ],
+    [
+      "mcp.olyport.com",
+      38
+    ],
+    [
+      "referencesource.org",
+      37
+    ],
+    [
+      "www.edgethirteen.com",
+      35
+    ],
+    [
+      "mcp.viridisconservation.com",
+      34
+    ],
+    [
+      "aigamenavi.com",
+      33
+    ],
+    [
+      "r1-repository-mcp-finders.johnetordoff.chatgpt.site",
+      33
+    ],
+    [
+      "store.agentexchange.work",
+      33
+    ],
+    [
+      "mcp.aisa.one",
+      32
+    ]
+  ],
+  "transport_types_active": {
+    "sse": 1146,
+    "streamable-http": 81597
+  },
+  "unique_hosts_active": 63987,
+  "user_agent": "HorizonShieldSurvey/0.4 (+https://shield.the-horizons-innovation.com/verify-directory/survey/)"
+}
