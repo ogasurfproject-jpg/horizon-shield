@@ -430,6 +430,7 @@ ANSWERS_URL_RE = re.compile(r"https://(?:[a-z0-9-]+\.)+[a-z]{2,63}(?:/[A-Za-z0-9
 EXPORT_CAP = 8388608                     # 19: the most bytes read of /ledger/export.jsonl
 KEY_ID_RE = re.compile(r"ed25519:[0-9a-f]{16}")
 MALFORMED_MATCH = "a match carries a failure other than ledger_head"   # 9: read as malformed: a notice, not counted
+UNREADABLE = "the answer cannot be read the way its specification says"   # 9: red for this answer alone, not counted
 NOTE_SCHEMA = "witness-mismatch-note-v0" # 9: a ledger entry whose record names an answer sha (answer_sha256) answers that red
 HEADS_KEY = "_ledger_heads"              # 9 hands 19 the v0.2 answers it counted under this key; run() takes it out
 
@@ -1704,11 +1705,18 @@ def witness_answer_of(get, w, d):
     if not isinstance(st, dict) or st.get("signed") is not True or not st.get("signed_domain"):
         return None   # unsigned, or not signed by a domain key: not a signed answer
     pub, rc = st.get("public_key_ed25519_b64"), st.get("record_canonical")
-    rec = json.loads(rc) if isinstance(rc, str) else None
+    try:
+        rec = json.loads(rc) if isinstance(rc, str) else None
+    except (ValueError, RecursionError):
+        return None   # no JSON that can be read: whatever it is, it is not an answer in its closed shape
     a = rec.get("answer") if isinstance(rec, dict) else None
     if not isinstance(a, dict) or a.get("day") != d:
         return None
-    p = answer_problem(a, pub)
+    try:
+        p = answer_problem(a, pub)
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as e:
+        # one answer that cannot be read (a number written 3.0, for example) is that answer's problem: the others are read on
+        p = "%s (%s)" % (UNREADABLE, type(e).__name__)
     if not p and not (isinstance(st.get("signature_ed25519_b64"), str) and ed25519_verify(pub, rc.encode("utf-8"), st["signature_ed25519_b64"])):
         p = "the record's signature does not verify"
     if not p and rec.get("commitment") != a["day_sha256"]:
@@ -1844,6 +1852,11 @@ def witness_day(get, y, shas=None, found=None):
         if p == MALFORMED_MATCH:
             warn.append((w, dom, "read as malformed and not counted: " + p))
             rows.append(table_row(w, dom, a["runner_id"], a, "notice", None, counted=False))
+            continue
+        if p and p.startswith(UNREADABLE):
+            bad.append((w, dom, p, st.get("status") or r.get("status")))
+            named = a.get("runner_id") if isinstance(a.get("runner_id"), str) and a.get("runner_id") in RUNNER_DAYS else "runner-1"
+            rows.append(table_row(w, dom, next((k for k in sorted(days) if days[k]["sha"] == a.get("day_sha256")), named), {"schema": a.get("schema")}, "red", None, counted=False))
             continue
         # the answer is about the runner whose day record has its day_sha256; otherwise the runner it names (v0: runner-1)
         rid = next((k for k in sorted(days) if days[k]["sha"] == a.get("day_sha256")), None) or (a["runner_id"] if v02 and not p else "runner-1")
@@ -4313,6 +4326,33 @@ def selftest():
     cases.append(("9 notice: a v0.2 match that carries a failure other than ledger_head is read as malformed and not counted",
                   (lambda x: (x["state"], "read as malformed" in x["why"], x["facts"]["answers"], [r["counted"] for r in x["facts"]["table"]]))(w9([answer2("2026-11-03", sha, RT1, N1, failures=[FAIL("signature")])])),
                   ("notice", True, 0, [False])))
+    # 2027-01-01: one answer that cannot be read is red for itself, and the others of the day are still read
+    def raw9(*texts):
+        w, pend = {}, []
+        for t in texts:
+            s_ = hsh(t)
+            pend.append({"sha": s_, "purpose": "furui-day-v0: 2026-11-03"})
+            w[LEDGER + "/witness/" + s_] = (200, {"sha": s_, "record_canonical": t, "signed": True, "public_key_ed25519_b64": PUBW, "signed_domain": "w.example", "status": "pending",
+                                                  "signature_ed25519_b64": base64.b64encode(ed25519_sign(SKW, t.encode("utf-8"))).decode(), "purpose": "furui-day-v0: 2026-11-03"})
+        w[LEDGER + "/witness/pending"] = (200, {"pending": pend})
+        return w9([], **w)
+    good9 = rec_text("2026-11-03", answer("2026-11-03", sha, RT1, N1))
+    see9 = lambda x: (x["state"], x["facts"]["answers"], x["facts"].get("contradicting"), sorted((r["state"], r["counted"]) for r in x["facts"]["table"]), UNREADABLE in x["why"])
+    for name, mk in (("a v0 answer", answer), ("a v0.2 answer", answer2)):
+        ga = mk("2026-11-03", sha, RT1, N1)
+        odd = rec_text("2026-11-03", ga).replace('"leaf_index":[0]', '"leaf_index":[0.0]') if name == "a v0.2 answer" else rec_text("2026-11-03", ga).replace('"n":%d,' % N1, '"n":%d.0,' % N1)
+        assert odd != rec_text("2026-11-03", ga)
+        cases.append(("9: %s whose text writes a whole number as a fraction is red for itself; the good answer beside it is read, counted and in the table" % name,
+                      see9(raw9(good9, odd)), ("red", 1, 1, [("ok", True), ("red", False)], True)))
+    cases.append(("9: the same day with the good answer alone, through the same made-up intake, is ok", see9(raw9(good9)), ("ok", 1, None, [("ok", True)], False)))
+    cases.append(("9: a record nested deeper than a reader goes, or no JSON, is no answer; the good answer beside it stands",
+                  see9(raw9(good9, '{"answer":' + "[" * 60000 + "]" * 60000 + "}", "{")), ("ok", 1, None, [("ok", True)], False)))
+    for rid9 in ("runner-1", "runner-2"):
+        lost = rec_text("2026-11-03", answer2("2026-11-03", hsh("another day record"), RT1, N1)).replace('"runner_id":"runner-1"', '"runner_id":"%s"' % rid9).replace('"leaf_index":[0]', '"leaf_index":[0.0]')
+        cases.append(("9: an answer that cannot be read and names no day record of the day stands in the table at the runner it names (%s)" % rid9,
+                      [r["runner_id"] for r in raw9(lost)["facts"]["table"]], [rid9]))
+    wrong9 = rec_text("2026-11-03", answer2("2026-11-03", sha, RT1, N1)).replace('"runner_id":"runner-1"', '"runner_id":["runner-1"]')
+    cases.append(("9: a v0.2 answer whose runner_id is a list is red for itself, not for the day's reading", see9(raw9(good9, wrong9)), ("red", 1, 1, [("ok", True), ("red", False)], True)))
     cases.append(("9 red: a v0.2 mismatch without a failure other than ledger_head has no shape",
                   (lambda x: (x["state"], "outcome and the failures disagree" in x["why"]))(w9([answer2("2026-11-03", sha, RT1, N1, outcome="mismatch", failures=[FAIL("ledger_head")])])), ("red", True)))
     cases.append(("9 ok: a v0.2 match may carry a ledger_head failure (ledger_head null); the day's outcome stays match",

@@ -755,6 +755,28 @@ def _load(p):
         return json.load(f)
 
 
+def read_answer(text):
+    """The answer in a text, for the readings on which readers differ: a member named twice and a minus zero are refused, as
+    the ledger's intake refuses them. json.loads keeps the last of two members and reads -0 as the integer 0, so afterwards
+    neither can be seen in the value. (3.0 and 3e0 come out as fractions, which canonical refuses.)"""
+    def whole(s):
+        if s == "-0":
+            raise Bad("a minus zero is not a whole number that every reader reads alike")
+        return int(s)
+
+    def once(pairs):
+        d = dict(pairs)
+        if len(d) != len(pairs):
+            raise Bad("a member is named twice")
+        return d
+    return json.loads(text, parse_int=whole, parse_constant=_no_constant, object_pairs_hook=once)
+
+
+def _load_answer(p):
+    with open(p, "r", encoding="utf-8") as f:
+        return read_answer(f.read())
+
+
 def _write(p, o):
     with open(p, "w", encoding="utf-8") as f:
         f.write(json.dumps(o, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
@@ -804,14 +826,14 @@ def main(argv):
               + (" day_sha256 " + obj["day_sha256"] if cmd != "enroll" else ""))
         return 0
     if cmd == "preimage":
-        a = _load(pos[0])
+        a = _load_answer(pos[0])
         schema = a.get("schema", SCHEMA)
         with open(opt["--out"], "wb") as f:
             f.write(preimage(a, schema))
         print("preimage %s sha256 %s" % (opt["--out"], sha256hex(preimage(a, schema))))
         return 0
     if cmd == "attach-sig":
-        a = _load(pos[0])
+        a = _load_answer(pos[0])
         with open(opt["--sig-file"], "rb") as f:
             sg = f.read()
         if len(sg) != 64:
@@ -821,7 +843,7 @@ def main(argv):
         print("attached; run verify")
         return 0
     if cmd == "verify":
-        a = _load(pos[0])
+        a = _load_answer(pos[0])
         if opt.get("--fetch"):
             doc = fetch_key_doc(a["witness"]["key_url"])
         else:
@@ -845,7 +867,7 @@ def main(argv):
         print("\n".join(lines))
         return 0 if same else 1
     if cmd == "intake-body":
-        a = _load(pos[0])
+        a = _load_answer(pos[0])
         SHAPES.get(a.get("schema"), check_shape)(a)
         rc = intake_record(a, opt["--vantage"])
         if "--key" in opt:

@@ -44,7 +44,7 @@ A JSON object with these keys and no others:
 
 `key_id` is `"ed25519:"` followed by the first 16 hex characters of the sha256 of your raw 32 byte public key. Anyone can compute it from the key, so your key file needs nothing new.
 
-What is signed (the preimage): the UTF-8 bytes of `"witness-answer-v0\n"` followed by the canonical JSON of the answer without `signature`. Canonical JSON is RFC 8785 (JCS). The answer has no floating point numbers, its integers are within plus or minus 2^53 - 1 and its keys are ASCII, so `json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` in Python gives the same bytes.
+What is signed (the preimage): the UTF-8 bytes of `"witness-answer-v0\n"` followed by the canonical JSON of the answer without `signature`. Canonical JSON is RFC 8785 (JCS). The answer has no floating point numbers, its integers are within plus or minus 2^53 - 1 and its keys are ASCII, so `json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` in Python gives the same bytes. In the file, write every whole number plainly: `3`, not `3.0`, `3e0` or `-0`. Two readers can take such a number for two different things, and the signature over the canonical form does not show which one the file held. The helper refuses it, and so does the ledger's intake.
 
 ## Your key (once)
 
@@ -152,6 +152,15 @@ The commands use 2026-11-06 as the day; put your day in its place.
 
    The reply carries `sha`, `signed: true` and `signed_domain`. Anyone can read it back at `https://ledger.horizonshield.dev/witness/<sha>`. Records are bundled into a ledger entry daily at 00:30 UTC; the Bitcoin stamp follows. Signing elsewhere works here too: without `--key` the helper writes the record bytes to `body.json.record`; sign that file and run again with `--record-sig-file` and `--pub`.
 
+   Since 1 January 2027 the intake also reads the answer inside the record, and takes the record only when the answer is whole and is the answer of the witness that signed the record. Before that it checked the record's signature and did not look at the answer. `intake-body` writes a record that meets all of it:
+
+   * the record is signed, has mode `commitment` and names `witness.key_url`
+   * the answer's witness has the same `name` and `key_url`, and both of its `key_id`s are those of the key that signed the record
+   * `commitment` is the answer's `day_sha256`, `base` is the URL of the day record, and `purpose` names its kind and day
+   * `observed_at` is not later than the arrival (300 seconds of clock skew are allowed), and the answer's own signature verifies
+
+   Otherwise the reply is 422 `bad_answer`, with the `step` that failed and `why`. After a change of key, sign the answer again before you file it.
+
    Send the POST with curl, as above, or with a User-Agent header of your own. Today the edge in front of the ledger refuses the default User-Agent of Python's urllib with HTTP 403 (Cloudflare error 1010). This note goes when the edge stops refusing it.
 
 ## A FURUI day record
@@ -170,7 +179,7 @@ The commands use 2026-11-06 as the day; put your day in its place.
         python3 -I -B witness_answer_v0.py build-furui --check leaf0.json --check leaf1.json \
           --name <your handle> --key-url <your key_url> --key witness_key.pem --limit "<a line>" --out answer.json
 
-   Steps that were not ok for every leaf are left out of `recomputed`. If the anchor is not yet there, `bitcoin_anchor` is not in the answer, and you can sign a second answer after it lands. The intake stores every record it accepts, but counts only the first one per witness identity, per day record and per UTC day; a second answer filed on the same UTC day is stored and marked `counted: false`.
+   Steps that were not ok for every leaf are left out of `recomputed`. If the anchor is not yet there, `bitcoin_anchor` is not in the answer, and you can sign a second answer after it lands. The intake stores every record it accepts. Since 1 January 2027 it counts an answer once per witness identity, day record and outcome, on whatever day it is filed again; another one is stored and marked `counted: false`.
 
 ## witness-answer-v0.2: a FURUI day that did not match (2026-11-20)
 

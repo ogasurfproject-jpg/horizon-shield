@@ -64,6 +64,7 @@ const go = (env, path) => worker.fetch(new Request(B + path), env, { waitUntil()
 }
 {
   const r = await go({ LEDGER: slowKV(store(1)).binding }, "/health"); const j = await r.json();
-  chk("/health says chain_read prefetch-parallel-20261013", j.chain_read === "prefetch-parallel-20261013", String(j.chain_read));
+  // LNEXT2b: the mark names the bulk read (entryGetter has read in bulk since LNEXT2; the prefetch is its fallback).
+  chk("/health says chain_read prefetch-bulk-20270102", j.chain_read === "prefetch-bulk-20270102", String(j.chain_read));
 }
 process.exit(chk.done() ? 1 : 0);

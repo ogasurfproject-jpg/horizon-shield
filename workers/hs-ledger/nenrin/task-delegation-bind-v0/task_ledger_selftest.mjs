@@ -351,14 +351,19 @@ function consentMessageFor(o) { return JSON.stringify({ hop: { from: o.hop.from,
   };
 
   // 500 values without members, written by the version before this one, sort before every real observation
-  const env = { LEDGER: kvSorted() };
+  // LNEXT2: 500 set aside are 1,000 KV writes, more than one run may make under the smaller published limit; this block
+  // is about the values, so it runs with a large limit (the limit itself is tested in test/lnext2.test.mjs).
+  const env = { LEDGER: kvSorted(), LEDGER_KV_OPS_PER_RUN: "100000" };
   for (let i = 0; i < 500; i++) { const e = "0" + sha("junk" + i).slice(1); await env.LEDGER.put("nenrin:tw:pending:" + e, JSON.stringify({ evidence_id: e })); }
   const good = await plain({ task_id: "after" });
   await send(env, JSON.stringify(good));
   const d1 = await anchorTaskWitnessPool(env, "https://l.example", "test").catch((e) => ({ status: 0, body: { error: String(e) } }));
-  ok("T13 500 values without members do not make an empty batch", d1.status === 200 && d1.body.anchored === 0 && !(await env.LEDGER.get("entry:1")));
+  // LNEXT2: a value that is not an observation no longer takes a place in the batch, so the real observation is
+  // anchored the same night, in a batch of 1, and the next night writes nothing.
+  const b1 = (await env.LEDGER.get("entry:1")) ? JSON.parse(JSON.parse(await env.LEDGER.get("entry:1")).record_canonical) : null;
+  ok("T13 500 values without members do not make an empty batch: the batch lists the real observation only", d1.status === 201 && d1.body.anchored === 1 && d1.body.set_aside === 500 && b1 && b1.count === 1 && b1.records[0].evidence_id === good.evidence_id);
   const d2 = await anchorTaskWitnessPool(env, "https://l.example", "test").catch((e) => ({ status: 0, body: { error: String(e) } }));
-  ok("T14 and the next day the real observation is anchored", d2.status === 201 && d2.body.anchored === 1 && (await env.LEDGER.get("nenrin:tw:anchored:" + good.evidence_id)) !== null);
+  ok("T14 the real observation is anchored, and the next night writes nothing", d2.status === 200 && d2.body.anchored === 0 && (await env.LEDGER.get("nenrin:tw:anchored:" + good.evidence_id)) !== null && !(await env.LEDGER.get("entry:2")));
   const aside = [...env.LEDGER.m.keys()].filter((k) => k.startsWith("nenrin:tw:unreadable:")).length;
   const left = [...env.LEDGER.m.keys()].filter((k) => k.startsWith("nenrin:tw:pending:")).length;
   ok("T15 the 500 values are set aside with their bytes, and the pool is empty", aside === 500 && left === 0);

@@ -85,7 +85,9 @@ r = await post(walk("2026-10-09T01:03:00Z", { name: "Nobody", vantage: "test" })
 chk("R1-7 identity key with R = identity, S = 0 is not a signature", r.status === 422 && r.j.reason_code === "signature_invalid", JSON.stringify(r.j));
 
 // R3-2: oldest first, whole pool, until empty.
-kv = pagedKV([["seq", "40"]]); env = { LEDGER: kv.binding, LEDGER_ADMIN_TOKEN: "t".repeat(64) };
+// LNEXT2: 1,000 records a night are more KV operations than one run may make under the smaller published limit (and this
+// KV reads one key a call); this test is about the order, so it runs with a large limit. The limit: test/pool_lnext2.test.mjs.
+kv = pagedKV([["seq", "40"]]); env = { LEDGER: kv.binding, LEDGER_ADMIN_TOKEN: "t".repeat(64), LEDGER_KV_OPS_PER_RUN: "100000" };
 const pend = (sha, at) => kv.store.set("wit:pending:" + sha, JSON.stringify({ sha, purpose: "p", witness_name: "w", vantage: "v", signed: false, submitted_at: at, record_canonical: "{}" }));
 const victim = "f" + "0".repeat(63);
 pend(victim, "2026-10-01T00:00:00Z");                               // oldest, highest sha

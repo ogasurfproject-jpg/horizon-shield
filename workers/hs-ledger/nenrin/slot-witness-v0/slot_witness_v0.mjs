@@ -17,6 +17,7 @@
 import { jcs, Refusal } from "../trace-pin-v0/trace_pin_v0.mjs";
 import { nostrEventCheck, schnorrVerify, hexToBytes } from "./bip340.mjs";
 import { appendEntry } from "../../src/ledger_append.mjs";
+import { anchorPool, kvBudget, opsLimit } from "../../src/pool_batch.mjs";
 
 // v0.1 (2026-10-11): an observation also reads the slot's decider claim and its conflicts (decider-scoped slots,
 // decision-receipt SPEC v0.4) and keeps up to 64 KiB of the response. v0 observations stay as written and are checked
@@ -327,7 +328,7 @@ async function store(env, obs) {
   const sha = await sha256hex(record_jcs);
   const slotSha = await sha256hex(obs.request_slot);
   const stored = { sha, record_jcs, request_slot: obs.request_slot, receipt_event_id: obs.receipt_event_id, verdict: obs.verdict, observed_at: obs.observed_at, response_sha256: obs.response_sha256 };
-  await env.LEDGER.put(PENDING(sha), JSON.stringify(stored));
+  await env.LEDGER.put(PENDING(sha), JSON.stringify(stored), { metadata: { t: stored.observed_at } });   // LNEXT2: the batch order without reading the value
   const dk = Object.prototype.hasOwnProperty.call(obs, "decider") ? { decider: obs.decider } : {};
   if (Object.prototype.hasOwnProperty.call(obs, "issuer_log")) dk.issuer_log = obs.issuer_log;
   await env.LEDGER.put(BY_SLOT(slotSha, obs.observed_at, sha), JSON.stringify({ sha, receipt_event_id: obs.receipt_event_id, verdict: obs.verdict, event_ids_seen: obs.event_ids_seen, observed_at: obs.observed_at, ...dk }));
@@ -381,9 +382,22 @@ async function storedOf(env, sha) {
   const aRaw = await env.LEDGER.get(ANCHORED(sha));
   if (aRaw) { try { const a = JSON.parse(aRaw); return { stored: a.stored, n: a.n }; } catch (_e) {} }
   const pRaw = await env.LEDGER.get(PENDING(sha));
-  if (pRaw) { try { return { stored: JSON.parse(pRaw), n: null }; } catch (_e) {} }
+  // LNEXT2b red team (C): a pending value that is not a record of this pool is not served as pending (see asideOf)
+  if (pRaw) { try { const s = JSON.parse(pRaw); if (s && typeof s === "object" && s.sha === sha) return { stored: s, n: null }; } catch (_e) {} }
   return null;
 }
+
+// LNEXT2b red team (C): a value under this sha that is not a record of this pool is set aside by the night, bytes unchanged,
+// under slotw:unreadable:<sha>. Asked for it, the answer says so (404 set_aside), never "pending" or a 500: before the night
+// (the pending value is not a record) and after it (the value is under unreadable:).
+async function asideOf(env, sha) {
+  if (await env.LEDGER.get("slotw:unreadable:" + sha)) return true;
+  const pRaw = await env.LEDGER.get(PENDING(sha));
+  if (!pRaw) return false;
+  let s = null; try { s = JSON.parse(pRaw); } catch (_e) { return true; }
+  return !(s && typeof s === "object" && s.sha === sha);
+}
+const SET_ASIDE = (sha) => ({ error: "set_aside", sha, note: "a value was received under this sha, but it is not a slot observation; it is kept aside with its bytes unchanged and is not served or anchored as one" });
 
 async function anchorOf(env, origin, n) {
   if (n === null) return null;
@@ -392,7 +406,7 @@ async function anchorOf(env, origin, n) {
 
 async function handleGetOne(sha, url, env, origin) {
   const s = await storedOf(env, sha);
-  if (!s) return j({ error: "not_found", sha, note: "no slot observation is held under this sha" }, 404);
+  if (!s) return (await asideOf(env, sha)) ? j(SET_ASIDE(sha), 404) : j({ error: "not_found", sha, note: "no slot observation is held under this sha" }, 404);
   if (url.searchParams.get("format") === "raw")
     return new Response(s.stored.record_jcs, { status: 200, headers: { "content-type": "application/json; charset=utf-8", "x-record-sha256": sha, "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*" } });
   let obs = null; try { obs = JSON.parse(s.stored.record_jcs); } catch (_e) {}
@@ -408,7 +422,7 @@ async function handleBySlot(slotEnc, env, origin) {
     try {
       const x = JSON.parse(await env.LEDGER.get(k.name));
       const s = await storedOf(env, x.sha);
-      obs.push({ ...x, status: s && s.n !== null ? "anchored" : "pending", anchor: s ? await anchorOf(env, origin, s.n) : null, url: origin + "/evidence/slot/" + x.sha });
+      obs.push({ ...x, status: s ? (s.n !== null ? "anchored" : "pending") : (await asideOf(env, x.sha)) ? "set_aside" : "pending", anchor: s ? await anchorOf(env, origin, s.n) : null, url: origin + "/evidence/slot/" + x.sha });
     } catch (_e) {}
   }
   obs.sort((a, b) => (a.observed_at < b.observed_at ? -1 : a.observed_at > b.observed_at ? 1 : a.sha < b.sha ? -1 : 1));
@@ -472,32 +486,38 @@ export async function watchSlots(env, nowSec = Math.floor(Date.now() / 1000), fe
 }
 
 // ---- daily anchor, oldest first over every KV page (the R3-2 fix the vouch intake started with) ---------------
-export async function anchorSlotWitnessPool(env, origin, trigger, nowIso = new Date().toISOString()) {
-  const keys = await listAll(env, PENDING_PREFIX);
-  if (!keys.length) return { status: 200, body: { ok: true, anchored: 0, note: "slot witness pool is empty" } };
-  const all = [];
-  for (const k of keys) {
-    const raw = await env.LEDGER.get(k.name);
-    if (!raw) continue;
-    try { const s = JSON.parse(raw); if (s && /^[0-9a-f]{64}$/.test(s.sha)) all.push(s); } catch (_e) {}
-  }
-  all.sort((a, b) => (a.observed_at < b.observed_at ? -1 : a.observed_at > b.observed_at ? 1 : a.sha < b.sha ? -1 : 1));
-  const items = all.slice(0, BATCH_MAX);
-  const batch = {
-    schema: BATCH_SCHEMA, anchored_at: nowIso, count: items.length,
-    records: items.map((s) => ({ sha: s.sha, request_slot: s.request_slot, receipt_event_id: s.receipt_event_id, verdict: s.verdict, observed_at: s.observed_at, response_sha256: s.response_sha256 })),
-  };
-  const canonical = JSON.stringify(batch);
-  const h = (await sha256hex(canonical)).toLowerCase();
-  const dup = await env.LEDGER.get("hash:" + h);
-  if (dup) return { status: 200, body: { n: Number(dup), url: origin + "/ledger/" + dup, dedup: true } };
-  const entry = { n: 0, work: "NENRIN slot witness batch (" + items.length + " observations)", claim_sha256: h, record_canonical: canonical, schema: "v0-plain", created_at: nowIso, ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null, anchored_by: trigger };
-  const ap = await appendEntry(env, h, entry);   // 2026-10-13 (concurrency audit L1): the sequencer assigns n
-  if (ap.dedup) return { status: 200, body: { n: ap.n, url: origin + "/ledger/" + ap.n, dedup: true } };
-  const n = ap.n;
-  for (const s of items) {
-    await env.LEDGER.put(ANCHORED(s.sha), JSON.stringify({ n, stored: s }));
-    await env.LEDGER.delete(PENDING(s.sha));
-  }
-  return { status: 201, body: { n, url: origin + "/ledger/" + n, anchored: items.length, remaining: all.length - items.length, trigger } };
+export async function anchorSlotWitnessPool(env, origin, trigger, nowIso = new Date().toISOString(), budget) {
+  // LNEXT2 (src/pool_batch.mjs): the order (oldest observed_at first, the whole pool) is kept; added: a count of KV operations and bulk reads, a record already anchored is healed, a record that a recent batch already lists is marked from it, no batch of 0, up to five batches a night from the cron.
+  const b = budget || kvBudget(env.LEDGER, opsLimit(env));
+  const r = await anchorPool(env, {
+    prefix: PENDING_PREFIX,
+    anchoredKey: ANCHORED,
+    asideKey: (sha) => "slotw:unreadable:" + sha,   // LNEXT2b: <pool>:unreadable:, bytes unchanged (as nenrin:tw:unreadable:)
+    timeOf: (s) => String(s.observed_at || ""),
+    max: BATCH_MAX,
+    schema: BATCH_SCHEMA,
+    idsOfBatch: (rec) => (Array.isArray(rec.records) ? rec.records.map((x) => x && x.sha) : []),
+    parse(raw, id) {
+      let s; try { s = JSON.parse(raw); } catch (_e) { return null; }
+      return s && typeof s === "object" && /^[0-9a-f]{64}$/.test(s.sha) && s.sha === id ? s : null;
+    },
+    anchoredValue: (s, n) => JSON.stringify({ n, stored: s }),
+    async build(items) {
+      items.sort((a, b) => (a.observed_at < b.observed_at ? -1 : a.observed_at > b.observed_at ? 1 : a.sha < b.sha ? -1 : 1));
+      const batch = {
+        schema: BATCH_SCHEMA, anchored_at: nowIso, count: items.length,
+        records: items.map((s) => ({ sha: s.sha, request_slot: s.request_slot, receipt_event_id: s.receipt_event_id, verdict: s.verdict, observed_at: s.observed_at, response_sha256: s.response_sha256 })),
+      };
+      const canonical = JSON.stringify(batch);
+      return { canonical, entry: (h) => ({ n: 0, work: "NENRIN slot witness batch (" + items.length + " observations)", claim_sha256: h, record_canonical: canonical, schema: "v0-plain", created_at: nowIso, ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null, anchored_by: trigger }) };
+    },
+    body(kind, x) {
+      if (kind === "empty") return { ok: true, anchored: 0, note: "slot witness pool is empty" };
+      if (kind === "none") return { ok: true, anchored: 0, note: "no record in the pool that is not already anchored" };
+      if (kind === "budget") return { ok: true, anchored: 0, note: "stopped before the KV operation limit of this run; the pool goes on, oldest first, at the next run" };
+      if (kind === "dedup") return { n: x.n, url: origin + "/ledger/" + x.n, dedup: true };
+      return { n: x.n, url: origin + "/ledger/" + x.n, anchored: x.anchored, remaining: x.remaining, trigger };
+    },
+  }, b, appendEntry);
+  return budget ? r : { status: r.status, body: r.body };
 }

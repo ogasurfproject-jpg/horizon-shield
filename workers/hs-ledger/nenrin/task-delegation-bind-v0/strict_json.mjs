@@ -7,11 +7,15 @@
 //   non_integer_number       a number with a fraction or exponent
 //   unsafe_number            an integer outside plus or minus 2^53 - 1
 //   key_not_printable_ascii  an object key with any character outside U+0020..U+007E
+//   too_deep                 objects and arrays nested more than MAX_DEPTH (200) deep, the same bound as src/one_reading.mjs
 //   bad_json                 anything else that is not one JSON value with nothing after it
 // checkCanonicalInput(v): the same number and key rules over an already-parsed value (objects handed in by code).
 // Both throw an Error whose .code is one of the names above.
 
 const MAX_SAFE = 9007199254740991;
+// LNEXT2: parsers stop at different depths (node's stack ran out near 5,450 here; other runtimes elsewhere), so a value
+// one runtime stores could be one another cannot read. Refused by name instead, at the depth src/one_reading.mjs uses.
+export const MAX_DEPTH = 200;
 
 function err(code, at) { const e = new Error(code + (at != null ? " at " + at : "")); e.code = code; e.at = at; return e; }
 
@@ -21,19 +25,24 @@ export function keyOk(k) {
   return true;
 }
 
-export function checkCanonicalInput(v, path) {
+export function checkCanonicalInput(v, path, depth) {
   const p = path || "$";
+  const d = depth || 0;
   if (v === null || typeof v === "string" || typeof v === "boolean") return;
   if (typeof v === "number") {
     if (!Number.isFinite(v) || !Number.isInteger(v)) throw err("non_integer_number", p);
     if (v > MAX_SAFE || v < -MAX_SAFE) throw err("unsafe_number", p);
     return;
   }
-  if (Array.isArray(v)) { v.forEach((x, i) => checkCanonicalInput(x, p + "[" + i + "]")); return; }
+  if (Array.isArray(v)) {
+    if (d + 1 > MAX_DEPTH) throw err("too_deep", p);
+    v.forEach((x, i) => checkCanonicalInput(x, p + "[" + i + "]", d + 1)); return;
+  }
   if (typeof v === "object") {
+    if (d + 1 > MAX_DEPTH) throw err("too_deep", p);
     for (const k of Object.keys(v)) {
       if (!keyOk(k)) throw err("key_not_printable_ascii", p + "." + k);
-      checkCanonicalInput(v[k], p + "." + k);
+      checkCanonicalInput(v[k], p + "." + k, d + 1);
     }
     return;
   }
@@ -42,14 +51,18 @@ export function checkCanonicalInput(v, path) {
 
 export function parseStrict(text) {
   if (typeof text !== "string") throw err("bad_json", 0);
-  let i = 0; const n = text.length;
+  let i = 0; const n = text.length; let depth = 0;
   const ws = () => { while (i < n) { const c = text.charCodeAt(i); if (c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d) i++; else break; } };
   const value = (path) => {
     ws();
     if (i >= n) throw err("bad_json", i);
     const c = text[i];
-    if (c === "{") return object(path);
-    if (c === "[") return array(path);
+    if (c === "{" || c === "[") {
+      if (++depth > MAX_DEPTH) throw err("too_deep", i);
+      const v = c === "{" ? object(path) : array(path);
+      depth--;
+      return v;
+    }
     if (c === '"') return string();
     if (c === "t") { if (text.startsWith("true", i)) { i += 4; return true; } throw err("bad_json", i); }
     if (c === "f") { if (text.startsWith("false", i)) { i += 5; return false; } throw err("bad_json", i); }

@@ -80,6 +80,7 @@ duplicate_key (the same key twice in one object at any depth; neither first-wins
 non_integer_number, unsafe_number, key_not_printable_ascii, bad_json. A record that fails one of these has no
 evidence_id and is not stored. The rule only refuses; it never changes the bytes of a valid record, so every
 published fixture keeps its evidence_id (bind_adversarial A5).
+Since 2027-01 one more refusal: too_deep, objects and arrays nested more than 200 deep (the bound src/one_reading.mjs uses); such a record has no evidence_id and is not stored.
 
 Bindings a record carries, as separate fields never derived from A2A task or context ids: task_id (the A2A Task
 id the observation is about), hop {seq, from, to}, prev_evidence_id (the chain), and, on the execution side,

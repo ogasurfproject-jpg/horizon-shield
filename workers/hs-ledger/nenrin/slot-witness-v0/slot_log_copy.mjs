@@ -124,7 +124,7 @@ async function getJSON(env, key) { const v = await env.LEDGER.get(key); if (!v) 
 async function writeCopyRecord(env, rec) {
   const record_jcs = jcs(rec);
   const sha = await sha256hex(record_jcs);
-  await env.LEDGER.put(PENDING(sha), JSON.stringify({ sha, record_jcs, request_slot: null, receipt_event_id: null, verdict: "slot_log_copy", observed_at: rec.copied_at, response_sha256: rec.file_sha256 }));
+  await env.LEDGER.put(PENDING(sha), JSON.stringify({ sha, record_jcs, request_slot: null, receipt_event_id: null, verdict: "slot_log_copy", observed_at: rec.copied_at, response_sha256: rec.file_sha256 }), { metadata: { t: rec.copied_at } });   // LNEXT2: the batch order
   return sha;
 }
 

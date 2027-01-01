@@ -5,8 +5,8 @@ subject gives one.
 
 The operator of a measured endpoint writes a short statement (up to 2000 characters) naming the measurements it
 answers, signs it with an Ed25519 key served on its own domain, and posts it to the ledger. The ledger checks three
-things and nothing else: the signature, that the key is served on the subject's host (or a host under or above it),
-and that every named measurement actually measured that host. Then it shows the statement wherever those
+things and nothing else: the signature, that the key is served on the subject's host or on a host above it,
+and that every named measurement actually measured that host or a host under it. Then it shows the statement wherever those
 measurements are shown: `GET /witness/<sha>` (`responses`), `/resume` (`subject_responses`, outside the résumé bytes),
 `/trust-signal` (count and link), and `GET /response?about=<sha>` for gate verdicts.
 

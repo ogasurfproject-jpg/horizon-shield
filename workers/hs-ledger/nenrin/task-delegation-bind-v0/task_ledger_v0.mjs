@@ -35,11 +35,13 @@
 // KV layout (all under nenrin:task:, disjoint from every existing key):
 //   nenrin:task:obs:<evidence_id>                 -> canonical bytes of the observation
 //   nenrin:task:<task_id>:<hop.seq>:<witness_id>  -> <evidence_id>   (index, one per independent witness)
+//   nenrin:tw:unreadable:<evidence_id>            -> a pool value that was neither an observation nor a commitment, its bytes unchanged
 
 const enc = new TextEncoder();
 
 import { parseStrict, checkCanonicalInput } from "./strict_json.mjs";
 import { appendEntry } from "../../src/ledger_append.mjs";
+import { anchorPool, kvBudget, opsLimit } from "../../src/pool_batch.mjs";
 
 export async function sha256hex(s) {
   const buf = await crypto.subtle.digest("SHA-256", enc.encode(s));
@@ -229,6 +231,23 @@ function j(o, status = 200) {
   });
 }
 
+const receiptIso = () => new Date().toISOString();
+// LNEXT2: the pool is batched oldest first, and the pool value carries no receipt time. The time rides the pending key as
+// KV metadata ({ t }); the value and the evidence_id are unchanged. A re-POST keeps the first time: the metadata of the
+// pending key when it is there (none, for a value written before this version: it stays among the oldest), else the
+// commitment's received_at when the observation was first filed as a commitment, else now.
+async function pendingPutOptions(env, eid) {
+  const kv = env.LEDGER;
+  if (typeof kv.getWithMetadata === "function") {
+    const cur = await kv.getWithMetadata(PENDING_KEY(eid));
+    if (cur && cur.value != null) return cur.metadata && typeof cur.metadata.t === "string" ? { metadata: { t: cur.metadata.t } } : undefined;
+  } else if (await kv.get(PENDING_KEY(eid))) return undefined;
+  let t = receiptIso();
+  const c = await kv.get(COMMIT_KEY(eid));
+  if (c) { try { const cc = JSON.parse(c); if (typeof cc.received_at === "string") t = cc.received_at; } catch (_e) { /* now */ } }
+  return { metadata: { t } };
+}
+
 // what the commitment-only path puts into the pool: these two members and nothing else. An observation that names a
 // member "commitment" itself is still an observation.
 function isCommitment(o) {
@@ -281,7 +300,7 @@ export async function handleTaskWitnessPost(request, env) {
     if (await env.LEDGER.get(OBS_KEY(eid))) return j({ ok: true, stored: "public", already: true, evidence_id: eid, note: "this observation was already published with both parties' consent; nothing changed" });
     const missing = [basis.from ? null : "hop.from", basis.to ? null : "hop.to"].filter(Boolean);
     if (!(await env.LEDGER.get(COMMIT_KEY(eid)))) await env.LEDGER.put(COMMIT_KEY(eid), JSON.stringify({ evidence_id: eid, received_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z") }));
-    if (!(await env.LEDGER.get(ANCHORED_KEY(eid))) && !(await env.LEDGER.get(PENDING_KEY(eid)))) await env.LEDGER.put(PENDING_KEY(eid), canonical({ evidence_id: eid, commitment: true }));
+    if (!(await env.LEDGER.get(ANCHORED_KEY(eid))) && !(await env.LEDGER.get(PENDING_KEY(eid)))) await env.LEDGER.put(PENDING_KEY(eid), canonical({ evidence_id: eid, commitment: true }), await pendingPutOptions(env, eid));
     return j({
       ok: true, stored: "commitment", evidence_id: eid,
       consent_missing_from: missing.length === 2 ? "both parties" : missing[0],
@@ -293,7 +312,7 @@ export async function handleTaskWitnessPost(request, env) {
   await env.LEDGER.put(OBS_KEY(eid), canonical(obs));
   await env.LEDGER.put(IDX_KEY(obs.task_id, obs.hop.seq, obs.witness_id), eid);
   // enqueue for the daily Bitcoin anchor batch, unless this evidence is already in an anchored batch
-  if (!(await env.LEDGER.get(ANCHORED_KEY(eid)))) await env.LEDGER.put(PENDING_KEY(eid), canonical(obs));
+  if (!(await env.LEDGER.get(ANCHORED_KEY(eid)))) await env.LEDGER.put(PENDING_KEY(eid), canonical(obs), await pendingPutOptions(env, eid));
   return j({
     ok: true, stored: "public", publication_basis: basis, task_id: obs.task_id, hop_seq: obs.hop.seq, witness_id: obs.witness_id,
     evidence_id: eid, witness_sig: typeof obs.witness_sig === "string", edge_sig: typeof obs.edge_sig === "string",
@@ -329,6 +348,7 @@ export async function handleTaskWitnessGet(url, env) {
     to: byHop[seq][0].hop.to,
     witnesses: byHop[seq].length,
     signed_witnesses: byHop[seq].filter((o) => typeof o.witness_sig === "string").length,
+    unsigned_witnesses: byHop[seq].filter((o) => typeof o.witness_sig !== "string").length,
     edge_attested: byHop[seq].some((o) => typeof o.edge_sig === "string"),
     verdict: aggregateVerdict(byHop[seq]),
     evidence_ids: byHop[seq].map((o) => o.evidence_id).sort(),
@@ -346,7 +366,7 @@ export async function handleTaskWitnessGet(url, env) {
     chain_continuous: chain.ok,
     chain_reason: chain.ok ? undefined : chain.reason,
     hops,
-    honest: "verdict per hop aggregates the FULL witness set; disagreement is preserved, never the favorable one. Signatures prove who asserted and linkage (attributable, non-repudiable), not that the assertion is true.",
+    honest: "verdict per hop aggregates the FULL witness set; disagreement is preserved, never the favorable one. An unsigned observation names a witness_id that nobody proved: signed_witnesses counts the proven ones, unsigned_witnesses the others. Signatures prove who asserted and linkage (attributable, non-repudiable), not that the assertion is true.",
     recompute: "evidence_id = sha256(canonical(observation minus derived fields)). witness_sig is Ed25519 over the same canonical preimage; the key is inside witness_id (did:key). Recompute and verify yourself.",
     anchoring: "each observation is enqueued on receipt and bundled daily into a nenrin-task-witness-batch-v1 ledger entry anchored to Bitcoin via OpenTimestamps; find the batch listing an evidence_id and GET /ledger/{n} for its bytes and OTS proof.",
     aligns_to: "A2A Task id (a2a.task.id); A2A issues #1769, #2103",
@@ -395,6 +415,7 @@ export async function handleTaskTrustSignal(p, request, url, env) {
       verdict: aggregateVerdict(set),
       witnesses: set.length,
       signed_witnesses: signed,
+      unsigned_witnesses: set.length - signed,
       edge_attested: set.some((o) => typeof o.edge_sig === "string"),
       attributable: signed > 0,
       witness_distinct_from_parties: true,
@@ -420,7 +441,7 @@ export async function handleTaskTrustSignal(p, request, url, env) {
     delegation,
     adverse_hops,
     independence: "witness_distinct_from_parties attests R1 by key (witness_id equals neither hop party). It does NOT attest operator-independence: a self-witness, where one operator holds both a hop key and the witness key, still satisfies R1. Whether the witness is a genuine third party is judged from its did:key identity, not from this field.",
-    honest: "verdict per hop aggregates the FULL witness set; disagreement is preserved, never the favorable one. Signatures prove who asserted and the delegation edge, not that the assertion is true.",
+    honest: "verdict per hop aggregates the FULL witness set; disagreement is preserved, never the favorable one. An unsigned observation names a witness_id that nobody proved: signed_witnesses counts the proven ones, unsigned_witnesses the others. Signatures prove who asserted and the delegation edge, not that the assertion is true.",
     recompute: "GET " + issuer + "/witness/task?task_id=" + encodeURIComponent(tid) + " for the full observation set; evidence_id = sha256(canonical(obs minus derived fields)); witness_sig/edge_sig are Ed25519 over the canonical preimage and canonical({task_id,hop}), the key is inside the did:key. Recompute and verify yourself.",
     not_a_score: "counts and verdicts only; this signal never emits a numeric trustworthiness score.",
     anchoring: "each observation is bundled daily into a nenrin-task-witness-batch-v1 ledger entry anchored to Bitcoin (OpenTimestamps); verify via GET /ledger/{n} for the batch listing the evidence_id.",
@@ -491,48 +512,58 @@ export async function handleTaskEvidence(p, request, url, env) {
 // pool into a nenrin-task-witness-batch-v1 ledger entry whose hash fixes the existence time of every
 // observation listed (the Bitcoin stamp follows on the operator's stamping run), then moves each to
 // nenrin:tw:anchored:<evidence_id>. The observation bytes stay served by GET /witness/task.
-export async function anchorTaskWitnessPool(env, origin, trigger) {
-  const listed = await env.LEDGER.list({ prefix: PENDING_PREFIX });
-  const keys = (listed.keys || []).slice(0, TASK_BATCH_MAX);
-  if (!keys.length) return { status: 200, body: { ok: true, anchored: 0, note: "task witness pool is empty" } };
-  const items = [], aside = [];
-  for (const k of keys) {
-    const raw = await env.LEDGER.get(k.name);
-    if (!raw) continue;
-    let o = null; try { o = JSON.parse(raw); } catch { o = null; }
-    if (o !== null && (isCommitment(o) || !shapeError(o))) items.push(o); else aside.push({ key: k.name, raw });
-  }
-  // Anything else does not stop the day's batch, and it leaves the pool with its bytes kept under nenrin:tw:unreadable:.
-  // Left in the pool it would keep one of the first TASK_BATCH_MAX keys every day: 500 of them, written before this
-  // version, and no observation would be anchored again.
-  for (const u of aside) {
-    await env.LEDGER.put(UNREADABLE_PREFIX + u.key.slice(PENDING_PREFIX.length), u.raw);
-    await env.LEDGER.delete(u.key);
-  }
-  if (!items.length) return { status: 200, body: { ok: true, anchored: 0, set_aside: aside.length, note: "no task observation in the pool; values that are not observations were set aside" } };
-  items.sort((a, b) => (a.evidence_id < b.evidence_id ? -1 : 1));
-  const batch = {
+// LNEXT2 (src/pool_batch.mjs): the whole pool, oldest receipt first (values written before the receipt time was kept count
+// as the oldest), at most TASK_BATCH_MAX a batch and as many as the KV operations left can mark; the cron runs up to five
+// batches a night. A value that is neither an observation nor a commitment (nor carries the id of its key) does not stop
+// the batch: it leaves the pool with its bytes kept under nenrin:tw:unreadable:. A day with no observation writes no batch.
+export async function anchorTaskWitnessPool(env, origin, trigger, budget) {
+  const b = budget || kvBudget(env.LEDGER, opsLimit(env));
+  const r = await anchorPool(env, TASK_POOL(origin, trigger), b, appendEntry);
+  return budget ? r : { status: r.status, body: r.body };
+}
+function TASK_POOL(origin, trigger) {
+  return {
+    prefix: PENDING_PREFIX,
+    anchoredKey: ANCHORED_KEY,
+    asideKey: (id) => UNREADABLE_PREFIX + id,
+    timeOf: null,
+    max: TASK_BATCH_MAX,
     schema: "nenrin-task-witness-batch-v1",
-    anchored_at: new Date().toISOString(),
-    count: items.length,
-    records: items.map((o) => (isCommitment(o) ? { evidence_id: o.evidence_id, commitment: true } : {
-      evidence_id: o.evidence_id, task_id: o.task_id, hop_seq: o.hop.seq, witness_id: o.witness_id,
-      verdict: o.conduct.verdict, witness_sig: typeof o.witness_sig === "string", edge_sig: typeof o.edge_sig === "string",
-    })),
+    idsOfBatch: (rec) => (Array.isArray(rec.records) ? rec.records.map((x) => x && x.evidence_id) : []),
+    parse(raw, id) {
+      let o = null; try { o = JSON.parse(raw); } catch { return null; }
+      if (o === null || !(isCommitment(o) || !shapeError(o))) return null;
+      return o.evidence_id === id ? o : null;
+    },
+    // LNEXT2 r2: when a batch that stopped before its marks is recovered, the mark follows what the batch lists, not the
+    // pool value now: a commitment the batch lists stays a commitment mark even if the observation has replaced the
+    // pool value since (a re-POST with both consents, before the next night).
+    anchoredValue: (o, n, listed) => JSON.stringify((listed && typeof listed === "object" ? listed.commitment === true : isCommitment(o)) ? { n, obs: null, commitment: true } : { n, obs: o }),
+    async build(items) {
+      items.sort((a, b) => (a.evidence_id < b.evidence_id ? -1 : 1));
+      const batch = {
+        schema: "nenrin-task-witness-batch-v1",
+        anchored_at: new Date().toISOString(),
+        count: items.length,
+        records: items.map((o) => (isCommitment(o) ? { evidence_id: o.evidence_id, commitment: true } : {
+          evidence_id: o.evidence_id, task_id: o.task_id, hop_seq: o.hop.seq, witness_id: o.witness_id,
+          verdict: o.conduct.verdict, witness_sig: typeof o.witness_sig === "string", edge_sig: typeof o.edge_sig === "string",
+        })),
+      };
+      const batchCanonical = JSON.stringify(batch);
+      return {
+        canonical: batchCanonical,
+        entry: (h) => ({ n: 0, work: "NENRIN task-witness batch (" + items.length + " records)", claim_sha256: h, record_canonical: batchCanonical, schema: "v0-plain", created_at: new Date().toISOString(), ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null, anchored_by: trigger }),
+      };
+    },
+    body(kind, x) {
+      if (kind === "empty") return { ok: true, anchored: 0, note: "task witness pool is empty" };
+      if (kind === "none") return { ok: true, anchored: 0, set_aside: x.set_aside, note: "no task observation in the pool; values that are not observations were set aside" };
+      if (kind === "budget") return { ok: true, anchored: 0, set_aside: x.set_aside, note: "stopped before the KV operation limit of this run; the pool goes on, oldest first, at the next run" };
+      if (kind === "dedup") return { n: x.n, url: origin + "/ledger/" + x.n, dedup: true };
+      return { n: x.n, url: origin + "/ledger/" + x.n, anchored: x.anchored, set_aside: x.set_aside, trigger, note: "the batch anchor fixes the existence time of every task observation listed; the Bitcoin stamp follows on the operator stamping run" };
+    },
   };
-  const batchCanonical = JSON.stringify(batch);
-  const h = (await sha256hex(batchCanonical)).toLowerCase();
-  const dup = await env.LEDGER.get("hash:" + h);
-  if (dup) return { status: 200, body: { n: Number(dup), url: origin + "/ledger/" + dup, dedup: true } };
-  const entry = { n: 0, work: "NENRIN task-witness batch (" + items.length + " records)", claim_sha256: h, record_canonical: batchCanonical, schema: "v0-plain", created_at: new Date().toISOString(), ots_status: "unstamped", bitcoin_block: null, block_time: null, stamped_at: null, anchored_by: trigger };
-  const ap = await appendEntry(env, h, entry);   // 2026-10-13 (concurrency audit L1): the sequencer assigns n
-  if (ap.dedup) return { status: 200, body: { n: ap.n, url: origin + "/ledger/" + ap.n, dedup: true } };
-  const n = ap.n;
-  for (const o of items) {
-    await env.LEDGER.put(ANCHORED_KEY(o.evidence_id), JSON.stringify(isCommitment(o) ? { n, obs: null, commitment: true } : { n, obs: o }));
-    await env.LEDGER.delete(PENDING_KEY(o.evidence_id));
-  }
-  return { status: 201, body: { n, url: origin + "/ledger/" + n, anchored: items.length, set_aside: aside.length, trigger, note: "the batch anchor fixes the existence time of every task observation listed; the Bitcoin stamp follows on the operator stamping run" } };
 }
 
 // Additive dispatcher for the ledger worker. Returns null when the path is not ours (no interference).
@@ -543,9 +574,10 @@ export async function handleTaskWitness(p, request, url, env) {
     if (request.method === "GET") return await handleTaskWitnessGet(url, env);
     return j({ ok: false, error: "method_not_allowed" }, 405);
   } catch (e) {
-    // Additive module must never crash the shared ledger worker: handle() has no outer try/catch, so an
-    // internal throw here would surface as a Cloudflare 1101 (non-JSON). Convert it to a clean JSON 500
-    // that also reports the cause, so a client sees a diagnosable error instead of a dead worker.
-    return j({ ok: false, error: "task_witness_internal", detail: String((e && e.message) || e).slice(0, 200) }, 500);
+    // Additive module must never crash the shared ledger worker: an internal throw here is a clean JSON 500.
+    // LNEXT2b: as the worker's outer catch, the answer names no cause (it carried the exception's text, up to 200
+    // characters); the cause goes to the worker's log.
+    try { console.log("task witness internal:", request.method, p, String((e && e.stack) || e)); } catch (_e) { /* the log must not throw */ }
+    return j({ ok: false, error: "task_witness_internal" }, 500);
   }
 }

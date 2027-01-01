@@ -166,14 +166,18 @@ export function doStore(env) {
     // Queue a freshly accepted record for the daily batch and anchor (boundary 2.4).
     // Best effort: a served record that missed the queue is unanchored, not lost.
     async queueForAnchor(sha, payload) {
-      try { await env.LEDGER.put("agr:pending:" + sha, JSON.stringify(payload)); return { ok: true }; }
+      // LNEXT2: the receipt time rides the key as KV metadata, so the nightly batch orders the pool without reading it.
+      try { await env.LEDGER.put("agr:pending:" + sha, JSON.stringify(payload), payload && typeof payload.submitted_at === "string" ? { metadata: { t: payload.submitted_at } } : undefined); return { ok: true }; }
       catch (_e) { return { ok: false }; }
     },
     // The anchor result for a sha, or null while it is still pending.
+    // LNEXT2b red team (C): { set_aside: true } when the night moved the queue marker to agr:unreadable: (its value was
+    // not an agreement record) and nothing is anchored: the record will not be batched from that marker, so the answer
+    // must not say pending_anchor for ever.
     async anchorState(sha) {
       try {
         const raw = await env.LEDGER.get("agr:anchored:" + sha);
-        if (!raw) return null;
+        if (!raw) return (await env.LEDGER.get("agr:unreadable:" + sha)) && !(await env.LEDGER.get("agr:pending:" + sha)) ? { set_aside: true } : null;
         const a = JSON.parse(raw);
         return { anchored: true, ledger_entry: a.n };
       } catch (_e) { return null; }
@@ -411,6 +415,7 @@ export async function handleAgreementGet(sha, deps) {
   if (store.anchorState) {
     const a = await store.anchorState(s);
     if (a && a.anchored) { status = "anchored"; ledgerEntry = a.ledger_entry; }
+    else if (a && a.set_aside) status = "set_aside";
   }
   return res(200, {
     canonical_sha256: s,
