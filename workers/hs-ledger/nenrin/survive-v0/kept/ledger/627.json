@@ -1,0 +1,19 @@
+{
+  "n": 627,
+  "work": "NENRIN witness batch (4 records)",
+  "claim_sha256": "8dbfecfb92b9049cb53ba4278748b5c51a1dbeeaa770eff5e80eaf12c3e72f07",
+  "record_canonical": "{\"schema\":\"nenrin-witness-batch-v1\",\"anchored_at\":\"2027-01-01T00:30:36.135Z\",\"count\":4,\"ledger_head\":{\"chain\":\"jidec-chain-v1\",\"n\":626,\"entry_sha256\":\"c06a642925fdf37001c45b04b94a722995b7fe5a068037c4ed7ce00c971d2c24\"},\"records\":[{\"sha\":\"27130104b033d76d289e2e9bbee1332917e4a2771e749b27c5b084e6a891db60\",\"purpose\":\"a2a-conduct-walk-v1: https://mcp.horizonshield.dev/mcp\",\"witness_name\":\"kuangmi-bit\",\"vantage\":\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\",\"signed\":true,\"signed_domain\":\"kuangmi-bit.github.io\"},{\"sha\":\"313992df28675a14daba55da16eac3beaa60692ffda994a6455e1443371db849\",\"purpose\":\"nenrin-instant-commitment-v1: w2975\",\"witness_name\":\"gate.horizonshield.dev\",\"vantage\":\"cloudflare-worker\",\"signed\":false,\"mode\":\"commitment\"},{\"sha\":\"51eb1412fd582ffd72a36d61a60867a45935528d63ff7fe24dc155f4d7da8571\",\"purpose\":\"nenrin-instant-commitment-v1: w2975\",\"witness_name\":\"gate-az.horizonshield.dev\",\"vantage\":\"azure-functions\",\"signed\":false,\"mode\":\"commitment\"},{\"sha\":\"a02315cab7d0d5e86f9b741306f44554a0883d3d51f03e46222fefe7beddef8c\",\"purpose\":\"a2a-conduct-walk-v1: https://gate.horizonshield.dev/mcp\",\"witness_name\":\"kuangmi-bit\",\"vantage\":\"github-actions hosted runner (Linux) for kuangmi-bit/conduct-witness\",\"signed\":true,\"signed_domain\":\"kuangmi-bit.github.io\"}]}",
+  "schema": "v0-plain",
+  "created_at": "2027-01-01T00:30:36.226Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 982547,
+  "block_time": "2027-01-01 01:31 UTC",
+  "stamped_at": "2027-01-01T02:18:24.449Z",
+  "anchored_by": "schedule",
+  "bitcoin_blocks": [
+    982547,
+    982549
+  ],
+  "bitcoin_blocks_attestations": 2,
+  "bitcoin_blocks_pending": 4
+}

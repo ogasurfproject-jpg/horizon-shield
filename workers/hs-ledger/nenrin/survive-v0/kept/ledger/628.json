@@ -1,0 +1,19 @@
+{
+  "n": 628,
+  "work": "NENRIN agreement batch (6 records)",
+  "claim_sha256": "62fe83c678474b6570573909723bf053beda6219ab0bf186b4b7045fbae1128c",
+  "record_canonical": "{\"schema\":\"nenrin-agreement-batch-v1\",\"anchored_at\":\"2027-01-01T00:30:38.970Z\",\"count\":6,\"records\":[{\"canonical_sha256\":\"1c4ada6206c2550f7eb6375a5f6d931f305f67c5c51a317dd14e9245b762323c\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"27efc1d97ffff2f6854f033be53a6d581c6482e6944d83036b77855ad6c556e0\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"30fdf61a6a9a0557bf5064ddd0c0e66e1c4e74ddbd0be2229fd92a2f97541d7b\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"6fed91ed21f15dce54038d7cffd544a181943d4370e4a109e68155027e592b9c\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"93c926e88eda89a82ec67b8cf225eae74d4b90ca6c7c09b1c7d2d7da35760d8c\",\"record_schema\":\"furui-check-day-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"furui-check-day-intake 0.3.0\"},{\"canonical_sha256\":\"ed9c97e16d7f1f11804e5f632deaa1297f2d0a0063c9d32e6d77caf89d6e3de2\",\"record_schema\":\"furui-check-day-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"furui-check-day-intake 0.3.0\"}]}",
+  "schema": "v0-plain",
+  "created_at": "2027-01-01T00:30:39.048Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 982547,
+  "block_time": "2027-01-01 01:31 UTC",
+  "stamped_at": "2027-01-01T02:18:25.923Z",
+  "anchored_by": "schedule",
+  "bitcoin_blocks": [
+    982547,
+    982549
+  ],
+  "bitcoin_blocks_attestations": 2,
+  "bitcoin_blocks_pending": 4
+}
