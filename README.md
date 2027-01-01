@@ -421,14 +421,8 @@ Returns a verdict (for example, overcharge risk), the fair range (min, avg, max)
 
 Every `verify_fair_price` call returns a `verify_url` of the form `https://shield.the-horizons-innovation.com/verify/?id=<claim_sha256>`. The [public verify page](https://shield.the-horizons-innovation.com/verify/) recomputes the SHA-256 in your own browser (Web Crypto) and checks it against the receipt. Nothing is sent to any server. The same claim is served back as JSON at `https://mcp.horizonshield.dev/ledger/<claim_sha256>`. Trust is conferred by recomputation, not assumed in the issuer.
 
-Twenty real overcharge diagnoses are also published as tamper evident receipts, each with `claim.txt`, its SHA-256 digest, and an OpenTimestamps proof:
+The twenty overcharge diagnoses that were published here as real cases were [withdrawn on 1 January 2027](https://shield.the-horizons-innovation.com/souba/kajou-seikyu-jirei-20/): no original document shows that they were real. Their `claim.txt` and `proof.ots` files are kept as they were. They show that those bytes existed at that time, and nothing about whether a case was real.
 
-```
-sha256sum claim.txt
-ots verify -f claim.txt proof.ots
-```
-
-- Index of the 20 receipts: <https://shield.the-horizons-innovation.com/souba/kajou-seikyu-jirei-20/>
 - Bitcoin block 949356 anchors the PTKA protocol declaration (2026-05-14). It is not the anchor of any one verdict or receipt. A verdict's own anchor is the block its `proof.ots` names: run `ots verify -f claim.txt proof.ots`. A fair-price receipt's own anchor is the block of the ledger entry of its day; see `ops/receipts/README.md`.
 
 ## AP2 bridge

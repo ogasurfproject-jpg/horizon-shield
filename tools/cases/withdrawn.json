@@ -1,0 +1,9 @@
+{
+ "about": "The 20 overcharge cases that were published as real cases until 1 January 2027 and then withdrawn: no original document shows that they were real. tools/cases/test_withdrawn_cases.py keeps them from coming back.",
+ "withdrawn_on": "2027-01-01",
+ "ids": ["K7mX2pQ9nR4s", "A3nL8vT1mP6w", "B9qY5eH2cN7j", "D4fW0kR6sE1u", "F2vZ7mT3bJ9p", "G6xC1nP8qL4t", "H1yD5sM9wK2r", "I8eF3kV0nQ7m", "J5tG2hB7pW0c", "L0mU4aX9yN3f", "M2pR8qL5tN3v", "N5sT1mY8xK4w", "P7vF3nC6bH2j", "Q1bN9eR4mT7s", "R4kP6yA2sV9z", "S8tH3wL1qB6x", "T2gX7uK5pD4f", "U6jL9aF3rN8y", "V9eM2cQ7zG5h", "W3iZ5oP8uS2t"],
+ "pages": ["jireishuu.html", "jireishuu_en.html", "statistics_en.html", "faq_en.html", "souba/kajou-seikyu-jirei-20/index.html", "blog/article-2026-04-17.html", "blog/article-2026-05-17.html", "blog/article-2026-06-03.html"],
+ "case_dir": "souba/kajou-seikyu-jirei-20/v",
+ "may_name_them": ["spec/index.html", "faq/naze-blockchain-hitsuyou/index.html", "llms.txt", "README.md"],
+ "phrases": ["実際の相談事例", "実際の診断事例を見る", "診断事例データセット", "horizon-shield-diagnosis-examples", "実例20件", "実例20選", "過剰請求20事例", "実診断", "診断した1,200件", "1200件の見積診断", "jireishuu", "statistics_en.html", "faq_en.html", "18.4x"]
+}
