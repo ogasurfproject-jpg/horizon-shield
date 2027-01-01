@@ -13,9 +13,14 @@ written out in `canon.py`:
 
 | choice | one side | other side |
 |---|---|---|
-| escaping | `ascii-lower`: every character outside U+0020..U+007E as `\uXXXX`, lower case hex, surrogate pairs above U+FFFF | `utf8`: only `"`, `\` and controls escaped, everything else its UTF-8 bytes |
+| escaping | `ascii-lower`: every character outside U+0020..U+007E, DEL (U+007F) included, as `\uXXXX`, lower case hex, surrogate pairs above U+FFFF, but for the short escapes below | `utf8`: only `"`, `\` and the characters below U+0020 escaped, everything else, DEL included, its UTF-8 bytes |
 | numbers | `python-repr`: a value written 1.0 stays 1.0 | `ecmascript`: Number.prototype.toString, so 1.0 is 1 |
 | order | `code-point`: member names by Unicode code point | `utf16`: by UTF-16 code unit |
+
+Both escapings write `"` and `\` as `\"` and `\\`, and U+0008, U+0009, U+000A, U+000C and U+000D in their short forms `\b`, `\t`,
+`\n`, `\f` and `\r`; the other characters below U+0020 are `\u00XX`, lower case hex. No whitespace is written. The seven
+serialized vectors hold none of these characters, so a binding that writes `\u0009` for a tab places the same way
+here and differs on a text with a tab in it.
 
 For every vector, `outputs` lists each distinct result once: the bytes (`canonical_utf8_hex`), their SHA-256, the forms
 that give them, and the named rules among those forms. Four rules are named:
