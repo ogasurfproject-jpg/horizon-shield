@@ -5,7 +5,7 @@
 // 測定日を計算できた。7 日に 1 回だけ起きる shim が、満点の年輪を 1/7 の費用で買えた。
 //
 // 追補: workers/hs-ledger/nenrin/coordinate-v1/NENRIN_COORDINATE_v1_ADDENDUM_instants_v1.md
-//   sha256 c4929b29b6e9f8f2877cc58e3c2e225542a7fe9a1bf805a02374b96750cf4c9f
+//   sha256 e228dfd8e5353525fb11cc245be48cff7ef6d01433b27f472f5fc8bb6de39c7d
 // 参照実装(Python、赤組 17/17): 同ディレクトリの instant_coordinate.py / instant_redteam.py
 //
 // 規則: 測る日と測る tool を、どちらの当事者も選べん所から導き、導いた座標を判定に出力として埋める。
@@ -96,7 +96,9 @@ export async function dueOffset(seedHex, endpoint, wid) {
 }
 
 // 申告された tool 名を辞書順に並べ、そこから導いた順に測る。
-// tools/list を並べ替えても選ばれる物は変わらん。改名すると tool_set_sha256 が動く。
+// 渡される名は扉が導出に使う集まり (worker.js: name が trim して空でない文字列で inputSchema がオブジェクトの道具を、
+// tools/list の順で先頭 50 本)。その中で並べ替えても選ばれる物は変わらん。その中の改名は tool_names_sha256 を動かす
+// (0.4.28。tool_set_sha256 は空白を含む名の境目を動かす改名では動かん)。集まりの外 (51 本目から、殻の道具) は動かさん。
 export async function toolOrder(seedHex, endpoint, wid, names) {
   const sorted = [...(names || [])].filter((n) => typeof n === "string" && n).sort();
   const scored = [];
@@ -104,10 +106,30 @@ export async function toolOrder(seedHex, endpoint, wid, names) {
   scored.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
   return scored.map((x) => x.n);
 }
+// tool_set_sha256 (0.3.x から、意味は替えん): 名を辞書順 (UTF-16 の符号単位の順) に並べ、空白 1 つでつないだ字を
+// UTF-8 にした bytes の SHA-256。名に空白が入ると ["a b","c"] と ["a","b c"] が同じ字になり、数も同じなので、
+// この欄だけでは名が替わった事を見分けられん。過去の判定と履歴に入っとる値を読み直せるように、作り方はこのまま残す。
 export async function toolSetSha256(names) {
   const sorted = [...(names || [])].filter((n) => typeof n === "string" && n).sort();
   if (new Set(sorted).size !== sorted.length) throw new Error("duplicate tool names: the declared surface is malformed");
   return sorted.length ? await sha256Hex(sorted.join(" ")) : null;
+}
+
+// 0.4.28. tool_names_sha256: 同じ名の集まりを、辞書順 (UTF-16 の符号単位の順、RFC 8785 が鍵を並べる順と同じ) に
+// 並べた JSON の文字列の配列にし、RFC 8785 (JCS) で書いた字を UTF-8 にした bytes の SHA-256。名の境目が字に残るので、
+// ["a b","c"] と ["a","b c"] は違う値になる。文字列の配列の JCS は JSON.stringify と同じ bytes になる (空白なし、
+// 文字列の書き方は ECMAScript の JSON.stringify)。対になる片割れの無い surrogate は RFC 8785 では書けんので、
+// ES2019 からの JSON.stringify と同じく \udXXX (小文字の 16 進) と書く。U+FFFD に寄せんので、違う片割れは違う値になる。
+// null は名が 1 つも無い時だけ。
+export function toolNamesCanonical(names) {
+  const sorted = [...(names || [])].filter((n) => typeof n === "string" && n).sort();
+  if (new Set(sorted).size !== sorted.length) throw new Error("duplicate tool names: the declared surface is malformed");
+  if (!sorted.length) return null;
+  return JSON.stringify(sorted);
+}
+export async function toolNamesSha256(names) {
+  const c = toolNamesCanonical(names);
+  return c === null ? null : await sha256Hex(c);
 }
 
 // ---- 窓ごとの salt ----------------------------------------------------------------
@@ -303,6 +325,7 @@ export async function derivationBlock(coord, endpoint, names) {
     day_in_window: await dueOffset(coord.seed, endpoint, coord.window_id),
     window_days: NENRIN_WINDOW_DAYS,
     tool_set_sha256: list.length ? await toolSetSha256(list) : null,
+    tool_names_sha256: list.length ? await toolNamesSha256(list) : null,
     tool_count: list.length,
     rule: "the measurement day and the tool order are HMAC-SHA256 derived from a salt the gate committed to before the window opened, bound to a Bitcoin block whose header time is at or after the salt's creation. The subject cannot predict them; the gate cannot choose them after the fact. The salt is served at /nenrin/window/{window_id} when the window closes, and anyone can recompute all of this.",
     limits: "Derivation is fair only inside the surface the subject declared. A tool never listed is never picked. That set is unknown, not absent. This measures conduct, not quality."

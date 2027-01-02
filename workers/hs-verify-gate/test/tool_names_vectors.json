@@ -1,0 +1,77 @@
+{
+ "about": "Pinned vectors for test/tool_names_sha256.test.mjs and coordinate-v1/tool_names_redteam.py. tool_set_sha256: nenrin_instant.js as deployed in 0.4.27 (horizon-shield 195997fa9). tool_names_sha256: SHA-256 of Python json.dumps(names sorted by UTF-16 code units, ensure_ascii=False, separators=(\",\", \":\")), UTF-8.",
+ "vectors": [
+  {
+   "label": "two names, a space inside the first",
+   "names": [
+    "a b",
+    "c"
+   ],
+   "tool_set_sha256": "0e9f64031fcb2bc708b531c2a20441580425d151a38503f38592a7dd36019d3b",
+   "tool_names_sha256": "7286faa1a2a3e69bfd8c82d7d17d1fd92d0a2dedc54f51f8b8f57976fccd08cd"
+  },
+  {
+   "label": "two names, a space inside the second",
+   "names": [
+    "a",
+    "b c"
+   ],
+   "tool_set_sha256": "0e9f64031fcb2bc708b531c2a20441580425d151a38503f38592a7dd36019d3b",
+   "tool_names_sha256": "8c76884296cd4981663dd1413a7bca4fc5d6020ae2b47c2be5f6a535c1a3b892"
+  },
+  {
+   "label": "the gate's own six tools (verdict 69f1bf38)",
+   "names": [
+    "get_conditions",
+    "check_conformance",
+    "verify_verdict",
+    "lookup_server",
+    "is_verified",
+    "preflight_agent"
+   ],
+   "tool_set_sha256": "30a477b6a8efa9d2b80876142149a9dacb2328da66de9fc9822020c74d63d2ec",
+   "tool_names_sha256": "a7ae855561f7e259c89934b512e35e69c0ce6bc3e0ed6b60b3d7c823f327b5d3"
+  },
+  {
+   "label": "quotes, backslash, tab",
+   "names": [
+    "say \"hi\"",
+    "back\\slash",
+    "tab\there"
+   ],
+   "tool_set_sha256": "c280e51594a78a3cdd5d5ed0800a553109ebc7c3c0d41049d9805a6a002ee256",
+   "tool_names_sha256": "a46d5ba5d446af460a4985f522a139c336fe2555aa1b49dd0cf0092421ef53da"
+  },
+  {
+   "label": "non ASCII, astral, U+2028, U+FF61",
+   "names": [
+    "\u65e5\u672c\u8a9e",
+    "\u00e9moji\ud83d\ude00",
+    "\u2028line",
+    "\uff61",
+    "\ud83d\ude00x"
+   ],
+   "tool_set_sha256": "51baed303f0c21f36d4c3835b9d95c84d72f4ab1afead1ff0d9a247d3a68cccb",
+   "tool_names_sha256": "b2198895c1458b5e60a226edb6a2c4580802433dc5d7c1d3fdfab69bc8d88e38"
+  },
+  {
+   "label": "the red team's four tools",
+   "names": [
+    "read_thing",
+    "delete_thing",
+    "move_money",
+    "list_things"
+   ],
+   "tool_set_sha256": "8a3317b2afe9dcf901fb066cad84e7ab8be1b7803f30b03cc76a42ba9317464e",
+   "tool_names_sha256": "a125f14fc3a8f3624f8e5e57ce34c40f8df3d01d238af7803972706d042bcf93"
+  },
+  {
+   "label": "one name",
+   "names": [
+    "single"
+   ],
+   "tool_set_sha256": "947f187506f7629c81c81879a2cb2256455038e4ac770091d897fa0a8b945e3b",
+   "tool_names_sha256": "ea0d1b546f1a06da95a6c2c1a7812e1da2096d8f636141fc8aeb81675727abf9"
+  }
+ ]
+}

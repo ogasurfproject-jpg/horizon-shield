@@ -36,6 +36,10 @@ Two ingredients, because either alone is insufficient:
 Neither party can steer the result. Anyone can recompute it afterwards.
 
 Offline and deterministic: no network, no clock reads in the derivation itself.
+
+This is the reference written before the gate had the rule. The gate that was then deployed derives one day of a seven
+day window and an order of the tools, not a minute and one tool, and joins with one space, not NUL. To recompute a
+verdict the gate gave, use gate_derivation.py beside this file; verify_derivation below reads only its own form.
 """
 
 import hashlib
@@ -93,6 +97,96 @@ def tool_set_digest(tool_names) -> str:
     return _h(("\x00".join(sorted(names))).encode("utf-8"))
 
 
+# The deployed gate (workers/hs-verify-gate/src/nenrin_instant.js) does not use tool_set_digest above. It joins the
+# names with one space, sorts them by UTF-16 code units (JavaScript's default sort) and skips anything that is not a
+# non-empty string, so the value it writes as tool_set_sha256 differs from tool_set_digest. The two functions below
+# give the gate's values byte for byte, so anyone can recompute a verdict or a /history entry from the names.
+# tool_set_digest is left as it was: it is what this reference has always computed.
+
+def _gate_sorted_units(tool_names):
+    """
+    The names as the gate holds them: non-empty strings only, each as its UTF-16 code units (big endian bytes),
+    sorted by code unit, duplicates refused. A Python string is turned into UTF-16 with surrogatepass, so a lone
+    surrogate stays a lone code unit, as it is in a JavaScript string.
+    """
+    if not isinstance(tool_names, (list, tuple)):
+        raise TypeError("tool_names must be a list")
+    units = [n.encode("utf-16-be", "surrogatepass") for n in tool_names if isinstance(n, str) and n]
+    if len(set(units)) != len(units):
+        raise ValueError("duplicate tool names: the declared surface is malformed")
+    return sorted(units)
+
+
+def tool_set_sha256_gate(tool_names):
+    """
+    The gate's tool_set_sha256 (since 0.3.x, kept unchanged in 0.4.28): SHA-256 of the UTF-8 bytes of the sorted
+    names joined by one space. A lone surrogate is written as U+FFFD, as TextEncoder does. None when no name is left.
+
+    It cannot separate names that contain a space: ["a b", "c"] and ["a", "b c"] give the same value, and
+    tool_count is 2 for both. Read a surface change from tool_names_sha256.
+    """
+    units = _gate_sorted_units(tool_names)
+    if not units:
+        return None
+    joined = " ".encode("utf-16-be").join(units).decode("utf-16-be", "replace")
+    return _h(joined.encode("utf-8"))
+
+
+def _jcs_string(s):
+    """One JSON string as RFC 8785 writes it (the string serialization of ECMAScript JSON.stringify)."""
+    short = {'"': '\\"', "\\": "\\\\", "\b": "\\b", "\f": "\\f", "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+    out = ['"']
+    for ch in s:
+        if ch in short:
+            out.append(short[ch])
+        elif ord(ch) < 0x20:
+            out.append("\\u%04x" % ord(ch))
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def _jcs_units(u):
+    """
+    One name, given as its UTF-16 code units (big endian bytes), written as ECMAScript JSON.stringify writes it since
+    ES2019: RFC 8785 for every well-formed character, and a lone surrogate (which RFC 8785 cannot write) as \\udXXX
+    with lowercase hex.
+    """
+    cu = [int.from_bytes(u[i:i + 2], "big") for i in range(0, len(u), 2)]
+    out, i = [], 0
+    while i < len(cu):
+        c = cu[i]
+        if 0xD800 <= c <= 0xDBFF and i + 1 < len(cu) and 0xDC00 <= cu[i + 1] <= 0xDFFF:
+            out.append(chr(0x10000 + ((c - 0xD800) << 10) + (cu[i + 1] - 0xDC00)))
+            i += 2
+            continue
+        out.append(("\\u%04x" % c) if 0xD800 <= c <= 0xDFFF else _jcs_string(chr(c))[1:-1])
+        i += 1
+    return '"' + "".join(out) + '"'
+
+
+def tool_names_canonical(tool_names):
+    """
+    The bytes behind the gate's tool_names_sha256 (0.4.28): the sorted names as a JSON array of strings in RFC 8785
+    (JCS) form, UTF-8, with a lone surrogate written as \\udXXX (lowercase), as JSON.stringify writes it. None only
+    when no name is left.
+    """
+    units = _gate_sorted_units(tool_names)
+    if not units:
+        return None
+    return ("[" + ",".join(_jcs_units(u) for u in units) + "]").encode("utf-8")
+
+
+def tool_names_sha256(tool_names):
+    """
+    The gate's tool_names_sha256 (0.4.28): SHA-256 of tool_names_canonical. The boundaries between names are kept,
+    so ["a b", "c"] and ["a", "b c"] give different values, and two different lone surrogates give different values.
+    """
+    c = tool_names_canonical(tool_names)
+    return None if c is None else _h(c)
+
+
 def derive_tool(salt_hex: str, endpoint: str, window_id: str, tool_names):
     """
     Which tool gets measured. Chosen over the SORTED set, so the server cannot
@@ -144,6 +238,9 @@ def build_derivation(salt_hex, endpoint, window_id, tool_names, anchor):
     }
 
 
+GATE_BLOCK_REASON = "this is a derivation of the gate, not of this reference: check it with gate_derivation.py"
+
+
 def verify_derivation(derivation, revealed_salt_hex, tool_names_seen):
     """
     Third-party check. Returns (ok, reasons). Recomputes everything from the
@@ -152,6 +249,10 @@ def verify_derivation(derivation, revealed_salt_hex, tool_names_seen):
     reasons = []
     if not isinstance(derivation, dict):
         return False, ["derivation is not an object"]
+    # The gate's coordinate_derivation carries the same schema name but always has "derived" (true or false); this
+    # reference's block never does. Say so before anything else, rather than "missing field" or "surface change".
+    if "derived" in derivation:
+        return False, [GATE_BLOCK_REASON]
     if derivation.get("schema") != SCHEMA:
         return False, ["wrong schema"]
     for k in ("endpoint", "window_id", "salt_commitment", "anchor", "instant_slot"):

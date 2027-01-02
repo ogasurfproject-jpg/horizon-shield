@@ -111,6 +111,20 @@ export const KEY_HISTORY_ANCHORS = [
     zenodo_doi: "10.5281/zenodo.23122049",
     zenodo_record: "https://zenodo.org/records/23122049",
   },
+  {
+    // 0.4.28. The list of 2026-12-30 (0.4.27 added the first witness key as retired). Block and its header time are
+    // as read by ots-nightly on 2026-12-30 (nights/2026-12-30.json, 619 of 619 confirmed); no Zenodo deposit yet.
+    history_sha256: "1e0e4831b8388a29099808dc1f54b7bf200c9cab7b9d44441abf882d8f4e335f",
+    as_of: "2026-12-30",
+    jidec_entry: 619,
+    ledger_url: "https://ledger.horizonshield.dev/ledger/619",
+    canonical_bytes_url: "https://ledger.horizonshield.dev/ledger/619?format=raw",
+    ots_url: "https://ledger.horizonshield.dev/ledger/619/ots",
+    bitcoin_block: 982305,
+    bitcoin_block_time: "2026-12-30 12:19 UTC",
+    seed_in_repository: "https://github.com/ogasurfproject-jpg/horizon-shield/blob/main/workers/hs-ledger/seed_entry_key_history_2026-12-30.json",
+    seed_commit: "6b706d91",
+  },
 ];
 
 // Pure: which anchors cover the history whose hash is given.

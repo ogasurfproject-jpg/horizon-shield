@@ -1,0 +1,243 @@
+{
+ "about": "The closed windows of the gate's instant coordinate, as GET https://gate.horizonshield.dev/nenrin/window/<window_id> answered on 2026-12-31 (some members left out). A salt is public once its window has closed and is never used again. Used by gate_derivation.py.",
+ "windows": [
+  {
+   "window_id": "w2957",
+   "status": "closed",
+   "opens_at": "2026-09-03T00:00:00.000Z",
+   "closes_at": "2026-09-10T00:00:00.000Z",
+   "commitment": "ff57ab419114d900da6d74f6a7cdc475e04c78435521303497dd862a1bf4b733",
+   "salt_created_at": "2026-09-05T18:00:12.389Z",
+   "salt": "3bc51edc64bc46b719d8c03e52b078a5402a74743f59b465369d8e9d98e73646",
+   "beacon": {
+    "height": 965808,
+    "block_hash": "0000000000000000000217ec231db790d8ffea4328d608f7e4c7a56736d08eb1",
+    "block_time": "2026-09-06T17:06:00.000Z"
+   }
+  },
+  {
+   "window_id": "w2958",
+   "status": "closed",
+   "opens_at": "2026-09-10T00:00:00.000Z",
+   "closes_at": "2026-09-17T00:00:00.000Z",
+   "commitment": "9f2d4322df312216e896440c75dceb69f2893f7b4df7437d2232e303060f5323",
+   "salt_created_at": "2026-09-06T18:00:45.296Z",
+   "salt": "bed8022edf5c774773740fb7e0b818f1f6c38c2a8fc01d42f156a14dee952498",
+   "beacon": {
+    "height": 966383,
+    "block_hash": "0000000000000000000174657b2639569b487df299ead571c5ce34b8f7f2f95a",
+    "block_time": "2026-09-10T16:59:35.000Z"
+   }
+  },
+  {
+   "window_id": "w2959",
+   "status": "closed",
+   "opens_at": "2026-09-17T00:00:00.000Z",
+   "closes_at": "2026-09-24T00:00:00.000Z",
+   "commitment": "bc450f9e8d3fdc6b7cc2eb587dd33af6bb6f59ca133fa268e7db9539f23afe2b",
+   "salt_created_at": "2026-09-10T18:00:31.627Z",
+   "salt": "e0df648ee05fbb4409c4edc3e6c3bad32e178446c32fe0c191f0770a7e1de567",
+   "beacon": {
+    "height": 967443,
+    "block_hash": "0000000000000000000229e636cb9bb92708e76b1360a8096dec35b81ddd20ef",
+    "block_time": "2026-09-17T17:15:49.000Z"
+   }
+  },
+  {
+   "window_id": "w2960",
+   "status": "closed",
+   "opens_at": "2026-09-24T00:00:00.000Z",
+   "closes_at": "2026-10-01T00:00:00.000Z",
+   "commitment": "1d2a3a28a20f4cf4691301f356c7a7cb178e9cd5498f9033e8e8e63f054757fc",
+   "salt_created_at": "2026-09-17T18:01:16.405Z",
+   "salt": "9a675c53becd1397f8fd3be9b903faa15215011462213dcbafeae6f933a1de42",
+   "beacon": {
+    "height": 968427,
+    "block_hash": "000000000000000000016cebda67db9b191958f6bc6e40aad09cf0affa43251d",
+    "block_time": "2026-09-24T16:52:08.000Z"
+   }
+  },
+  {
+   "window_id": "w2961",
+   "status": "closed",
+   "opens_at": "2026-10-01T00:00:00.000Z",
+   "closes_at": "2026-10-08T00:00:00.000Z",
+   "commitment": "a610c33a3a00109495458a5ea0314c65f40c3a6175bb1b80c06ce0f8ba295b31",
+   "salt_created_at": "2026-09-24T18:00:33.961Z",
+   "salt": "298f63d0d7a9c20864bae2b8cbca4d3b74b39c35497f635b2f8d2b8a501811fb",
+   "beacon": {
+    "height": 969466,
+    "block_hash": "0000000000000000000190274198b6ff8e4c848049f935d9a5bdf0561a0035ed",
+    "block_time": "2026-10-01T16:43:37.000Z"
+   }
+  },
+  {
+   "window_id": "w2962",
+   "status": "closed",
+   "opens_at": "2026-10-08T00:00:00.000Z",
+   "closes_at": "2026-10-15T00:00:00.000Z",
+   "commitment": "837d54ffa4050b9cc48d4730a8ebb6111af5bcde48e8002f41c631029ba26334",
+   "salt_created_at": "2026-10-01T18:00:17.119Z",
+   "salt": "9d4e6ad6e197a21acfe86f0f13aa5f394947ec1895cfa3f289f2d9cbd379bd66",
+   "beacon": {
+    "height": 970510,
+    "block_hash": "00000000000000000001d475a45969bf4991e5351185e475b52a5f523be8aa80",
+    "block_time": "2026-10-08T16:00:22.000Z"
+   }
+  },
+  {
+   "window_id": "w2963",
+   "status": "closed",
+   "opens_at": "2026-10-15T00:00:00.000Z",
+   "closes_at": "2026-10-22T00:00:00.000Z",
+   "commitment": "0aba314082acc94c8b07cfbd52b3240adc238241da68db426d94cf3205942db8",
+   "salt_created_at": "2026-10-08T18:00:19.214Z",
+   "salt": "4badf4415238c5a18a26aa459a0ddedb165ea2622053e6e7ec222f985d6db30f",
+   "beacon": {
+    "height": 971599,
+    "block_hash": "000000000000000000005d11ad7146e09cfa888440ef0134cc050118507cf163",
+    "block_time": "2026-10-15T16:54:28.000Z"
+   }
+  },
+  {
+   "window_id": "w2964",
+   "status": "closed",
+   "opens_at": "2026-10-22T00:00:00.000Z",
+   "closes_at": "2026-10-29T00:00:00.000Z",
+   "commitment": "c1c55c6a6423158f0d9f3b49626a2e7cb41d069685b6738c4ce7b56834f3628a",
+   "salt_created_at": "2026-10-15T18:00:13.284Z",
+   "salt": "e12ff31a1dee4d1d31320ff3590cdd7ae5b4325251a8b30d4d2971a7f52ee127",
+   "beacon": {
+    "height": 972634,
+    "block_hash": "0000000000000000000072e6c55d7357fe8a21ea25ce377a8c9f464dd7c73824",
+    "block_time": "2026-10-22T16:46:03.000Z"
+   }
+  },
+  {
+   "window_id": "w2965",
+   "status": "closed",
+   "opens_at": "2026-10-29T00:00:00.000Z",
+   "closes_at": "2026-11-05T00:00:00.000Z",
+   "commitment": "1069ed1b512cf61012b637e9e2377da820e3ef65e65441a9e4b66f8d2e78ea58",
+   "salt_created_at": "2026-10-22T18:00:52.468Z",
+   "salt": "58cb70c7e84128f1b689b84a3f4fafd3243e374234b1c3693a47f70a0581199c",
+   "beacon": {
+    "height": 973718,
+    "block_hash": "00000000000000000001a7c5dc18ac78aee6a9731ff09de01b8828e60e24ea7d",
+    "block_time": "2026-10-29T17:05:25.000Z"
+   }
+  },
+  {
+   "window_id": "w2966",
+   "status": "closed",
+   "opens_at": "2026-11-05T00:00:00.000Z",
+   "closes_at": "2026-11-12T00:00:00.000Z",
+   "commitment": "945ea39ef42c08fc5cde17295a0dcb5bd4d10acb80e7236a8a1806ec1d3fd91f",
+   "salt_created_at": "2026-10-29T18:00:50.185Z",
+   "salt": "adbd12d4a2f82f747d59579e6b984f015e80fd8d0942421e1407d726c32fb2cf",
+   "beacon": {
+    "height": 974682,
+    "block_hash": "00000000000000000000ea98d2835e98563e778df290679a602daf72788ea292",
+    "block_time": "2026-11-05T15:59:09.000Z"
+   }
+  },
+  {
+   "window_id": "w2967",
+   "status": "closed",
+   "opens_at": "2026-11-12T00:00:00.000Z",
+   "closes_at": "2026-11-19T00:00:00.000Z",
+   "commitment": "f98d901f9eddad7263a901af93458d499e04a846d56821deca1b91e6dc2f6aa5",
+   "salt_created_at": "2026-11-05T18:00:08.845Z",
+   "salt": "6158658d4b8e4be69b6718619fef7ea0c7fd4a3a16dc60da1f1d148f4d037ee6",
+   "beacon": {
+    "height": 975571,
+    "block_hash": "000000000000000000013ab3fd4a920c2996daabf09ec5592feb8cbca27affdf",
+    "block_time": "2026-11-12T15:46:11.000Z"
+   }
+  },
+  {
+   "window_id": "w2968",
+   "status": "closed",
+   "opens_at": "2026-11-19T00:00:00.000Z",
+   "closes_at": "2026-11-26T00:00:00.000Z",
+   "commitment": "d92054ac96bcc0b5b96dcc8e2a897f972cbc249e466de84d7357c636c30f460c",
+   "salt_created_at": "2026-11-12T18:00:07.758Z",
+   "salt": "e7b04a88b64d61d12b4ae08c443f3fba3b416e8555cf316a509b3d645da06b78",
+   "beacon": {
+    "height": 976612,
+    "block_hash": "00000000000000000001dbbf12ae1f60cee52ae8735784deb716cf4be213b781",
+    "block_time": "2026-11-19T16:58:44.000Z"
+   }
+  },
+  {
+   "window_id": "w2969",
+   "status": "closed",
+   "opens_at": "2026-11-26T00:00:00.000Z",
+   "closes_at": "2026-12-03T00:00:00.000Z",
+   "commitment": "b534ab7260333cc33fb70ebe91ccad47c4f31f6c2e60ffc7bb4c3b4918edaebf",
+   "salt_created_at": "2026-11-19T18:00:07.677Z",
+   "salt": "525648cf87162949766388f2d895af107aa281fa73c583f918aa47bf342bbaca",
+   "beacon": {
+    "height": 977691,
+    "block_hash": "00000000000000000000488ea8906b683e3f46e149488c422c9ec691b369b7d3",
+    "block_time": "2026-11-26T14:55:25.000Z"
+   }
+  },
+  {
+   "window_id": "w2970",
+   "status": "closed",
+   "opens_at": "2026-12-03T00:00:00.000Z",
+   "closes_at": "2026-12-10T00:00:00.000Z",
+   "commitment": "d0862c14005b1d3b7a156701433b5a28013d4c70c5d3c5c8befff0fc4d734100",
+   "salt_created_at": "2026-11-26T18:00:07.921Z",
+   "salt": "95844bdeb86df024d202f04e272e3e339bc24d502ff41b135aaeb9cc6ecb760c",
+   "beacon": {
+    "height": 978647,
+    "block_hash": "00000000000000000001e96f70d932bdc9b850acc9a6dd666570e1a12a1a9949",
+    "block_time": "2026-12-03T16:49:32.000Z"
+   }
+  },
+  {
+   "window_id": "w2971",
+   "status": "closed",
+   "opens_at": "2026-12-10T00:00:00.000Z",
+   "closes_at": "2026-12-17T00:00:00.000Z",
+   "commitment": "af623f4d95c1c755e200cde61137bd8308a18923fb54cff469e1c3733de8b27e",
+   "salt_created_at": "2026-12-03T18:00:06.683Z",
+   "salt": "70a50406549d462e95ddd74e60b30041131ac40b75b7cb600c77272a993cedc7",
+   "beacon": {
+    "height": 979573,
+    "block_hash": "00000000000000000001129f52a80372181edbbe243e389a9a0ca62726b3a7f3",
+    "block_time": "2026-12-10T15:48:22.000Z"
+   }
+  },
+  {
+   "window_id": "w2972",
+   "status": "closed",
+   "opens_at": "2026-12-17T00:00:00.000Z",
+   "closes_at": "2026-12-24T00:00:00.000Z",
+   "commitment": "edb6bb846189dafb2128a234cdacd2b7b9970cddcec610c6943abf5da8ccb6e3",
+   "salt_created_at": "2026-12-10T18:00:06.590Z",
+   "salt": "157246e0a10ab82f0c46dfb4dd6fe7ec9d9e3033ac2b6ea90c757b68038b5930",
+   "beacon": {
+    "height": 980566,
+    "block_hash": "00000000000000000000530114fa93d62660c8ed62ed4a36bcd61963059914af",
+    "block_time": "2026-12-17T16:27:32.000Z"
+   }
+  },
+  {
+   "window_id": "w2973",
+   "status": "closed",
+   "opens_at": "2026-12-24T00:00:00.000Z",
+   "closes_at": "2026-12-31T00:00:00.000Z",
+   "commitment": "c7288d8695851f328007f2d6932889dd910724fa1265c6cb6f79b04491d0ad55",
+   "salt_created_at": "2026-12-17T18:00:06.577Z",
+   "salt": "adabf5765a869d8dedcc3c7556e2368ce84720b949ae05fb9294585c1bd33ab7",
+   "beacon": {
+    "height": 981452,
+    "block_hash": "000000000000000000010ade12a73f18eb1e33277349959bda0e2c600c5b9cb7",
+    "block_time": "2026-12-24T17:14:29.000Z"
+   }
+  }
+ ]
+}

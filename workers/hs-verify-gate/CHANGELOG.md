@@ -2,6 +2,20 @@
 
 Entries start at 0.4.24. Earlier versions are described in the CONFIG.version comment of src/worker.js and in GET /spec.
 
+## 0.4.28 (2027-01-02)
+
+The derivation block of a verdict (`coordinate_derivation`) and its summary in every /history entry gain `tool_names_sha256`: SHA-256 of the UTF-8 bytes of the RFC 8785 (JCS) form of the JSON array of the names the derivation ran over (the callable tools, first 50 in tools/list order), sorted by UTF-16 code units. `tool_set_sha256` and `tool_count` stay as they were and are over the same names, so every value already issued still recomputes. `tool_set_sha256` cannot separate names that contain a space: `["a b","c"]` and `["a","b c"]` give the same value with the same `tool_count`, so in that field a rename that only moves a space between names did not show (surface.manifest_hash, which covers the whole surface, did move). A lone surrogate in a name is written as `\udXXX`, as JSON.stringify writes it, so it neither switches the new field off nor makes two different names equal. Neither field covers tools outside the derivation's names; the whole surface is `surface.manifest_hash`. The recipe for both is in `workers/hs-ledger/nenrin/coordinate-v1/NENRIN_COORDINATE_v1_ADDENDUM_toolnames_v1.md` and in GET /spec under `instant_coordinate`.
+
+The reference implementation `instant_coordinate.py` gains `tool_set_sha256_gate` and `tool_names_sha256`, which give the gate's values byte for byte. Its `tool_set_digest` joins with NUL and was never the gate's value; it is left as it was.
+
+The key history names ledger entry 619 as the anchor of the list served since 0.4.27 (Bitcoin block 982305, 2026-12-30). Anchors are not covered by `history_sha256`, so the hash does not change; `anchors.covers_served_list` becomes true and entry 60 stands under `previous`.
+
+A verdict can now be recomputed without any of the gate's code. `workers/hs-ledger/nenrin/coordinate-v1/gate_derivation.py` (Python, no network) takes a verdict and the page of its window once the salt is public, and gives back the commitment, the measurement day, both digests of the tool names and the order of the tools; with a header file it also looks the Bitcoin block up in a chain whose proof of work it verified itself. `gate_windows.json` holds the 17 closed windows. All 1,323 verdicts in `evidence-v0/records` on 2026-12-31 recompute, none is false. Until now /spec pointed to `instant_coordinate.py` and called it an implementation of the same rule; it describes the same idea with other bytes, so a reader who tried it on a verdict got no answer. /spec says so now.
+
+/spec named the addendum on the instant coordinate by a sha256 that is not the file at that path (c4929b29…: the text before its last paragraph was added on the same day). It names the file's own now, which is also JIDEC ledger entry 33 (e228dfd8…). `test/spec_names_files.test.mjs` compares every file that /spec names with its sha256.
+
+Verdict rules, status, conditions, the record_sha256 recipe and the bytes of past records are unchanged. The card version line changes, so the card is signed again before deploy.
+
 ## 0.4.27 (2026-12-30)
 
 A key was missing from the key history. The page /keys/witness.json began on 2026-09-16 with a key that was set in the server's configuration. That key signed two conduct-witness records of ours, in JIDEC ledger entries 45 and 47, and was replaced before the history was first written on 2026-09-28. The history named only the later key, with the date of the earlier one. By its own first rule ("a key not in the history is not this domain's key") the two records were not attributable to us, although they are ours.
