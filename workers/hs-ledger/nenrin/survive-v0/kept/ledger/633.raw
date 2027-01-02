@@ -1,0 +1,13 @@
+# design-commit-v0
+
+created_at: 2026-12-31T14:12:02Z
+document_sha256: 04f719f26959707641815fc13cbe15d9020ed65fd587ac204e1a60b121a4ae2b
+document_sha256: 5451246a41cca4c8c430b72f74ff3811ecd50a442f1ddfd7e723e28455a0a3f3
+document_sha256: 9109d549df842a893dfef5a76e0cebcf1db7033d122d55d8b7dfec3b6bc1e11d
+document_sha256: ab83d87e20a2e602c123c7d221a53109c04a5fddfdd15a1fa10837aa637df7b7
+document_sha256: b7403622ef297ef0fe7128b257c3d6a9b6b1259f040b248ab4d3d3d55948c826
+document_sha256: dcf0d8ebb85d54841de5c87dc8566a1da2cccfa3ca01c41cdfbd48c1cd7ba84e
+
+This entry fixes the sha256 values of documents held privately by the operator. They stay private until they are published; anyone given them can recompute the sha256 values above.
+Establishes: that documents with these sha256 values existed no later than the block this entry is anchored to.
+Does not establish: anything about the content of the documents before they are published.

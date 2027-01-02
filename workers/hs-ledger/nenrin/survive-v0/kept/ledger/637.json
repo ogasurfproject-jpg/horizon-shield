@@ -1,0 +1,18 @@
+{
+  "n": 637,
+  "work": "NENRIN head checkpoint (entries 1..636)",
+  "claim_sha256": "e59f07440bf47c5e16de7853fcdb5d5fb15728312c22e6f58c02d73e25da3c7a",
+  "record_canonical": "{\"schema\":\"nenrin-head-checkpoint-v1\",\"anchored_at\":\"2027-01-02T00:30:40.027Z\",\"ledger_head\":{\"chain\":\"jidec-chain-v1\",\"n\":636,\"entry_sha256\":\"0692d94d3c8990e4ef593bb66d2640423c13851947ba625456582fed17c08f04\",\"marker_sha256\":\"352f4025c1b0cadfc46f692f4ebb7ea6d3ce9885ddeb5f24d2e0176ef8ccb3aa\"},\"note\":\"the jidec-chain-v1 head of entries 1..n and the hash of the bound jidec-head-v1 end marker at n; this entry's claim_sha256 is stamped to Bitcoin, which bounds both from above\"}",
+  "schema": "v0-plain",
+  "created_at": "2027-01-02T00:30:40.074Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 982695,
+  "block_time": "2027-01-02 01:36 UTC",
+  "stamped_at": "2027-01-02T03:18:33.466Z",
+  "anchored_by": "schedule",
+  "bitcoin_blocks": [
+    982695
+  ],
+  "bitcoin_blocks_attestations": 1,
+  "bitcoin_blocks_pending": 4
+}

@@ -1,0 +1,18 @@
+{
+  "n": 635,
+  "work": "NENRIN agreement batch (7 records)",
+  "claim_sha256": "b0610d72d23105f5d6b99bd1276540f0facc3f9de6cb85e0dcd261189c08be48",
+  "record_canonical": "{\"schema\":\"nenrin-agreement-batch-v1\",\"anchored_at\":\"2027-01-02T00:30:38.354Z\",\"count\":7,\"records\":[{\"canonical_sha256\":\"14808300de19565a334d7ca2622e16875ffd59d458f03ad11874d3a0c8a940a7\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"26bb5355bb2ff30327754a6e7f8b035740b6a33a45dbd0066e6b9ce69ab2968e\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"2b3b90d9b0ccb4c7f5ac2c378a2f88c37cd0ce3f26e7718c8ab6311609269dc5\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"5d9c502171a2bdd839faf0a8257a181f90aff1bc26ce62fb736255cff2fa8611\",\"record_schema\":\"furui-check-day-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"furui-check-day-intake 0.3.0\"},{\"canonical_sha256\":\"5e17e327c2aa36c114b494f2d76ff1971ebdf47056d729a014bcf9a31648b0b7\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"},{\"canonical_sha256\":\"b0611914aaee1d04740433b21a94de33c8b1841611d12a1fd92c95cd37716153\",\"record_schema\":\"furui-check-day-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"furui-check-day-intake 0.3.0\"},{\"canonical_sha256\":\"d9342296a0c050fd628f327da6caf370e81444dd42e11abb9597ced384e8a9f8\",\"record_schema\":\"a2a-admission-v0\",\"verdict\":\"accepted\",\"verifier_version\":\"admission-intake 0.5.2\"}]}",
+  "schema": "v0-plain",
+  "created_at": "2027-01-02T00:30:38.390Z",
+  "ots_status": "confirmed",
+  "bitcoin_block": 982695,
+  "block_time": "2027-01-02 01:36 UTC",
+  "stamped_at": "2027-01-02T03:18:30.512Z",
+  "anchored_by": "schedule",
+  "bitcoin_blocks": [
+    982695
+  ],
+  "bitcoin_blocks_attestations": 1,
+  "bitcoin_blocks_pending": 4
+}
