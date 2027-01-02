@@ -1,14 +1,14 @@
 {
   "answer": {
-    "at": "2027-01-01T03:29:18Z",
+    "at": "2027-01-02T03:58:03Z",
     "body": "{\"id\":2821254,\"origin_url\":\"https://github.com/ogasurfproject-jpg/horizon-shield\",\"visit_type\":\"git\",\"save_request_date\":\"2026-12-29T03:28:04.836629+00:00\",\"save_request_status\":\"accepted\",\"save_task_status\":\"scheduled\",\"visit_status\":null,\"visit_date\":null,\"loading_task_id\":423180596,\"note\":\"\",\"from_webhook\":false,\"webhook_origin\":\"\",\"snapshot_swhid\":null,\"next_run\":\"2026-12-29T03:28:04.649767Z\",\"request_url\":\"https://archive.softwareheritage.org/api/1/origin/save/2821254/\"}",
     "body_sha256": "f0dfbeb577a134a2a150b50da219e0cfc3701da9b02bf7dc5dcd143e9a91e6f2",
     "http_status": 200,
     "method": "POST",
     "url": "https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/ogasurfproject-jpg/horizon-shield/"
   },
-  "asked_at": "2027-01-01T03:29:17Z",
-  "last_accepted_at": "2027-01-01T03:29:17Z",
+  "asked_at": "2027-01-02T03:57:59Z",
+  "last_accepted_at": "2027-01-02T03:57:59Z",
   "origin": "https://github.com/ogasurfproject-jpg/horizon-shield",
   "outcome": "accepted",
   "save_request_id": 2821254,
