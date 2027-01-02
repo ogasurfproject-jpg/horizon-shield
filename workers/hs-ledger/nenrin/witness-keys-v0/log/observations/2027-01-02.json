@@ -1,0 +1,198 @@
+{
+  "kind": "nenrin-witness-keys-v0",
+  "day": "2027-01-02",
+  "observer": "GitHub Actions, ogasurfproject-jpg/horizon-shield run 53241625560",
+  "observations": [
+    {
+      "key_url": "https://agent-passport.org/.well-known/witness-1.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "e7b4044ac8a1811da168df0734d379d2820afd76a57cff05b67a836d05de5a98",
+      "names": [
+        "GdoZiFi5EnnGVEZDKJTjO+E2jKG62gLBn1hBBB3IeKs="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://api.babyblueviper.com/.well-known/nenrin-witness-key.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "cffffbc95cc22047dfd89679013a60ab6d953d821b0af880cffcb99a243167ae",
+      "names": [
+        "NBKmkqsxwj00+TFnw5Lz8OhTkDCHyTmzYf9MbNqbVcs="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://api.babyblueviper.com/keys/agreement.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "8991044176b7b4682b87f439f039e1aea25edb476f90b7abf5230722f424dfa8",
+      "names": [
+        "poTpqz0G34FMkZ1okV/fd5Dcvq7mCO4v1+qOgqBsje4="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://b7n0de.com/.well-known/b7n0de-witness-keys.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "374c29cd78263a6ce3631d5634c129c21c2bb0bb767688d8b1f37d1ec2f4c820",
+      "names": [
+        "c0c68QqLwiJedIAWlSIgbsZ9N2w7ApaTo9yGDB1n2IA="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://gate.horizonshield.dev/keys/agreement.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "27b0e83763823dc166e07d457f534caee1f6cd2b39c5794e2f3174bdafa53856",
+      "names": [
+        "Q8DJu/tXWNNzsrmIkIUm4r2cR4MYaXNf1E2j+oZi+oo="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://gate.horizonshield.dev/keys/witness.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "cd9fd2e2774e9e904b749ecbcae0980ef1fe2082d8d95a6df07e2945447b0d48",
+      "names": [],
+      "does_not_name": [],
+      "earlier": [
+        "pmhGlFaNCqEUiWeCAqzMDjmFDrO8WuwiRFKsVnAjkmM="
+      ]
+    },
+    {
+      "key_url": "https://invinoveritas.dev/.well-known/nenrin-witness-key.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "cffffbc95cc22047dfd89679013a60ab6d953d821b0af880cffcb99a243167ae",
+      "names": [
+        "NBKmkqsxwj00+TFnw5Lz8OhTkDCHyTmzYf9MbNqbVcs="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://kuangmi-bit.github.io/conduct-witness/conduct-witness-key.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "cb761905d8a2af4145c62e453fa8c65a4c9bb616ecbf727f4aacddb1f65131f2",
+      "names": [
+        "N0QrkcdiJPWz4WYxbB+rFp2AVRCn9tqY5ms4Mqyv1uA="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://ovaic.org/.well-known/witness-1.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "8cd1d16eadce6540d1e0e25aa6a166a659da6c1c002f1d40794cf13e016a3ac2",
+      "names": [
+        "valyQju+ZYn4Dk5gpKTvNSGTf/VojEXnKiHXu5lCk0Y="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://pipavlo82.github.io/keys/witness.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "c2aeb7c14095aa8e22eeb6fea2d7d8975ba77db87825a25738155ff77f0bf609",
+      "names": [
+        "A9cRj87tZ6Ob5FbRU12LazXRD7fNUJcSNK80Rp1U3zM="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://sencor.ai/keys/witness.pub",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "f09a2b088275acd9031be51058c4cebfe0654639fab858d532fee24030052e29",
+      "names": [
+        "kNJlq+Or6ffLHK+jAI2ZrWCl4LU1eigwsjvRhvA3c/E="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://shield.the-horizons-innovation.com/keys/seki-agent.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "9688ff0c114acce3c4ab92fc89046b49a2cdd657fcdf8b611473ffc61ad2b150",
+      "names": [
+        "loNPCGFrNDfOi4CY9H1kG6SWCxaKCD/OkFgTupG7E8U="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://shield.the-horizons-innovation.com/keys/seki-check-agent.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "245ed5c90c84923fd17f4664aa04394569bb549fa55240cdefe26ef237b753e8",
+      "names": [
+        "lYSMUTTSJ68wliA8NolFMXvnkgJ3UBAR4MbLgdIHfNU="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://shield.the-horizons-innovation.com/keys/seki-check-principal.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "666b386a3550d0e0577f1bcdd376c7c9acebb9ddab82c6146de2e80f95f2bfcd",
+      "names": [
+        "V6J3TFKzUy0lNoh3DgWxoYF4+UqmMR2c23swnv6ICKs="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://shield.the-horizons-innovation.com/keys/seki-principal.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "3752fa674abbc7a1644291ac4c1560e753216bdff593d4de06e636009e67672a",
+      "names": [
+        "gZ14sr2tMoViNtlpoJcPdTQduM2fCeISzdzbnvvPbM8="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://shield.the-horizons-innovation.com/keys/shiken-agent.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "166c6f220c6d6438a7657d7dc4cbfb21fd8e96d8bb0f5c626da7fbab40949014",
+      "names": [
+        "bOQOFBA1tK0kobJ+JwfFpAi6QIHXMI/7eRxhOYRjDwM="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://shield.the-horizons-innovation.com/keys/shiken-madoka-agent.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "afbafbbc74d171b37004612aeed527e1643b743e6e32d8bd02529656697e5f92",
+      "names": [
+        "NIgauibZfroI65DYFlkymMAK6mApeJ+vyxbqxwZFaWU="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://shield.the-horizons-innovation.com/keys/shiken-principal.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "66f63dfe18ea28f3627aedad0a86a36b1ae951757de59e3a1e2e35ff4f21bf2a",
+      "names": [
+        "oaOkRx/99NkwRTVADVPb1i5+CmLBCMfQWf7Ajm/W3BA="
+      ],
+      "does_not_name": []
+    },
+    {
+      "key_url": "https://vate-witness.pages.dev/evidence/furui/keys/79388df68224b388.json",
+      "fetched_at": "2027-01-02T03:24:59Z",
+      "status": 200,
+      "document_sha256": "868eb62da2d58bb81a42badd65f060b34cc8fae8053d1d140a09fea2ee703ffd",
+      "names": [
+        "mTUi5ooFFuXedZ7vmpKCqB3cIMH/x2vanpAReL0W9bM="
+      ],
+      "does_not_name": []
+    }
+  ]
+}
